@@ -357,6 +357,15 @@ void OverSky(inout float4 ours, float4 cards, float2 uv, float emissivity)
 }
 
 #ifdef USES_LBUFFER
+// Whether the solid thing in a pixel, on the line of sight through a place on the screen, is of a ship that has gone in.
+bool GoneThere(float2 pixel, float2 uv, float3 across, float3 upward, float3 normal, float3 eye1, float side1, float scale)
+{
+    float3 sight = ComputeScreenRay(uv);
+    float there = SolidAt(pixel, sight, scale);
+    sight = normalize(sight);
+    return there < NOTHING_THERE * 0.5f && GoneIn(eye1 + float3(dot(sight, across), dot(sight, upward), -dot(sight, normal)) * there, side1, HiddenTo);
+}
+
 // What a mouth bends: the scene looked up along from (in view space) instead of straight through it. Not the opening itself,
 // which stands in the scene as well (it would be seen a second time, beside itself), nor a ship that has gone in (it isn't
 // there for those outside). eye1: the eye in the mouth's frame; across, upward, normal: its axes; w: the depth of the pixel.
@@ -369,14 +378,18 @@ float3 BentScene(float3 from, float2 screenUV, float w, float3 across, float3 up
     float3 scene = ApplyRefractionFalloff(screenUV, LBuffer.SampleLevel(LinearSampler, fromUV, 0).rgb, sound);
     float3 fromRay = float3(dot(from, across), dot(from, upward), -dot(from, normal));
     float2 hits = eye1.xy - fromRay.xy * (eye1.z / (abs(fromRay.z) > 1e-4f ? fromRay.z : 1e-4f));
-    scene = lerp(scene, min(SampleSkyboxColor(fromUV), 4.0f), eye1.z * fromRay.z < 0.0f ? smoothstep(R + 0.22f, R + 0.12f, length(hits)) : 0.0f);
+    float3 sky = SampleSkyboxColor(fromUV);
     if (passing)
     {
-        float there = SolidAt(UVToScreen(saturate(fromUV)), ComputeScreenRay(fromUV), scale);
-        if (there < NOTHING_THERE * 0.5f && GoneIn(eye1 + fromRay * there, side1, HiddenTo))
-            scene = min(SampleSkyboxColor(fromUV), 4.0f);
+        // (The colour is mixed from four pixels, so all four are asked: the one alone was sky right beside the ship, and a thin bright
+        // line was left all round it. And where the scene eases back to this pixel's own, that one is asked too.)
+        float2 mixed = max(UVToScreen(saturate(fromUV)), 0.0f);
+        bool gone = sound < 1.0f && GoneThere(UVToScreen(screenUV) + 0.5f, screenUV, across, upward, normal, eye1, side1, scale);
+        for (int k = 0; k < 4; k++)
+            gone = gone || GoneThere(mixed + float2(float(k % 2), float(k / 2)), fromUV, across, upward, normal, eye1, side1, scale);
+        if (gone) scene = sky;
     }
-    return scene;
+    return lerp(scene, min(sky, 4.0f), eye1.z * fromRay.z < 0.0f ? smoothstep(R + 0.22f, R + 0.12f, length(hits)) : 0.0f);
 }
 #endif
 
@@ -588,7 +601,9 @@ void __MaterialPixel(
             float2 through = eye.xy - ray.xy * (eye.z / ray.z);
             float stir1;
             float2 way1 = through / max(length(through), 1e-4f);
-            hide = length(through) > EdgeRadius(way1, look, stir1);
+            // (Its surface has a pin-hole in the very middle, where its triangles would meet: FieldMesh.Opening. From behind, a dot of the
+            // ship showed there.)
+            hide = length(through) > EdgeRadius(way1, look, stir1) || (eye.z * side1 > 0.0f && length(through) < 0.001f);
         }
         Forget = hide ? 1.0f : 0.0f;
         result = hide ? float4(min(sky, 4.0f), 1.0f) : float4(0.0f, 0.0f, 0.0f, 0.0f);

@@ -44,6 +44,8 @@ internal static class Hooks
     public static Feature NoFastTravel = null!;
     public static Feature NoFastTravelMap = null!;
     public static Feature EffectsGoIn = null!;
+    public static Feature GlassGoesIn = null!;
+    public static Feature HullGoesIn = null!;
 
     private static readonly ConditionalWeakTable<Session, StrongBox<bool>> Simulates = new();
 
@@ -182,6 +184,26 @@ internal static class Hooks
                 System.Reflection.Assembly.Load("VRage.Game.Client"); // (it may not be loaded yet as the hooks are set)
             f.Postfix(Particles + "ParticleEffectsSessionComponent", "SpawnEffectWithBudget", typeof(Hooks), nameof(AfterEffectStarted));
             f.NeedField(Particles + "ParticleEffectHandle", "_ignoreRootOrientation");
+        }, Effects);
+        // Windows and visors are cut off at the opening by a shader of ours in place of the game's (Game/Effects/CutGlass.cs), given to
+        // the models that Game/Client/DrawnModels.cs finds. Nothing is patched for it: this says in the log what of it is no longer there.
+        GlassGoesIn = Feature.Define("Windows and visors go into a wormhole with their ship (players)", f =>
+        {
+            RenderCarryOn.Load();
+            const string Blocks = "Keen.Game2.Client.WorldObjects.CubeBlocks.Render.", Bodies = "Keen.Game2.Client.GameSystems.Render.MultiStrategyRenderComponent", Materials = "Keen.VRage.Render12.SceneSystem.Materials.";
+            f.NeedField(Blocks + "BlockRenderComponent", "_renderer");
+            f.NeedField(Blocks + "BlockSubpartRenderComponent", "_renderer");
+            f.NeedField(f.NeedField(Bodies, "_registeredStrategies")?.FieldType.GetElementType(), "Entity");
+            f.NeedField("Keen.VRage.Render12.Core.CoreSystems", "Materials");
+            f.NeedMethod(Materials + "MaterialsManager", "GetMaterialStateHandle");
+            f.NeedProperty(Materials + "MaterialStateHandle", "IsCompiled");
+            f.NeedProperty(Materials + "MaterialStateHandle", "IsValid");
+        }, Effects);
+        // The blocks and the pieces of armour that have gone in whole are left out of the picture (Game/Client/PassingHull.cs): the same.
+        HullGoesIn = Feature.Define("What has gone into a wormhole is left out of the picture (players)", f =>
+        {
+            f.NeedField(f.NeedField("Keen.Game2.Client.WorldObjects.CubeGrids.ArmorRenderComponent", "_sectorUpdateRecords")?.FieldType.GetGenericArguments().LastOrDefault(), "RenderSector");
+            f.NeedField("Keen.Game2.Client.WorldObjects.CubeBlocks.Render.BlockRenderComponent", "_renderer");
         }, Effects);
     }
 

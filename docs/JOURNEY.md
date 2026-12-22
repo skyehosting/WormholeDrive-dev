@@ -172,6 +172,15 @@ frame, from every seat). How it works round the server's two moves of the ship:
    starts it (`EffectPlaces`, a hook on the game's one place for that), since the game keeps it only in its renderer. A ship
    `WhoPasses` takes out of the picture whole loses its effects the same way: the renderer draws them whether what they hang
    on is shown or not, and stops moving that along, so they would hang still where the ship was hidden.
+   Glass is see-through as well, and mirrors the sky and the sun: averaged with the shroud's sky, the windows of what had gone in
+   went on shining in empty space. While they go through, ships and people wear glass that is cut off at the opening, pixel by
+   pixel, by the shroud's own rule: the game's shader states with a shader of ours (`CutGlass`, `WormholeGlass.hlsl`: the game's
+   own file, taken in whole, with that one question asked first), put in place of the game's on just those models (`PassingGlass`)
+   by the game's own means for that. It is told of the openings in world coordinates, through constants the renderer keeps once for
+   all such glass: telling is dear and openings don't move, so it is told only as somebody begins or ends to go through. Lamps that
+   have gone in are put out (`PassingLights`), as their glare is laid over the finished picture. And what has gone in whole and is
+   seen from nowhere isn't drawn at all (`PassingHull`, `GoneIn.Wholly`), block by block and armour by the 8 m piece: covered, it
+   still stood in the depth picture, which the sun's glare and players' own ReShade effects go by. All of it on that screen only.
 
 9. **The view.** A mouse-steered cockpit loses its camera mode while no gyro works, and the game then resets the camera's angle
    and distance; with ours off for a trip that happened twice. The mode is held (`CameraMode`). Round each move the view is also
