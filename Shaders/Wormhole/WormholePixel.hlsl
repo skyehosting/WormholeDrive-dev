@@ -172,6 +172,10 @@ static float BranchesNow = 0.0f;             // effects.json TunnelBranches and 
 #define BRANCHES BranchesNow
 static float StyleNow = 0.0f;                // the tunnel's style (TunnelStyle): 0 Classic, 1 Citizen
 #define CITIZEN StyleNow
+// How the tunnel's line of sight changes to the next pixel across and down: taken below before anything branches, where the pixels side by side
+// are all still doing the same thing (Citizen's walls draw their fine lines and sample the sky by it).
+static float3 RayDX = float3(0.0f, 0.0f, 0.0f), RayDY = float3(0.0f, 0.0f, 0.0f);
+#define HOST_RAY_DERIVS 1
 #include <Wormhole/WormholeField.hlsli>
 
 // ---- Solid things ----
@@ -507,6 +511,7 @@ void __MaterialPixel(
     float3 upward = cross(normal, across);
     // The axis points at the viewer, and the tunnel runs the other way.
     float3 ray = float3(dot(eyeRay, across), dot(eyeRay, upward), -dot(eyeRay, normal));
+    RayDX = ddx(ray); RayDY = ddy(ray);
     // The sky beyond a tunnel's exit (FarSkyWay), found here, before anything branches, so that the skybox is sampled as finely as the
     // game samples it. While the ship is in the lane the tunnel's material may say how it stands to the tunnel: three numbers of a turn,
     // none past 1 (else nothing is known). Once the ship is out (the same bits as "landed" below) it is the sky round the view itself.
