@@ -29,7 +29,9 @@ cp WormholeContent/WormholeDrive.vrgproj "$OUT/WormholeContent/"; cp -r Wormhole
 # One self-contained shader file: the game compiles it on first use and needs nothing else of ours.
 node tools/inline_shader.js Shaders/Wormhole/WormholePixel.hlsl "$OUT/WormholeContent/Shaders/Wormhole/WormholePixel.hlsl"
 cp docs/README.md docs/FIRST-TEST.md docs/INSTALL.txt "$OUT/"; cp docs/0Harmony-LICENSE.txt "$OUT/" 2>/dev/null || true
-dotnet run -c Release --project tools/shadercheck -- "$(cygpath -w "$OUT/WormholeContent")" | tail -1
+# Nor with a shader the game's own compiler won't take (it would show as a wormhole that isn't there).
+dotnet run -c Release --project tools/shadercheck -- "$(cygpath -w "$OUT/WormholeContent")" > obj/shadercheck.txt || true
+tail -1 obj/shadercheck.txt; grep -qE "^[1-9][0-9]* compiled, 0 failed" obj/shadercheck.txt || { grep -iE "FAIL|error" obj/shadercheck.txt | head; echo "NOT RELEASED: a shader doesn't compile"; exit 1; }
 # Nothing is released with a hook that doesn't fit the game.
 dotnet run -c Release --project tools/patchcheck -- "$GAME" "$(cygpath -w "$OUT/WormholeDrive.dll")" > obj/patchcheck.txt || true
 tail -1 obj/patchcheck.txt; grep -q "ALL CHECKS PASSED" obj/patchcheck.txt || { grep -E "OFF|FAIL|on=False" obj/patchcheck.txt | head; echo "NOT RELEASED"; exit 1; }
