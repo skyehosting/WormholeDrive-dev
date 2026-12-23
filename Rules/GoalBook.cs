@@ -25,6 +25,9 @@ public sealed class GoalBook(PlacesFile file)
         return goal;
     }
 
+    /// <summary>So far the round of somebody's favourites has got at this drive.</summary>
+    public void Reached(string drive, string favourite) => Make(drive).Round = favourite;
+
     /// <summary>Back to straight ahead. False: it was already.</summary>
     public bool Ahead(string drive)
     {

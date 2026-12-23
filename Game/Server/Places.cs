@@ -65,7 +65,9 @@ internal sealed class Places
         _discoveries.Found += Found;
         _desk = new PlaceDesk(_book, _goals, aims, Signatures, Stations, people, news, config, () => _now) { Shares = _shares };
         _desk.Serve(requests);
-        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf, Signatures) { Offers = _offers }, aims, planets, news, config, () => _now) { Signatures = Signatures };
+        var rows = new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf, Signatures) { Offers = _offers };
+        new FavouriteKeys(_book, _goals, _desk, rows, people, access, requests, planets, news, config, () => _now).Serve();
+        _lists = new PlaceLists(rows, aims, planets, news, config, () => _now) { Signatures = Signatures };
         _lists.Serve(requests);
         _desk.Changed += _lists.Changed;
         Signatures.Faded += Fade;

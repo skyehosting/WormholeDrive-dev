@@ -54,6 +54,8 @@ public sealed class DriveGoal
     public Spot? At { get; set; }
     /// <summary>Whoever picked it had it from this player, who shares it. Null: it was in their own list.</summary>
     public string? From { get; set; }
+    /// <summary>The favourite that a hotbar picked last: the round goes on from there, also after the ship has arrived.</summary>
+    public string? Round { get; set; }
     /// <summary>Seconds this world has run without the drive being seen.</summary>
     public double Gone { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }

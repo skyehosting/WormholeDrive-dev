@@ -40,12 +40,13 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
             Aimed?.Invoke(drive);
     }
 
-    private void Pick(Asker? asker, WormholeDriveComponent drive, string? id, bool towards)
+    /// <summary>Sets a drive to a place of a player's list, or says why it can't be. False: it is set as it was, or to none.</summary>
+    public bool Pick(Asker? asker, WormholeDriveComponent drive, string? id, bool towards)
     {
         if (string.IsNullOrEmpty(id))
         {
             Ahead(drive);
-            return;
+            return false;
         }
         if (GateLinks.OnStation(drive))
             Say(asker, drive, PlaceTexts.StationDrive, Tone.Refused);
@@ -56,10 +57,11 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
             if (goals.Of(drive.GateId)?.Back == null)
             {
                 Say(asker, drive, PlaceTexts.NeverLeft, Tone.Refused);
-                return;
+                return false;
             }
             goals.Pick(drive.GateId, id, Aims.BackName, asker?.Key ?? "", towards);
             Aimed?.Invoke(drive);
+            return true;
         }
         // (A hotbar doesn't say whose list to look in.)
         else if (asker != null && aims.Find(asker.Key, id) is { } place)
@@ -67,11 +69,13 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
             if (TellsOthers(drive, id, asker.Key))
             {
                 Say(asker, drive, PlaceTexts.OwnShipsOnly, Tone.Refused);
-                return;
+                return false;
             }
             goals.Pick(drive.GateId, id, aims.Openly(asker.Key, id, place.Name), asker.Key, towards, place.From);
             Aimed?.Invoke(drive);
+            return true;
         }
+        return false;
     }
 
     private bool SetPoint(Asker who, WormholeDriveComponent drive, string? name)

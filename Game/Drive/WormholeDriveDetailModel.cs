@@ -74,6 +74,13 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Group(Main), Button("Back to where I came from"), Label("Back to where I came from"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(Never), ShowWhen.True)]
     public void PickBack() => Ask(new Rules.Request("goal") { Id = Rules.PlaceBook.Back });
 
+    // For hotbars as well: the round of whoever sits there, without opening the panel. The server says on screen which it is.
+    [Group(Main), Button("Next favourite"), Label("Next favourite"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(Never), ShowWhen.True)]
+    public void NextFavourite() => Ask(new Rules.Request("favourite"));
+
+    [Group(Main), Button("Previous favourite"), Label("Previous favourite"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(Never), ShowWhen.True)]
+    public void PreviousFavourite() => Ask(new Rules.Request("favourite") { Id = "back" });
+
     [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
     public bool FliesToPlaces => !IsStation && ServerRules.Knows.Contains(Rules.ServerWords.Places);
 
