@@ -66,6 +66,7 @@ internal sealed class WormholeClient : IDisposable
     private Bolts? _bolts;
     private Streamers? _streamers;
     private readonly Alarms _alarms;
+    private readonly WayMarks _ways;
     private readonly WhoPasses _who;
     private readonly PassingEffects _passingEffects = new();
     private readonly RockProbe _probe;
@@ -104,6 +105,7 @@ internal sealed class WormholeClient : IDisposable
         FirstRun.Prepare("WormholeDrive.Rules", "WormholeDrive.Game.Client", "WormholeDrive.Game.Effects");
         _session = session;
         _alarms = new Alarms(session, _sounds);
+        _ways = new WayMarks(session);
         _solids = new Solids(session);
         _who = new WhoPasses(session, _solids, _unseen);
         _probe = new RockProbe(session, _solids);
@@ -412,6 +414,7 @@ internal sealed class WormholeClient : IDisposable
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);
+        _ways.Tick(camera.Entity.Data.GetWorldTransform().Position, now);
         if (_jolt)
         {
             _jolt = false;
@@ -615,6 +618,12 @@ internal sealed class WormholeClient : IDisposable
             _answered = true;
             Listen(rules);
         }
+        if (news.Places is { } places)
+            PlacesKnown.Take(places);
+        if (news.PlaceChanges is { } changes)
+            PlacesKnown.Take(changes);
+        if (news.Way is { } way)
+            _ways.Take(way, _now);
         if (news.Hint is { } hint)
             Say(hint);
         if (news.Notice is { } notice)
@@ -1210,6 +1219,7 @@ internal sealed class WormholeClient : IDisposable
         Release("the exposure", _tone);
         Release("the view", _screen);
         Release("the ship lights", _shipLights);
+        Release("the ways shown", _ways);
         Release("the flames and smoke of those who pass", _passingEffects);
         Release("what was out of the picture", _unseen);
         Release("the benchmark", _benchmark);

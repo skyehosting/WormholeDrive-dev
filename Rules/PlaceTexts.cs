@@ -35,10 +35,34 @@ public static class PlaceTexts
 
     /// <summary>The one line for who can read a list, but not fly by it.</summary>
     public const string StationDrive = "A station drive opens gates. To fly to a place, pick it in your ship's drive.";
+    public const string OlderServer = "This server's WormholeDrive is older. It has no list of places yet.";
+    /// <summary>The panel can be opened from further away than the server tells anybody a list.</summary>
+    public const string NoAnswer = "Your places show here when you are aboard, or within 50 m of the drive.";
+
+    /// <summary>In place of a list that has nothing in it.</summary>
+    public static string Empty(double discoverKm, bool marks) => "Nothing here yet." + ((discoverKm > 0, marks) switch
+    {
+        (true, true) => $" Fly within {discoverKm:0.#} km of a station with your drive on and an antenna working, or set a point where you are.",
+        (true, false) => $" Fly within {discoverKm:0.#} km of a station with your drive on and an antenna working.",
+        (false, true) => " Set a point where you are.",
+        _ => "",
+    });
     public const string InTunnel = "You can't set a point in a tunnel.";
     public const string NoPoints = "This server doesn't let you set points.";
     public const string OnlyAhead = "This server lets ships fly straight ahead only.";
     public const string NeverLeft = "This ship hasn't been through a wormhole yet.";
+
+    /// <summary>The list's last line: whether this ship finds stations it flies past. Null: on this server none does.</summary>
+    public static string? Antenna(double discoverKm, bool drive, bool antenna) => discoverKm <= 0 ? null
+        : !drive ? "The drive isn't running: this ship finds no new stations."
+        : !antenna ? "Antenna: none works. This ship finds no new stations."
+        : $"Antenna: working. Stations you pass within {discoverKm:0.#} km come into this list.";
+
+    /// <summary>A gate, on the screen of who has just arrived beside it.</summary>
+    public static string GateMark(string to) => $"to {Short(to)}";
+
+    /// <summary>Among stations nobody needs to be told that it is one.</summary>
+    public static string Short(string station) => station.EndsWith(" Station", StringComparison.OrdinalIgnoreCase) ? station[..^8] : station;
 
     public static string TooManyPoints(int most) => $"You have {Count(most, "point")}. Delete one first.";
     public static string PointSet(string name) => $"Point set: {name}.";
@@ -46,6 +70,6 @@ public static class PlaceTexts
 
     private static string More(NextJump next, WormholeConfig rules) => NextJump.Jumps(next.Whole - next.Along, rules) is 1 ? "one more" : $"{NextJump.Jumps(next.Whole - next.Along, rules):N0} more";
     /// <summary>Short distances to the tenth of a kilometre, where whole ones say too little.</summary>
-    private static string Near(double kilometres) => kilometres < 9.95 ? $"{kilometres:0.#} km" : RoughKm.Text(kilometres);
+    internal static string Near(double kilometres) => kilometres < 9.95 ? $"{kilometres:0.#} km" : RoughKm.Text(kilometres);
     internal static string Count(int number, string thing) => number == 1 ? $"1 {thing}" : $"{number:N0} {thing}s";
 }

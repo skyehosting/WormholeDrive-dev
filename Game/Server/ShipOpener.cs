@@ -167,8 +167,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         Vector3D at = drive.Entity.Data.GetWorldTransform().Position;
         if (_ways.TryGetValue(drive, out var last) && last.Goal == goal && now - last.At < 1 && (last.From - at).Length() < 1000)
             return NextJump.To(last.Km, rules, goal.Towards);
-        // (With the room a middling opening takes: how wide this ship's is, is measured only now and then.)
-        double km = (Arrival.WayTo(at, goal.Where.Middle, Arrival.PullRoom(rules, rules.MinMouthMetres), planets.All(now))?.Distance ?? (goal.Where.Middle - at).Length()) / 1000;
+        double km = (Arrival.WayTo(at, goal.Where.Middle, Arrival.UsualRoom(rules), planets.All(now))?.Distance ?? (goal.Where.Middle - at).Length()) / 1000;
         _ways[drive] = (goal, at, km, now);
         return NextJump.To(km, rules, goal.Towards);
     }

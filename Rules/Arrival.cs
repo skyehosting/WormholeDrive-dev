@@ -33,6 +33,22 @@ public sealed class Arrival(Goal goal, double radius, double half, WormholeConfi
 
     public static double PullRoom(WormholeConfig rules, double radius) => radius + rules.PlanetMarginKm * 1000;
 
+    /// <summary>The same for an opening of middling size: how wide a ship's is, is measured only now and then.</summary>
+    public static double UsualRoom(WormholeConfig rules) => PullRoom(rules, rules.MinMouthMetres);
+
+    /// <summary>How near to a goal of a kind ships come out, in metres.</summary>
+    public static double Within(GoalKind kind, WormholeConfig rules) => kind == GoalKind.Station ? rules.StationArrivalMetres : rules.SignatureArrivalMetres;
+
+    /// <summary>
+    /// How far above a goal one comes out, in metres, because it lies deep in a planet's pull. 0: it doesn't, or only so far that there
+    /// is room beside it as anywhere else.
+    /// </summary>
+    public static double Over(in Goal goal, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    {
+        Vector3D place = goal.Middle;
+        return Reached(place, UsualRoom(rules), planets) is { } end && (end - place).Length() is var up && up > Within(goal.Kind, rules) ? up : 0;
+    }
+
     /// <summary>All five questions, for a place that was found: asked again once it is loaded, and before its exit opens.</summary>
     public bool Fine(Vector3D centre, Vector3D axis, Surroundings around) =>
         around.OutOfPull(centre, Room) && around.Apart(centre, radius) && around.InFront(centre) && around.Unshielded(centre, radius) && around.WayOutFree(centre, axis, half);
@@ -86,9 +102,9 @@ public sealed class Arrival(Goal goal, double radius, double half, WormholeConfi
         return null;
     }
 
-    /// <summary>The way to a place as its distance is counted: past every pull, as far as one gets. Null if none leads there.</summary>
+    /// <summary>The way to a place as its distance is counted: past every pull, from where one is out of them to as far as one gets. Null if none leads there.</summary>
     public static WayRound? WayTo(Vector3D from, Vector3D place, double room, IReadOnlyCollection<PlanetReach> planets) =>
-        Reached(place, room, planets) is { } end ? WayRound.Find(from, end, room, planets) : null;
+        Reached(place, room, planets) is { } end && Reached(from, room, planets) is { } begin ? WayRound.Find(begin, end, room, planets) : null;
 
     /// <summary>How far from the middle of a station an exit has to be at the least, for its zone and the opening's own size.</summary>
     private double Beyond => goal.Zone + radius + 100;

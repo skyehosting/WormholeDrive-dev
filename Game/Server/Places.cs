@@ -20,6 +20,9 @@ internal sealed class Places
     private readonly ServerNews _news;
     private readonly Discoveries _discoveries;
     private readonly PlaceDesk _desk;
+    private readonly PlaceLists _lists;
+    private readonly StationGates _gates;
+    private readonly WhoIsWhere _people;
     private IReadOnlyCollection<WormholeDriveComponent> _drives = [];
     private double _now, _passedAt = double.NaN;
 
@@ -35,19 +38,27 @@ internal sealed class Places
 
     public Places(Session session, Func<WormholeConfig> config, StationGates gates, Space space, Planets planets, WhoIsWhere people, DriveAccess access, Requests requests, ServerNews news)
     {
-        (_session, _config, _requests, _news) = (session, config, requests, news);
+        (_session, _config, _gates, _people, _requests, _news) = (session, config, gates, people, requests, news);
         _file = PlacesSave.Open(session, Pass);
         _book = new PlaceBook(_file);
         _goals = new GoalBook(_file);
         Stations = new Stations(session, gates, space, _file);
         space.Remembered = Stations.Zones;
         var aims = new Aims(_goals, _book, () => Stations.All);
-        Goals = new DriveGoals(session, _goals, aims, access, requests, planets, config);
+        Goals = new DriveGoals(_goals, aims, access, requests, planets, config);
         _discoveries = new Discoveries(_book, Stations, people, requests, config);
         _discoveries.Found += Found;
         _desk = new PlaceDesk(_book, _goals, aims, Stations, people, news, config, () => _now);
-        _desk.Aimed += drive => drive.Changed = true;
         _desk.Serve(requests);
+        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf), aims, planets, news, config, () => _now);
+        _lists.Serve(requests);
+        _desk.Changed += _lists.Changed;
+        _discoveries.Changed += _lists.Changed;
+        _desk.Aimed += drive =>
+        {
+            drive.Changed = true;
+            _lists.Aimed(drive);
+        };
     }
 
     public void Tick(double now, IReadOnlyCollection<WormholeDriveComponent> drives)
@@ -59,6 +70,7 @@ internal sealed class Places
             Pass();
         Stations.Tick(now);
         _discoveries.Tick(now, drives);
+        _lists.Tick();
     }
 
     /// <summary>The slider of a drive has been moved: whoever moves it wants it to count.</summary>
@@ -68,9 +80,23 @@ internal sealed class Places
 
     public void CameOut(Trip trip)
     {
-        if (Goals.Arrived(trip, _drives, _now) is { } arrived)
-            Told?.Invoke(arrived.Drive, arrived.Text);
+        if (Goals.Arrived(trip, _drives, _now) is not { } arrived)
+            return;
+        Told?.Invoke(arrived.Drive, arrived.Text);
+        _lists.Aimed(arrived.Drive);
+        if (trip.Hole!.Goal!.Where.Kind == GoalKind.Station && Stations.All.TryGetValue(trip.Hole.Goal.Id, out StationPlace? station))
+            ShowGates(arrived.Drive, station);
     }
+
+    /// <summary>Whoever comes out at a station sees for a minute which of its gates leads where.</summary>
+    private void ShowGates(WormholeDriveComponent drive, StationPlace station)
+    {
+        List<ClientId> aboard = _people.Aboard(drive.Grid, _now).Select(p => p.Client).Distinct().ToList();
+        foreach (StationGates.End gate in _gates.Ends().Where(e => e.Stands && string.Equals(e.Station, station.Name, StringComparison.OrdinalIgnoreCase)))
+            _news.ToPlayers(aboard, new News { Way = new WayNews($"gate:{gate.To}", PlaceTexts.GateMark(gate.To), gate.Centre) { Seconds = 60 } });
+    }
+
+    private string? NameOf(string player) => _requests.Player(player) is { } known ? _requests.NameOf(known) : null;
 
     private void Found(Asker who, StationPlace station) => _news.To(who.Client, new News
     {

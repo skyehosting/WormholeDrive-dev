@@ -1,0 +1,98 @@
+using Keen.VRage.Library.Mathematics;
+
+namespace WormholeDrive.Rules;
+
+/// <summary>
+/// Makes a player's list for one drive: every place they know, how far it is, and why it can't be flown to if it can't. It asks the
+/// same questions as a jump there does, so what the list offers is what the drive will do.
+/// </summary>
+/// <param name="nameOf">What a player is called, by the id they are kept under; null if nobody knows.</param>
+public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IReadOnlyDictionary<string, StationPlace>> stations, Func<string, string?> nameOf)
+{
+    /// <summary>No panel is sent more than this.</summary>
+    public const int Most = 500;
+
+    /// <summary>The id of what is picked for a drive; null: straight ahead.</summary>
+    public string? Goal(string drive) => goals.Picked(drive)?.Goal;
+
+    /// <param name="from">Where the ship is; null: in a tunnel, where no distance means anything.</param>
+    /// <param name="fly">Whether the drive takes ships to places at all.</param>
+    /// <param name="more">So many were left out: favourites and what is picked never are, then the nearest are kept.</param>
+    public IReadOnlyList<PlaceRow> For(string player, string drive, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out int more)
+    {
+        var rows = new List<PlaceRow>();
+        DriveGoal? set = goals.Of(drive);
+        string? goal = fly ? goals.Picked(drive)?.Goal : null;
+        if (fly && (goal == PlaceBook.Back ? set!.At : set?.Back) is { } back)
+            rows.Add(Judged(new PlaceRow(PlaceBook.Back, "Back to where I came from", ""), "", new Goal(back, GoalKind.Point), from, rules, planets));
+        foreach (string id in book.Known(player).Concat(book.Points(player).Select(p => p.Id)))
+            if (aims.Find(player, id) is { } place)
+                rows.Add(Row(player, id, place, from, fly, rules, planets));
+        // Somebody else picked a place that this player doesn't know: they see that it is set, by the name it was picked by.
+        if (goal != null && goal != PlaceBook.Back && !book.Knows(player, goal))
+            rows.Add(Others(goals.Picked(drive)!, from, rules, planets));
+        more = Math.Max(0, rows.Count - Most);
+        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
+    }
+
+    private PlaceRow Row(string player, string id, FoundPlace place, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    {
+        bool point = id.StartsWith(PlaceBook.Point, StringComparison.Ordinal);
+        StationPlace? station = stations().GetValueOrDefault(id);
+        string own = station?.Name ?? Aims.OwnName(id), what = point ? "set point" : own == place.Name ? "station" : own; // (renamed: which one it is)
+        var row = new PlaceRow(id, place.Name, what) { Star = book.Starred(player, id), Own = true, Point = point };
+        if (place.State == PlaceState.Gone)
+            return row with { Why = "no longer there" };
+        string? gates = station is { GatesTo.Count: > 0 } ? $"gates to {string.Join(", ", station.GatesTo.Select(PlaceTexts.Short))}" : null;
+        if (place.State == PlaceState.Down)
+            return row with { Km = Far(from, place.Where, rules, planets, out _), Why = "its gates are down, they open again soon" };
+        return fly ? Judged(row, gates, place.Where, from, rules, planets) : row with { Km = Far(from, place.Where, rules, planets, out _), Sub = Joined(what, gates) };
+    }
+
+    private PlaceRow Others(DriveGoal picked, Vector3D? from, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    {
+        var row = new PlaceRow(picked.Goal!, picked.Name, $"picked by {nameOf(picked.By) ?? "somebody else"}");
+        return aims.Find(picked.By, picked.Goal!) switch
+        {
+            null or { State: PlaceState.Gone } => row with { Why = "no longer there" },
+            { State: PlaceState.Down } => row with { Why = "its gates are down, they open again soon" },
+            { } place => Judged(row, null, place.Where, from, rules, planets),
+        };
+    }
+
+    /// <summary>Whether it can be flown to from here, how far that is, and what is to be known about it.</summary>
+    /// <param name="else">Said of it if there is nothing more important.</param>
+    private static PlaceRow Judged(PlaceRow row, string? @else, Goal where, Vector3D? from, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    {
+        double? km = Far(from, where, rules, planets, out WayRound? way);
+        if (from == null)
+            return row with { Sub = Joined(row.Sub, @else) };
+        double whole = (way?.Distance ?? (where.Middle - from.Value).Length()) / 1000;
+        InReach reach = NextJump.Judge(whole, rules);
+        if (reach == InReach.TooNear)
+            return row with { Km = RoughKm.Of(whole), Why = "too near: fly there" };
+        if (way == null)
+            return row with { Why = "no way round the planets" };
+        if (reach == InReach.TooFar)
+            return row with { Km = km, Why = $"too far: {PlaceTexts.Count(NextJump.Jumps(whole, rules), "jump")}", Towards = NextJump.Leg(whole, rules) != null };
+        double above = Arrival.Over(where, rules, planets);
+        string? note = above > 0 ? $"on the ground: you come out {PlaceTexts.Near(above / 1000)} above it"
+            : where.Kind == GoalKind.Station && where.Zone > rules.StationArrivalMetres ? "guarded: you come out outside its safe zone"
+            : way.Bends.Count > 0 ? Round(way, planets) : null;
+        return row with { Km = km, Sub = Joined(row.Sub, note ?? @else) };
+    }
+
+    private static double? Far(Vector3D? from, Goal where, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out WayRound? way)
+    {
+        way = from is { } here ? Arrival.WayTo(here, where.Middle, Arrival.UsualRoom(rules), planets) : null;
+        return way == null ? null : RoughKm.Of(way.Distance / 1000);
+    }
+
+    private static string Round(WayRound way, IReadOnlyCollection<PlanetReach> planets)
+    {
+        List<string> names = way.Bends.Select(b => planets.OrderBy(p => (p.Centre - (Vector3D)b.Centre).LengthSquared()).First().Name).Distinct().ToList();
+        return $"the way leads round {string.Join(" and ", names)}";
+    }
+
+    private static string Joined(string what, string? more) => string.Join(", ", new[] { what, more }.Where(t => !string.IsNullOrEmpty(t)));
+}
