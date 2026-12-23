@@ -53,6 +53,7 @@ vec3 Exposed(vec3 k){ k*=.16; float m=max(k.r,max(k.g,k.b)); return k/(1.+m*.9);
 float3 SkyAlong(float3 dir, float lod){ return skyOn>.5?Exposed(textureLod(skyTex,dir,lod).rgb):MadeUpStars(dir); }
 // The game's skybox itself, as bright as the game draws it, sampled as finely as dx, dy say (WormholePixel.hlsl FarSkyLight: Citizen's walls).
 float3 FarSkyLight(float3 way, float3 dx, float3 dy){ return skyOn>.5?textureGrad(skyTex,way,dx,dy).rgb:MadeUpStars(way); }
+#define static
 #define ddx dFdx
 #define ddy dFdy
 /*FIELD*/
