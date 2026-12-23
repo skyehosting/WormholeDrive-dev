@@ -4,69 +4,53 @@ using Xunit;
 
 namespace WormholeDrive.Tests;
 
-/// <summary>Docked ships in the tunnel: the push that drives them all doesn't set them drifting, nor does what watches over them.</summary>
+/// <summary>Docked ships in the tunnel: the push that drives them all doesn't set them drifting, and one that drifts all the same is found.</summary>
 public class DockGuardTests
 {
     private const double Tick = 1 / 60.0;
 
-    /// <summary>Flies so many seconds with a drift that <paramref name="off"/> gives from the time and how often they were put back.</summary>
-    private static (DockGuard Guard, int Times) Fly(double seconds, Func<double, int, double> off)
+    private static (DockGuard Guard, int Told) Fly(double seconds, Func<double, double> off)
     {
         var guard = new DockGuard();
-        int times = 0;
+        int told = 0;
         for (double t = 0; t < seconds; t += Tick)
-            if (guard.Look(t, off(t, times), 0))
-                times++;
-        return (guard, times);
+            if (guard.Look(off(t), 0))
+                told++;
+        return (guard, told);
     }
 
     [Fact]
-    public void It_never_touches_ships_that_sit_where_they_sat()
-    {
-        Assert.Equal(0, Fly(600, (t, _) => 0.03 * Math.Abs(Math.Sin(t * 40))).Times); // the tremble of the reckoning, ten minutes long
-    }
+    public void Ships_that_sit_where_they_sat_are_no_news() =>
+        Assert.Equal(0, Fly(600, t => 0.03 * Math.Abs(Math.Sin(t * 40))).Told); // the tremble of the reckoning, ten minutes long
 
     [Fact]
-    public void One_odd_step_is_not_a_drift() => Assert.Equal(0, Fly(60, (t, _) => (int)(t * 60) % 20 < 3 ? 2 : 0).Times);
+    public void One_odd_step_is_not_a_drift() => Assert.Equal(0, Fly(60, t => (int)(t * 60) % 20 < 3 ? 2 : 0).Told);
 
     [Fact]
-    public void A_ship_that_slipped_is_put_back_once() 
+    public void A_ship_that_slipped_is_told_of_once_and_how_far()
     {
-        (DockGuard guard, int times) = Fly(60, (t, put) => t < 5 || put > 0 ? 0 : 7.98);
-        Assert.Equal(1, times);
-        Assert.False(guard.GaveUp);
+        (DockGuard guard, int told) = Fly(60, t => t < 5 ? 0 : 7.98);
+        Assert.Equal(1, told);
         Assert.Equal(7.98, guard.Furthest);
     }
 
     [Fact]
-    public void If_putting_back_does_not_help_it_stops_for_good()
+    public void A_slow_drift_is_found_too() => Assert.Equal(1, Fly(600, t => t * 0.001).Told);
+
+    [Fact]
+    public void One_that_undocked_and_flew_off_does_not_count_as_drift()
     {
-        (DockGuard guard, int times) = Fly(600, (_, _) => 1.5);
-        Assert.Equal(1, times);
-        Assert.True(guard.GaveUp);
+        (DockGuard guard, int told) = Fly(60, t => t < 5 ? 0 : 400);
+        Assert.Equal(0, told);
+        Assert.Equal(0, guard.Furthest);
     }
-
-    [Fact]
-    public void If_putting_back_makes_it_worse_it_stops_for_good() => Assert.Equal(1, Fly(600, (_, put) => 0.2 + put).Times);
-
-    [Fact]
-    public void It_does_not_fight_something_that_keeps_pushing()
-    {
-        double since = 0; int seen = 0;
-        (DockGuard guard, int times) = Fly(600, (t, put) => { if (put != seen) (seen, since) = (put, t); return (t - since) * 0.05; });
-        Assert.Equal(DockGuard.Most, times);
-        Assert.True(guard.GaveUp);
-    }
-
-    [Fact]
-    public void What_was_torn_off_is_not_hauled_back() => Assert.Equal(0, Fly(60, (t, _) => t * 30 + 26).Times);
 
     [Fact]
     public void Numbers_that_are_none_do_nothing()
     {
         var guard = new DockGuard();
         for (int i = 0; i < 100; i++)
-            Assert.False(guard.Look(i, double.NaN, double.PositiveInfinity));
+            Assert.False(guard.Look(double.NaN, double.PositiveInfinity));
     }
 
     // The game (MultiEntitySharedMotionSessionComponent.ApplyPendingVelocityChanges) moves ships docked to each other as one body. It adds

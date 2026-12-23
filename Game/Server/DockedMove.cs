@@ -15,8 +15,8 @@ namespace WormholeDrive.Game.Server;
 /// <summary>
 /// Moves a ship with all that is docked, hinged or locked to it as one, the way the game's own fast travel does
 /// (FastTravelServerSessionComponent.Teleport): everybody's place is known against one point, and all are put there in the same step
-/// of the world, the one the game made for this, before its grids, characters and physics have their turn. What sits rigidly on the
-/// ship gets the place it had as they went in. The trip's own books are kept in Session.Update.
+/// of the world, the one the game made for this, before its grids, characters and physics have their turn. Each keeps the place it has
+/// against the ship at that moment. The trip's own books are kept in Session.Update.
 /// </summary>
 internal sealed class DockedMove(DockedGrids? assembly, double queuedAt, Action<double>? landed)
 {
@@ -72,34 +72,13 @@ internal sealed class DockedMove(DockedGrids? assembly, double queuedAt, Action<
         Docking.CanWrite(ReferenceEquals(session.Scene, scene), session.IsUnloading,
             scene.IsCurrentThreadDCS(), slot, Current?.GetValue(scene) is int index ? index : -1);
 
+    private Action? _simply;
+
     public WorldTransform Queue(Session session, Travellers group, WorldTransform from, WorldTransform to,
         Vector3 velocity, IReadOnlyCollection<Entity>? adrift)
     {
         var target = (RelativeTransform)WorldTransform.GetRelativeTransform(group.Root.Data.GetWorldTransform(), from) * to;
-        var members = group.Members.Where(e => !e.Gone() && e.Data.Has<WorldTransform>()).ToArray();
-        InItsStep(session, group, members, () => Apply(group, members, target, velocity, adrift));
-        return target;
-    }
-
-    /// <summary>
-    /// Puts what sits rigidly on the ship back where it sat. The ship itself isn't moved, nothing is pushed, and all go on exactly as
-    /// fast as the ship does where they are: so this can't set anything drifting.
-    /// </summary>
-    public void PutBack(Session session, Travellers group)
-    {
-        if (assembly == null)
-            return;
-        InItsStep(session, group, assembly.Members.ToArray(), () =>
-        {
-            var root = group.Root.Data.GetWorldTransform();
-            foreach (Entity e in assembly.Members)
-                if (e != group.Root)
-                    e.Data.Teleport(assembly.Destination(e, root, e.Data.GetWorldTransform()));
-        });
-    }
-
-    private void InItsStep(Session session, Travellers group, Entity[] members, Action move)
-    {
+        _simply = () => group.Move(group.Root.Data.GetWorldTransform(), target, velocity, adrift);
         var scene = session.Scene;
         scene.MoveToDCS<FastTravelUpdate.Teleport>().OnCompleted(() =>
         {
@@ -109,14 +88,26 @@ internal sealed class DockedMove(DockedGrids? assembly, double queuedAt, Action<
             {
                 if (!ReferenceEquals(session.Scene, scene) || session.IsUnloading || !scene.IsCurrentThreadDCS())
                     throw new InvalidOperationException("The world is closing.");
-                if (!members.All(e => !e.Gone() && session.IsEntityInScene(e)) ||
-                    assembly != null && (DockedGrids.Capture(session, group.Root, group.Grids) is not { } live || !assembly.SameMembers(live)))
-                    throw new InvalidOperationException("Something undocked, or somebody left, in that very moment.");
-                move();
+                // (Who was destroyed, or left the game, in this very moment doesn't keep the others here.)
+                Entity[] members = group.Members.Where(e => !e.Gone() && session.IsEntityInScene(e) && e.Data.Has<WorldTransform>()).ToArray();
+                if (!members.Contains(group.Root))
+                    throw new InvalidOperationException("The ship is gone.");
+                Apply(group, members, target, velocity, adrift);
             }
             catch (Exception ex) { Failure = ex; }
             finally { Done = true; }
         });
+        return target;
+    }
+
+    /// <summary>The game's step failed: they are moved at once as ships without others docked are, rather than left where they are.</summary>
+    /// <returns>Whether they are there now.</returns>
+    public bool Simply(Travellers group)
+    {
+        if (_simply == null || !group.Alive || group.Root.Gone())
+            return false;
+        _simply();
+        return true;
     }
 
     private readonly record struct Pose(Entity Entity, WorldTransform Before, WorldTransform After,
@@ -127,14 +118,13 @@ internal sealed class DockedMove(DockedGrids? assembly, double queuedAt, Action<
         var root = group.Root.Data.GetWorldTransform();
         var turn = target.Orientation * Quaternion.Inverse(root.Orientation);
         var led = (Vector3)group.Velocity;
-        // Read all live poses before the first teleport. Only rigidly docked members
-        // retain their entrance offsets. Hinges, crew and debris keep their live pose.
+        // Read all live poses before the first teleport.
         var poses = new List<Pose>(members.Length);
         foreach (var e in members)
         {
             var at = e.Data.GetWorldTransform();
             var relative = (RelativeTransform)WorldTransform.GetRelativeTransform(at, root);
-            var destination = e == group.Root ? target : assembly?.Destination(e, target, relative * target) ?? relative * target;
+            var destination = e == group.Root ? target : relative * target;
             bool dynamic = e.Data.TryGet<RigidBodyData>(out var body);
             var motion = dynamic && adrift?.Contains(e) == true
                 ? new RigidBodyData(velocity + Vector3.Transform(body.LinearVelocity - led, turn), Vector3.Transform(body.AngularVelocity, turn))

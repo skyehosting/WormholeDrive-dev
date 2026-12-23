@@ -17,7 +17,7 @@ namespace WormholeDrive.Game;
 /// <summary>
 /// The rigid component of the pilot's grid: what hangs on it by connectors, and on that again. No passengers or loose craft. Nor what
 /// is on a rotor, hinge or piston, although the game moves those as one with the ship too while they are locked: their place may
-/// change on the way, and putting them back where they were would wrench them.
+/// change on the way, and that is no drift.
 /// </summary>
 internal sealed class DockedGrids
 {

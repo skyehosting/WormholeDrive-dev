@@ -463,46 +463,24 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     }
 
     /// <summary>
-    /// Sees to it that what is docked keeps its place on the way (<see cref="DockGuard"/>). It pushes nothing: <see cref="Travellers.Fly"/>
-    /// gives every part the speed it needs to go with the ship, and this only looks, and puts back what is off for good.
+    /// Looks whether what is docked keeps its place on the way (<see cref="DockGuard"/>), and says so in the log if it doesn't. It moves
+    /// nothing: <see cref="Travellers.Fly"/> gives every part the speed it needs to go with the ship.
     /// </summary>
-    private void Guard(Trip trip, double now)
+    private void Guard(Trip trip)
     {
-        if (trip.Dock is not { } dock || trip.Guard.GaveUp || trip.Wreck)
+        if (trip.Dock is not { } dock || trip.GuardFailed)
             return;
         try
         {
-            if (trip.PuttingBack is { } under)
-            {
-                if (under.Waiting(now))
-                    return;
-                trip.PuttingBack = null;
-                if (under.Failure != null)
-                {
-                    trip.Guard.Stop();
-                    Log.Write($"Trip {trip.Id}: docked ships couldn't be put back in their places, so they are left as they are: {under.Failure.Message}");
-                    return;
-                }
-            }
             (double metres, double degrees) = dock.Off();
-            bool gaveUp = trip.Guard.GaveUp;
-            if (trip.Guard.Look(now, metres, degrees))
-            {
-                if (!dock.Connected(session, exact: true))
-                {
-                    trip.Guard.Stop(); // undocked on the way: it flies by itself now
-                    Log.Write($"Trip {trip.Id}: something undocked on the way.");
-                    return;
-                }
-                Log.Write($"Trip {trip.Id}: a docked ship is {metres:0.00} m and {degrees:0.0} degrees off its place: put back ({trip.Guard.PutBack} of at most {DockGuard.Most} times).");
-                (trip.PuttingBack = new DockedMove(dock, now, null)).PutBack(session, trip.Group);
-            }
-            else if (trip.Guard.GaveUp && !gaveUp)
-                Log.Write($"Trip {trip.Id}: putting docked ships back didn't help ({metres:0.00} m off), so they are left alone from now on.");
+            if (trip.Guard.Look(metres, degrees))
+                Log.Write(dock.Connected(session, exact: true)
+                    ? $"Trip {trip.Id}: DRIFT, a docked ship is {metres:0.00} m and {degrees:0.0} degrees off its place on the server."
+                    : $"Trip {trip.Id}: something undocked on the way.");
         }
         catch (Exception ex)
         {
-            trip.Guard.Stop();
+            trip.GuardFailed = true;
             Log.Write($"Trip {trip.Id}: docked ships aren't watched any more: {ex.Message}");
         }
     }
@@ -553,15 +531,12 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             trip.Crossing = null;
             if (move.Failure != null)
             {
-                Log.Write($"Trip {trip.Id}: docked crossing failed: {move.Failure}");
-                if (move.Landed == null || ++trip.ExitFailures >= 3)
+                Log.Write($"Trip {trip.Id}: the ship couldn't be moved with all that is docked to it in the game's own step, so it goes the simple way: {move.Failure}");
+                if (!move.Simply(trip.Group))
                 {
-                    // The existing stranded-lane recovery owns any remaining travellers.
                     Finish(trip, now);
+                    return;
                 }
-                // On exit keep the lane and landing reservation. Re-evaluate the
-                // live group on the next tick, including any genuine undocking.
-                return;
             }
             if (move.Landed is { } landed)
             {
@@ -587,7 +562,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         trip.Crew?.Keep(now, seconds);
         PassThroughLane(trip, now);
         Fly(trip, rules, now, 0);
-        Guard(trip, now);
+        Guard(trip);
         if (trip.ExitMouth is { Waiting: true } shut && !trip.Early && trip.Drop == null && trip.Voyage is { } bound && new ExitCue(shut.Cycle.OpeningSeconds, rules.ExitSpareSeconds).Due(bound.Remaining(now)))
             Nearing?.Invoke(shut);
         if (trip.Storm is { } storm && trip.Stage == TripStage.Riding)
@@ -939,20 +914,13 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         List<Entity> adrift = trip.Group.Members.Skip(own).ToList();
         var from = new WorldTransform(here.Centre, trip.Frame);
         var to = new WorldTransform(centre, outFrame);
-        // (Twice in vain: the simple way, rather than leave them in there.)
-        bool together = trip.ExitFailures < 2 && trip.Group.Grids.Skip(1).Any() && DockedMove.Possible(session);
+        bool together = trip.Group.Grids.Skip(1).Any() && DockedMove.Possible(session);
         var dock = together ? DockedGrids.Capture(session, trip.Group.Root, trip.Group.Grids) : null;
-        trip.PuttingBack?.Cancel();
         if (!together)
             trip.Group.Move(from, to, velocity, adrift);
         else
         {
-            // Saved trips can resume without an in-memory entrance snapshot.
-            // (Not once the guard has let go of them: they may have undocked on the way, and docked again somewhere else on it.)
-            if (dock != null && trip.Dock is { } original && !trip.Guard.GaveUp && original.SameMembers(dock))
-                dock = original; // (the places they had as they went in)
-            if (dock != null)
-                Log.Write($"Trip {trip.Id}: {dock.Count - 1} docked grids come out in {(dock == trip.Dock ? "the places they went in with" : "the places they have now")}; on the way they were at most {trip.Guard.Furthest:0.000} m off, put back {trip.Guard.PutBack} times.");
+            Log.Write($"Trip {trip.Id}: {trip.Group.Grids.Count()} grids come out as one{(trip.Dock != null ? $"; what is docked was at most {trip.Guard.Furthest:0.000} m off on the way" : "")}.");
             bool stands = Stands(trip, rules);
             var exit = new DockedMove(dock, now, arrived => Landed(trip, rules, arrived, here, axis, shift, centre, velocity, adrift, stands));
             exit.Queue(session, trip.Group, from, to, stands ? Vector3.Zero : velocity, adrift);

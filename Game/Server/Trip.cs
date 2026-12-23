@@ -15,12 +15,11 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public Travellers Group { get; } = group;
     public DockedGrids? Dock { get; init; }
     public DockedMove? Crossing { get; set; }
-    public int ExitFailures { get; set; }
     /// <summary>With ships docked to it: it stands still until then, so that all of them are in their places everywhere before it moves on.</summary>
     public double StillUntil { get; init; }
-    /// <summary>Watches that what is docked keeps its place on the way.</summary>
+    /// <summary>Looks whether what is docked keeps its place on the way.</summary>
     public DockGuard Guard { get; } = new();
-    public DockedMove? PuttingBack { get; set; }
+    public bool GuardFailed { get; set; }
     /// <summary>Not someone travelling on their own.</summary>
     public bool IsShip => Group.Root.TryGet<Keen.Game2.Simulation.WorldObjects.CubeGrids.CubeGridComponent>() != null;
     public int Lane { get; } = lane;
