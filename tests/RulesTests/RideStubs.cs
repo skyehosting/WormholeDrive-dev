@@ -19,6 +19,8 @@ namespace WormholeDrive.Game.Effects
     {
         public bool Dark => dark;
         public Quaternion? FarSky => farSky;
+        /// <summary>A tunnel drawn with it is in the Citizen style.</summary>
+        public bool Citizen { get; init; }
         public bool Disposed { get; private set; }
         public void Dispose() => Disposed = true;
     }

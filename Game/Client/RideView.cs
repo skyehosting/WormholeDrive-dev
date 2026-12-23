@@ -479,18 +479,26 @@ internal sealed class RideView : IDisposable
             _gasSeen = along - shape.Along;
         }
         _changed = false;
-        Vector3D at = middle + _axis * shape.Along;
+        bool flies = _ride is { Flies: true } && stretches > 0;
+        // Everything is placed by the size the shader is told, a hair off the radius: so is where the end is in the gas, or the walls shifted
+        // as the box goes from the end to the ship.
+        double size = TunnelRoute.PackSize(_radius, shape.Anchor, stretches, _route, Indoors, flies);
+        shape = shape with { Held = shape.Held * _radius / size };
         double flown = t + _pathOn;
-        if (_ride is { Flies: true } && stretches > 0)
+        // A ship that flies the tunnel itself goes over or under its bridges: told from where its gas begins, they are where the ship has them.
+        if (flies)
+            flown = Math.Max(0, flown + shape.Origin(size) / size / TunnelRoute.Speed);
+        if (_material.Citizen)
+            shape = Glide.Of(shape, TunnelRoute.LeftOut(flown, stretches), Math.Min(along - entrance, exit - along) / size, size);
+        Vector3D at = middle + _axis * shape.Along;
+        if (flies)
         {
             // The ship flies the tunnel's bends itself (TunnelFlight), along the lane's line. The shader's bends start from
             // where its gas does, which may be a few radii off the ship: the box goes aside so their middle is where the ship is.
-            double zShip = -shape.Origin(_radius) / _radius;
-            // And so are its bridges, which the ship goes over or under: told from there, they are where the ship has them.
-            flown = Math.Max(0, flown - zShip / TunnelRoute.Speed);
-            Vec2 bent = TunnelFlight.Axis(zShip, flown, TunnelFlight.ShaderBend(shape.Held) * TunnelFlight.Lasting(flown * TunnelRoute.Speed));
+            double zShip = -shape.Origin(size) / size, path = TunnelRoute.ToldPath(flown, stretches);
+            Vec2 bent = TunnelFlight.Axis(zShip, path / TunnelRoute.Speed, TunnelFlight.ShaderBend(shape.Held) * TunnelFlight.Lasting(path));
             Quaternion box = Flying.Frame(_axis); // (the box faces as TunnelView.Facing has it)
-            at -= (Vector3D.Transform(new Vector3D(1, 0, 0), box) * bent.X + Vector3D.Transform(new Vector3D(0, 1, 0), box) * bent.Y) * _radius;
+            at -= (Vector3D.Transform(new Vector3D(1, 0, 0), box) * bent.X + Vector3D.Transform(new Vector3D(0, 1, 0), box) * bent.Y) * size;
         }
         DressForTheExit(mouths);
         Draw(at, shape.Anchor, shape.Held, null, stretches, flown);

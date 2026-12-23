@@ -1031,13 +1031,13 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_SKINC 2.2       // and its contrast above that
 #endif
 #ifndef CB_STARR
-#define CB_STARR 0.03      // the skin's stars: how far their sky turns a unit along the wall (the sky laid many times larger, stars apart)
+#define CB_STARR 0.10      // the skin's stars: how far their sky turns a unit along the wall (the sky laid larger, its stars small points)
 #endif
 #ifndef CB_STAR0
 #define CB_STAR0 1.0       // the stars' share: only what stands this far above the sky round them (its stars)
 #endif
 #ifndef CB_STARK
-#define CB_STARK 0.12      // and how brightly they shine in the wall
+#define CB_STARK 0.18      // and how brightly they shine in the wall (few and small: a faint point each)
 #endif
 #ifndef CB_SKINM
 #define CB_SKINM 0.80      // and how much it shades the light the walls take (its clouds and voids in the lit membrane)
@@ -1943,7 +1943,8 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         skyInv = mean > 1e-5 ? 1.0 / mean : 0.0;
     }
     // One loop: the march, then (once it meets the wall) seven taps there: 4 for the normal (and, their mean, what the point is), 3 for
-    // the occlusion along the normal. So the room is inlined once (and [loop] in the game keeps it so).
+    // the occlusion along the normal (and before them, on a sheet of the sponge that may be all but open, one on along the ray). So the
+    // room is inlined once (and [loop] in the game keeps it so).
     float t = 0.05;
     bool hit = false;
     float4 info = float4(0.0, 0.0, 0.0, 0.0);
@@ -1951,22 +1952,23 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
     float3 pHit = origin, nAcc = float3(0.0, 0.0, 0.0), gAcc = float3(0.0, 0.0, 0.0), lAcc = float3(0.0, 0.0, 0.0);
     float aoAcc = 0.0;
     float dLast = 0.0, sLast = 0.0;   // (the over-relaxed march: the room at the last step, and how far that step went; 0: none to go by)
-    int total = CB_STEPS + 10 - int(look.dither * 0.5);
+    int total = CB_STEPS + 11 - int(look.dither * 0.5);
     for (int i = 0; i < total; i++)
     {
         float hAo = 0.35 * float((tap - 4) * (tap - 4));
         float3 o = tap == 0 ? float3(0.012, -0.012, -0.012) : tap == 1 ? float3(-0.012, -0.012, 0.012) : tap == 2 ? float3(-0.012, 0.012, -0.012)
-                 : tap == 3 ? float3(0.012, 0.012, 0.012) : normalize(nAcc + float3(0.0, 0.0, 1e-6)) * hAo;
+                 : tap == 3 ? float3(0.012, 0.012, 0.012) : (tap == 4 ? ray * (0.025 + 0.002 * t) : normalize(nAcc + float3(0.0, 0.0, 1e-6)) * hAo);
         float3 pos = tap < 0 ? origin + ray * t : pHit + o;
         float4 i1;
         float d = CbRoom(pos, F0, fo, look, backZ, frontZ, i1);
+        float eps = (0.002 + 0.0012 * t) * (1.0 + CB_RELAX * float(steps));   // (a grazing ray, many steps on, takes a coarser hit)
         if (tap == -1)
         {
             // (over-relaxed: where the room falls slowly along the ray, as it does down a chamber, a step goes up to CB_OMEGA times the safe
             // share of the room, as far as the safe spheres round the points before and after it still overlap, so nothing between is passed
             // by; where they do not, back to the safe step from the last point)
             if (sLast > 0.0 && sLast > CB_STEPK * (dLast + d)) { t -= sLast - CB_STEPK * dLast; sLast = 0.0; steps++; }
-            else if (d < (0.002 + 0.0012 * t) * (1.0 + CB_RELAX * float(steps))) { hit = true; tap = -4; info = i1; }   // (a grazing ray, many steps on, takes a coarser hit)
+            else if (d < eps) { hit = true; tap = -4; info = i1; dLast = d; }
             else
             {
                 // (how fast the room fell over the last step: 1 head-on; the step that keeps the spheres overlapping at that rate)
@@ -1982,9 +1984,27 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         }
         else if (tap < -1)
         {
-            t += d;                     // (three steps onto the surface itself: fine lines on it must not jitter with the march)
-            tap++;
-            if (tap == -1) { pHit = origin + ray * t; tap = 0; }
+            // (three steps onto the surface itself: fine lines on it must not jitter with the march. But a hit on the sponge's own sheets
+            // (not a lip's rolled edge, whose grazing gives the lip its bright line) must be a surface: where the room there only dips close
+            // to nothing and rises again behind, the ray has passed close by a septum or a skin that is all but open (melting away, or a
+            // window opening or closing as the structure moves), and it goes on through, as through the opening it is, so no torn,
+            // half-shaded film is drawn there. Seen as the room rising again under these steps (the ray then goes on by the room it has: a
+            // safe step); or, where the room is still a fair share of the margin after them, by one tap a little way on along the ray. Each
+            // such sheet costs the ray 8 of its steps, and none is gone through after its 56th, so a ray goes through a few at most.)
+            bool sheet = info.y > -0.09 && steps < 56;
+            if (tap > -4 && d > dLast && dLast > 0.0 && sheet) { hit = false; tap = -1; t += d; sLast = 0.0; steps += 8; }
+            else
+            {
+                t += d;
+                dLast = d;
+                tap++;
+                if (tap == -1) { pHit = origin + ray * t; tap = sheet && d > 0.35 * eps ? 4 : 0; }
+            }
+        }
+        else if (tap == 4)
+        {
+            if (d > dLast) { hit = false; tap = -1; t += 0.025 + 0.002 * t; sLast = 0.0; dLast = d; steps += 8; }
+            else tap = 0;
         }
         else
         {
@@ -2217,7 +2237,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
             float curv = 0.25 + 0.9 * info.z + 0.5 * smoothstep(0.2, 1.5, dd);
             float foot = t / max(facing, 0.12);
             float kD = foot * (3.5 * CB_SKINF + 1.3 * CB_SKINN * curv + 1.4 * CB_SKINW * gLt) * wl;
-            starL = CbSkinStars(qm, n, tc, rdx, rdy, foot * (1.0 + 0.5 * curv), skyInv, look.dither);
+            starL = CbSkinStars(qm, n, tc, rdx, rdy, foot * (1.0 + 0.5 * curv), skyInv, look.dither) * smoothstep(0.60, 0.72, dens);   // (in patches, here and there)
             // (and its gloss: the sky reflected, softly as a semi-gloss would, its turn with the wall twice the wall's)
             float rg = 0.09 + pixA * t / max(facing, 0.12) * 2.0 * curv;
             if (skyInv > 0.0)
@@ -2235,7 +2255,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         float skinD = max(skinL - CB_SKIN0, 0.0) * CB_SKINC;
         float skinB = skinD / (1.0 + 0.22 * skinD), reflB = reflL / (1.0 + 0.12 * reflL);
         float starB = max(starL - CB_STAR0, 0.0);
-        starB = starB / (1.0 + 0.04 * starB);
+        starB = starB / (1.0 + 0.35 * starB);
         float mottle = (0.75 + 0.5 * swell) * (1.0 - CB_SKINM + CB_SKINM * min(skinB, 2.5));
         float fres = 0.04 + 0.96 * pow(1.0 - facing, 5.0);
         float dw = q.z - we;
@@ -2260,8 +2280,9 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         float3 skinC = lerp(MR, lerp(LC, SH, 0.5), smoothstep(2.6, 4.2, skinB));
         float skinLit = min(Elit + 0.35 * EwNear + Espill + 0.3 * Eh, 3.0);
         col += skinC * skinB * (CB_SKINE + CB_SKINL * skinLit) * (0.35 + 0.65 * ao) * (1.0 - 0.55 * smoothstep(0.3, 2.0, dd));
-        // (and its stars, small and sharp where the wall is near, as bright as they stand above the sky round them)
-        col += lerp(LC, float3(0.85, 0.92, 1.0), lerp(0.55, 0.25, STORM)) * starB * CB_STARK * (0.5 + 0.5 * ao) * (1.0 - 0.6 * smoothstep(0.3, 2.0, dd));
+        // (and its stars: small points where the wall is near, in patches here and there, as bright as they stand above the sky round them but
+        // never more than faint, tinted by the light (blue-white; the passage's own red in STORM))
+        col += lerp(LC, float3(0.85, 0.92, 1.0), lerp(0.35, 0.0, STORM)) * starB * CB_STARK * (0.5 + 0.5 * ao) * (1.0 - 0.6 * smoothstep(0.3, 2.0, dd));
         // A lamp's light, and thin branching veins of it where it burns (lightning frozen in the throat): the network where a smooth
         // noise crosses its middle, a pixel or two wide at any distance, brightest by the throat, only near a hot core.
         float cosI = max(abs(dot(n, ray)), 0.25), foot = pixA * t;

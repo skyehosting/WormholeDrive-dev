@@ -23,6 +23,9 @@ internal sealed class FieldMaterial : IDisposable
 
     public SafeZoneFieldMaterialDefinition Definition { get; }
 
+    /// <summary>A tunnel drawn with it is in the Citizen style.</summary>
+    public bool Citizen { get; private init; }
+
     private FieldMaterial(SafeZoneFieldMaterialDefinition definition)
     {
         Definition = definition;
@@ -121,7 +124,8 @@ internal sealed class FieldMaterial : IDisposable
             b.EdgeSmoothness = 0.05f;
             b.RefractiveIndex = 1.05f;
         }
-        return new FieldMaterial(RuntimeDefinitionHelper.Create<SafeZoneFieldMaterialDefinition>(b, null, keepBuilderGuid: true));
+        return new FieldMaterial(RuntimeDefinitionHelper.Create<SafeZoneFieldMaterialDefinition>(b, null, keepBuilderGuid: true))
+            { Citizen = surface == Surface.Tunnel && !Plain(settings) && CitizenNow(settings) };
     }
 
     /// <summary>Always the same id, so every wormhole material shares one shader state instead of each adding its own.</summary>
