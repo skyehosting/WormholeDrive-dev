@@ -127,7 +127,7 @@ static class Check
             Console.WriteLine($"PATCHED|{patched.DeclaringType?.FullName}.{patched.Name}");
         int count = harmony.GetPatchedMethods().Count();
         if (count < 6) { Console.WriteLine($"FAIL|only {count} of 6 hooks applied"); bad++; }
-        bad += HotbarLookup(game, asm) + CallerSensitive(harmony) + LateShader(asm) + AheadOfTime(asm) + GpsStore.Check(game, plugin);
+        bad += HotbarLookup(game, asm) + HalfShading.Check(asm, harmony) + CallerSensitive(harmony) + LateShader(asm) + AheadOfTime(asm) + GpsStore.Check(game, plugin);
         Insides(game, used);
         Console.WriteLine(bad == 0 ? "ALL CHECKS PASSED" : $"{bad} PROBLEM(S)");
         return bad;

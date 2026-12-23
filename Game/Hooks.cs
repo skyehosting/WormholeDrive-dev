@@ -9,6 +9,7 @@ using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.Library.Utils;
 using SE2Core;
+using WormholeDrive.Game.Client;
 using WormholeDrive.Game.Drive;
 using WormholeDrive.Game.Server;
 
@@ -47,6 +48,7 @@ internal static class Hooks
     public static Feature GlassGoesIn = null!;
     public static Feature HullGoesIn = null!;
     public static Feature FliesOn = null!;
+    public static Feature HalfShading = null!;
 
     private static readonly ConditionalWeakTable<Session, StrongBox<bool>> Simulates = new();
 
@@ -206,6 +208,16 @@ internal static class Hooks
             f.NeedField(f.NeedField("Keen.Game2.Client.WorldObjects.CubeGrids.ArmorRenderComponent", "_sectorUpdateRecords")?.FieldType.GetGenericArguments().LastOrDefault(), "RenderSector");
             f.NeedField("Keen.Game2.Client.WorldObjects.CubeBlocks.Render.BlockRenderComponent", "_renderer");
         }, Effects);
+        // The tunnel at half the shading (Game/Client/HalfShading.cs): hooked only once a player asks for it. This says in the log whether it could be.
+        HalfShading = Feature.Define("The tunnel can be drawn at half the shading, if asked for (players)", f =>
+        {
+            RenderCarryOn.Load();
+            const string Core = "Keen.VRage.Render12.Core.";
+            f.NeedMethod(TunnelDraw.Job, TunnelDraw.Draws);
+            f.NeedMethod(TunnelDraw.Job, TunnelDraw.Draw);
+            f.NeedProperty(f.NeedField(Core + "CoreSystems", "DeviceWrap")?.FieldType, "D3DDevice");
+            f.Need("the renderer's draw of each material (GeometryPassJob)", TunnelDraw.Found);
+        }, Effects, Seamless);
         // Ships that are taken in just ahead of the player, or just behind, are drawn flying on (Game/Client/ShipsFlyOn.cs): their places are told
         // the renderer last of all, as the game closes a frame. (That method holds a lock, so it is never folded into another, where no hook would
         // reach it; the game's own telling of places is.)
