@@ -31,6 +31,16 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>The place its wormhole was opened to. Null: straight ahead, and in a note written before 0.9.2.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoalNote? Goal { get; init; }
+    /// <summary>Its tunnel was ended with it inside, and this is where it comes out: written down in the moment that was decided, so that a
+    /// save made before it is out brings it out there too, and not at the exit. Null: it is on its way as planned.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spot? DropAt { get; init; }
+    /// <summary>The way it faces there.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spot? DropAxis { get; init; }
+    /// <summary>What ended it: a word of <see cref="Rules.DropWhy"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DropWhy { get; init; }
     public Course Course => new(Home, Behind, Seconds, Wide, Size, Seed) { SpeedIn = SpeedIn, SpeedOut = SpeedOut };
     /// <summary>Where it is along its lane so long after the tunnel was dug.</summary>
     public double Along(double since) => Cruise * since + Course.Along(since - Entered, free: false);

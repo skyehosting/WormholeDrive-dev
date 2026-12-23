@@ -23,8 +23,6 @@ internal sealed class Wormhole
     public IReadOnlyList<string> Owners { get; private init; }
     /// <summary>It is a gate, or the dark behind one, or was before the world was loaded.</summary>
     public bool OwnersGate { get; private init; }
-    /// <summary>For a dark passage: the wormhole it lies behind.</summary>
-    public Wormhole? Parent { get; private init; }
     /// <summary>A gate between two station drives (two linked mouths), or a prebuilt one the server stood with no drives.</summary>
     public bool IsGate => Partner != null || Standing;
     /// <summary>A prebuilt station gate: no drive, no power, stands until the world ends or the setting is turned off.</summary>
@@ -37,16 +35,21 @@ internal sealed class Wormhole
     public double? UnsharedSince { get; set; }
     /// <summary>When someone was last in it, or on their way in or out.</summary>
     public double UsedAt { get; set; } = double.NegativeInfinity;
+    public Riders Riders { get; } = new();
     /// <summary>Ships that went in and haven't come out yet. A wormhole stays until they all have.</summary>
-    public int Riding { get; set; }
+    public int Riding => Riders.Count;
     /// <summary>What it cost; null for gates and the dark.</summary>
     public JumpQuote? Quote { get; init; }
     /// <summary>Its entrance is to close behind the first ship through.</summary>
     public bool CloseBehind { get; init; }
     /// <summary>A ship is through it, and its entrance closes as soon as nobody else is on their way in.</summary>
     public bool Through { get; set; }
-    /// <summary>Told to close (or collapsed). Its mouths shrink away; it is no longer what its drives hold.</summary>
-    public bool Closing { get; set; }
+    /// <summary>What has ended it so far, so that nothing ends it twice.</summary>
+    public EndMark End { get; } = new();
+    /// <summary>It was a warhead that ended it.</summary>
+    public bool Collapsed { get; set; }
+    /// <summary>Told to close (or shut down, or collapsed). Its mouths shrink away; it is no longer what its drives hold.</summary>
+    public bool Closing => End.Closing;
     public IReadOnlyList<Mouth> Mouths => _mouths;
 
     public Wormhole(long id, WormholeDriveComponent? drive, WormholeDriveComponent? partner, double kilometres)
@@ -75,7 +78,7 @@ internal sealed class Wormhole
     /// <summary>Digs the dark passage: in by the back of one of another wormhole's mouths, out at an exit of its own.</summary>
     public static Wormhole Beneath(long id, Wormhole above, Mouth back, double kilometres, double seconds)
     {
-        var hole = new Wormhole(id, above.Drive, null, kilometres) { DarkSeconds = seconds, Owners = above.Owners, OwnersGate = above.OwnersGate, Parent = above };
+        var hole = new Wormhole(id, above.Drive, null, kilometres) { DarkSeconds = seconds, Owners = above.Owners, OwnersGate = above.OwnersGate };
         hole._mouths.Add(new Mouth(back.Id, back.Door, back.Cycle, MouthKind.Entrance, back.OpenedAt, hole) { Dark = true });
         return hole;
     }

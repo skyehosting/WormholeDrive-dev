@@ -101,7 +101,8 @@ public static class SettingNotes
             ("CriticalExplodes", "true = a critical drive blows up. false = it only shuts down until it has cooled."),
             ("CriticalBlast", "Size of that explosion compared to the game's largest warhead. 1 = the same.")),
         Group("Switching off", "What switching a drive off does, in its panel or from a hotbar.",
-            ("SwitchedOffCools", "true = a drive that is switched off cools down by itself, slowly and without coolant. false = it needs coolant all the same.")),
+            ("SwitchedOffCools", "true = a drive that is switched off cools down by itself, slowly and without coolant. false = it needs coolant all the same."),
+            ("TunnelShutdown", "What shuts a tunnel, so that everybody inside drops out on the way: switch = switching the drive off, and the button; button = only the button; off = nothing.")),
         Group("Power", "What it costs to open a wormhole and to keep it open. Ship weight never matters.",
             ("PowerFactor", "Multiplies every power cost in this file. 1 = normal, 0.5 = half, 0 = free."),
             ("DrainBatteries", "true = a drive takes what it is missing from the grid's batteries."),
@@ -180,6 +181,8 @@ public static class SettingNotes
         Group("Other", "Loading, updates and testing.",
             ("LoadAheadKm", "How much of the world around the exit is loaded while you are still in the tunnel, in km (0 to 20). 0 = off."),
             ("CheckForUpdates", "Show a message in the game when a new version is out."),
+            ("EntryNotes", "true = as you fly up to a wormhole, a line says how far it leads and whether somebody can shut it while you are inside."),
+            ("SwitchNotesSeen", "On how many trips you were told that switching your own drive off drops everybody out. It is said three times. Set it to 0 to be told again."),
             ("Benchmark", "Measures what wormholes cost your PC. They blink while it runs. The result is in benchmark.txt."),
             ("Comments", "Write these explanations into this file. false = settings only.")),
     ];

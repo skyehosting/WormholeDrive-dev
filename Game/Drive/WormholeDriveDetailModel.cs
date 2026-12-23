@@ -69,6 +69,13 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Group(Main), Button("Close wormhole"), Label("Close wormhole"), ActionIcon("ActionIconButton"), WritableInInspectorWhen(nameof(CanClose), WritableWhen.True)]
     public void Close() => ClosePresses++;
 
+    // Always there to press, so that a hotbar has it too: the server says if there is nothing to shut. Only shown where the server knows it.
+    [Group(Main), Button("Shut down tunnel"), Label("Shut down tunnel"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(CanShutDown), ShowWhen.True)]
+    public void ShutDownTunnel() => Ask(new Rules.Request(Rules.ServerWords.Shutdown));
+
+    [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
+    public bool CanShutDown => ServerRules.Knows.Contains(Rules.ServerWords.Shutdown);
+
     /// <summary>
     /// Asks the server for something about this drive. In a player's game it is sent, and the server knows who asked; a hotbar runs on the
     /// server's own copy of the panel, which acts at once (WormholeDriveDetailModelServer), and there nobody knows who pressed.

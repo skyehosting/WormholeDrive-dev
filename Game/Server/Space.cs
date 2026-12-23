@@ -19,10 +19,16 @@ internal sealed class Space(Session session, Planets planets, Func<IReadOnlyColl
     /// <param name="kept">Places kept for exits that are being looked for.</param>
     public Surroundings Now(double now, IEnumerable<(Vector3D Centre, double Radius)> kept)
     {
+        return new Surroundings(planets.All(now), [.. standing(), .. kept], gates(), Guarded());
+    }
+
+    /// <summary>Every safe zone there is: as it stands where it is loaded, as it was last seen where it isn't.</summary>
+    public List<(Vector3D Centre, double Radius)> Guarded()
+    {
         List<(Vector3D Centre, double Radius)> zones = Zones();
         // (One that is loaded says itself how far it reaches.)
         zones.AddRange(Remembered().Where(r => !zones.Any(z => (z.Centre - r.Centre).Length() < 100)).ToList());
-        return new Surroundings(planets.All(now), [.. standing(), .. kept], gates(), zones);
+        return zones;
     }
 
     /// <summary>Every safe zone that is loaded.</summary>
