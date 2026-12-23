@@ -238,7 +238,7 @@
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
       <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
       <tr><td>Open straight ahead</td><td>Goes as far as the slider says, whatever place is picked.</td></tr>
-      <tr><td>Shut down tunnel</td><td>Shuts it at once. Everybody inside <a href="#off">drops out</a>.</td></tr>
+      <tr><td>Shut down tunnel</td><td>Shuts it. Everybody inside <a href="#off">comes out where they are</a>.</td></tr>
       <tr><td>Stays open</td><td>How long it stays open, in seconds. Longer costs more power and coolant.</td></tr>
       <tr><td>Open wormhole backwards</td><td>Opens it with its back to you, so that flying straight on takes you into the <a href="#dark">dark passage</a>. Ships only.</td></tr>
       <tr><td>Lights flicker as it tears open</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
@@ -284,8 +284,10 @@
 
   <section id="off">
     <h2>Switching off and shutting down</h2>
-    <p>Switching a drive off shuts its tunnel, and <strong>everybody in it drops out</strong>. The button <strong>Shut down tunnel</strong> in the panel does the same, and you can put it on a hotbar. A server that doesn't want this sets <code>TunnelShutdown</code> to "button" or "off".</p>
+    <p>Switching a drive off shuts its tunnel, and <strong>everybody in it comes out where they are</strong>, somewhere along the way. The button <strong>Shut down tunnel</strong> in the panel does the same, and you can put it on a hotbar. A server that doesn't want this sets <code>TunnelShutdown</code> to "button" or "off".</p>
     <p><strong>A drive that is switched off does not overheat.</strong> With no wormhole of its own standing open it cools down by itself, slowly and without coolant.</p>
+    <h3>How it goes</h3>
+    <p>Everybody inside gets an exit of their own. They see a flash, the exit comes up ahead, and {{ShutdownExitSeconds}} seconds later they fly out of it, as fast as they went in. It closes behind them. Where no exit can open (no room is found, or another opening is too near) the ship is out at once, in a flash. With <code>ShutdownExitSeconds</code> 0 everybody is.</p>
     <h3>Who drops out, and where</h3>
     <ul class="plain">
       <li>Everybody in the tunnel, also in the dark passage behind it. Whoever has less than three seconds to go comes out of the exit as planned.</li>
