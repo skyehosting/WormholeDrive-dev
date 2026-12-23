@@ -244,4 +244,36 @@ public class GateTroubleTests
         Assert.NotNull(world.Row(Ann, world.See()));
         Assert.Contains("s:Vallation Station", world.Book.Known(Ann));
     }
+
+    [Fact]
+    public void A_drive_built_again_at_a_hidden_base_is_hidden_too()
+    {
+        _world.Gates.Choose(_world.See(), GateMark.OwnOnly);
+        _world.Sights.Lost(AnnsDrive); // blown up; the new one is another block
+        string again = _world.See("new", at: Harbour + new Vector3D(30, 0, 0), owner: Cas), other = _world.See("dans", at: Harbour + new Vector3D(300, 0, 0), owner: Dan), far = _world.See("far", at: Outpost);
+        Assert.Equal((GateMark.OwnOnly, GateMark.ByCode, GateMark.ByCode), (_world.Gates.Of(again)!.Found, _world.Gates.Of(other)!.Found, _world.Gates.Of(far)!.Found));
+        Assert.Equal(Discovery.Known, _world.Sights.ComesBy(Ben, again));
+    }
+
+    [Fact]
+    public void Closed_after_a_mate_has_picked_it_its_name_is_told_no_more()
+    {
+        string id = _world.FoundByBen(GateMark.ByName);
+        _world.Goals.Pick(Ship, id, _world.Aims.Openly(Ann, id, Base), Ann, false);
+        Assert.Equal(Base, _world.Aims.Of(Ship).Goal!.Name);
+        _world.Gates.Choose(id, GateMark.OwnOnly);
+        _world.See(state: GateState.Shut);
+        Assert.Equal("A players' gate does not answer. Nothing was used.", _world.Aims.Of(Ship).Refusal);
+    }
+
+    [Fact]
+    public void Sold_while_it_is_picked_it_is_gone_for_the_old_owner_and_never_a_jump_straight_ahead()
+    {
+        string id = _world.See();
+        _world.Goals.Pick(Ship, id, _world.Aims.Openly(Ann, id, Base), Ann, false);
+        _world.See(owner: Dan);
+        Aim aim = _world.Aims.Of(Ship);
+        Assert.Null(aim.Goal);
+        Assert.Matches("^Gate .* is gone. Pick another place.$", aim.Refusal);
+    }
 }
