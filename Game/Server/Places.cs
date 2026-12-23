@@ -28,8 +28,8 @@ internal sealed class Places
 
     public Stations Stations { get; }
     public DriveGoals Goals { get; }
-    /// <summary>The signatures in this world's save: they lie in the same file.</summary>
-    public SignatureShelf Signatures => _file.Signatures;
+    /// <summary>The signatures players know of: they lie in the same file, and stand in the same list.</summary>
+    public SignatureWatch Signatures { get; }
     /// <summary>The world is being saved, or a minute has gone by: every time is to be brought up to this moment.</summary>
     public event Action? Settling;
 
@@ -42,6 +42,7 @@ internal sealed class Places
         _file = PlacesSave.Open(session, Pass);
         _book = new PlaceBook(_file);
         _goals = new GoalBook(_file);
+        Signatures = new SignatureWatch(_file.Signatures, config, new Factions(session, requests.Player).Together);
         Stations = new Stations(session, gates, space, _file);
         space.Remembered = Stations.Zones;
         var aims = new Aims(_goals, _book, () => Stations.All);
@@ -50,7 +51,7 @@ internal sealed class Places
         _discoveries.Found += Found;
         _desk = new PlaceDesk(_book, _goals, aims, Stations, people, news, config, () => _now);
         _desk.Serve(requests);
-        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf), aims, planets, news, config, () => _now);
+        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf), aims, planets, news, config, () => _now) { Signatures = Signatures };
         _lists.Serve(requests);
         _desk.Changed += _lists.Changed;
         _discoveries.Changed += _lists.Changed;
@@ -75,6 +76,9 @@ internal sealed class Places
 
     /// <summary>The slider of a drive has been moved: whoever moves it wants it to count.</summary>
     public void SliderMoved(WormholeDriveComponent drive) => _desk.Ahead(drive);
+
+    /// <summary>What a player's list says has changed.</summary>
+    public void Changed(Asker who) => _lists.Changed(who);
 
     public void WentIn(Travellers ship, Mouth entrance) => Goals.Left(ship, entrance.Door.Centre, _drives);
 

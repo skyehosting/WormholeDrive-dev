@@ -67,6 +67,7 @@ internal sealed class WormholeClient : IDisposable
     private Streamers? _streamers;
     private readonly Alarms _alarms;
     private readonly WayMarks _ways;
+    private readonly SignatureMarks _signatures;
     private readonly WhoPasses _who;
     private readonly PassingEffects _passingEffects = new();
     private readonly RockProbe _probe;
@@ -106,6 +107,7 @@ internal sealed class WormholeClient : IDisposable
         _session = session;
         _alarms = new Alarms(session, _sounds);
         _ways = new WayMarks(session);
+        _signatures = new SignatureMarks(session);
         _solids = new Solids(session);
         _who = new WhoPasses(session, _solids, _unseen);
         _probe = new RockProbe(session, _solids);
@@ -415,6 +417,7 @@ internal sealed class WormholeClient : IDisposable
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);
         _ways.Tick(camera.Entity.Data.GetWorldTransform().Position, now);
+        _signatures.Tick(camera.Entity.Data.GetWorldTransform().Position, _effects.Current.SignatureMarks, now);
         if (_jolt)
         {
             _jolt = false;
@@ -624,6 +627,8 @@ internal sealed class WormholeClient : IDisposable
             PlacesKnown.Take(changes);
         if (news.Way is { } way)
             _ways.Take(way, _now);
+        if (news.Signature is { } signature)
+            _signatures.Take(signature, _now);
         if (news.Hint is { } hint)
             Say(hint);
         if (news.Notice is { } notice)
@@ -1220,6 +1225,7 @@ internal sealed class WormholeClient : IDisposable
         Release("the view", _screen);
         Release("the ship lights", _shipLights);
         Release("the ways shown", _ways);
+        Release("the signatures shown", _signatures);
         Release("the flames and smoke of those who pass", _passingEffects);
         Release("what was out of the picture", _unseen);
         Release("the benchmark", _benchmark);

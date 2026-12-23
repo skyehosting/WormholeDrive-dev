@@ -28,6 +28,8 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
     }
 
     private readonly Dictionary<ClientId, Watcher> _watchers = new();
+
+    public required SignatureWatch Signatures { get; init; }
     private int _round;
 
     public void Serve(Requests requests)
@@ -80,6 +82,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
         {
             Only = only, Marks = rules.SetPointsPerPlayer >= 1, More = more, Empty = list.Any(r => r.Own) ? null : PlaceTexts.Empty(rules.DiscoverKm, rules.SetPointsPerPlayer >= 1),
             Antenna = PlaceTexts.Antenna(rules.DiscoverKm, drive.Working, drive.Working && Discoveries.HasAntenna(drive)),
+            Help = Signatures.HelpOf(watcher.Who.Key),
         };
         if (watcher.Whole)
             news.To(watcher.Who.Client, new News { Places = watcher.Has.Whole(head, list) });

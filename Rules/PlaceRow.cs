@@ -32,6 +32,8 @@ public sealed record PlacesHead(string? Goal)
     public bool Marks { get; init; }
     /// <summary>So many places more than are sent.</summary>
     public int More { get; init; }
+    /// <summary>Whether this player may call for help, or does.</summary>
+    public HelpState Help { get; init; }
 }
 
 /// <summary>A player's whole list, as they open a drive's panel.</summary>

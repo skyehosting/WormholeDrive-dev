@@ -1,4 +1,3 @@
-using Keen.Game2.Simulation.GameSystems.Factions;
 using Keen.Game2.Simulation.GameSystems.Identities;
 using Keen.Game2.Simulation.GameSystems.Ownership;
 using Keen.VRage.Core.Game.Components;
@@ -29,22 +28,18 @@ internal sealed class Signatures
     private readonly Ears<WormholeDriveComponent> _ears = new();
     private readonly Dictionary<WormholeDriveComponent, (bool Works, double At)> _antennas = new();
     private readonly Dictionary<string, ClientId> _here = new();
-    private readonly Dictionary<string, IdentityId> _identities = new();
     private readonly HashSet<string> _failed = new();
     private double _now, _passedAt = double.NaN;
 
     public required Func<IReadOnlyList<WormholeDriveComponent>> Drives { get; init; }
     public required Func<IReadOnlyList<Wormhole>> Holes { get; init; }
 
-    /// <summary>Signatures as players have them, for their lists.</summary>
-    public SignatureWatch Watch => _watch;
     /// <summary>A player's list of signatures has changed.</summary>
     public event Action<Asker>? Changed;
 
-    public Signatures(Session session, SignatureShelf shelf, Func<WormholeConfig> config, WhoIsWhere people, Requests requests, ServerNews news)
+    public Signatures(Session session, SignatureWatch watch, Func<WormholeConfig> config, WhoIsWhere people, Requests requests, ServerNews news)
     {
-        (_session, _config, _people, _requests, _news) = (session, config, people, requests, news);
-        _watch = new SignatureWatch(shelf, config, Together);
+        (_session, _watch, _config, _people, _requests, _news) = (session, watch, config, people, requests, news);
         _watch.Listen += opening => _ears.Ask(opening, Drives!());
         _watch.Show += (player, mark) =>
         {
@@ -105,7 +100,7 @@ internal sealed class Signatures
     {
         _now = now;
         foreach ((OpeningMark opening, WormholeDriveComponent drive) in _ears.Turn())
-            if (!drive.Entity.Gone() && Ear.Hears(drive.Working, Reach(drive), At(drive), opening.At, () => Antenna(drive)))
+            if (!drive.Entity.Gone() && Ear.Hears(drive.Working, Reach(drive, _config()), At(drive), opening.At, () => Antenna(drive)))
                 _watch.Noticed(opening, Aboard(drive));
         if (double.IsNaN(_passedAt) || now < _passedAt)
             _passedAt = now;
@@ -134,15 +129,14 @@ internal sealed class Signatures
     }
 
     /// <summary>How far a drive notices openings: as far as it opens them itself. A station drive that isn't on a station opens none.</summary>
-    public double Reach(WormholeDriveComponent drive)
+    public static double Reach(WormholeDriveComponent drive, WormholeConfig rules)
     {
         bool station = GateLinks.OnStation(drive);
-        WormholeConfig rules = _config();
         return drive.Size == DriveSize.Station ? station ? rules.StationMaxKm : 0 : rules.For(drive.Size).ShipMaxKm;
     }
 
     /// <summary>Whether an antenna works aboard, looked up once a second at most.</summary>
-    public bool Antenna(WormholeDriveComponent drive)
+    private bool Antenna(WormholeDriveComponent drive)
     {
         if (!_antennas.TryGetValue(drive, out var known) || _now - known.At > 1 || _now < known.At)
             _antennas[drive] = known = (Discoveries.HasAntenna(drive), _now);
@@ -206,24 +200,6 @@ internal sealed class Signatures
     private string NameOf(Entity body) => (OwnerOf(body) is { } owner ? _requests.NameOf(owner) : null) ?? "Somebody";
     private static string Key(IdentityId identity) => ((long)identity).ToString(System.Globalization.CultureInfo.InvariantCulture);
     private static Vector3D At(WormholeDriveComponent drive) => drive.Entity.Data.GetWorldTransform().Position;
-
-    private bool Together(string a, string b)
-    {
-        if (a == b)
-            return true;
-        try
-        {
-            if (!_identities.ContainsKey(a) || !_identities.ContainsKey(b))
-                foreach (IdentityId player in _session.Get<IdentitiesSessionComponent>().GetPlayerIdentityIds())
-                    _identities[Key(player)] = player;
-            return _identities.TryGetValue(a, out IdentityId one) && _identities.TryGetValue(b, out IdentityId other) && _session.Get<IFactions>().InSameFaction(one, other);
-        }
-        catch (Exception ex)
-        {
-            Note("factions", ex);
-            return false; // (then they read a code, as strangers do)
-        }
-    }
 
     private void FindPlayers()
     {

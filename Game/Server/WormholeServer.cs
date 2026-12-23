@@ -137,6 +137,7 @@ internal sealed class WormholeServer
         _trips.CameOut += trip => Guard("an arrival", () => _places.CameOut(trip));
         _signatures = new Signatures(session, _places.Signatures, () => Rules, _people, _requests, _news) { Drives = () => _drives, Holes = () => _holes };
         _places.Settling += _signatures.Settle;
+        _signatures.Changed += _places.Changed;
         _trips.IsOut += _signatures.Out;
         _requests.On("ahead", (_, drive, _) => drive.Order = DriveOrder.OpenAhead);
         _shutdowns = new Shutdowns(() => Rules, _access, _trips, _opener, _people, _news)
@@ -1306,6 +1307,8 @@ internal sealed class WormholeServer
                 double size = Math.Max(drive.GateMetres, pick.Drive.GateMetres);
                 var price = new PowerPrice(Rules);
                 text.AppendLine($"Opening costs {ShipOpener.Energy(price.ToOpenGate(pick.Km, size))}, then {price.ToHoldGate(pick.Km, size) / 1000:0.0} MW, half of it from each station.");
+                if (Rules.Signatures)
+                    text.AppendLine(SignatureTexts.GateNoticed);
             }
             else
                 text.AppendLine("Pick a station to link to.");
@@ -1327,6 +1330,8 @@ internal sealed class WormholeServer
                 text.AppendLine($"A wormhole {quote.Metres:0} m wide for this ship: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");
                 if (quote.Heat.Hot)
                     text.AppendLine($"Cooling it: {CoolantFor(drive, quote)}. This ship has {Math.Min(999, Math.Floor(100 * _coolant.Holds(drive, Plan(drive), Rules, _now, roughly: !drive.Watched) / Math.Max(1e-6, quote.Heat.Degrees * quote.Heat.Load))):0}% of that.{(CoolantPlan.Chosen(Rules.Cooling) ? "" : " (This server allows nothing else.)")}");
+                if (Rules.Signatures && hole == null)
+                    text.AppendLine(SignatureTexts.Noticed);
             }
         }
         if (InsideLine(drive, hole, station) is { Length: > 0 } inside)
