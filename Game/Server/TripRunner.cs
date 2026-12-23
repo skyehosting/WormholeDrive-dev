@@ -298,7 +298,9 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 Log.Write($"Trip {trip.Id} failed, taking it out where it was going: {ex}");
                 try
                 {
-                    if (trip.Stage == TripStage.Riding)
+                    if (trip.Seeks)
+                        LetOutAtOnce(trip, now); // (never to its old exit: that is shut, or never opened)
+                    else if (trip.Stage == TripStage.Riding)
                         BeginLeaving(trip, rules, now, early: false);
                     else
                         Finish(trip, now);
@@ -605,8 +607,14 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         {
             Log.Write($"Trip {trip.Id}: no opening could form for it: {ex}");
         }
+        LetOutAtOnce(trip, now);
+    }
+
+    /// <summary>No opening of its own for one whose tunnel was shut: it comes out in a flash, where there is room.</summary>
+    private static void LetOutAtOnce(Trip trip, double now)
+    {
         Log.Write($"Trip {trip.Id}: no opening of its own, it is let out at once.");
-        (trip.Stage, trip.Early, trip.LeavingSince, trip.Drop) = (TripStage.Leaving, true, now, plan with { Opens = 0 }); // (room is looked for on, from where that has got to)
+        (trip.Stage, trip.Early, trip.LeavingSince, trip.Drop) = (TripStage.Leaving, true, now, trip.Drop! with { Opens = 0 }); // (room is looked for on, from where that has got to)
     }
 
     /// <summary>It is on its way out of its exit: whoever would touch it waits until it is clear.</summary>
