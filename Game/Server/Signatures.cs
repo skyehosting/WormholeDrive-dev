@@ -26,10 +26,10 @@ internal sealed class Signatures
     private readonly ServerNews _news;
     private readonly SignatureWatch _watch;
     private readonly Ears<WormholeDriveComponent> _ears = new();
-    private readonly Dictionary<WormholeDriveComponent, (bool Works, double At)> _antennas = new();
+    private HashSet<Entity> _antennas = new();
     private readonly Dictionary<string, ClientId> _here = new();
     private readonly HashSet<string> _failed = new();
-    private double _now, _passedAt = double.NaN;
+    private double _now, _passedAt = double.NaN, _antennasAt = double.NegativeInfinity;
 
     public required Func<IReadOnlyList<WormholeDriveComponent>> Drives { get; init; }
     public required Func<IReadOnlyList<Wormhole>> Holes { get; init; }
@@ -113,9 +113,6 @@ internal sealed class Signatures
             double seconds = now - _passedAt;
             _passedAt = now;
             _watch.Pass(seconds, _here.Keys.ToHashSet(), Holes().SelectMany(h => h.Mouths).Select(m => m.Id).ToHashSet());
-            if (_antennas.Count > 0)
-                foreach (WormholeDriveComponent gone in _antennas.Keys.Where(d => d.Entity.Gone()).ToList())
-                    _antennas.Remove(gone);
         }
     }
 
@@ -138,12 +135,12 @@ internal sealed class Signatures
         return drive.Size == DriveSize.Station ? station ? rules.StationMaxKm : 0 : rules.For(drive.Size).ShipMaxKm;
     }
 
-    /// <summary>Whether an antenna works aboard, looked up once a second at most.</summary>
+    /// <summary>Whether an antenna works aboard. The world's antennas are looked over once a second at most, and only while something opens.</summary>
     private bool Antenna(WormholeDriveComponent drive)
     {
-        if (!_antennas.TryGetValue(drive, out var known) || _now - known.At > 1 || _now < known.At)
-            _antennas[drive] = known = (Discoveries.HasAntenna(drive), _now);
-        return known.Works;
+        if (_now - _antennasAt > 1 || _now < _antennasAt)
+            (_antennas, _antennasAt) = (Discoveries.WithAntenna(_session), _now);
+        return WhoIsWhere.PartsOf(drive.Grid).Overlaps(_antennas);
     }
 
     private void Help(Asker? asker, WormholeDriveComponent drive, Request request)
