@@ -26,7 +26,7 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
         if (!Counts(drive) || goals.Picked(drive.GateId) is not { } picked)
             return null;
         if (TellsOthers(drive, picked.Goal!, picked.By))
-            return PlaceTexts.OwnShipsOnly;
+            return PlaceTexts.NoReply(aims.Openly(picked.By, picked.Goal!, picked.Name)); // (As if it were shut: strangers aboard read this too, and not why.)
         if (picked.By.Length > 0 && !MayStill(drive, picked.By, out string who))
             return PlaceTexts.MayNot(who);
         return AimOf(drive).Refusal;
