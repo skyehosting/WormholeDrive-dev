@@ -213,7 +213,7 @@ static bool Shielded = false;               // a station's shield is in front of
 // where a rock stood behind the tunnel, its outline was left in it: the tunnel there was carried along with the rock, and all
 // round it with the sky. Whatever is behind, what we cover moves as it does where there is nothing but sky.
 static float Own = 0.0f;
-static float Counts = 1.0f;                 // how much more than other see-through things at the same pixel (OverSky)
+static float Counts = 1.0f;                 // how much more than other see-through things at the same pixel (OverSky, and under a shield)
 static float2 OwnMotion = float2(0.0f, 0.0f);
 #ifdef WRITE_MOTION_VECTOR
 // As PostProcess/SkyboxMotionVectorsPixel.hlsl has it: only the turning of the view moves the sky.
@@ -357,6 +357,15 @@ void OverSky(inout float4 ours, float4 cards, float2 uv, float emissivity)
 }
 
 #ifdef USES_LBUFFER
+// Whether the solid thing in a pixel, on the line of sight through a place on the screen, is of a ship that has gone in.
+bool GoneThere(float2 pixel, float2 uv, float3 across, float3 upward, float3 normal, float3 eye1, float side1, float scale)
+{
+    float3 sight = ComputeScreenRay(uv);
+    float there = SolidAt(pixel, sight, scale);
+    sight = normalize(sight);
+    return there < NOTHING_THERE * 0.5f && GoneIn(eye1 + float3(dot(sight, across), dot(sight, upward), -dot(sight, normal)) * there, side1, HiddenTo);
+}
+
 // What a mouth bends: the scene looked up along from (in view space) instead of straight through it. Not the opening itself,
 // which stands in the scene as well (it would be seen a second time, beside itself), nor a ship that has gone in (it isn't
 // there for those outside). eye1: the eye in the mouth's frame; across, upward, normal: its axes; w: the depth of the pixel.
@@ -369,14 +378,21 @@ float3 BentScene(float3 from, float2 screenUV, float w, float3 across, float3 up
     float3 scene = ApplyRefractionFalloff(screenUV, LBuffer.SampleLevel(LinearSampler, fromUV, 0).rgb, sound);
     float3 fromRay = float3(dot(from, across), dot(from, upward), -dot(from, normal));
     float2 hits = eye1.xy - fromRay.xy * (eye1.z / (abs(fromRay.z) > 1e-4f ? fromRay.z : 1e-4f));
-    scene = lerp(scene, min(SampleSkyboxColor(fromUV), 4.0f), eye1.z * fromRay.z < 0.0f ? smoothstep(R + 0.22f, R + 0.12f, length(hits)) : 0.0f);
+    float3 sky = SampleSkyboxColor(fromUV);
     if (passing)
     {
-        float there = SolidAt(UVToScreen(saturate(fromUV)), ComputeScreenRay(fromUV), scale);
-        if (there < NOTHING_THERE * 0.5f && GoneIn(eye1 + fromRay * there, side1, HiddenTo))
-            scene = min(SampleSkyboxColor(fromUV), 4.0f);
+        // (The colour is mixed from four pixels, so all four are asked: the one alone was sky right beside the ship, and a thin bright
+        // line was left all round it. And where the scene eases back to this pixel's own, that one is asked too, but only for its share:
+        // what is bent to here may be hull that is still out.)
+        float2 mixed = max(UVToScreen(saturate(fromUV)), 0.0f);
+        bool gone = false;
+        for (int k = 0; k < 4; k++)
+            gone = gone || GoneThere(mixed + float2(float(k % 2), float(k / 2)), fromUV, across, upward, normal, eye1, side1, scale);
+        if (gone) scene = sky;
+        else if (sound < 1.0f && GoneThere(UVToScreen(screenUV) + 0.5f, screenUV, across, upward, normal, eye1, side1, scale))
+            scene = lerp(SampleSkyboxColor(screenUV), LBuffer.SampleLevel(LinearSampler, fromUV, 0).rgb, sound);
     }
-    return scene;
+    return lerp(scene, min(sky, 4.0f), eye1.z * fromRay.z < 0.0f ? smoothstep(R + 0.22f, R + 0.12f, length(hits)) : 0.0f);
 }
 #endif
 
@@ -448,6 +464,10 @@ void __MaterialPixel(
         HiddenTo = floor(said / 16.0f) / 7.875f;
         RockAt = clamp(fmod(said, 16.0f) - 1.0f, 0.02f, SHROUD_LENGTH);
     }
+    // (And no further in than the ship reaches that goes through, where that is told: whatever else is behind the opening is seen. A ship
+    // that only stood there was painted over by the opening's back and by the ring's cloud, all but its windows, and another opening, by
+    // its mask, was taken for a ship as well and cleared away to the bare sky.)
+    if (passing && passingDeep > 0.0f) HiddenTo = min(HiddenTo, passingDeep + 0.1f);
     // (Whole numbers below 2^24, so they come apart exactly.)
     float strengths = materialInstance.TransitionFarDistance;
     if (!isTunnel && materialInstance.RefractiveIndex < 1.5f && strengths >= 0.0f && strengths < 1e6f)
@@ -588,11 +608,15 @@ void __MaterialPixel(
             float2 through = eye.xy - ray.xy * (eye.z / ray.z);
             float stir1;
             float2 way1 = through / max(length(through), 1e-4f);
-            hide = length(through) > EdgeRadius(way1, look, stir1);
+            // (Its surface has a pin-hole in the very middle, where its triangles would meet: FieldMesh.Opening. From behind, a dot of the
+            // ship showed there.)
+            hide = length(through) > EdgeRadius(way1, look, stir1) || (eye.z * side1 > 0.0f && length(through) < 0.001f);
         }
         Forget = hide ? 1.0f : 0.0f;
         result = hide ? float4(min(sky, 4.0f), 1.0f) : float4(0.0f, 0.0f, 0.0f, 0.0f);
         Own = result.w;
+        // (A station's shield draws the scene over again, with the ship in it, and that would be averaged with this.)
+        if (hide && Shielded) Counts = 100.0f;
     }
     else if (materialInstance.RefractiveIndex > 0.5f && materialInstance.RefractiveIndex < 1.5f)
     {
@@ -800,7 +824,10 @@ void __MaterialPixel(
             // the opening). Standing just behind the ship without that, it was taken for a part of the ship in there, and the whole
             // opening was cleared over it: only the rim was left, and the sky showed through.
             float slack = passing ? 0.5f + 0.02f * input.PositionScreenSpace.w : 0.0f;
-            further = Further(input.PositionScreenSpace.w + slack + (passing ? pocket * 1.03f / max(abs(ray.z), 0.05f) * entityInstanceCustomData.Scale / length(screenRay) : 0.5f + 0.005f * input.PositionScreenSpace.w), input.PositionScreenSpace.w);
+            // (From behind, the ship in there is before the opening, and what is still out beyond it: under a station's shield that is
+            // masked as well, for the shield draws over again all it finds there.)
+            float room1 = Shielded && ray.z * side1 < 0.0f ? 0.0f : pocket * 1.03f / max(abs(ray.z), 0.05f) * entityInstanceCustomData.Scale / length(screenRay);
+            further = Further(input.PositionScreenSpace.w + slack + (passing ? room1 : 0.5f + 0.005f * input.PositionScreenSpace.w), input.PositionScreenSpace.w);
             look.sees.y = SeenUpTo(float3(at, 0.0f) - ray * surfaceAt, ray, solidAt, surfaceAt, passing, side1, look);
             float front = gate ? 1.0f : step(0.0f, ray.z);
             look.time *= gate && ray.z < 0.0f ? -1.0f : 1.0f;   // (which way an exit flows is look.way's to say)
@@ -843,6 +870,7 @@ void __MaterialPixel(
 #endif
             }
             Own = result.w;
+            if (Shielded && inside && solidAt < surfaceAt && Own > 0.99f) Counts = 100.0f;   // (as in the shroud: its back covers what has gone in)
             float lens = r < R ? (1.0f - front) * smoothstep(0.15f, 0.95f, r) * 0.6f : (1.0f - smoothstep(1.0f, 1.28f, r)) * step(0.8f, R) * 0.5f;
             float2 shockDir;
             float warp = Warp(r, ShockR(at, gate ? seen : ray, look, shockDir), look);
@@ -917,6 +945,8 @@ void __MaterialPixel(
 #ifdef WRITE_MOTION_VECTOR
     OwnMotion = SkyMotion(input.PositionScreenSpace.xy);
 #endif
+    // (The game adds it all up in half floats, which end at 65504: a hundred times the brightest of its stars is more than that.)
+    if (Counts > 2.0f) result.rgb = min(result.rgb, 600.0f / max(materialInstance.EmissivityStrength, 0.001f));
     // The light is already what reaches the eye, so it isn't multiplied by the cover.
     output.NormalView = normal;
     output.Color = (ColorLinearPremultiplied)float4(result.rgb * materialInstance.EmissivityStrength * INVERSE_COLOR_BOOST, result.w);
@@ -926,7 +956,7 @@ void __MaterialPixel(
 // The game doesn't sort what is see-through: it averages it, and counts what is further off for less, a hundredth past some
 // 150 m. Seen through a cockpit's glass a tunnel would all but vanish behind the glass's own faint sheen, and the soft glow of
 // a distant mouth would be lost. Ours counts for what it covers, however far it is: unless a station's shield is in front of it,
-// which then shows over it as it should.
+// which then shows over it as it should, but for where ours hides a ship: the shield would show it.
 #ifdef PASS_TRANSPARENT
 #include <Common/TBuffer.hlsli>
 void WormholeTBufferWrite(out TBufferOutput output, float3 color, float3 addColor, float alpha, float linearZ, float weightFactor
@@ -936,9 +966,9 @@ void WormholeTBufferWrite(out TBufferOutput output, float3 color, float3 addColo
     )
 {
 #ifdef WRITE_MOTION_VECTOR
-    TBufferWrite(output, color, addColor, alpha, Shielded ? linearZ : 0.0f, weightFactor * Counts, motion);
+    TBufferWrite(output, color, addColor, alpha, Shielded && Counts < 2.0f ? linearZ : 0.0f, weightFactor * Counts, motion);
 #else
-    TBufferWrite(output, color, addColor, alpha, Shielded ? linearZ : 0.0f, weightFactor * Counts);
+    TBufferWrite(output, color, addColor, alpha, Shielded && Counts < 2.0f ? linearZ : 0.0f, weightFactor * Counts);
 #endif
 #ifdef WRITE_MOTION_VECTOR
     output.MotionVector = float4(OwnMotion, 0.0f, Own >= 0.5f ? 1.0f : 0.0f);

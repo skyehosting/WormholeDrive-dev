@@ -34,7 +34,7 @@
     <Game2Dir>$(SE2Bin)</Game2Dir>
   </PropertyGroup>
   <!-- What ships beside the DLL, so a plain build (the catalog's) lays out a working plugin: the block, its sounds, and the
-       one self-contained shader (WormholeContent\Shaders is generated from Shaders\ by tools/inline_shader.js). -->
+       two self-contained shaders (WormholeContent\Shaders is generated from Shaders\ by tools/inline_shader.js). -->
   <ItemGroup>
     <None Update="WormholeContent\WormholeDrive.vrgproj;WormholeContent\Content\**\*;WormholeContent\Shaders\**\*;Sounds\*.ogg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -63,7 +63,8 @@
 
 
   <ItemGroup>
-    <!-- The shader the renderer uses (WormholeShaders.cs). In the DLL, so it can't be missing or of another version. -->
+    <!-- The shaders the renderer uses (WormholeShaders.cs). In the DLL, so they can't be missing or of another version. -->
     <EmbeddedResource Include="WormholeContent\Shaders\Wormhole\WormholePixel.hlsl" LogicalName="WormholePixel.hlsl" />
+    <EmbeddedResource Include="WormholeContent\Shaders\Wormhole\WormholeGlass.hlsl" LogicalName="WormholeGlass.hlsl" />
   </ItemGroup>
 </Project>
