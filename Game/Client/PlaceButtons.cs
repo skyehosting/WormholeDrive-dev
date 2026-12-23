@@ -31,7 +31,7 @@ internal sealed class PlaceButtons
     public PlaceButtons(Action<Request> ask, double text)
     {
         (_ask, _text) = (ask, text);
-        _point = Add("Set a point here", () => Name("", "", "Name of this point (or leave it empty)"));
+        _point = Add("Set a point here", () => Name("", "", "Or leave it empty"));
         _star = Add("Star", () => Ask("star"));
         _rename = Add("Rename", () => Name(_row!.Id, _row.Name, "Its own name again"));
         _forget = Add("Forget", Forget);
@@ -68,7 +68,7 @@ internal sealed class PlaceButtons
         _point.IsVisible = _marks;
         _star.IsVisible = _rename.IsVisible = _forget.IsVisible = own;
         _star.Content = _row is { Star: true } ? "Unstar" : "Star";
-        _forget.Content = _sure != null ? $"Delete {_row!.Name}? Press again." : _row is { Point: true } ? "Delete" : "Forget";
+        _forget.Content = _sure != null ? "Delete? Press again." : _row is { Point: true } ? "Delete" : "Forget";
         _towards.IsVisible = _row is { Towards: true };
         _way.IsVisible = own && _row is { Km: not null };
         _way.Content = Shown ? "Hide the way" : "Show the way";

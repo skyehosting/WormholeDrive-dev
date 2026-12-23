@@ -82,7 +82,7 @@ internal sealed class PlacesView
             ItemsSource = _items, SelectionMode = SelectionMode.Single, MaxHeight = _text * LeastList, Background = Brushes.Transparent, Padding = default,
             ItemTemplate = new FuncDataTemplate<PlaceItem>((_, _) => row.Make()),
         };
-        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled); // (long names end in dots, nothing is moved sideways)
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled); // (nothing is moved sideways)
         ScrollViewer.SetVerticalScrollBarVisibility(list, ScrollBarVisibility.Auto);
         // The game centres what stands in its lists; here every line goes from edge to edge.
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>()) { Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch), new Setter(TemplatedControl.PaddingProperty, default(Thickness)), new Setter(Layoutable.MarginProperty, default(Thickness)), new Setter(Layoutable.MinHeightProperty, 0.0) } });
