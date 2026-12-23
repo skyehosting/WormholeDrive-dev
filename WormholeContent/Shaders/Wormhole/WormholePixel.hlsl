@@ -1186,7 +1186,7 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_SKINR 3.5       // and how fast round the currents (units a second where they are strong)
 #endif
 #ifndef CB_SKINA
-#define CB_SKINA 0.55      // how strongly the finer currents curl it (more: marble)
+#define CB_SKINA 0.48      // how strongly the finer currents curl it (more: marble)
 #endif
 #ifndef CB_SKINT
 #define CB_SKINT 7.0       // how long each of the skin's two layers flows before it starts over, unseen (seconds)
@@ -1195,7 +1195,7 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_GLOSS 0.10      // the sky reflected in the walls, glassy at a slant (x Fresnel)
 #endif
 #ifndef CB_BREATH
-#define CB_BREATH 0.70     // how far the windows open and close, at most (u; CbPulse)
+#define CB_BREATH 0.60     // how far the windows open and close, at most (u; CbPulse)
 #endif
 #ifndef CB_OLCLOSE
 #define CB_OLCLOSE 1.4     // how firmly the sponge closes round the second exit (its walls a clean membrane)
@@ -1219,7 +1219,7 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_MEET 1.0        // how exactly the walls are met: the march stops within this many times a pixel or so of them (three steps on from there follow)
 #endif
 #ifndef CB_COARSE
-#define CB_COARSE 1.0      // how much less exactly the walls are met at the least detail
+#define CB_COARSE 1.6      // how much less exactly the walls are met at the least detail
 #endif
 #ifndef CB_KCORE
 #define CB_KCORE 40.0      // and its core seen directly
@@ -1272,7 +1272,7 @@ CbSkin CbSkinOf(float3 q, float3 n, float3 bend, float tc)
     float3 run = cross(n, s.slow) * CB_SKINR, on = float3(q.xy, q.z - tc * CB_SKINV);
     float age = tc / CB_SKINT + s.slow.z * 1.5, a0 = frac(age), a1 = frac(age + 0.5);
     s.part = abs(1.0 - 2.0 * a0);
-    float3 k = float3(1.0, 1.0, 0.35) * (0.09 * CB_SKINF);
+    float3 k = float3(1.0, 1.0, 0.35) * (0.078 * CB_SKINF);
     float3 w0 = CbSwirl((on - run * ((a0 - 0.5) * CB_SKINT)) * k + s.slow * 0.12), w1 = CbSwirl((on - run * ((a1 - 0.5) * CB_SKINT)) * k + s.slow * 0.12);
     s.swirl = lerp(w0, w1, s.part);
     float3 base = n * CB_SKINN + s.slow * 1.6 + bend;
@@ -2799,7 +2799,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         {
             if (tap < 3) { nAcc += o * (d - dHit); gAcc += o * (i1.x - info.x - 0.8 * (i1.y - info.y)); lAcc += o * (i1.w - info.w); }
             else aoAcc += (hAo - d) / hAo;
-            tap = tap == 2 ? 5 + CB_AOMINE : (tap > 4 ? tap + CB_AOTAPS : tap + 1);
+            tap = tap == 2 ? (detail > 0.1 ? 5 + CB_AOMINE : 7) : (tap > 4 ? tap + CB_AOTAPS : tap + 1);
         }
     }
 #if CB_DEBUG > 0
@@ -2856,7 +2856,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         n = normalize(nAcc + float3(0.0, 0.0, 1e-6)); q = float3(p.xy - CbOnArc(arc, p.z), p.z + look.path);
         float2 lead = CbSlope(arc, p.z);                    // how the way slants here off the main line, and all that hangs on it with it
         dd = max(-info.x, 0.0); facing = saturate(-dot(n, ray));   // (how deep behind the chamber's wall: down a window)
-        ao = saturate(1.0 - aoAcc * 0.45);
+        ao = saturate(1.0 - aoAcc * 0.45 * smoothstep(0.1, 0.5, detail));   // (with less detail less of it, till it need not be asked for)
         // (how fast the lip's field changes along the wall)
         float3 gl = gAcc / 0.000576;
         float gn = dot(gl, n);
@@ -3133,7 +3133,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
             skinB = skinD / (1.0 + 0.22 * skinD) * lerp(1.0, 1.7 * strand, close1); reflB = reflL / (1.0 + 0.12 * reflL);
             // Thin branching veins of light (lightning frozen in the throat): the network where a smooth noise crosses its middle, a pixel or two
             // wide at any distance, brightest by a lamp's throat; only here and there: a few veins, not a marble.
-            float vPatch = smoothstep(0.02, 0.17, slow.z + 0.5 * bent.z);
+            float vPatch = smoothstep(0.02, 0.17, slow.z + 0.5 * bent.z) * smoothstep(0.1, 0.5, detail);
             if (vPatch > 0.0)
             {
                 float3 vw = q + 4.2 * bent + 0.8 * s.swirl;
