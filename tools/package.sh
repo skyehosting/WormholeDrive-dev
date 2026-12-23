@@ -8,11 +8,15 @@ for shader in WormholePixel WormholeGlass; do node tools/inline_shader.js Shader
 # The site's wiki says what this version's settings and prices are.
 dotnet run -c Release --project tools/wiki -- . | tail -1
 dotnet build -c Release --nologo -v q
-# The tests take seconds; the test runner itself now and then loses its test host or hangs. Each try gets three minutes, and a
+# The fly-through check (below) runs while the tests do: both are built first, so that neither builds under the other.
+dotnet build tests/RulesTests -c Release --nologo -v q > obj/build-tests.txt || { cat obj/build-tests.txt; exit 1; }
+dotnet build tools/crossings -c Release --nologo -v q > obj/build-crossings.txt || { cat obj/build-crossings.txt; exit 1; }
+dotnet run -c Release --no-build --project tools/crossings -- all only=spaced > obj/crossings.txt & CROSSINGS=$!
+# The tests take about a minute; the test runner itself now and then loses its test host or hangs. Each try gets three minutes, and a
 # stuck one is stopped (only the test hosts it started) and tried again, up to three times. A test that fails stops the release.
 for try in 1 2 3; do
   began=$(date +%s)
-  if VSTEST_CONNECTION_TIMEOUT=200 timeout 180 dotnet test tests/RulesTests -c Release --nologo -v q > obj/tests.txt 2>&1; then
+  if VSTEST_CONNECTION_TIMEOUT=200 timeout 180 dotnet test tests/RulesTests -c Release --no-build --nologo -v q > obj/tests.txt 2>&1; then
     grep -E "Passed!|Failed!" obj/tests.txt; break
   fi
   if grep -qE "Failed!|\[FAIL\]|error CS" obj/tests.txt && ! grep -q "Test Run Aborted" obj/tests.txt; then cat obj/tests.txt; echo "NOT RELEASED: a test failed"; exit 1; fi
@@ -21,7 +25,7 @@ for try in 1 2 3; do
   [ "$try" = 3 ] && { tail -5 obj/tests.txt; echo "NOT RELEASED: the test runner hung three times"; exit 1; }
 done
 # Ships that fly on through an opening (ShipsFlyOn): flown in a model of the server, none may blink, jump or touch another.
-dotnet run -c Release --project tools/crossings -- all only=spaced > obj/crossings.txt || { grep BROKEN obj/crossings.txt | head; echo "NOT RELEASED: ships that fly on break a limit"; exit 1; }
+wait $CROSSINGS || { grep BROKEN obj/crossings.txt | head; echo "NOT RELEASED: ships that fly on break a limit"; exit 1; }
 tail -1 obj/crossings.txt
 [ "$1" = "--content" ] || [ ! -f WormholeContent/Content/definitionsets.vrb ] && bash tools/content/build_content.sh
 # Built next to the installed copy: a running game may be using release/WormholeDrive.
