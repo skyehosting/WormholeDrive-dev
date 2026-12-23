@@ -599,7 +599,10 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                         LookForRoom(trip, plan, now);
                     return;
                 }
-                if (!RoomFound(trip, now) || GiveWayOut(trip, plan, now))
+                if (!RoomFound(trip, now))
+                    return;
+                // No opening in rock or in a ship: only where room was really found.
+                if (trip.Landing is { Answered: true, NoRoom: false } && GiveWayOut(trip, plan, now))
                     return;
             }
         }
