@@ -2463,6 +2463,9 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
     float endZ = ray.z < 0.0 ? backZ : frontZ;
     float tEnd = abs(endZ) < 900.0 && abs(ray.z) > 1e-4 ? (endZ - origin.z) / ray.z + lip / abs(ray.z) : 1e6;
     if (tEnd <= 0.0) tEnd = 1e6;
+    // (the walls draw together towards an end over its last 55 u: one that is told only now, from 102 u, brings that along from beyond its place, or every wall far ahead
+    // moved in that very frame)
+    float backR = backZ - 55.0 * smoothstep(60.0, 102.0, -backZ), frontR = frontZ + 55.0 * smoothstep(60.0, 102.0, frontZ);
     // One loop: the march, then (once it meets the wall) seven taps there: 4 for the normal (and, their mean, what the point is), 3 for
     // the occlusion along the normal (and before them, on a sheet of the sponge that may be all but open, one on along the ray). So the
     // room is inlined once (and [loop] in the game keeps it so).
@@ -2500,7 +2503,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         if (tap > 6) break;
         float4 i1;
         CbFar = t;
-        float d = CbRoom(pos, pl, arc, look, backZ, frontZ, i1), dRoom = d;
+        float d = CbRoom(pos, pl, arc, look, backR, frontR, i1), dRoom = d;
         // (all hangs on the way, which slants: how fast a point of this line of sight moves in the way's own measure, and so how fast its room may fall)
         if (tap < 0) { float2 v = ray.xy - CbLead * ray.z; d /= max(sqrt(dot(v, v) + ray.z * ray.z), 0.9); d = min(d, 0.7 * d + 0.6); }   // (and a long step a little shorter: the walls' swells add up over it)
         float eps = (0.002 + 0.0016 * t + 0.00004 * t * t) * (1.0 + CB_RELAX * float(steps)) * coarse;   // (a grazing ray, many steps on, takes a coarser hit)
