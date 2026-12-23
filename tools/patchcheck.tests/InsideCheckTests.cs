@@ -66,6 +66,30 @@ public sealed class InsideCheckTests : IDisposable
         Assert.Contains("nothing can be said of: Ship.Small.Ships.ILoads", said);
     }
 
+    /// <summary>One renamed in the game that is only looked up by name: the plugin comes without it then, and all the rest still fits.</summary>
+    [Fact]
+    public void OneThatIsNoLongerFoundIsSaid()
+    {
+        using SmallGame game = new(), next = new(SmallGame.Source.Replace("int[] Table()", "int[] Tables()").Replace("Table()[0]", "Tables()[0]"), "1.0.1.0");
+        Write(game, "Step", "Table");
+        string said = Compare(next, "Step");
+        Assert.StartsWith("NO LONGER FOUND: 1 of the 2 game methods written down for 1.0.0.0: Small.Ships.Ship.Table. ", said);
+        Assert.Contains("\nNothing changed inside the other 1 game methods", said);
+        Assert.Contains("--write", said);
+        var to = new StringWriter();
+        Ask(next, (check, _) => check.Show(game.Folder, null, to), "Step");
+        Assert.Contains("No longer found, or no longer used by us, of those written down for 1.0.0.0: Small.Ships.Ship.Table.", to.ToString());
+        Write(next, "Step");
+        Assert.StartsWith("Nothing changed inside the 1 game methods", Compare(next, "Step"));
+    }
+
+    [Fact]
+    public void AFolderWithoutAGameIsSaid()
+    {
+        using var game = new SmallGame();
+        Assert.Contains(_known, Assert.Throws<FileNotFoundException>(() => Ask(game, (check, _) => check.Show(_known, null, TextWriter.Null), "Step")).Message);
+    }
+
     [Fact]
     public void WhatChangedIsShownFromTheOldFiles()
     {

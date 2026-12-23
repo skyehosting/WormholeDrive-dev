@@ -337,7 +337,10 @@ It is a warning and stops nothing. The `tools\patchcheck` line above takes one o
 3. Keep a copy of this version's own program files (`VRage*.dll`, `Game2*.dll`, `SpaceEngineers2.dll`) for the next time,
    outside the repo: they are Keen's and never go into git.
 
-It doesn't see names that are looked up inside a method of ours, nor what the game's methods call in turn.
+A method it no longer finds (`NO LONGER FOUND`) was renamed or taken out by Keen, or we stopped using it: find out which before `--write`.
+
+It doesn't see names that are looked up inside a method of ours, nor what the game's methods call in turn, nor values they read that are
+set elsewhere: what a field starts with, or what a constructor puts into it (the least distance of a search, say).
 `dotnet test tools\patchcheck.tests -c Release` tries it on small programs of its own.
 
 `tools\preview\preview.html` (built by `tools\preview\b.sh`) shows the wormhole's shader live in a browser, on the

@@ -152,17 +152,25 @@ static class Check
     private static int Ask(string game, UsedMethods used, string[] ask)
     {
         using var inside = new InsideCheck(game, KnownFolder(), used.Find());
-        switch (ask)
+        try
         {
-            case ["--write"]:
-                inside.Write(Console.WriteLine);
-                return 0;
-            case ["--show", _] or ["--show", _, _]:
-                inside.Show(ask[1], ask.ElementAtOrDefault(2), Console.Out);
-                return 0;
-            default:
-                Console.WriteLine("only --show \"<older Game2 folder>\" [part of a method's name], or --write");
-                return 2;
+            switch (ask)
+            {
+                case ["--write"]:
+                    inside.Write(Console.WriteLine);
+                    return 0;
+                case ["--show", _] or ["--show", _, _]:
+                    inside.Show(ask[1], ask.ElementAtOrDefault(2), Console.Out);
+                    return 0;
+                default:
+                    Console.WriteLine("only --show \"<older Game2 folder>\" [part of a method's name], or --write");
+                    return 2;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or BadImageFormatException) // (a folder that isn't the game's, a damaged file)
+        {
+            Console.WriteLine(ex.Message);
+            return 2;
         }
     }
 

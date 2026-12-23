@@ -20,8 +20,18 @@ internal sealed class Known
     /// <param name="all">All that we use now.</param>
     public (string Fingerprint, int Steps)? Of(string method, IReadOnlySet<string> all)
     {
+        return Was(method, all) is { } was ? (_methods[was].Fingerprint, _methods[was].Steps) : null;
+    }
+
+    /// <summary>Those in here that none of what we use now was: renamed or gone in the game, or no longer used by us.</summary>
+    /// <param name="all">All that we use now.</param>
+    public IReadOnlyList<string> Gone(IReadOnlySet<string> all) => [.. _methods.Keys.Except(all.Select(m => Was(m, all)))];
+
+    /// <summary>What a method went by in here; null where that can't be told.</summary>
+    private string Was(string method, IReadOnlySet<string> all)
+    {
         string[] was = _methods.ContainsKey(method) ? [method] : [.. _methods.Keys.Where(m => m.Split('(')[0] == method.Split('(')[0] && !all.Contains(m))];
-        return was.Length == 1 ? (_methods[was[0]].Fingerprint, _methods[was[0]].Steps) : null;
+        return was.Length == 1 ? was[0] : null;
     }
 
     /// <summary>The version last looked at: this one, else the newest before it, else the first after it; null where none was.</summary>
@@ -36,9 +46,12 @@ internal sealed class Known
         var known = new Known(game);
         string[] lines = File.ReadAllLines(PathOf(folder, game));
         if (!lines.Contains(Reading))
-            throw new InvalidDataException($"{PathOf(folder, game)} was written by another version of this check: --write writes it anew.");
-        foreach (string[] parts in lines.Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split(' ', 4, StringSplitOptions.RemoveEmptyEntries)))
-            known._methods[parts[3]] = (parts[0], int.Parse(parts[1]), parts[2]);
+            throw new InvalidDataException($"{PathOf(folder, game)} was written by another version of this check, or isn't whole: --write writes it anew.");
+        for (int i = 0; i < lines.Length; i++)
+            // (Where branches were joined, marks may be left in it, or a method twice.)
+            if (lines[i].Length > 0 && lines[i][0] != '#'
+                && !(lines[i].Split(' ', 4, StringSplitOptions.RemoveEmptyEntries) is [var fingerprint, var steps, var from, var method] && int.TryParse(steps, out int count) && known._methods.TryAdd(method, (fingerprint, count, from))))
+                throw new InvalidDataException($"{PathOf(folder, game)} is damaged in line {i + 1} (\"{lines[i]}\"): --write writes it anew.");
         return known;
     }
 
