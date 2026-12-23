@@ -45,11 +45,16 @@ public static class TunnelRoute
     /// in the tunnel's gas (18-31, in 1/160 radii). In a mouth's plane there is nothing to come, and the first field carries
     /// the age of a ship's ripple over it instead (<see cref="PackRipple"/>).
     /// </summary>
-    public static uint Pack(double elapsed, double held, int stretches)
-    {
-        uint path = stretches > 0 ? (uint)Math.Clamp(Math.Round(Whole(elapsed) * Speed * PathSteps), 0, (1 << 18) - 1) : 0;
-        return path | (uint)Math.Clamp(Math.Round(Math.Abs(Whole(held)) * 160), 0, (1 << 14) - 1) << 18;
-    }
+    public static uint Pack(double elapsed, double held, int stretches) =>
+        (uint)(ToldPath(elapsed, stretches) * PathSteps) | (uint)Math.Clamp(Math.Round(Math.Abs(Whole(held)) * 160), 0, (1 << 14) - 1) << 18;
+
+    /// <summary>How far along the shader is told the ship is, in radii: a whole number of steps (<see cref="PathSteps"/>), and 0 with nothing along the way.</summary>
+    public static double ToldPath(double elapsed, int stretches) =>
+        stretches > 0 ? Math.Clamp(Math.Round(Whole(elapsed) * Speed * PathSteps), 0, (1 << 18) - 1) / PathSteps : 0;
+
+    /// <summary>What that leaves out of how far along it really is, in radii: half a step at the most, either way (<see cref="Glide"/>).</summary>
+    public static double LeftOut(double elapsed, int stretches) =>
+        stretches > 0 ? Math.Clamp(Whole(elapsed) * Speed, 0, LongestPath) - ToldPath(elapsed, stretches) : 0;
 
     /// <summary>The same at a mouth's plane: no end further off, and the ripple's age in 1/1024 s plus 1 (0 = none).</summary>
     public static uint PackRipple(double? age) =>
