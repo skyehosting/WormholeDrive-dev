@@ -183,11 +183,14 @@ public class SharedPlacesTests
         Assert.NotNull(_world.Row(Ben, home));
     }
 
+    private void Share(string id) => _world.File.Players[Ann].Shared.Add(id);
+
     [Fact]
     public void Hundreds_of_shared_places_push_nobodys_own_ones_out()
     {
         for (int i = 0; i < 700; i++)
-            _world.SharedPoint(Ann, $"Point {i}");
+            Share(_world.Point(Ann, $"Point {i}")); // (as a file may have them)
+        _world.Shares.Look(Ann);
         var far = new Keen.VRage.Library.Mathematics.Vector3D(9e8, 0, 0);
         string own = _world.Book.Mark(Ben, far, "Far away", 20)!.Id;
         IReadOnlyList<PlaceRow> rows = _world.Rows.For(Ben, Ship, Here, true, _world.Rules, [], out int more);

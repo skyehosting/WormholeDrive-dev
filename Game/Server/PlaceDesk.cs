@@ -99,7 +99,11 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
     private bool Share(Asker who, WormholeDriveComponent drive, string id)
     {
         if (Shares.Toggle(who.Key, id) is not { } shared)
+        {
+            if (Shares.May(who.Key, id))
+                Say(who, drive, ShareTexts.SharesEnough, Tone.Refused);
             return false;
+        }
         string name = aims.Find(who.Key, id)?.Name ?? "";
         Say(who, drive, shared ? ShareTexts.IsShared(name, Shares.HasMates(who.Key)) : ShareTexts.IsNotShared(name), Tone.Info);
         return true;

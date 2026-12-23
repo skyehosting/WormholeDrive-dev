@@ -8,6 +8,7 @@ public static class ShareTexts
     /// <summary>Before what a place is, in the others' lists.</summary>
     public static string From(IEnumerable<string> names) => $"from {string.Join(" and ", names)}";
     public static string IsShared(string name, bool mates) => mates ? $"{name} is shared with your faction." : $"{name} is shared, but nobody is in your faction yet.";
+    public static readonly string SharesEnough = $"You share {SharedPlaces.Most} places. Stop sharing one of them first.";
     public static string IsNotShared(string name) => $"{name} is no longer shared.";
     public static string Told(string name, int people) => people switch
     {

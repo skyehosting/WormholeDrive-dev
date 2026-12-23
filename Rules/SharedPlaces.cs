@@ -13,6 +13,8 @@ public readonly record struct SharedPlace(string Id, IReadOnlyList<string> From)
 /// <param name="everybody">All players this world knows, also those who are away.</param>
 public sealed class SharedPlaces(PlacesFile file, PlaceBook book, Func<WormholeConfig> config, Func<string, string, bool> together, Func<IEnumerable<string>> everybody)
 {
+    /// <summary>So many places one player can share, and so many shared ones are looked at for one list: each is measured anew every few seconds.</summary>
+    public const int Most = 100, MostSeen = 1000;
     private const int Sample = 20; // of the people it is shared with so many are remembered: enough to tell one faction from another
 
     /// <summary>Whether a player may be told of a place at all: the owner of a gate says who finds it, whoever shares it.</summary>
@@ -27,7 +29,7 @@ public sealed class SharedPlaces(PlacesFile file, PlaceBook book, Func<WormholeC
     public bool May(string player, string id) => config().SharePlaces && book.Knows(player, id) && MayKnow(player, id) && !book.Given(player, id); // (a gate of their faction's is in everybody's list already)
 
     /// <summary>Shares a place with the player's faction, or stops it.</summary>
-    /// <returns>Whether it is shared now. Null: they can't.</returns>
+    /// <returns>Whether it is shared now. Null: they can't, or share as many as they may (<see cref="HasRoom"/>).</returns>
     public bool? Toggle(string player, string id)
     {
         if (!May(player, id) || Of(player) is not { } own)
@@ -40,11 +42,15 @@ public sealed class SharedPlaces(PlacesFile file, PlaceBook book, Func<WormholeC
                 own.Mates.Clear();
             return false;
         }
+        if (!HasRoom(player))
+            return null;
         if (own.Shared.Count == 0)
             own.Mates = MatesOf(player);
         own.Shared.Add(id);
         return true;
     }
+
+    public bool HasRoom(string player) => Of(player) is not { } own || own.Shared.Count < Most;
 
     /// <summary>Whether anybody else is in a player's faction.</summary>
     public bool HasMates(string player) => MatesOf(player).Count > 0;
@@ -78,7 +84,7 @@ public sealed class SharedPlaces(PlacesFile file, PlaceBook book, Func<WormholeC
                 if (knows.Contains(id) && MayKnow(player, id) && !book.Hidden(player, id))
                     if (found.TryGetValue(id, out List<string>? from))
                         from.Add(other);
-                    else
+                    else if (found.Count < MostSeen)
                         found[id] = [other];
         }
         return found.Select(f => new SharedPlace(f.Key, f.Value)).ToList();

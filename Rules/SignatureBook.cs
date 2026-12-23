@@ -110,7 +110,7 @@ public sealed class SignatureBook(SignatureShelf shelf, Random? chance = null)
         {
             // (This very opening, or a newer one: only now they have been in it as well.)
             if (was)
-                (hearing.Was, hearing.Age, hearing.Left) = (true, 0, Math.Max(hearing.Left, seconds));
+                (hearing.Was, hearing.Age, hearing.Left, hearing.From) = (true, 0, Math.Max(hearing.Left, seconds), null);
             return false;
         }
         if (!known)
