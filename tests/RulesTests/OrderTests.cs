@@ -47,5 +47,18 @@ public class OrderTests
             Regex.Matches(all, @"NetworkStory (\w+\(.*\))").Select(m => m.Groups[1].Value));
     }
 
+    [Fact]
+    public void Every_version_reads_the_messages_of_every_other()
+    {
+        // (the game names the plugin's assembly version in each message, and a lower one loaded can't take it)
+        Assert.Contains("<AssemblyVersion>0.8.0.0</AssemblyVersion>", string.Join("\n", Source("WormholeDrive.csproj")));
+        Assert.Contains("<FileVersion>$(Version).0</FileVersion>", string.Join("\n", Source("WormholeDrive.csproj"))); // (else it follows the fixed one)
+        string root = Path.Combine(Path.GetDirectoryName(Here())!, "..", "..");
+        foreach (string file in Directory.GetFiles(Path.Combine(root, "Game"), "*.cs", SearchOption.AllDirectories).Append(Path.Combine(root, "WormholePlugin.cs")))
+            Assert.DoesNotContain("GetName().Version", File.ReadAllText(file)); // (Game/PluginVersion.cs says which version this really is)
+    }
+
+    private static string Here([CallerFilePath] string here = "") => here;
+
     private static string[] Source(string file, [CallerFilePath] string here = "") => File.ReadAllLines(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", file));
 }

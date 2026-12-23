@@ -650,7 +650,7 @@ internal sealed class WormholeClient : IDisposable
         if (rules.Knows == null || ServerLine.World == _session)
             return;
         ServerLine.World = _session;
-        ServerLine.Say(new Request(Request.Hello) { Name = typeof(WormholeClient).Assembly.GetName().Version?.ToString(3) });
+        ServerLine.Say(new Request(Request.Hello) { Name = PluginVersion.Text });
     }
 
     private void Show(MouthNews news, double? openedAtAlready = null)
