@@ -27,6 +27,7 @@ internal static class DriveStatusView
     /// <param name="about">The drive's panel, as this player's game has it.</param>
     public static object Create(object about) => new StackPanel
     {
+        Margin = new Thickness(0, 0, 10, 0), // (the page's scroll bar lies over what is in it: the game leaves as much free beside its own list)
         DataContext = about, Children = { Needs(), new PlacesView(((WormholeDriveDetailModel)about).Ask, TextSize()).View },
     };
 
