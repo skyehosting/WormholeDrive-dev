@@ -17,6 +17,14 @@ internal sealed class Wormhole
     public WormholeDriveComponent? Drive { get; }
     /// <summary>The other station's drive, for a gate.</summary>
     public WormholeDriveComponent? Partner { get; }
+    /// <summary>The names (GateId) of its one or two drives: whose tunnel it is, also once its drive is another object (a ship that broke
+    /// in two) or it stands again only for whoever was saved in it. Whether a drive has an opening standing now is another question
+    /// (WormholeServer.Holding). None for a prebuilt gate.</summary>
+    public IReadOnlyList<string> Owners { get; private init; }
+    /// <summary>It is a gate, or the dark behind one, or was before the world was loaded.</summary>
+    public bool OwnersGate { get; private init; }
+    /// <summary>For a dark passage: the wormhole it lies behind.</summary>
+    public Wormhole? Parent { get; private init; }
     /// <summary>A gate between two station drives (two linked mouths), or a prebuilt one the server stood with no drives.</summary>
     public bool IsGate => Partner != null || Standing;
     /// <summary>A prebuilt station gate: no drive, no power, stands until the world ends or the setting is turned off.</summary>
@@ -47,6 +55,8 @@ internal sealed class Wormhole
         Drive = drive;
         Partner = partner;
         Kilometres = kilometres;
+        Owners = new[] { drive, partner }.OfType<WormholeDriveComponent>().Select(d => d.GateId).ToArray();
+        OwnersGate = partner != null;
     }
 
     public Mouth Add(long id, Vector3D centre, Vector3D axis, MouthCycle cycle, MouthKind kind, double now)
@@ -56,12 +66,16 @@ internal sealed class Wormhole
         return mouth;
     }
 
-    public static Wormhole Restored(long id, double kilometres, double? darkSeconds) => new(id, null, null, kilometres) { DarkSeconds = darkSeconds, Again = true };
+    /// <summary>One that stands again to let out who was saved in it, still belonging to the drives their note names.</summary>
+    public static Wormhole Restored(long id, TripNote note) => new(id, null, null, note.Kilometres)
+    {
+        DarkSeconds = note.Dark ? note.Seconds : null, Again = true, Owners = note.Owners ?? [], OwnersGate = note.OwnersGate,
+    };
 
     /// <summary>Digs the dark passage: in by the back of one of another wormhole's mouths, out at an exit of its own.</summary>
     public static Wormhole Beneath(long id, Wormhole above, Mouth back, double kilometres, double seconds)
     {
-        var hole = new Wormhole(id, above.Drive, null, kilometres) { DarkSeconds = seconds };
+        var hole = new Wormhole(id, above.Drive, null, kilometres) { DarkSeconds = seconds, Owners = above.Owners, OwnersGate = above.OwnersGate, Parent = above };
         hole._mouths.Add(new Mouth(back.Id, back.Door, back.Cycle, MouthKind.Entrance, back.OpenedAt, hole) { Dark = true });
         return hole;
     }

@@ -1044,8 +1044,8 @@ internal sealed class WormholeServer
     /// <summary>A trip goes on that a save caught: its wormhole stands again, shut behind it and open at the far end.</summary>
     private (Mouth Entrance, Mouth Exit) Reopen(TripNote note, TripEnd end)
     {
-        var hole = Wormhole.Restored(_nextId++, note.Kilometres, note.Dark ? note.Seconds : null);
-        Mouth entrance = hole.Add(_nextId++, note.Entrance, end.Axis, MouthCycle.Standard(note.Radius, 1, 0), MouthKind.Entrance, _now - 1000);
+        var hole = Wormhole.Restored(_nextId++, note);
+        Mouth entrance = hole.Add(_nextId++, note.Entrance, end.LaneAxis(), MouthCycle.Standard(note.Radius, 1, 0), MouthKind.Entrance, _now - 1000);
         Mouth exit = hole.Add(_nextId++, end.Exit, end.Axis, MouthCycle.Standard(note.Radius, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Exit, _now);
         ShowOrWait(exit);
         _holes.Add(hole);

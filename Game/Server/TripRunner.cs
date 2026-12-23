@@ -170,7 +170,10 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 // (Again, now that its course is known: so that a save made on the way can be flown on from.)
                 TripEnd known = journal.EndOf(lane)!;
                 var note = new TripNote(now - since, voyage.Seconds, cruise, course.Home, course.Behind, course.Wide, course.Size, course.Seed, course.SpeedIn, course.SpeedOut, dark,
-                    mouth.Door.Centre, mouth.Cycle.Radius, speed, path.Distance / 1000, gyros.OffSpots.ToArray(), dampers.Names) { Wreck = wreck, Still = still };
+                    mouth.Door.Centre, mouth.Cycle.Radius, speed, path.Distance / 1000, gyros.OffSpots.ToArray(), dampers.Names)
+                {
+                    Wreck = wreck, Still = still, Way = mouth.Door.Axis, Owners = mouth.Hole.Owners is { Count: > 0 } owners ? owners.ToArray() : null, OwnersGate = mouth.Hole.OwnersGate,
+                };
                 journal.Record(lane, known with { Notes = [.. shared.Count > 0 ? known.Notes ?? [] : [], note] }, _lanes.Next);
             }
             catch (Exception ex)
@@ -856,7 +859,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             return false;
         try
         {
-            Vector3D axis = Vector3D.Normalize(end.Axis), middle = TransitLanes.PositionOf(lane);
+            Vector3D axis = Vector3D.Normalize(end.LaneAxis()), middle = TransitLanes.PositionOf(lane);
             bool Here(Entity e) => !e.Gone() && e.Data.TryGet<WorldTransform>(out WorldTransform at) && TransitLanes.LaneAt(at.Position) == lane;
             var ships = new List<(Travellers Group, ShipProfile Size)>();
             var taken = new HashSet<Entity>();
