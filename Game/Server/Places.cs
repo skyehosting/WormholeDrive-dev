@@ -24,6 +24,7 @@ internal sealed class Places
     private readonly StationGates _gates;
     private readonly WhoIsWhere _people;
     private readonly SharedPlaces _shares;
+    private readonly PlaceOffers _offers;
     private readonly GateSights _sights;
     private IReadOnlyCollection<WormholeDriveComponent> _drives = [];
     private double _now, _passedAt = double.NaN;
@@ -53,6 +54,7 @@ internal sealed class Places
         Signatures = new SignatureWatch(_file.Signatures, config, factions.Together);
         (_sights.Gates.OtherCodes, Signatures.Book.OtherCodes) = (() => Signatures.Book.Codes, () => _sights.Gates.Codes);
         _shares = new SharedPlaces(_file, _book, config, factions.Together, requests.Players) { MayKnow = (player, id) => !Aims.IsGate(id) || _sights.MayKnow(player, id) };
+        _offers = new PlaceOffers(_file, _book, config, () => _now) { MayKnow = _shares.MayKnow };
         _shares.Ended += (player, many) => ToPlayer(player, ShareTexts.OtherFaction(many));
         Stations = new Stations(session, gates, space, _file);
         space.Remembered = Stations.Zones;
@@ -63,10 +65,13 @@ internal sealed class Places
         _discoveries.Found += Found;
         _desk = new PlaceDesk(_book, _goals, aims, Signatures, Stations, people, news, config, () => _now) { Shares = _shares };
         _desk.Serve(requests);
-        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf, Signatures), aims, planets, news, config, () => _now) { Signatures = Signatures };
+        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf, Signatures) { Offers = _offers }, aims, planets, news, config, () => _now) { Signatures = Signatures };
         _lists.Serve(requests);
         _desk.Changed += _lists.Changed;
         Signatures.Faded += Fade;
+        var giving = new PlaceGiving(_offers, aims, news, config) { Online = Online, Say = _desk.Say };
+        giving.Serve(requests);
+        giving.Changed += _lists.Changed;
         _discoveries.Changed += _lists.Changed;
         _discoveries.Gates = _sights;
         _discoveries.FoundGate += FoundGate;
@@ -152,11 +157,14 @@ internal sealed class Places
 
     private string? NameOf(string player) => _requests.Player(player) is { } known ? _requests.NameOf(known) : null;
 
+    /// <summary>Everybody who is in the game now.</summary>
+    private List<Asker> Online() => _session.Get<IdentitiesSessionComponent>().GetClientIds().Select(_requests.WhoIs).OfType<Asker>().ToList();
+
     /// <summary>Says something to a player who may be away: then nobody hears it.</summary>
     private void ToPlayer(string player, string text)
     {
-        foreach (ClientId client in _session.Get<IdentitiesSessionComponent>().GetClientIds().Where(c => _requests.WhoIs(c)?.Key == player).ToList())
-            _news.To(client, new News { Notice = new Notice("Wormhole drive", text, Tone.Info) });
+        foreach (Asker who in Online().Where(a => a.Key == player))
+            _news.To(who.Client, new News { Notice = new Notice("Wormhole drive", text, Tone.Info) });
     }
 
     private void Found(Asker who, StationPlace station) => _news.To(who.Client, new News
@@ -182,12 +190,13 @@ internal sealed class Places
     {
         double seconds = double.IsNaN(_passedAt) ? 0 : Math.Clamp(_now - _passedAt, 0, 3600);
         _passedAt = _now;
-        HashSet<string> here = _session.Get<IdentitiesSessionComponent>().GetClientIds().Select(_requests.WhoIs).OfType<Asker>().Select(a => a.Key).ToHashSet();
+        HashSet<string> here = Online().Select(a => a.Key).ToHashSet();
         _sights.Pass(seconds);
         _book.Pass(seconds, here, _config().ForgetPlayersDays);
         foreach (string player in _shares.Sharers())
             _shares.Look(player);
         _shares.Tidy();
+        _offers.Pass(seconds, id => Aims.IsGate(id) ? _sights.Gates.Of(id) != null : Stations.All.Count == 0 || Stations.All.ContainsKey(id));
         _goals.Pass(seconds, _drives.Select(d => d.GateId).ToHashSet());
         Settling?.Invoke();
     }

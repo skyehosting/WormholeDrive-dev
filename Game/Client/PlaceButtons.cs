@@ -19,11 +19,12 @@ internal sealed class PlaceButtons
     private readonly StackPanel _naming;
     private readonly TextBlock _asks;
     private readonly TextBox _name;
-    private readonly Button _point, _star, _rename, _forget, _towards, _way, _help, _share, _tell;
+    private readonly Button _point, _star, _rename, _forget, _towards, _way, _help, _share, _tell, _give, _take, _refuse, _keep;
     private PlaceRow? _row;
     private bool _marks;
     private HelpState _helps;
     private string? _sure, _names; // the point that is deleted at the next press; what the name in the field is for ("": a new point)
+    private string _does = ""; // what the server is asked with that name
 
     public Control View { get; }
 
@@ -32,15 +33,19 @@ internal sealed class PlaceButtons
     public PlaceButtons(Action<Request> ask, double text)
     {
         (_ask, _text) = (ask, text);
-        _point = Add("Set a point here", () => Name("", "", "Or leave it empty"));
+        _point = Add("Set a point here", () => Name("point", "", "A point where you are now. Its name:", "", "Or leave it empty"));
         _star = Add("Star", () => Ask("star"));
-        _rename = Add("Rename", () => Name(_row!.Id, _row.Name, "Its own name again"));
+        _rename = Add("Rename", () => Name("name", _row!.Id, $"What you want to call {_row.Name}:", _row.Name, "Its own name again"));
         _forget = Add("Forget", Forget);
         _towards = Add("One jump towards it", () => Ask("towards"));
         _way = Add("Show the way", Way);
         _help = Add("Call for help", () => _ask(new Request(ServerWords.Help) { Id = _helps == HelpState.Calling ? "back" : null }));
         _share = Add("Share", () => Ask("share"));
         _tell = Add("Tell my faction", () => Ask("tell"));
+        _give = Add("Give to a player", () => Name("give", _row!.Id, $"Who is to have {_row.Name}?", "", "Player's name"));
+        _take = Add("Take it", () => Ask("take"));
+        _refuse = Add("No, thanks", () => Ask("refuse"));
+        _keep = Make("Keep", Keep);
 
         _asks = new TextBlock { FontSize = text, TextWrapping = TextWrapping.Wrap };
         _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, MinHeight = text * 1.7, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
@@ -48,7 +53,7 @@ internal sealed class PlaceButtons
         _naming = new StackPanel
         {
             Spacing = text * 0.3, IsVisible = false,
-            Children = { _asks, _name, new WrapPanel { Children = { Make("Keep", Keep), Make("Cancel", Done) } } },
+            Children = { _asks, _name, new WrapPanel { Children = { _keep, Make("Cancel", Done) } } },
         };
         View = new Panel { Children = { _buttons, _naming } };
         Show();
@@ -75,6 +80,8 @@ internal sealed class PlaceButtons
         _help.Content = _helps == HelpState.Calling ? "Stop calling for help" : "Call for help";
         _star.IsVisible = _rename.IsVisible = own || _row is { Theirs: true };
         _share.IsVisible = _row is { Shared: not null };
+        _give.IsVisible = _row is { Gives: true };
+        _take.IsVisible = _refuse.IsVisible = _row is { Offer: true };
         _tell.IsVisible = _row is { Tells: true };
         _share.Content = _row is { Shared: true } ? "Stop sharing" : "Share with my faction";
         _forget.IsVisible = own || _row is { Heard: not null };
@@ -114,10 +121,9 @@ internal sealed class PlaceButtons
             _ask(new Request(what) { Id = _row.Id });
     }
 
-    private void Name(string id, string now, string empty)
+    private void Name(string does, string id, string asks, string now, string empty)
     {
-        _names = id;
-        _asks.Text = id.Length == 0 ? "A point where you are now. Its name:" : $"What you want to call {now}:";
+        (_does, _names, _asks.Text, _keep.Content) = (does, id, asks, does == "give" ? "Offer it" : "Keep");
         (_name.Text, _name.Watermark) = (now, empty);
         (_buttons.IsVisible, _naming.IsVisible) = (false, true);
         _name.Focus();
@@ -138,7 +144,7 @@ internal sealed class PlaceButtons
     private void Keep()
     {
         if (_names is { } id)
-            _ask(new Request(id.Length == 0 ? "point" : "name") { Id = id.Length == 0 ? null : id, Name = _name.Text ?? "" });
+            _ask(new Request(_does) { Id = id.Length == 0 ? null : id, Name = _name.Text ?? "" });
         Done();
     }
 

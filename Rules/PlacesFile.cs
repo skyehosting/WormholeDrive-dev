@@ -30,6 +30,8 @@ public sealed class PlayerPlaces
     public List<string> Shared { get; set; } = [];
     /// <summary>Who was in their faction as that was last looked at. Kept only while they share something.</summary>
     public List<string> Mates { get; set; } = [];
+    /// <summary>Places that others hold out to them, and they haven't taken yet.</summary>
+    public List<PlaceOffer> Offers { get; set; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
 }
 
@@ -78,6 +80,7 @@ public sealed class PlacesFile
     public int Version { get; set; } = 1;
     public long NextPoint { get; set; } = 1;
     public long NextPick { get; set; } = 1;
+    public long NextOffer { get; set; } = 1;
     public Dictionary<string, PlayerPlaces> Players { get; set; } = [];
     /// <summary>Gates on players' stations, by a number of their own.</summary>
     public Dictionary<string, GateMark> Gates { get; set; } = [];
@@ -130,6 +133,7 @@ public sealed class PlacesFile
             player.Hidden = Ids(player.Hidden);
             player.Shared = Ids(player.Shared);
             player.Mates = Ids(player.Mates);
+            player.Offers = (player.Offers ?? []).Where(o => o is { Id.Length: > 0, Place.Length: > 0, From: not null } && Real(o.At) && double.IsFinite(o.Left)).DistinctBy(o => o.Id).Select(o => o with { Name = PlaceBook.Clean(o.Name) is { Length: > 0 } name ? name : "Point" }).ToList();
             player.Names = (player.Names ?? []).Where(n => PlaceBook.Clean(n.Value).Length > 0).ToDictionary(n => n.Key, n => PlaceBook.Clean(n.Value));
             player.Points = (player.Points ?? []).Where(p => p is { Id.Length: > 0 } && Real(p.At)).DistinctBy(p => p.Id).Select(p => p with { Name = PlaceBook.Clean(p.Name) is { Length: > 0 } name ? name : "Point" }).ToList();
             player.Away = Seconds(player.Away);

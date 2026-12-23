@@ -13,6 +13,9 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
     /// <summary>No panel is sent more than this.</summary>
     public const int Most = 500;
 
+    /// <summary>What players pass on to each other; null: nothing.</summary>
+    public PlaceOffers? Offers { get; init; }
+
     /// <summary>The id of what is picked for a drive; null: straight ahead.</summary>
     public string? Goal(string drive) => goals.Picked(drive)?.Goal;
 
@@ -42,6 +45,7 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
             if (aims.Find(player, id) is { } place)
                 rows.Add(Row(player, id, place, from, fly, rules, planets));
         rows.AddRange(Shared(player, from, fly, rules, planets));
+        rows.AddRange(Offered(player, from, rules, planets));
         foreach (KnownTrace known in signatures?.Book.KnownBy(player) ?? [])
             rows.Add(Signature(known, signatures!.NameFor(known, player), from, fly, rules, planets, antenna) with { Tells = signatures.MayTell(known.Hearing) ? true : null });
         // Somebody else picked a place that this player doesn't know: they see that it is set, by the name it was picked by.
@@ -49,7 +53,19 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
             rows.Add(Others(goals.Picked(drive)!, from, rules, planets, antenna));
         more = Math.Max(0, rows.Count - Most);
         // (What somebody shares, be it hundreds of places, never pushes out what is the player's own.)
-        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || ReferenceEquals(r, picked)).ThenBy(r => r.Theirs == true).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
+        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || r.Offer == true || ReferenceEquals(r, picked)).ThenBy(r => r.Theirs == true).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
+    }
+
+    /// <summary>What others offer a player, as this player may see it. How far it is they read, but where it is nobody is told before they take it.</summary>
+    private IEnumerable<PlaceRow> Offered(string player, Vector3D? from, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    {
+        foreach (PlaceOffer offer in Offers?.Open(player) ?? [])
+        {
+            bool point = offer.Place.StartsWith(PlaceBook.Point, StringComparison.Ordinal);
+            if ((point ? new FoundPlace(PlaceState.Fine, offer.Name, new Goal(offer.At, GoalKind.Point)) : aims.Found(player, offer.Place, null)) is { State: not PlaceState.Gone } place)
+                yield return new PlaceRow(offer.Id, place.Name, $"{ShareTexts.From([nameOf(offer.From) ?? "somebody"])}: {(point ? "set point" : Aims.IsGate(offer.Place) ? GateSights.Nameless : "station")}")
+                    { Km = Far(from, place.Where with { Zone = 0 }, rules, planets, out _), Why = ShareTexts.TakeFirst, Offer = true };
+        }
     }
 
     /// <summary>What others share with a player, and they don't know themselves.</summary>
@@ -62,13 +78,15 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
             if (!own.Contains(one.Id) && aims.Found(player, one.Id, one.From[0]) is { } place)
             {
                 PlaceRow row = Row(player, one.Id, place, from, fly, rules, planets);
-                yield return row with { Own = false, Point = false, Shared = null, Theirs = true, Sub = $"{ShareTexts.From(one.From.Take(2).Select(p => nameOf(p) ?? "somebody"))}: {row.Sub}" };
+                yield return row with { Own = false, Point = false, Shared = null, Gives = null, Theirs = true, Sub = $"{ShareTexts.From(one.From.Take(2).Select(p => nameOf(p) ?? "somebody"))}: {row.Sub}" };
             }
     }
 
     private PlaceRow Row(string player, string id, FoundPlace place, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
     {
         PlaceRow row = OwnRow(player, id, place, from, fly, rules, planets);
+        if (Offers?.May(player, id) == true)
+            row = row with { Gives = true };
         if (aims.Shares is not { } shares || !shares.May(player, id))
             return row;
         bool shared = shares.Shares(player, id);

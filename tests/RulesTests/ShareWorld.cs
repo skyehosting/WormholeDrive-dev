@@ -14,6 +14,7 @@ internal sealed class ShareWorld
     public PlaceBook Book { get; private set; } = null!;
     public GoalBook Goals { get; private set; } = null!;
     public SharedPlaces Shares { get; private set; } = null!;
+    public PlaceOffers Offers { get; private set; } = null!;
     public GateBook Gates { get; private set; } = null!;
     public GateSights Sights { get; private set; } = null!;
     public Aims Aims { get; private set; } = null!;
@@ -39,12 +40,30 @@ internal sealed class ShareWorld
         Sights = new GateSights(Gates, Book, Together, () => Now);
         Book.Given = Sights.Given;
         Shares = new SharedPlaces(File, Book, () => Rules, Together, () => Names.Keys) { MayKnow = (player, id) => !Aims.IsGate(id) || Sights.MayKnow(player, id) };
+        Offers = new PlaceOffers(File, Book, () => Rules, () => Now) { MayKnow = Shares.MayKnow };
         Shares.Ended += (player, many) => Ended.Add((player, many));
         Aims = new Aims(Goals, Book, () => Stations) { Gates = Sights, Shares = Shares };
-        Rows = new PlaceRows(Book, Goals, Aims, () => Stations, Names.GetValueOrDefault);
+        Rows = new PlaceRows(Book, Goals, Aims, () => Stations, Names.GetValueOrDefault) { Offers = Offers };
     }
 
     public bool Together(string a, string b) => a == b || Faction.TryGetValue(a, out string? one) && Faction.TryGetValue(b, out string? other) && one == other;
+
+    /// <summary>A gate of a player's, open to whom they choose, as it is seen on its station.</summary>
+    public string Gate(string owner, string found, string name = "Dans Den")
+    {
+        Sights.See(new GateSeen("d1", name, owner, new(5e6, 0, 0), new(5e6, 0, 0), 0, true), GateState.Open, "");
+        Sights.Surveyed = true;
+        string id = Gates.IdOf("d1")!;
+        Gates.Choose(id, found);
+        return id;
+    }
+
+    /// <summary>So many seconds go by.</summary>
+    public void Pass(double seconds)
+    {
+        Now += seconds;
+        Offers.Pass(seconds, id => Aims.IsGate(id) ? Gates.Of(id) != null : Stations.ContainsKey(id));
+    }
 
     /// <summary>A point of a player's, shared with their faction.</summary>
     public string SharedPoint(string player = Ann, string name = "Home")

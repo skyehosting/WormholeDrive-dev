@@ -26,6 +26,10 @@ public sealed record PlaceRow(string Id, string Name, string Sub)
     public bool? Theirs { get; init; }
     /// <summary>A signature that this player can tell their faction of.</summary>
     public bool? Tells { get; init; }
+    /// <summary>It can be passed on to another player.</summary>
+    public bool? Gives { get; init; }
+    /// <summary>Somebody holds it out to this player, who can take it or not.</summary>
+    public bool? Offer { get; init; }
 }
 
 /// <summary>What stands round the list, for one drive.</summary>

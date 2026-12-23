@@ -144,7 +144,7 @@ public sealed class PlaceBook(PlacesFile file)
         foreach ((string player, PlayerPlaces own) in file.Players.ToList())
         {
             own.Away = here.Contains(player) ? 0 : own.Away + seconds;
-            if (days > 0 && own.Away > days * 86_400 || own is { Known.Count: 0, Met.Count: 0, Points.Count: 0, Names.Count: 0, Hidden.Count: 0, Stars.Count: 0, Rest: null } && !here.Contains(player))
+            if (days > 0 && own.Away > days * 86_400 || own is { Known.Count: 0, Met.Count: 0, Points.Count: 0, Names.Count: 0, Hidden.Count: 0, Stars.Count: 0, Offers.Count: 0, Rest: null } && !here.Contains(player))
                 file.Players.Remove(player);
         }
     }

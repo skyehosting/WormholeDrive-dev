@@ -17,6 +17,20 @@ public static class ShareTexts
     };
     /// <summary>For whoever is told.</summary>
     public static string Tells(string who, string name) => $"{who} tells your faction: {name}. It is in your drive's list.";
+    /// <summary>Why a place that is only offered can't be picked.</summary>
+    public const string TakeFirst = "take it to fly there";
+    public static string Offered(string name, string to) => $"{name} is offered to {to}. They can take it in their drive's list, for a day.";
+    /// <summary>For whoever is offered it.</summary>
+    public static string Offers(string who, string name) => $"{who} offers you a place: {name}. Take it in your drive's list.";
+    public static string NotTheirs(string to) => $"Only its owner's faction may find that gate, and {to} isn't in it.";
+    public static string TooMany(string to) => $"{to} has enough offers for now. Try again later.";
+    public static string LeftAlone(string to) => $"{to} doesn't want places from you at the moment.";
+    public static string Taken(string name) => $"{name} is in your list now.";
+    /// <summary>For a name that is nobody's: who there is to choose from.</summary>
+    public static string Nobody(string typed, IReadOnlyCollection<string> there) => there.Count == 0 ? "Nobody else is in the game. Pass it on when they are."
+        : $"{(typed.Length == 0 ? "Who is to have it?" : $"Nobody called {typed} is in the game.")} There {(there.Count == 1 ? "is" : "are")}: {Some(there)}.";
+    public static string Several(IReadOnlyCollection<string> they) => $"Which one? {Some(they)}.";
+    private static string Some(IReadOnlyCollection<string> names) => string.Join(", ", names.Take(8)) + (names.Count > 8 ? $" and {names.Count - 8} more" : "");
     /// <summary>For the crew of a drive that was set to go there.</summary>
     public static string Ended(string name) => PlaceTexts.Capital($"{name} isn't shared any more. Pick another place.");
     public const string EndedWhy = "not shared any more";
