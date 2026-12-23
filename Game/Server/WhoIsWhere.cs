@@ -44,7 +44,7 @@ internal sealed class WhoIsWhere(Session session)
         var found = new List<Player>();
         var bodies = new List<(Entity, Entity?)>();
         foreach (Entity body in session.GetEntitiesOfType<CharacterComponent>())
-            if (!body.Gone())
+            if (!body.Gone() && body.TryGet<CharacterLifeComponent>() is not { IsAlive: false }) // (the dead lie there for a while, still theirs who live on elsewhere)
             {
                 Entity? grid = GridUnder(body);
                 bodies.Add((body, grid));
