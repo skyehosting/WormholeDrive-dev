@@ -24,6 +24,8 @@ public sealed record PlaceRow(string Id, string Name, string Sub)
     public bool? Shared { get; init; }
     /// <summary>It is somebody else's, who shares it: this player can star and name it for themselves, and no more.</summary>
     public bool? Theirs { get; init; }
+    /// <summary>A signature that this player can tell their faction of.</summary>
+    public bool? Tells { get; init; }
 }
 
 /// <summary>What stands round the list, for one drive.</summary>

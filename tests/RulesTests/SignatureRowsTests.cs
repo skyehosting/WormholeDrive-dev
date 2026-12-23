@@ -39,7 +39,7 @@ public class SignatureRowsTests
     {
         KnownTrace known = Heard();
         PlaceRow row = Assert.Single(Rows("cole"));
-        Assert.Equal(new PlaceRow(known.Trace.Id, $"{known.Trace.Code} way in, medium", "28 min left") { Km = 700, Heard = known.Hearing.Opening, Shows = true }, row);
+        Assert.Equal(new PlaceRow(known.Trace.Id, $"{known.Trace.Code} way in, medium", "28 min left") { Km = 700, Heard = known.Hearing.Opening, Shows = true, Tells = true }, row);
         Assert.False(row.Own);                                                     // no star, no name of one's own
     }
 

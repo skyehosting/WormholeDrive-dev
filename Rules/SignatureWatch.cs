@@ -6,6 +6,9 @@ namespace WormholeDrive.Rules;
 /// <param name="Mouth">The opening's number in the running game.</param>
 public sealed record TunnelEnd(long Mouth, SignatureEnd End, Whose Whose, Vector3D At, double Metres);
 
+/// <summary>Somebody who has been told of a signature, and what they call it.</summary>
+public readonly record struct KnownTold(string Player, string Name);
+
 /// <summary>What a player can do about calling for help.</summary>
 public enum HelpState { None, May, Calling }
 
@@ -217,9 +220,38 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
         double hud = !rules.EmitSignal ? 0 : help ? SignatureTexts.HelpMinutes * 60 : rules.SignatureHudSeconds;
         if (!Book.Hear(opening, player, help ? SignatureTexts.HelpMinutes * 60 : Life, hud) || hud <= 0)
             return;
-        List<string> instead = Book.OnlyMark(player, trace.Id);
         if (Book.Known(player, trace.Id) is { } known)
-            Show?.Invoke(player, NewsOf(known, player) with { Instead = instead.Count > 0 ? instead.ToArray() : null });
+            Light(known, player);
+    }
+
+    /// <summary>Whether a player may tell their faction of a signature.</summary>
+    public bool MayTell(Hearing hearing) => config() is { Signatures: true, SharePlaces: true } && SignatureBook.CanTell(hearing);
+
+    /// <summary>A player tells their faction of a signature: whoever of it is in the game at this moment, and doesn't know it yet.</summary>
+    /// <param name="here">The players who are in the game.</param>
+    /// <returns>Who learned of it. Null: this one can't be told.</returns>
+    public IReadOnlyList<KnownTold>? TellMates(string player, string id, IEnumerable<string> here)
+    {
+        if (Book.Known(player, id) is not { } known || !MayTell(known.Hearing))
+            return null;
+        var told = new List<KnownTold>();
+        foreach (string mate in here.Where(p => p != player && together(player, p)).ToList())
+        {
+            // (Whoever called for help needn't hear of it.)
+            if (known.Trace.End == SignatureEnd.Help && known.Trace.Owner == mate || !Book.Tell(id, player, mate))
+                continue;
+            var now = new KnownTrace(known.Trace, known.Trace.Heard[mate]);
+            told.Add(new KnownTold(mate, NameFor(now, mate)));
+            if (now.Hearing.Hud > 0 && config().EmitSignal)
+                Light(now, mate);
+        }
+        return told;
+    }
+
+    private void Light(KnownTrace known, string player)
+    {
+        List<string> instead = Book.OnlyMark(player, known.Trace.Id);
+        Show?.Invoke(player, NewsOf(known, player) with { Instead = instead.Count > 0 ? instead.ToArray() : null });
     }
 
     /// <summary>What still shows on a player's HUD: for whoever comes back into the game.</summary>

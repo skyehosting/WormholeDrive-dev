@@ -19,7 +19,7 @@ internal sealed class PlaceButtons
     private readonly StackPanel _naming;
     private readonly TextBlock _asks;
     private readonly TextBox _name;
-    private readonly Button _point, _star, _rename, _forget, _towards, _way, _help, _share;
+    private readonly Button _point, _star, _rename, _forget, _towards, _way, _help, _share, _tell;
     private PlaceRow? _row;
     private bool _marks;
     private HelpState _helps;
@@ -40,6 +40,7 @@ internal sealed class PlaceButtons
         _way = Add("Show the way", Way);
         _help = Add("Call for help", () => _ask(new Request(ServerWords.Help) { Id = _helps == HelpState.Calling ? "back" : null }));
         _share = Add("Share", () => Ask("share"));
+        _tell = Add("Tell my faction", () => Ask("tell"));
 
         _asks = new TextBlock { FontSize = text, TextWrapping = TextWrapping.Wrap };
         _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, MinHeight = text * 1.7, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
@@ -74,6 +75,7 @@ internal sealed class PlaceButtons
         _help.Content = _helps == HelpState.Calling ? "Stop calling for help" : "Call for help";
         _star.IsVisible = _rename.IsVisible = own || _row is { Theirs: true };
         _share.IsVisible = _row is { Shared: not null };
+        _tell.IsVisible = _row is { Tells: true };
         _share.Content = _row is { Shared: true } ? "Stop sharing" : "Share with my faction";
         _forget.IsVisible = own || _row is { Heard: not null };
         _star.Content = _row is { Star: true } ? "Unstar" : "Star";

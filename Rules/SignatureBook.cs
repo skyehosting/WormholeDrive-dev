@@ -114,8 +114,28 @@ public sealed class SignatureBook(SignatureShelf shelf, Random? chance = null)
         (hearing!.Times, hearing.Opening, hearing.At, hearing.Metres, hearing.Left, hearing.Age) = (hearing.Times + 1, opening.Number, opening.At, opening.Metres, seconds, 0);
         hearing.Hud = was ? 0 : hud;
         hearing.Was |= was;
+        hearing.From = null;
         if (!was)
             trace.Left = Math.Max(trace.Left, seconds);
+        return true;
+    }
+
+    /// <summary>Whether a player can tell others of a signature: only of one that they noticed themselves, and never were at.</summary>
+    public static bool CanTell(Hearing hearing) => hearing is { Was: false, From: null };
+
+    /// <summary>One player tells another of a signature: as it was noticed, and for as long as it stays in their own list.</summary>
+    /// <returns>False: it can't be told, or is known already.</returns>
+    public bool Tell(string id, string from, string to)
+    {
+        if (from == to || Known(from, id) is not { } known || !CanTell(known.Hearing))
+            return false;
+        Hearing told = known.Hearing;
+        if (!known.Trace.Heard.TryGetValue(to, out Hearing? hearing))
+            known.Trace.Heard[to] = hearing = new Hearing();
+        else if (hearing.Opening >= told.Opening)
+            return false;
+        (hearing.Times, hearing.Opening, hearing.At, hearing.Metres, hearing.Age, hearing.From) = (hearing.Times + 1, told.Opening, told.At, told.Metres, 0, from);
+        (hearing.Left, hearing.Hud) = (Math.Max(hearing.Left, told.Left), Math.Max(hearing.Hud, told.Hud));
         return true;
     }
 

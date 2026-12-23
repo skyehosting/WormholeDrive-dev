@@ -41,6 +41,8 @@ public sealed class Hearing
     public bool Was { get; set; }
     /// <summary>Seconds since they learned of it.</summary>
     public double Age { get; set; }
+    /// <summary>The player who told them of it. Null: they noticed it themselves.</summary>
+    public string? From { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
 }
 

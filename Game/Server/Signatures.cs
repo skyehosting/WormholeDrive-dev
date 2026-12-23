@@ -48,6 +48,7 @@ internal sealed class Signatures
                 _news.To(client, new News { Signature = mark });
         };
         requests.On(ServerWords.Help, Help);
+        requests.On("tell", TellMates);
     }
 
     /// <summary>A ship's wormhole stands: its entrance is opening, its exit has its place.</summary>
@@ -166,6 +167,23 @@ internal sealed class Signatures
         }
         _news.To(asker.Client, new News { Notice = new Notice("Wormhole", text, good ? Tone.Info : Tone.Refused) });
         Changed?.Invoke(asker);
+    }
+
+    /// <summary>A player tells their faction of a signature.</summary>
+    private void TellMates(Asker? asker, WormholeDriveComponent drive, Request request)
+    {
+        if (asker == null || _watch.Book.Known(asker.Key, request.Id ?? "") is not { } known)
+            return;
+        FindPlayers();
+        if (_watch.TellMates(asker.Key, known.Trace.Id, _here.Keys) is not { } told)
+            return;
+        foreach (KnownTold mate in told)
+            if (_here.TryGetValue(mate.Player, out ClientId client) && _requests.WhoIs(client) is { } who && who.Key == mate.Player)
+            {
+                _news.To(client, new News { Notice = new Notice("Wormhole", ShareTexts.Tells(asker.Name, mate.Name), Tone.Info) });
+                Changed?.Invoke(who);
+            }
+        _news.To(asker.Client, new News { Notice = new Notice("Wormhole", ShareTexts.Told(_watch.NameFor(known, asker.Key), told.Count), Tone.Info) });
     }
 
     /// <summary>Everybody aboard a drive's ship or station, whoever has left the game there too.</summary>

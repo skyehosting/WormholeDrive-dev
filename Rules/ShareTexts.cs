@@ -9,6 +9,14 @@ public static class ShareTexts
     public static string From(IEnumerable<string> names) => $"from {string.Join(" and ", names)}";
     public static string IsShared(string name, bool mates) => mates ? $"{name} is shared with your faction." : $"{name} is shared, but nobody is in your faction yet.";
     public static string IsNotShared(string name) => $"{name} is no longer shared.";
+    public static string Told(string name, int people) => people switch
+    {
+        0 => "Nobody of your faction is in the game who doesn't know it yet.",
+        1 => $"You have told one of your faction: {name}.",
+        _ => $"You have told {people:N0} of your faction: {name}.",
+    };
+    /// <summary>For whoever is told.</summary>
+    public static string Tells(string who, string name) => $"{who} tells your faction: {name}. It is in your drive's list.";
     /// <summary>For the crew of a drive that was set to go there.</summary>
     public static string Ended(string name) => PlaceTexts.Capital($"{name} isn't shared any more. Pick another place.");
     public const string EndedWhy = "not shared any more";

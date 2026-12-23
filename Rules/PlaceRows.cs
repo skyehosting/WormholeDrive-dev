@@ -41,7 +41,7 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
                 rows.Add(Row(player, id, place, from, fly, rules, planets));
         rows.AddRange(Shared(player, from, fly, rules, planets));
         foreach (KnownTrace known in signatures?.Book.KnownBy(player) ?? [])
-            rows.Add(Signature(known, signatures!.NameFor(known, player), from, fly, rules, planets, antenna));
+            rows.Add(Signature(known, signatures!.NameFor(known, player), from, fly, rules, planets, antenna) with { Tells = signatures.MayTell(known.Hearing) ? true : null });
         // Somebody else picked a place that this player doesn't know: they see that it is set, by the name it was picked by.
         if (goal != null && goal != PlaceBook.Back && rows.All(r => r.Id != goal))
             rows.Add(Others(goals.Picked(drive)!, from, rules, planets, antenna));
@@ -89,9 +89,9 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         return fly ? Judged(row, gates, place.Where, from, rules, planets) : row with { Km = Far(from, place.Where, rules, planets, out _), Sub = Joined(what, gates) };
     }
 
-    private static PlaceRow Signature(KnownTrace known, string name, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, bool antenna)
+    private PlaceRow Signature(KnownTrace known, string name, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, bool antenna)
     {
-        var row = new PlaceRow(known.Trace.Id, name, SignatureTexts.Left(known.Hearing.Left)) { Heard = known.Hearing.Opening, Shows = rules.EmitSignal };
+        var row = new PlaceRow(known.Trace.Id, name, Joined(known.Hearing.From is { } teller ? ShareTexts.From([nameOf(teller) ?? "somebody"]) : "", SignatureTexts.Left(known.Hearing.Left))) { Heard = known.Hearing.Opening, Shows = rules.EmitSignal };
         var where = new Goal(known.Hearing.At, GoalKind.Point);
         if (fly && (known.Hearing.Was || antenna))
             return Judged(row, null, where, from, rules, planets);
