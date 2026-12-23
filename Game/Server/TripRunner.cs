@@ -534,6 +534,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 trip.ComeOut = better - Vector3D.Normalize(trip.OutAxis) * Clear(trip.HalfLength);
                 looked.Dispose();
                 trip.Landing = null;
+                trip.Looked = 0; // (there too it is looked for further and further out before it goes into something solid)
                 if (!Dropouts.Enough(drop))
                     LookForRoom(trip, drop, now);
                 return;
