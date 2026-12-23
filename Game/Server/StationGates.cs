@@ -135,6 +135,10 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
         return best;
     }
 
+    /// <summary>The station one end of a gate leads to; null if it isn't one of these.</summary>
+    /// <param name="first">Its first end (at the station the link names first).</param>
+    public string? Leads(long id, bool first) => _standing.Where(p => p.Value == id).Select(p => first ? p.Key.FieldB : p.Key.FieldA).FirstOrDefault();
+
     /// <summary>A warhead collapsed one of the gates: forget it and let it build again after the cooldown.</summary>
     public void Collapsed(long id, double now)
     {

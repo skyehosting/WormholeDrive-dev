@@ -324,6 +324,7 @@ internal sealed class WormholeClient : IDisposable
             Running.Remove(session);
             GateOutline.Clear();
             ServerRules.Forget();
+            ServerLine.World = null;
             if (VisualChoices.File == leaving._effects)
                 VisualChoices.File = null;
             leaving.Dispose();
@@ -620,13 +621,36 @@ internal sealed class WormholeClient : IDisposable
             if (!_answered)
                 Log.Write("The server has answered: its wormholes are shown in this game.");
             _answered = true;
+            Listen(rules);
         }
+        if (news.Hint is { } hint)
+            Say(hint);
         if (news.Notice is { } notice)
         {
             _session.Get<InGameUI>()?.DisplayNotification(new NotificationViewModel(notice.Title, notice.Text, TimeSpan.FromSeconds(6)));
             if (notice.Tone == Tone.Refused)
                 _sounds.Play("refuse", null, 0.7f * _effects.Current.Volume);
         }
+    }
+
+    /// <summary>A notice the player's own settings have a say in.</summary>
+    private void Say(Hint hint)
+    {
+        if (hint.Kind == Hint.Entry && !_effects.Current.EntryNotes || hint.Kind == Hint.Crew && _effects.Current.SwitchNotesSeen >= Hint.CrewTimes)
+            return;
+        if (hint.Kind == Hint.Crew)
+            _effects.Change(s => s.SwitchNotesSeen++);
+        _session.Get<InGameUI>()?.DisplayNotification(new NotificationViewModel(hint.Title, hint.Text, TimeSpan.FromSeconds(8)));
+    }
+
+    /// <summary>What the server can be asked for from now on. The first time it says so, this game says which version it is.</summary>
+    private void Listen(RulesNews rules)
+    {
+        ServerRules.Knows = rules.Knows ?? [];
+        if (rules.Knows == null || ServerLine.World == _session)
+            return;
+        ServerLine.World = _session;
+        ServerLine.Say(new Request(Request.Hello) { Name = typeof(WormholeClient).Assembly.GetName().Version?.ToString(3) });
     }
 
     private void Show(MouthNews news, double? openedAtAlready = null)

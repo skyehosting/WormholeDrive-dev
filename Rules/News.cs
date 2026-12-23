@@ -28,6 +28,7 @@ public sealed record News
     public RideNews? Ride { get; init; }
     public StrikeNews? Strike { get; init; }
     public Notice? Notice { get; init; }
+    public Hint? Hint { get; init; }
     public RulesNews? Rules { get; init; }
     public AlarmNews? Alarm { get; init; }
     public GateShown? Gate { get; init; }
@@ -130,6 +131,17 @@ public enum Tone { Info, Refused }
 
 public sealed record Notice(string Title, string Text, Tone Tone);
 
+/// <summary>A notice the player's own settings have a say in. Since 0.9.0; an older game passes over it.</summary>
+/// <param name="Kind">Which setting: <see cref="Entry"/> or <see cref="Crew"/>.</param>
+public sealed record Hint(string Kind, string Title, string Text)
+{
+    /// <summary>Flying up to an entrance.</summary>
+    public const string Entry = "entry";
+    /// <summary>In the tunnel of one's own drive: shown on the first few trips only.</summary>
+    public const string Crew = "crew";
+    public const int CrewTimes = 3;
+}
+
 /// <summary>The server's rules a player's game needs, sent when it joins.</summary>
 public sealed record RulesNews(bool ReplaceFastTravel)
 {
@@ -141,4 +153,6 @@ public sealed record RulesNews(bool ReplaceFastTravel)
     public float? Web { get; init; }
     /// <summary>How the tunnel looks on this server, Classic or Citizen (TunnelRoute). One older than 0.8.28 doesn't say: Classic.</summary>
     public string? Style { get; init; }
+    /// <summary>What this server can be asked for (<see cref="ServerWords"/>). One older than 0.9.0 doesn't say so, and can't be asked for anything.</summary>
+    public string[]? Knows { get; init; }
 }
