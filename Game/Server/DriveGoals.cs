@@ -80,8 +80,8 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
     /// <summary>
     /// A ship has come out of its wormhole. If the drive that opened it to a place is aboard, that goal is used up, or a leg nearer.
     /// </summary>
-    /// <returns>The drive and what its crew reads; null: this is no such ship.</returns>
-    public (WormholeDriveComponent Drive, string Text)? Arrived(Trip trip, IEnumerable<WormholeDriveComponent> drives, double now)
+    /// <returns>The drive, what its crew reads, and whether it has got there or only nearer; null: this is no such ship.</returns>
+    public (WormholeDriveComponent Drive, string Text, bool There)? Arrived(Trip trip, IEnumerable<WormholeDriveComponent> drives, double now)
     {
         if (trip.Hole?.Goal is not { } goal)
             return null;
@@ -96,9 +96,9 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
         goals.Arrived(drive.GateId, goal.Pick, leg);
         drive.Changed = true;
         if (!leg)
-            return (drive, PlaceTexts.Arrived(goal.Name, away, goal.Where.Zone));
+            return (drive, PlaceTexts.Arrived(goal.Name, away, goal.Where.Zone), true);
         double left = (Arrival.WayTo(at, goal.Where.Middle, Arrival.UsualRoom(rules), planets.All(now))?.Distance ?? away) / 1000;
-        return (drive, PlaceTexts.Closer(goal.Name, left, rules));
+        return (drive, PlaceTexts.Closer(goal.Name, left, rules), false);
     }
 
     /// <summary>What a ship is slowed to once it is out, in m/s: near a station, but not high above one on the ground, nor half way to it. 0: it isn't.</summary>
