@@ -143,10 +143,10 @@ public sealed class GateSights(GateBook gates, PlaceBook book, Func<string, stri
     {
         if (!Surveyed)
             return;
-        foreach (string id in gates.Pass(seconds, _live.Keys.ToHashSet()))
-            book.Drop(id, _ => true);
-        foreach ((string id, GateMark mark) in gates.All.Where(g => GateBook.Closed(g.Mark)))
-            book.Drop(id, player => !Friend(player, mark));
+        // (All in one go: hundreds of gates, each looked for in everybody's lists, would hold up the server. One that is gone is nobody's friend's.)
+        HashSet<string> over = gates.Pass(seconds, _live.Keys.ToHashSet()).ToHashSet();
+        over.UnionWith(gates.All.Where(g => GateBook.Closed(g.Mark)).Select(g => g.Id));
+        book.Drop(over, (player, id) => !Friend(player, id));
         foreach (var old in _silent.Where(s => now() - s.Value > SilentFor || now() < s.Value).Select(s => s.Key).ToList())
             _silent.Remove(old);
     }

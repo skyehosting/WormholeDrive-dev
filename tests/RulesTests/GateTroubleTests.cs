@@ -223,6 +223,32 @@ public class GateTroubleTests
     }
 
     [Fact]
+    public void Hundreds_of_closed_gates_and_a_full_server_dont_hold_it_up_every_minute()
+    {
+        List<string> open = [], closed = [];
+        for (int i = 0; i < 600; i++)
+            (i % 2 == 0 ? open : closed).Add(_world.See($"drive{i}", at: Harbour + new Vector3D(20_000.0 * i, 0, 0)));
+        for (int player = 0; player < 100; player++)
+            foreach (string id in open.Append(closed[0]))
+                _world.Sights.ComesBy($"9{player}", id);
+        _world.Sights.ComesBy(Cas, closed[0]);
+        foreach (string id in closed)
+            _world.Gates.Choose(id, GateMark.OwnOnly);
+        for (int hour = 0; hour < 25; hour++)
+            _world.Pass(3600);
+        Assert.Equal(open, _world.Book.Known("950"));
+        Assert.Equal([closed[0]], _world.Book.Known(Cas));
+        double best = double.MaxValue; // (it took 40 ms when each gate was looked for in every list, and takes 1.6)
+        for (int again = 0; again < 5; again++)
+        {
+            var clock = Stopwatch.StartNew();
+            _world.Sights.Pass(60);
+            best = Math.Min(best, clock.Elapsed.TotalMilliseconds);
+        }
+        Assert.InRange(best, 0, 15);
+    }
+
+    [Fact]
     public void Gates_in_a_file_somebody_had_their_hands_in_cost_themselves_only()
     {
         var world = new GateWorld("""

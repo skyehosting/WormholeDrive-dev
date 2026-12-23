@@ -92,11 +92,14 @@ public sealed class PlaceBook(PlacesFile file)
         return true;
     }
 
-    /// <summary>A place is no more: it goes out of the lists of these players, with the name and the star they gave it.</summary>
-    public void Drop(string id, Func<string, bool> whose)
+    /// <summary>These places are no more: they go out of players' lists, with the names and the stars they gave them.</summary>
+    /// <param name="whose">Whether a place goes out of a player's list. (Asked only about those that are in it.)</param>
+    public void Drop(IReadOnlySet<string> gone, Func<string, string, bool> whose)
     {
+        if (gone.Count == 0)
+            return;
         foreach ((string player, PlayerPlaces own) in file.Players)
-            if ((own.Known.Contains(id) || own.Met.Contains(id) || own.Hidden.Contains(id) || own.Names.ContainsKey(id) || own.Stars.Contains(id)) && whose(player))
+            foreach (string id in own.Known.Concat(own.Met).Concat(own.Hidden).Concat(own.Names.Keys).Concat(own.Stars).Where(gone.Contains).ToHashSet().Where(id => whose(player, id)))
             {
                 foreach (List<string> ids in new[] { own.Known, own.Met, own.Stars, own.Near, own.Hidden })
                     ids.Remove(id);
