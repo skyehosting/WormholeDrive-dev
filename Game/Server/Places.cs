@@ -25,6 +25,10 @@ internal sealed class Places
 
     public Stations Stations { get; }
     public DriveGoals Goals { get; }
+    /// <summary>The signatures in this world's save: they lie in the same file.</summary>
+    public SignatureShelf Signatures => _file.Signatures;
+    /// <summary>The world is being saved, or a minute has gone by: every time is to be brought up to this moment.</summary>
+    public event Action? Settling;
 
     /// <summary>What a drive's crew is to read.</summary>
     public event Action<WormholeDriveComponent, string>? Told;
@@ -81,5 +85,6 @@ internal sealed class Places
         HashSet<string> here = _session.Get<IdentitiesSessionComponent>().GetClientIds().Select(_requests.WhoIs).OfType<Asker>().Select(a => a.Key).ToHashSet();
         _book.Pass(seconds, here, _config().ForgetPlayersDays);
         _goals.Pass(seconds, _drives.Select(d => d.GateId).ToHashSet());
+        Settling?.Invoke();
     }
 }

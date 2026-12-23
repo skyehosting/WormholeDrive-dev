@@ -5,4 +5,8 @@ public static class ServerWords
 {
     /// <summary>Shutting a tunnel from the drive's panel.</summary>
     public const string Shutdown = "shutdown";
+    /// <summary>Signatures of wormholes that open, and calling for help.</summary>
+    public const string Signatures = "signatures";
+    /// <summary>The request that calls for help, or takes it back (its id is "back").</summary>
+    public const string Help = "help";
 }

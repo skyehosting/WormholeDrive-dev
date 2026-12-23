@@ -31,9 +31,11 @@ public sealed class Ears<T>(int eachTick = Ears<T>.EachTick)
     {
         for (int i = 0; i < eachTick && _questions.TryPeek(out Question? question); i++)
         {
-            yield return (question.Opening, question.Drives[question.Asked]);
-            if (++question.Asked >= question.Drives.Count)
+            // (Counted before it is asked: one that fails must not be asked for ever.)
+            T drive = question.Drives[question.Asked++];
+            if (question.Asked >= question.Drives.Count)
                 _questions.Dequeue();
+            yield return (question.Opening, drive);
         }
     }
 }

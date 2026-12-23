@@ -32,6 +32,7 @@ public sealed record News
     public RulesNews? Rules { get; init; }
     public AlarmNews? Alarm { get; init; }
     public GateShown? Gate { get; init; }
+    public SignatureNews? Signature { get; init; }
 
     public string ToJson() => JsonSerializer.Serialize(this, Compact);
     public static News? Parse(string json) => JsonSerializer.Deserialize<News>(json, Compact);
@@ -124,6 +125,15 @@ public sealed record AlarmNews(string Drive, Spot At, double? Left)
 
 /// <summary>Where a station's gate would stand, to draw as a hologram for a while.</summary>
 public sealed record GateShown(string Drive, Spot From, Spot Centre, Spot Axis, double Radius, double Seconds);
+
+/// <summary>A wormhole that opened, or a call for help, for the player's HUD. Only what this very player has noticed. Since 0.9.4; an older game passes over it.</summary>
+/// <param name="Own">It belongs to their own faction.</param>
+/// <param name="Left">Seconds it shows. 0: it is taken down.</param>
+public sealed record SignatureNews(string Id, string Name, bool Own, Spot At, double Left)
+{
+    /// <summary>Older ones that it takes the place of.</summary>
+    public string[]? Instead { get; init; }
+}
 
 public enum Tone { Info, Refused }
 

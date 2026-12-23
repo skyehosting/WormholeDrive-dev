@@ -26,11 +26,12 @@ internal sealed class WhoIsWhere(Session session)
     /// <summary>A player's body in the world, and the grid it is on (null: on none, or merely inside one).</summary>
     public sealed record Player(ClientId Client, Entity Body, Entity? Grid)
     {
-        public Vector3D? At => !Body.Gone() && Body.Data.TryGet<WorldTransform>(out WorldTransform at) ? at.Position : null;
+        public Vector3D? At => PlaceOf(Body);
     }
 
     private const double Fresh = 1, Outline = 2; // seconds a list is good for; metres round a grid that still count as aboard
     private List<Player> _players = [];
+    private List<(Entity Body, Entity? Grid)> _bodies = [];
     private double _listedAt = double.NegativeInfinity;
 
     /// <summary>Everyone in the game now who has a body.</summary>
@@ -41,9 +42,16 @@ internal sealed class WhoIsWhere(Session session)
         _listedAt = now;
         var identities = session.Get<IdentitiesSessionComponent>();
         var found = new List<Player>();
+        var bodies = new List<(Entity, Entity?)>();
         foreach (Entity body in session.GetEntitiesOfType<CharacterComponent>())
-            if (!body.Gone() && identities.TryGetClientFromEntity(body) is { } client)
-                found.Add(new Player(client, body, GridUnder(body)));
+            if (!body.Gone())
+            {
+                Entity? grid = GridUnder(body);
+                bodies.Add((body, grid));
+                if (identities.TryGetClientFromEntity(body) is { } client)
+                    found.Add(new Player(client, body, grid));
+            }
+        _bodies = bodies;
         return _players = found;
     }
 
@@ -53,6 +61,15 @@ internal sealed class WhoIsWhere(Session session)
     {
         HashSet<Entity> parts = PartsOf(ship);
         return All(now).Where(p => IsAboard(p, parts)).ToList();
+    }
+
+    /// <summary>Every body aboard, also of those who have left the game there.</summary>
+    /// <param name="ship">Any grid of it.</param>
+    public List<Entity> BodiesAboard(CubeGridComponent ship, double now)
+    {
+        All(now);
+        HashSet<Entity> parts = PartsOf(ship);
+        return _bodies.Where(b => !b.Body.Gone() && IsAboard(b.Body, b.Grid, parts)).Select(b => b.Body).ToList();
     }
 
     /// <summary>Whether a player's body is there: aboard the ship or station a drive is on, or within so many metres of the drive.</summary>
@@ -70,8 +87,12 @@ internal sealed class WhoIsWhere(Session session)
 
     public static HashSet<Entity> PartsOf(CubeGridComponent ship) => ship.GetAllGridsInShip().Append(ship.Entity).ToHashSet();
 
-    private static bool IsAboard(Player player, HashSet<Entity> parts) =>
-        player.Grid is { } grid ? parts.Contains(grid) : player.At is { } at && parts.Any(p => Inside(p, at));
+    private static bool IsAboard(Player player, HashSet<Entity> parts) => IsAboard(player.Body, player.Grid, parts);
+
+    private static bool IsAboard(Entity body, Entity? on, HashSet<Entity> parts) =>
+        on is { } grid ? parts.Contains(grid) : PlaceOf(body) is { } at && parts.Any(p => Inside(p, at));
+
+    private static Vector3D? PlaceOf(Entity body) => !body.Gone() && body.Data.TryGet<WorldTransform>(out WorldTransform at) ? at.Position : null;
 
     /// <summary>Whether a spot is within a grid's outline: someone in mid-jump or afloat in a corridor.</summary>
     private static bool Inside(Entity grid, Vector3D spot)

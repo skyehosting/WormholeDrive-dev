@@ -54,6 +54,7 @@ internal sealed class WormholeServer
     private readonly DriveAccess _access;
     private readonly Requests _requests;
     private readonly Places _places;
+    private readonly Signatures _signatures;
     private readonly Shutdowns _shutdowns;
     private readonly EntryNotes _entryNotes;
     private readonly Untold _untold;
@@ -134,6 +135,9 @@ internal sealed class WormholeServer
         _places.Told += (drive, text) => Tell(drive, text, good: true);
         _opener.GoalOf = _places.Goals.Of;
         _trips.CameOut += trip => Guard("an arrival", () => _places.CameOut(trip));
+        _signatures = new Signatures(session, _places.Signatures, () => Rules, _people, _requests, _news) { Drives = () => _drives, Holes = () => _holes };
+        _places.Settling += _signatures.Settle;
+        _trips.IsOut += _signatures.Out;
         _requests.On("ahead", (_, drive, _) => drive.Order = DriveOrder.OpenAhead);
         _shutdowns = new Shutdowns(() => Rules, _access, _trips, _opener, _people, _news)
         {
@@ -260,6 +264,7 @@ internal sealed class WormholeServer
         Timed("requests", () => _requests.Tick(now));
         Timed("entry notes", () => _entryNotes.Tick(_holes, _drives, ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button), now));
         Timed("places", () => _places.Tick(now, _drives));
+        Timed("signatures", () => _signatures.Tick(now));
         _untold.Tick(seconds);
         Guard("gates", () => _restore.Tick(_drives, now, this));
         Timed("gates built again", () => _gatesAgain.Tick(_drives, Standing(), now, this));
@@ -781,6 +786,7 @@ internal sealed class WormholeServer
         var hole = new Wormhole(_nextId++, drive, null, path.Distance / 1000) { Quote = quote, CloseBehind = closeBehind, Round = path.Bends, Goal = goal };
         Broadcast(hole.Add(_nextId++, path.Entrance, into, MouthCycle.Standard(radius, MouthCycle.ShipOpeningSeconds + quote.OpenSeconds, Seeds.Next(64)), MouthKind.Entrance, _now));
         Mouth exit = hole.Add(_nextId++, path.Exit, exits, MouthCycle.Standard(radius, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Exit, _now);
+        _signatures.Stood(hole);
         ShowOrWait(exit);
         AddBacks(hole);
         _holes.Add(hole);
@@ -793,9 +799,12 @@ internal sealed class WormholeServer
     private void ShowOrWait(Mouth exit)
     {
         if (Rules.ExitOpensLate)
+        {
             exit.Wait();
-        else
-            Broadcast(exit);
+            return;
+        }
+        Broadcast(exit);
+        _signatures.ExitOpens(exit);
     }
 
     /// <summary>The exit of a wormhole tears open: a ship is on its way to it.</summary>
@@ -807,6 +816,7 @@ internal sealed class WormholeServer
         if (Rules.DarkPassage && exit.Hole.DarkSeconds == null)
             exit.AddBack();
         Broadcast(exit);
+        _signatures.ExitOpens(exit);
     }
 
     /// <summary>A ship begins to go in. Where the trip is too short for its exit to wait until the ship nears it, that begins to open now.</summary>
@@ -970,6 +980,8 @@ internal sealed class WormholeServer
         Broadcast(hole.Add(_nextId++, atB.Centre, atB.Axis, MouthCycle.Standard(b.GateMetres / 2, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Gate, _now));
         AddBacks(hole);
         _holes.Add(hole);
+        if (!again)
+            _signatures.Linked(hole);
         _upkeep.Forget(a);
         _upkeep.Forget(b);
         (a.GateOpen, a.PartnerId, b.GateOpen, b.PartnerId) = (true, b.GateId, true, a.GateId);
@@ -1166,6 +1178,7 @@ internal sealed class WormholeServer
         var hole = Wormhole.Restored(_nextId++, note);
         Mouth entrance = hole.Add(_nextId++, note.Entrance, end.LaneAxis(), MouthCycle.Standard(note.Radius, 1, 0), MouthKind.Entrance, _now - 1000);
         Mouth exit = hole.Add(_nextId++, end.Exit, end.Axis, MouthCycle.Standard(note.Radius, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Exit, _now);
+        _signatures.Again(hole);
         ShowOrWait(exit);
         _holes.Add(hole);
         return (entrance, exit);
@@ -1197,6 +1210,7 @@ internal sealed class WormholeServer
         // A player rejoining mid-tunnel gets their ride back at once, not only once their camera has drifted back into the lane.
         if (_trips.RideFor(_now, group => _news.Aboard(client, group.People)) is { } ride)
             _news.To(client, new News { Ride = ride });
+        Guard("a player's marks", () => _signatures.Greet(client));
     }
 
     /// <summary>The rules the players' games need, and what they may ask for.</summary>
@@ -1210,6 +1224,8 @@ internal sealed class WormholeServer
     {
         if (ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button))
             yield return ServerWords.Shutdown;
+        if (Rules.Signatures)
+            yield return ServerWords.Signatures;
     }
 
     /// <summary>A player asks something in a drive's panel.</summary>
