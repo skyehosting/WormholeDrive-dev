@@ -752,7 +752,7 @@ internal sealed class WormholeServer
             return null;
         FlightGoal? goal = backwards || straight ? null : _opener.GoalOf(drive);
         JumpQuote quote = _opener.Quote(drive, straight: goal == null);
-        double needs = quote.Heat.Degrees * quote.Heat.Load, has = _coolant.Holds(drive, Plan(drive), Rules, _now);
+        double needs = quote.Heat.Degrees * quote.Heat.Load, has = _coolant.Holds(drive, Plan(drive), Rules, _now, refresh: true);
         if (has >= needs || _warned.Confirms(drive, goal != null ? $"pick {goal.Pick}" : $"{(backwards ? "backwards" : "ahead")} {drive.JumpKm} km", _now))
             return null;
         return $"NOT ENOUGH COOLANT: this jump takes {CoolantFor(drive, quote)}, and the ship has {Math.Floor(100 * has / needs):0}% of it. {(Rules.CriticalExplodes ? "The core will overheat and may blow up" : "The core will overheat and shut down")}{(Rules.SwitchedOffCools ? ", unless you switch the drive off after you have arrived" : "")}. Open again within {OverrideWithin:0} s to go anyway.";
@@ -887,7 +887,7 @@ internal sealed class WormholeServer
         HeatState heat = OpenedGate(km, metres);
         var core = new CoreHeat(Rules);
         double while1 = 600 * core.HoldingGate(km) * heat.Load; // ten minutes of it
-        double has = _coolant.Holds(drive, Plan(drive), Rules, _now) + _coolant.Holds(partner, Plan(partner), Rules, _now);
+        double has = _coolant.Holds(drive, Plan(drive), Rules, _now, refresh: true) + _coolant.Holds(partner, Plan(partner), Rules, _now, refresh: true);
         if (has >= heat.Degrees * heat.Load + while1 || _warned.Confirms(drive, $"gate {partner.GateId}", _now))
             return null;
         return $"NOT ENOUGH COOLANT at the two stations together to open this gate and hold it. {(Rules.GateFailsafe ? "It will soon shut itself down" : "The core will overheat")}. Open again within {OverrideWithin:0} s to go anyway.";
@@ -1325,6 +1325,11 @@ internal sealed class WormholeServer
         if (Rules.DrainBatteries && power.BatteryKwh > 0.5)
             text.Append($" (+ {ShipOpener.Energy(power.BatteryKwh)} in batteries)");
         text.AppendLine();
+        if (Rules.NeedsCooling(station) && drive.Watched)
+        {
+            var aboard = _coolant.Aboard(drive, _now, Rules.PanelCheckSeconds);
+            text.AppendLine($"Available coolant: {aboard.Ice:N0} kg ice / {aboard.Hydrogen:N0} L hydrogen");
+        }
         string[] destinations = [];
         if (station)
         {
