@@ -57,6 +57,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     public event Action<Mouth>? Nearing;
     /// <summary>A ship has come out of the exit of its wormhole: not one that steered out or was dropped.</summary>
     public event Action<Trip>? CameOut;
+    /// <summary>A ship is out of its tunnel here, at the exit or wherever else.</summary>
+    public event Action<Trip, Vector3D>? IsOut;
     private double _checkedStrandedAt, _floatersFailed = double.NegativeInfinity;
 
     public IReadOnlyList<Trip> Trips => _trips;
@@ -793,6 +795,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         Finish(trip, now);
         if (!trip.Early && trip.ExitMouth != null)
             CameOut?.Invoke(trip);
+        IsOut?.Invoke(trip, centre);
     }
 
     private void Finish(Trip trip, double now)

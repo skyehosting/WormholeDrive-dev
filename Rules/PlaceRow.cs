@@ -16,6 +16,10 @@ public sealed record PlaceRow(string Id, string Name, string Sub)
     public bool Point { get; init; }
     /// <summary>Too far for one jump, but one can be made towards it.</summary>
     public bool Towards { get; init; }
+    /// <summary>It is a signature, and this its number: the higher, the newer. It can be forgotten, but not named or starred.</summary>
+    public long? Heard { get; init; }
+    /// <summary>The way to a signature may be shown.</summary>
+    public bool Shows { get; init; }
 }
 
 /// <summary>What stands round the list, for one drive.</summary>
@@ -32,6 +36,8 @@ public sealed record PlacesHead(string? Goal)
     public bool Marks { get; init; }
     /// <summary>So many places more than are sent.</summary>
     public int More { get; init; }
+    /// <summary>Whether this player may call for help, or does.</summary>
+    public HelpState Help { get; init; }
 }
 
 /// <summary>A player's whole list, as they open a drive's panel.</summary>

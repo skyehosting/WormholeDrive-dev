@@ -28,6 +28,10 @@ internal sealed class Places
 
     public Stations Stations { get; }
     public DriveGoals Goals { get; }
+    /// <summary>The signatures players know of: they lie in the same file, and stand in the same list.</summary>
+    public SignatureWatch Signatures { get; }
+    /// <summary>The world is being saved, or a minute has gone by: every time is to be brought up to this moment.</summary>
+    public event Action? Settling;
 
     /// <summary>What a drive's crew is to read.</summary>
     public event Action<WormholeDriveComponent, string>? Told;
@@ -38,17 +42,19 @@ internal sealed class Places
         _file = PlacesSave.Open(session, Pass);
         _book = new PlaceBook(_file);
         _goals = new GoalBook(_file);
+        Signatures = new SignatureWatch(_file.Signatures, config, new Factions(session, requests.Player).Together);
         Stations = new Stations(session, gates, space, _file);
         space.Remembered = Stations.Zones;
-        var aims = new Aims(_goals, _book, () => Stations.All);
+        var aims = new Aims(_goals, _book, () => Stations.All, Signatures);
         Goals = new DriveGoals(_goals, aims, access, requests, planets, config);
         _discoveries = new Discoveries(_book, Stations, people, requests, config);
         _discoveries.Found += Found;
-        _desk = new PlaceDesk(_book, _goals, aims, Stations, people, news, config, () => _now);
+        _desk = new PlaceDesk(_book, _goals, aims, Signatures, Stations, people, news, config, () => _now);
         _desk.Serve(requests);
-        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf), aims, planets, news, config, () => _now);
+        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf, Signatures), aims, planets, news, config, () => _now) { Signatures = Signatures };
         _lists.Serve(requests);
         _desk.Changed += _lists.Changed;
+        Signatures.Faded += Fade;
         _discoveries.Changed += _lists.Changed;
         _desk.Aimed += drive =>
         {
@@ -71,6 +77,9 @@ internal sealed class Places
 
     /// <summary>The slider of a drive has been moved: whoever moves it wants it to count.</summary>
     public void SliderMoved(WormholeDriveComponent drive) => _desk.Ahead(drive);
+
+    /// <summary>What a player's list says has changed.</summary>
+    public void Changed(Asker who) => _lists.Changed(who);
 
     public void WentIn(Travellers ship, Mouth entrance) => Goals.Left(ship, entrance.Door.Centre, _drives);
 
@@ -99,6 +108,19 @@ internal sealed class Places
         Notice = new Notice("Wormhole drive", PlaceTexts.Discovered(station.Name, _book.Known(who.Key).Count(Stations.All.ContainsKey), Stations.All.Count), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
     });
 
+    /// <summary>The time of a signature is up: a drive that was set to go there goes straight ahead again. (A wormhole already opened to it leads there all the same.)</summary>
+    private void Fade(Faded gone)
+    {
+        foreach (WormholeDriveComponent drive in _drives.Where(d => !d.Entity.Gone() && _goals.Picked(d.GateId) is { } goal && goal.Goal == gone.Trace.Id && goal.By == gone.Player).ToList())
+        {
+            string name = _goals.Picked(drive.GateId)!.Name;
+            _goals.Ahead(drive.GateId);
+            drive.Changed = true;
+            _lists.Aimed(drive);
+            Told?.Invoke(drive, SignatureTexts.Faded(name));
+        }
+    }
+
     /// <summary>Lets the time that has gone by count for who has been away, and for drives that are gone.</summary>
     private void Pass()
     {
@@ -107,5 +129,6 @@ internal sealed class Places
         HashSet<string> here = _session.Get<IdentitiesSessionComponent>().GetClientIds().Select(_requests.WhoIs).OfType<Asker>().Select(a => a.Key).ToHashSet();
         _book.Pass(seconds, here, _config().ForgetPlayersDays);
         _goals.Pass(seconds, _drives.Select(d => d.GateId).ToHashSet());
+        Settling?.Invoke();
     }
 }

@@ -19,9 +19,10 @@ internal sealed class PlaceButtons
     private readonly StackPanel _naming;
     private readonly TextBlock _asks;
     private readonly TextBox _name;
-    private readonly Button _point, _star, _rename, _forget, _towards, _way;
+    private readonly Button _point, _star, _rename, _forget, _towards, _way, _help;
     private PlaceRow? _row;
     private bool _marks;
+    private HelpState _helps;
     private string? _sure, _names; // the point that is deleted at the next press; what the name in the field is for ("": a new point)
 
     public Control View { get; }
@@ -37,6 +38,7 @@ internal sealed class PlaceButtons
         _forget = Add("Forget", Forget);
         _towards = Add("One jump towards it", () => Ask("towards"));
         _way = Add("Show the way", Way);
+        _help = Add("Call for help", () => _ask(new Request(ServerWords.Help) { Id = _helps == HelpState.Calling ? "back" : null }));
 
         _asks = new TextBlock { FontSize = text, TextWrapping = TextWrapping.Wrap };
         _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, MinHeight = text * 1.7, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
@@ -52,11 +54,12 @@ internal sealed class PlaceButtons
 
     /// <param name="row">The line that is marked; null: none.</param>
     /// <param name="marks">Whether this player may set points.</param>
-    public void For(PlaceRow? row, bool marks)
+    /// <param name="help">Whether they may call for help, or do.</param>
+    public void For(PlaceRow? row, bool marks, HelpState help)
     {
         if (row?.Id != _row?.Id)
             _sure = null;
-        (_row, _marks) = (row, marks);
+        (_row, _marks, _helps) = (row, marks, help);
         if (!string.IsNullOrEmpty(_names) && _names != row?.Id)
             Done(); // (what was being renamed isn't marked any more, or has gone)
         Show();
@@ -66,11 +69,14 @@ internal sealed class PlaceButtons
     {
         bool own = _row is { Own: true };
         _point.IsVisible = _marks;
-        _star.IsVisible = _rename.IsVisible = _forget.IsVisible = own;
+        _help.IsVisible = _helps != HelpState.None;
+        _help.Content = _helps == HelpState.Calling ? "Stop calling for help" : "Call for help";
+        _star.IsVisible = _rename.IsVisible = own;
+        _forget.IsVisible = own || _row is { Heard: not null };
         _star.Content = _row is { Star: true } ? "Unstar" : "Star";
         _forget.Content = _sure != null ? "Delete? Press again." : _row is { Point: true } ? "Delete" : "Forget";
         _towards.IsVisible = _row is { Towards: true };
-        _way.IsVisible = own && _row is { Km: not null };
+        _way.IsVisible = _row is { Km: not null } and ({ Own: true } or { Shows: true });
         _way.Content = Shown ? "Hide the way" : "Show the way";
     }
 

@@ -1,9 +1,9 @@
 using Keen.Game2.Simulation.GameSystems.Antennas;
 using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
-using Keen.Game2.Simulation.WorldObjects.CubeGrids;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
 using Keen.VRage.Core.Game.Data;
+using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.DCS.Components;
 using Keen.VRage.Library.Mathematics;
 using WormholeDrive.Game.Drive;
@@ -66,12 +66,15 @@ internal sealed class Discoveries(PlaceBook book, Stations stations, WhoIsWhere 
     }
 
     /// <summary>Whether an antenna works on a drive's ship or on what is docked to it.</summary>
-    public static bool HasAntenna(WormholeDriveComponent drive)
+    public static bool HasAntenna(WormholeDriveComponent drive) => WhoIsWhere.PartsOf(drive.Grid).Overlaps(WithAntenna(drive.World));
+
+    /// <summary>All grids an antenna works on. From the antennas to their ships: a world has few of them, but a ship has thousands of blocks to look through.</summary>
+    public static HashSet<Entity> WithAntenna(Session session)
     {
-        bool works = false;
-        foreach (Entity grid in WhoIsWhere.PartsOf(drive.Grid))
-            if (!works && !grid.Gone())
-                grid.TryGet<CubeGridComponent>()?.VisitAllBlocksWithComponent<AntennaComponent>(antenna => works |= !antenna.Data.Has<DisabledTag>());
-        return works;
+        var grids = new HashSet<Entity>();
+        foreach (Entity antenna in session.GetEntitiesOfType<AntennaComponent>())
+            if (!antenna.Gone() && !antenna.Data.Has<DisabledTag>() && antenna.TryGet<CubeBlockComponent>()?.Grid is { } grid) // (a person's suit has one too)
+                grids.Add(grid.Entity);
+        return grids;
     }
 }

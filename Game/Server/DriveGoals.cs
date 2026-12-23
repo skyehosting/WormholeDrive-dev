@@ -18,7 +18,7 @@ namespace WormholeDrive.Game.Server;
 internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, Requests requests, Planets planets, Func<WormholeConfig> config)
 {
     /// <summary>The place a drive's next wormhole goes to. Null: straight ahead, or to a place that can't be flown to (<see cref="Refusal"/> says so).</summary>
-    public FlightGoal? Of(WormholeDriveComponent drive) => Counts(drive) ? aims.Of(drive.GateId).Goal : null;
+    public FlightGoal? Of(WormholeDriveComponent drive) => Counts(drive) ? AimOf(drive).Goal : null;
 
     /// <summary>Why a drive can't open to the place it is set to. Null: it can, as far as the place goes, or it is set to none.</summary>
     public string? Refusal(WormholeDriveComponent drive)
@@ -27,7 +27,7 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
             return null;
         if (picked.By.Length > 0 && !MayStill(drive, picked.By, out string who))
             return PlaceTexts.MayNot(who);
-        return aims.Of(drive.GateId).Refusal;
+        return AimOf(drive).Refusal;
     }
 
     /// <summary>What is picked at a drive, whether it can be flown to or not.</summary>
@@ -89,6 +89,8 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
     /// <summary>Whoever comes out no further from a goal than this has got there.</summary>
     private double Around(FlightGoal goal, WormholeConfig rules, double now) =>
         (goal.Where.Kind == GoalKind.Station ? Math.Max(rules.StationArrivalMetres, goal.Where.Zone + 1000) : rules.SignatureArrivalMetres) + Arrival.Over(goal.Where, rules, planets.All(now)) + 5000;
+
+    private Aim AimOf(WormholeDriveComponent drive) => aims.Of(drive.GateId, () => Discoveries.HasAntenna(drive));
 
     private bool Counts(WormholeDriveComponent drive) => config().JumpToPlaces && !GateLinks.OnStation(drive);
 

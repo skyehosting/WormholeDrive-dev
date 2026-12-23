@@ -28,6 +28,8 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
     }
 
     private readonly Dictionary<ClientId, Watcher> _watchers = new();
+
+    public required SignatureWatch Signatures { get; init; }
     private int _round;
     private Requests? _requests;
 
@@ -81,11 +83,13 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
         WormholeConfig rules = config().For(drive.Size);
         Vector3D at = drive.Entity.Data.GetWorldTransform().Position;
         string? only = GateLinks.OnStation(drive) ? PlaceTexts.StationDrive : rules.JumpToPlaces ? null : PlaceTexts.OnlyAhead;
-        IReadOnlyList<PlaceRow> list = rows.For(watcher.Who.Key, drive.GateId, TransitLanes.LaneAt(at) >= 0 ? null : at, only == null, rules, planets.All(now()), out int more);
+        bool antenna = Discoveries.HasAntenna(drive), station = GateLinks.OnStation(drive);
+        IReadOnlyList<PlaceRow> list = rows.For(watcher.Who.Key, drive.GateId, TransitLanes.LaneAt(at) >= 0 ? null : at, only == null, rules, planets.All(now()), out int more, antenna);
         var head = new PlacesHead(only == null ? rows.Goal(drive.GateId) : null)
         {
             Only = only, Marks = rules.SetPointsPerPlayer >= 1, More = more, Empty = list.Any(r => r.Own) ? null : PlaceTexts.Empty(rules.DiscoverKm, rules.SetPointsPerPlayer >= 1),
-            Antenna = PlaceTexts.Antenna(rules.DiscoverKm, drive.Working, drive.Working && Discoveries.HasAntenna(drive)),
+            Antenna = PlaceTexts.Antenna(station ? 0 : rules.DiscoverKm, drive.Working, antenna, rules.Signatures ? Game.Server.Signatures.Reach(drive, config()) : 0),
+            Help = Signatures.HelpOf(watcher.Who.Key),
         };
         if (watcher.Whole)
             news.To(watcher.Who.Client, new News { Places = watcher.Has.Whole(head, list) });
@@ -97,7 +101,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
     /// <summary>Only of what stands in their own list: a place somebody else picked is not told exactly.</summary>
     private void ShowWay(Asker? asker, string id)
     {
-        if (asker != null && aims.Find(asker.Key, id) is { State: not PlaceState.Gone } place)
-            news.To(asker.Client, new News { Way = new WayNews(id, place.Name, place.Where.Middle) });
+        if (asker != null && aims.Find(asker.Key, id) is { State: not PlaceState.Gone } place && (place.Left == null || config().EmitSignal))
+            news.To(asker.Client, new News { Way = new WayNews(id, place.Name, place.Where.Middle) { Seconds = place.Left } });
     }
 }
