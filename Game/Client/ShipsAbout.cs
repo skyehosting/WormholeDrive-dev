@@ -1,6 +1,8 @@
+using Keen.Game2.Simulation.GameSystems.Physicss;
 using Keen.Game2.Simulation.WorldObjects.Characters;
 using Keen.Game2.Simulation.WorldObjects.CubeBlocks.MechanicalBlocks.Wheels;
 using Keen.Game2.Simulation.WorldObjects.CubeGrids;
+using Keen.Game2.Simulation.WorldObjects.Movement;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
 using Keen.VRage.Core.Game.Data;
@@ -59,6 +61,9 @@ internal sealed class ShipsAbout(Session session, Solids solids)
         // (Looked up once: in a field of wrecks every one of them is asked for by every other.)
         Dictionary<Entity, Loose> loose = grids.Concat(people).ToDictionary(e => e, Loose.Of);
         grids = grids.OrderByDescending(Volume).ToList();
+        Dictionary<Entity, Outline?> shapes = people.Count == 0 ? [] : grids.ToDictionary(g => g, Outline.Of);
+        ILookup<Entity, Entity> locked = grids.SelectMany(g => LockedTo(g).SelectMany(on => new[] { (It: g, On: on), (It: on, On: g) })).ToLookup(l => l.It, l => l.On);
+        Dictionary<Entity, Entity?> with = people.ToDictionary(p => p, GoesWith);
 
         var all = new List<Party>();
         foreach (Party party in _all.Where(p => p.Lives()).OrderByDescending(drawn).ThenByDescending(p => Volume(p.Main)))
@@ -90,35 +95,71 @@ internal sealed class ShipsAbout(Session session, Solids solids)
                 IReadOnlyList<Outline> outlines = party.Outlines();
                 foreach (Entity craft in grids.Where(g => free.Contains(g) && outlines.Any(o => o.Holds(loose[g], Room, Craft))).ToList())
                     Join(craft);
-                outlines = party.Outlines();
-                foreach (Entity person in people.Where(p => free.Contains(p) && Aboard(p, outlines)).ToList())
-                    Take(person, grid: false);
                 foreach (Entity grid in party.Grids)
                     if (!grid.Gone())
                         foreach (DEntity wheel in GridWheelsAttachmentKey.GetWheelsAttachedToGrid(grid.Data))
                             if (known.TryGetValue(wheel, out Entity? found))
                                 Take(found, grid: false);
+                foreach (Entity person in people)
+                    if (with[person] is { } on && party.Parts.Contains(on))
+                        Take(person, grid: false);
             }
             // What hangs on any of these and yet has a picture of its own: a tool in the hand, a turning magazine.
             foreach ((Entity it, Entity on) in hanging)
                 if (party.Parts.Contains(on))
                     Take(it, grid: false);
 
+            // (With all that is hinged, docked or locked to it, and to that again: the server takes it all in at once.)
             void Join(Entity grid)
             {
-                Take(grid, grid: true);
-                foreach (Entity joined in grid.Get<CubeGridComponent>().GetAllGridsInShip())
-                    Take(joined, grid: true);
+                var met = new HashSet<Entity> { grid };
+                var next = new Queue<Entity>(met);
+                while (next.TryDequeue(out Entity? it))
+                {
+                    Take(it, grid: true);
+                    foreach (Entity on in it.Get<CubeGridComponent>().GetAllGridsInShip().Concat(locked[it]))
+                        if (loose.ContainsKey(on) && on.TryGet<CubeGridComponent>() != null && met.Add(on)) // (never by way of a station)
+                            next.Enqueue(on);
+                }
             }
             void Take(Entity e, bool grid)
             {
                 if (free.Remove(e))
                     party.Add(e, grid);
             }
-            bool Aboard(Entity person, IReadOnlyList<Outline> outlines) => person.Data.TryGet<EntityParentData>(out EntityParentData seat)
-                ? known.TryGetValue(seat.ParentEntity, out Entity? ship) && party.Parts.Contains(ship)
-                : outlines.Any(o => o.Holds(loose[person], Room, Person));
         }
+
+        // What somebody sits in, stands on or is dampened to, as far as this game knows; else the smallest ship about them: where the outlines of two
+        // ships reach into each other, the one they are in must never be drawn away from under them for the other's sake.
+        Entity? GoesWith(Entity person)
+        {
+            if (person.Data.TryGet(out EntityParentData seat))
+                return known.GetValueOrDefault(seat.ParentEntity);
+            if (person.TryGet<CharacterSupportTrackerComponent>()?.SupportingEntities.FirstOrDefault(on => free.Contains(on) && on.TryGet<CharacterComponent>() == null) is { } under)
+                return under;
+            if (person.Data.TryGet(out RelativeDampeningData locked) && known.TryGetValue(locked.Target, out Entity? target))
+                return target;
+            return grids.LastOrDefault(g => shapes[g]?.Holds(loose[person], Room, Person) == true); // (the biggest come first)
+        }
+    }
+
+    /// <summary>What a grid holds on to with its magnets: the game doesn't count that as one ship (GetAllGridsInShip), as it does what hangs on a connector or a hinge.</summary>
+    private static List<Entity> LockedTo(Entity grid)
+    {
+        var all = new List<Entity>();
+        foreach (IParkingBrake brake in grid.Get<CubeGridComponent>().ParkingBrakes)
+        {
+            try
+            {
+                if (brake is { IsParked: true, EntityParkedOn: { } on })
+                    all.Add(on);
+            }
+            catch (Exception)
+            {
+                // (what it held on to is just going)
+            }
+        }
+        return all;
     }
 
     private static bool About(Vector3D at, Way entrance, Way? exit) =>

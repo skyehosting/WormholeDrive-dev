@@ -343,6 +343,7 @@ internal sealed class WormholeClient : IDisposable
     private double _failedAt = double.NegativeInfinity;
     private bool _jolt;
     private long _ownExit = -1;
+    private bool _ownOut; // the player is out of it, and only somebody's picture is still on its way (ShipsFlyOn.HoldsExit)
     private double _fillsUntil = double.NegativeInfinity;
 
     private long _updateTold;
@@ -909,6 +910,9 @@ internal sealed class WormholeClient : IDisposable
             .Contains(Vector3D.Transform(spot - at.Position, Quaternion.Inverse(at.Orientation)));
     }
 
+    /// <summary>Whether the player's own ship itself is on its way through this mouth. (All of what is in there is shown as theirs for longer, while somebody's picture is on its way out.)</summary>
+    private bool GoesThrough(long id, double now) => _ride?.Uses(id) == true || id == _ownExit && !_ownOut && _passing.TryGetValue(id, out var still) && now < still.Until;
+
     /// <summary>Moves the player's trip on, and shows the mouths the way it has them.</summary>
     private void Ride(double now, Vector3D eye)
     {
@@ -926,9 +930,9 @@ internal sealed class WormholeClient : IDisposable
             _ride.Waits = _fliesOn.Squeezes;
             _ride.Emerging = _ride.ExitMouth is { } way && _passing.TryGetValue(way, out var until1) && now < until1.Until;
             if (_ride.ExitMouth is { } mine)
-                _ownExit = mine;
+                (_ownExit, _ownOut) = (mine, false);
         }
-        else if (_ownExit >= 0 && !_fliesOn.HoldsExit && !(_passing.TryGetValue(_ownExit, out var still) && now < still.Until))
+        else if (_ownExit >= 0 && !GoesThrough(_ownExit, now) && !(_ownOut = _fliesOn.HoldsExit))
             _ownExit = -1; // the ride is over and the ship out of it: whoever comes out of it next (a station gate is used again and again) is someone else
         RideFrame frame = default;
         bool riding = _ride != null && _ride.Tick(now, eye, id => _mouths.GetValueOrDefault(id)?.View, out frame, LeadingShip(eye), _ownPlace.Find());
@@ -972,7 +976,7 @@ internal sealed class WormholeClient : IDisposable
         {
             mouth.View.Shown = frame.Hidden != id && _benchmark?.Hiding != true;
             // (The ship may still be coming out when the ride is over for the eyes.)
-            mouth.View.Aboard = _ride?.Uses(id) == true || id == _ownExit && (_fliesOn.HoldsExit || _passing.TryGetValue(id, out var still) && now < still.Until);
+            mouth.View.Aboard = GoesThrough(id, now) || id == _ownExit && _fliesOn.HoldsExit;
             mouth.View.Passing = mouth.View.Aboard || _passing.TryGetValue(id, out var until) && now < until.Until;
             // Out of a station gate it comes the way others go in, and is hidden before the opening, not behind it.
             bool comesOut = mouth.View.Kind == MouthKind.Gate && (_passing.TryGetValue(id, out var how) && now < how.Until ? how.Out : id == _ride?.ExitMouth);
@@ -1038,7 +1042,7 @@ internal sealed class WormholeClient : IDisposable
             // (Already from a moment before they come out: not for a single frame may they stand in rock out there as something solid.
             // And in a lane rock reaches into, all the way: the server lets the ship through it, LaneCheck.)
             _ownPassage.Tick(ServerRules.Untouched && _ride is { Emerging: true } ? _ride.ExitMouth : _laneSight.RockInLane ? TransitLanes.PassageOf(viewLane) : null, 0, _followed, now);
-        else if (ServerRules.Untouched && _mouths.FirstOrDefault(m => m.Value.View.Aboard) is { Value.View: { } through } own)
+        else if (ServerRules.Untouched && _mouths.FirstOrDefault(m => GoesThrough(m.Key, now)) is { Value.View: { } through } own) // (not for those who are only drawn behind it still)
             _ownPassage.Tick(own.Key, Vector3D.Dot(eye - through.Stands, through.Backwards ? -through.Inwards : through.Inwards), _followed, now);
         else
             _ownPassage.Tick(null, 0, _followed, now);
