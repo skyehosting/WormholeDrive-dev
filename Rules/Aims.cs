@@ -1,0 +1,56 @@
+using Keen.VRage.Library.Mathematics;
+
+namespace WormholeDrive.Rules;
+
+/// <summary>Where a place is, and what is the matter with it if nobody can fly there now.</summary>
+public enum PlaceState { Fine, Gone, Down }
+
+/// <summary>A place as it was found.</summary>
+/// <param name="Name">What the player who asked calls it; else its own name.</param>
+public readonly record struct FoundPlace(PlaceState State, string Name, Goal Where);
+
+/// <summary>What a drive is set to: a place, or straight ahead (null), or a place that can't be flown to any more, and why.</summary>
+public readonly record struct Aim(FlightGoal? Goal, string? Refusal);
+
+/// <summary>
+/// Finds the places that were picked, each time anew: a point may have been deleted since, a station taken out by an update of the
+/// game, its gates collapsed. What can't be found is never flown to, and never quietly turned into a jump straight ahead.
+/// </summary>
+/// <param name="stations">The game's stations by their ids, as they are now.</param>
+public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionary<string, StationPlace>> stations)
+{
+    public const string BackName = "where you came from";
+
+    /// <summary>A place out of a player's list; null if it isn't in there.</summary>
+    public FoundPlace? Find(string player, string id)
+    {
+        if (!book.Knows(player, id))
+            return null;
+        if (book.PointOf(player, id) is { } point)
+            return new FoundPlace(PlaceState.Fine, point.Name, new Goal(point.At, GoalKind.Point));
+        StationPlace? station = stations().GetValueOrDefault(id);
+        string name = book.NameOf(player, id) ?? station?.Name ?? OwnName(id);
+        return station == null ? new FoundPlace(PlaceState.Gone, name, default)
+            : new FoundPlace(station.Down ? PlaceState.Down : PlaceState.Fine, name, new Goal(station.Middle, GoalKind.Station, station.Zone));
+    }
+
+    /// <summary>What a drive's next wormhole goes to.</summary>
+    public Aim Of(string drive)
+    {
+        if (goals.Picked(drive) is not { Goal: { } id } picked)
+            return default;
+        if (id == PlaceBook.Back)
+            return picked.At is { } left ? new Aim(To(picked, BackName, new Goal(left, GoalKind.Point), drive), null) : new Aim(null, "Nobody knows any more where this ship came from. Pick another place.");
+        return Find(picked.By, id) switch
+        {
+            { State: PlaceState.Fine } place => new Aim(To(picked, place.Name, place.Where, drive), null),
+            { State: PlaceState.Down } down => new Aim(null, $"The gates of {down.Name} are down. They open again soon."),
+            _ => new Aim(null, $"{picked.Name} is gone. Pick another place."),
+        };
+    }
+
+    /// <summary>A station's own name, out of its id.</summary>
+    public static string OwnName(string id) => id.StartsWith(PlaceBook.Station, StringComparison.Ordinal) ? id[PlaceBook.Station.Length..] : id;
+
+    private static FlightGoal To(DriveGoal picked, string name, Goal where, string drive) => new(picked.Goal!, name, where, picked.Towards, picked.Pick) { Drive = drive };
+}

@@ -54,6 +54,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     public Func<long, bool> GoingIn { get; set; } = _ => false;
     /// <summary>The first ship on its way to an exit that isn't open yet is near enough to it.</summary>
     public event Action<Mouth>? Nearing;
+    /// <summary>A ship has come out of the exit of its wormhole: not one that steered out or was dropped.</summary>
+    public event Action<Trip>? CameOut;
     private double _checkedStrandedAt, _floatersFailed = double.NegativeInfinity;
 
     public IReadOnlyList<Trip> Trips => _trips;
@@ -173,6 +175,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                     mouth.Door.Centre, mouth.Cycle.Radius, speed, path.Distance / 1000, gyros.OffSpots.ToArray(), dampers.Names)
                 {
                     Wreck = wreck, Still = still, Round = path.Bends is { Count: > 0 } bends ? [.. bends] : null, Way = mouth.Door.Axis, Owners = mouth.Hole.Owners is { Count: > 0 } owners ? owners.ToArray() : null, OwnersGate = mouth.Hole.OwnersGate,
+                    Goal = mouth.Hole.Goal?.Note,
                 };
                 journal.Record(lane, known with { Notes = [.. shared.Count > 0 ? known.Notes ?? [] : [], note] }, _lanes.Next);
             }
@@ -669,6 +672,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         WormholeDrive.WormholePlugin.Say($"Trip {trip.Id} out {(trip.Early ? "early" : "at the exit")}.");
         Log.Write($"Trip {trip.Id}: out {(trip.Early ? "early" : "at the exit")}{(trip.Storm is { } was1 ? $", {100 * was1.Lost:0}% of it gone after {was1.Next} blasts ({was1.OnHull} on it), {adrift.Count} pieces adrift" : "")}{(shift.LengthSquared() > 1 ? $", moved {shift.Length():0} m to clear room" : "")}.");
         Finish(trip, now);
+        if (!trip.Early && trip.ExitMouth != null)
+            CameOut?.Invoke(trip);
     }
 
     private void Finish(Trip trip, double now)

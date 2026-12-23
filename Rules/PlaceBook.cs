@@ -32,6 +32,8 @@ public sealed class PlaceBook(PlacesFile file)
     public IReadOnlyList<SetPoint> Points(string player) => Of(player)?.Points ?? [];
     public SetPoint? PointOf(string player, string id) => Of(player)?.Points.FirstOrDefault(p => p.Id == id);
     public bool Knows(string player, string id) => Of(player) is { } own && (own.Known.Contains(id) || own.Points.Any(p => p.Id == id));
+    /// <summary>What was forgotten while they were beside it, and where they still are.</summary>
+    public IReadOnlyList<string> Near(string player) => Of(player)?.Near ?? [];
     public bool Starred(string player, string id) => Of(player)?.Stars.Contains(id) == true;
 
     /// <summary>What a player calls a place; null: by its own name.</summary>

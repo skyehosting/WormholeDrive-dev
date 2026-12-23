@@ -11,7 +11,11 @@ using WormholeDrive.Rules;
 namespace WormholeDrive.Game.Server;
 
 /// <summary>Who asks: a player from a drive's panel. Null in its place: a hotbar or a switch, where the game doesn't say who pressed.</summary>
-internal sealed record Asker(ClientId Client, IdentityId Identity, string Name);
+internal sealed record Asker(ClientId Client, IdentityId Identity, string Name)
+{
+    /// <summary>The game's lasting id of this player, as it is kept in files.</summary>
+    public string Key => ((long)Identity).ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
 
 /// <summary>
 /// What the players' games ask of the server about a drive. Each request is checked here, once for all of them: this player may use the
@@ -113,7 +117,8 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
 
     private string NameOf(ClientId client) => WhoIs(client)?.Name ?? $"Player {client.Id}";
 
-    private string? NameOf(IdentityId identity)
+    /// <summary>What a player is called, also one who is away; null if nobody knows.</summary>
+    public string? NameOf(IdentityId identity)
     {
         try
         {

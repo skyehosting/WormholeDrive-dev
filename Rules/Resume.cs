@@ -28,6 +28,9 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>Its tunnel is a gate's between two stations, or lies behind one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OwnersGate { get; init; }
+    /// <summary>The place its wormhole was opened to. Null: straight ahead, and in a note written before 0.9.2.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoalNote? Goal { get; init; }
     public Course Course => new(Home, Behind, Seconds, Wide, Size, Seed) { SpeedIn = SpeedIn, SpeedOut = SpeedOut };
     /// <summary>Where it is along its lane so long after the tunnel was dug.</summary>
     public double Along(double since) => Cruise * since + Course.Along(since - Entered, free: false);

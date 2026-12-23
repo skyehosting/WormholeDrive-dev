@@ -20,6 +20,7 @@ public sealed class GoalBook(PlacesFile file)
     {
         DriveGoal goal = Make(drive);
         (goal.Goal, goal.Name, goal.By, goal.Towards, goal.Pick) = (place, PlaceBook.Clean(name), by, towards, file.NextPick++);
+        goal.At = place == PlaceBook.Back ? goal.Back : null;
         return goal;
     }
 
@@ -28,7 +29,7 @@ public sealed class GoalBook(PlacesFile file)
     {
         if (Picked(drive) is not { } goal)
             return false;
-        (goal.Goal, goal.Name, goal.By, goal.Towards) = (null, "", "", false);
+        (goal.Goal, goal.Name, goal.By, goal.Towards, goal.At) = (null, "", "", false, null);
         return true;
     }
 

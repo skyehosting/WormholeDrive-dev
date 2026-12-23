@@ -32,6 +32,7 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
 
     private readonly Dictionary<GateLink, long> _standing = new();
     private readonly Dictionary<GateLink, double> _waitUntil = new();
+    private readonly Dictionary<GateLink, (Place A, Place B)> _places = new();
     private double _checkedAt = double.NegativeInfinity;
     private string _said = "";
 
@@ -56,9 +57,21 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
         foreach (long id in _standing.Values)
             Close(id);
         _standing.Clear();
+        _places.Clear();
     }
 
-    private readonly record struct Place(Vector3D Centre, Vector3D Axis);
+    /// <summary>One end of a gate: at which station, to which one it leads, and whether it stands now (else a warhead has collapsed it, and it is built again).</summary>
+    public readonly record struct End(string Station, string To, Vector3D Centre, Vector3D Middle, bool Stands);
+
+    /// <summary>Both ends of every gate of the network.</summary>
+    public IEnumerable<End> Ends() => _places.SelectMany(p => new[]
+    {
+        new End(p.Key.FieldA, p.Key.FieldB, p.Value.A.Centre, p.Value.A.Middle, _standing.ContainsKey(p.Key)),
+        new End(p.Key.FieldB, p.Key.FieldA, p.Value.B.Centre, p.Value.B.Middle, _standing.ContainsKey(p.Key)),
+    });
+
+    /// <param name="Middle">The middle of the station it stands beside.</param>
+    private readonly record struct Place(Vector3D Centre, Vector3D Axis, Vector3D Middle);
     private readonly record struct Field(string Name, Vector3D At);
 
     /// <summary>The gates the world calls for now, with where each end stands.</summary>
@@ -119,7 +132,7 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
         Vector3D dir = toward - centre;
         dir = dir.LengthSquared() > 1e-6 ? Vector3D.Normalize(dir) : new Vector3D(1, 0, 0);
         double from = config().StationGateFromCentreMetres > 0 ? config().StationGateFromCentreMetres : radius + config().StationGateMarginMetres;
-        return new Place(centre + dir * from, dir);
+        return new Place(centre + dir * from, dir, centre);
     }
 
     private static (Vector3D Centre, double Radius) Shield(Vector3D station, IReadOnlyList<(Vector3D Centre, double Radius)> shields)
@@ -152,6 +165,8 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
             Close(_standing[gone]);
             _standing.Remove(gone);
         }
+        foreach (GateLink gone in _places.Keys.Where(k => !wanted.ContainsKey(k)).ToList())
+            _places.Remove(gone);
         foreach ((GateLink link, (Place a, Place b)) in wanted)
         {
             if (_standing.ContainsKey(link) || (_waitUntil.TryGetValue(link, out double until) && _checkedAt < until))
@@ -162,6 +177,7 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
             if (Open((a.Centre, a.Axis), (b.Centre, b.Axis), radius, km) is { } id)
             {
                 _standing[link] = id;
+                _places[link] = (a, b);
                 Log.Write($"Station gate stood: {link.FieldA} <-> {link.FieldB}, {km:N0} km, {radius * 2:0} m wide.");
             }
         }

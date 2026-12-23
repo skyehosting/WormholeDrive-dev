@@ -620,6 +620,8 @@ internal sealed class WormholeClient : IDisposable
             _session.Get<InGameUI>()?.DisplayNotification(new NotificationViewModel(notice.Title, notice.Text, TimeSpan.FromSeconds(6)));
             if (notice.Tone == Tone.Refused)
                 _sounds.Play("refuse", null, 0.7f * _effects.Current.Volume);
+            else if (notice.Sound is { } sound && sound.StartsWith("event:/UI/", StringComparison.Ordinal))
+                _sounds.Play(sound, null, _effects.Current.Volume);
         }
     }
 

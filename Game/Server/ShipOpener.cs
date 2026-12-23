@@ -63,7 +63,8 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     /// <summary>Checks a jump and starts planning it. False, with the reason for the pilot, when it can't be made.</summary>
     /// <param name="lastly">Asked when nothing else stands in the way: a reason not to after all.</param>
     /// <param name="backwards">For testing: in front of the ship as ever, but with its back to it, so flying on goes in from behind.</param>
-    public bool TryPlot(WormholeDriveComponent drive, DrivePower power, double now, bool backwards, Func<string?> lastly, out string why)
+    /// <param name="straight">Straight ahead, whatever place is picked. Backwards always goes that way.</param>
+    public bool TryPlot(WormholeDriveComponent drive, DrivePower power, double now, bool backwards, bool straight, Func<string?> lastly, out string why)
     {
         WormholeConfig rules = config().For(drive.Size);
         Entity grid = drive.Grid.Entity;
@@ -83,7 +84,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         if (width * rules.MouthScale > rules.MaxMouthMetres)
             return Fail($"The ship is too large for this drive: it needs a wormhole {width * rules.MouthScale:0} m wide, and {rules.MaxMouthMetres:0} m is the most it can open.", out why);
         double radius = MouthRadius(ship, rules);
-        FlightGoal? goal = backwards ? null : GoalOf(drive);
+        FlightGoal? goal = backwards || straight ? null : GoalOf(drive);
         double km = (goal == null ? NextJump.Ahead(drive.JumpKm, rules) : Next(drive)).Kilometres;
 
         foreach (PlanetReach planet in planets.All(now))
@@ -178,12 +179,13 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     private static double MouthRadius(ShipProfile ship, WormholeConfig rules) => Math.Max(rules.MinMouthMetres, Math.Max(ship.Width, 2) * rules.MouthScale) / 2;
 
     /// <summary>What the jump a ship's drive is set to costs now.</summary>
-    public JumpQuote Quote(WormholeDriveComponent drive)
+    /// <param name="straight">What one straight ahead costs, whatever place is picked.</param>
+    public JumpQuote Quote(WormholeDriveComponent drive, bool straight = false)
     {
         WormholeConfig rules = config().For(drive.Size);
         // (The ship and what is joined to it: looking for whoever floats about aboard means going through every grid in the world.)
         ShipProfile ship = Travellers.Joined(session, drive.Grid.Entity).Measure(Heading(drive));
-        return JumpQuote.For(rules, Next(drive).Kilometres, Math.Min(rules.MaxMouthMetres, 2 * MouthRadius(ship, rules)), drive.OpenSeconds);
+        return JumpQuote.For(rules, (straight ? NextJump.Ahead(drive.JumpKm, rules) : Next(drive)).Kilometres, Math.Min(rules.MaxMouthMetres, 2 * MouthRadius(ship, rules)), drive.OpenSeconds);
     }
 
     /// <summary>Plans whose far end is ready. Each is opened by the caller, or dropped if the ship can't pay any more.</summary>

@@ -69,7 +69,7 @@ internal sealed class Wormhole
     /// <summary>One that stands again to let out who was saved in it, still belonging to the drives their note names.</summary>
     public static Wormhole Restored(long id, TripNote note) => new(id, null, null, note.Kilometres)
     {
-        DarkSeconds = note.Dark ? note.Seconds : null, Again = true, Owners = note.Owners ?? [], OwnersGate = note.OwnersGate, Round = note.Round ?? [],
+        DarkSeconds = note.Dark ? note.Seconds : null, Again = true, Owners = note.Owners ?? [], OwnersGate = note.OwnersGate, Round = note.Round ?? [], Goal = FlightGoal.From(note.Goal),
     };
 
     /// <summary>Digs the dark passage: in by the back of one of another wormhole's mouths, out at an exit of its own.</summary>
@@ -86,7 +86,7 @@ internal sealed class Wormhole
     /// <summary>The bends of its way round planets, from its entrance to its exit. None: it is straight.</summary>
     public IReadOnlyList<Bend> Round { get; init; } = [];
 
-    /// <summary>The place it was opened to. Null: straight ahead, a gate, the dark, or one that was saved.</summary>
+    /// <summary>The place it was opened to. Null: straight ahead, a gate, the dark.</summary>
     public FlightGoal? Goal { get; init; }
 
     /// <summary>The way from one of its ends to the other. Only a ship's wormhole leads round anything, and only one way.</summary>

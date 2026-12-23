@@ -52,6 +52,7 @@ internal sealed class WormholeServer
     private readonly WhoIsWhere _people;
     private readonly DriveAccess _access;
     private readonly Requests _requests;
+    private readonly Places _places;
     private readonly List<Wormhole> _holes = new();
     private readonly Dictionary<WormholeDriveComponent, PanelView> _panels = new();
     private readonly Dictionary<WormholeDriveComponent, string> _lastWord = new();
@@ -116,12 +117,17 @@ internal sealed class WormholeServer
         _warheads = new Warheads(session, _blasts);
         _warheads.Collapse += Collapse;
         _watch.Touched += (mouth, at) => _news.ToAll(new News { Touched = new MouthTouched(mouth.Id, at) });
-        _opener.Refused += Tell;
+        _opener.Refused += (drive, why) => Tell(drive, why);
         _config.Problem += Complain;
         _upkeep = new GateUpkeep(() => Rules);
         _people = new WhoIsWhere(session);
         _access = new DriveAccess(session);
         _requests = new Requests(session, _people, _access, _news);
+        _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
+        _places.Told += (drive, text) => Tell(drive, text, good: true);
+        _opener.GoalOf = _places.Goals.Of;
+        _trips.CameOut += trip => Guard("an arrival", () => _places.CameOut(trip));
+        _requests.On("ahead", (_, drive, _) => drive.Order = DriveOrder.OpenAhead);
     }
 
     /// <summary>
@@ -234,6 +240,7 @@ internal sealed class WormholeServer
                 Guard("opening", () => OpenShipWormhole(opening));
         });
         Guard("requests", () => _requests.Tick(now));
+        Guard("places", () => _places.Tick(now, _drives));
         Guard("gates", () => _restore.Tick(_drives, now, this));
         if (WormholeDrive.Game.Hooks.StationNetwork.On)
             Guard("station gates", () => _stationGates.Tick(now));
@@ -313,7 +320,7 @@ internal sealed class WormholeServer
         Guard("one drive", OneEach);
         Guard("shared gates", CloseUnshared);
         foreach (WormholeDriveComponent drive in _drives)
-            if (_opener.Next(drive).Kilometres is var next && (!_priced.TryGetValue(drive, out var last) || last.Km != next || last.Open != drive.OpenSeconds || GateLinks.OnStation(drive) || now - last.At > PriceEvery))
+            if (_opener.Next(drive).Kilometres is var next && (!_priced.TryGetValue(drive, out var last) || PriceMoves(drive, last.Km, next) || last.Open != drive.OpenSeconds || GateLinks.OnStation(drive) || now - last.At > PriceEvery))
             {
                 _priced[drive] = (next, drive.OpenSeconds, now - PriceEvery * 0.5 * Seeds.NextDouble()); // (not all of them in the same frame)
                 Guard("price", () => drive.NeededKwh = Needed(drive));
@@ -344,6 +351,9 @@ internal sealed class WormholeServer
     /// <summary>What the wormhole each ship's drive is set to costs.</summary>
     private readonly Dictionary<WormholeDriveComponent, JumpQuote> _quotes = new();
     private const double PriceEvery = 5;
+
+    /// <summary>Whether a drive's jump has to be priced anew: straight ahead whenever the slider has moved; to a place, which gets nearer or further all the time, only once that makes a difference.</summary>
+    private bool PriceMoves(WormholeDriveComponent drive, double was, double km) => was != km && (_opener.GoalOf(drive) == null || Math.Abs(km - was) > 0.01 * was);
 
     /// <summary>What a drive is set to do costs this much, in kWh.</summary>
     private double Needed(WormholeDriveComponent drive)
@@ -573,6 +583,8 @@ internal sealed class WormholeServer
         drive.Order = DriveOrder.None;
         if (order == DriveOrder.Open)
             Open(drive, power);
+        else if (order == DriveOrder.OpenAhead)
+            Open(drive, power, straight: true);
         else if (order == DriveOrder.OpenBackwards)
             OpenBackwards(drive, power);
         else if (order == DriveOrder.Close && hole != null)
@@ -653,7 +665,8 @@ internal sealed class WormholeServer
         }
     }
 
-    private void Open(WormholeDriveComponent drive, DrivePower power, bool backwards = false)
+    /// <param name="straight">As far ahead as the slider says, though a place is picked: for whoever has to get away at once.</param>
+    private void Open(WormholeDriveComponent drive, DrivePower power, bool backwards = false, bool straight = false)
     {
         string why;
         if (!drive.Working)
@@ -674,8 +687,10 @@ internal sealed class WormholeServer
             why = $"Recharging the field: {drive.CooldownLeft:0} s.";
         else if (GateLinks.OnStation(drive))
             OpenGate(drive, power, out why);
-        else if (_opener.TryPlot(drive, power, _now, backwards, () => Uncooled(drive, backwards), out why))
-            why = backwards ? "Plotting the wormhole backwards..." : _opener.GoalOf(drive) is { } goal ? $"Plotting the wormhole {(goal.Towards ? "towards" : "to")} {goal.Name}..." : "Plotting the wormhole...";
+        else if (!backwards && !straight && _places.Goals.Refusal(drive) is { } gone)
+            why = gone;
+        else if (_opener.TryPlot(drive, power, _now, backwards, straight, () => Uncooled(drive, backwards, straight), out why))
+            why = backwards ? "Plotting the wormhole backwards..." : !straight && _opener.GoalOf(drive) is { } goal ? $"Plotting the wormhole {(goal.Towards ? "towards" : "to")} {goal.Name}, {RoughKm.Text(_opener.Next(drive).Along)}..." : "Plotting the wormhole...";
         Tell(drive, why);
     }
 
@@ -684,13 +699,14 @@ internal sealed class WormholeServer
     private readonly AskTwice<WormholeDriveComponent> _warned = new(OverrideWithin);
 
     /// <summary>Says that the ship hasn't the coolant for its jump. Null if it has, or if its pilot was told a moment ago and wants to go all the same.</summary>
-    private string? Uncooled(WormholeDriveComponent drive, bool backwards)
+    private string? Uncooled(WormholeDriveComponent drive, bool backwards, bool straight)
     {
         if (!Rules.CoolantWarning || !Rules.NeedsCooling(station: false))
             return null;
-        JumpQuote quote = _opener.Quote(drive);
+        FlightGoal? goal = backwards || straight ? null : _opener.GoalOf(drive);
+        JumpQuote quote = _opener.Quote(drive, straight: goal == null);
         double needs = quote.Heat.Degrees * quote.Heat.Load, has = _coolant.Holds(drive, Plan(drive), Rules, _now);
-        if (has >= needs || _warned.Confirms(drive, $"{(backwards ? "backwards" : "ahead")} {drive.JumpKm} km", _now))
+        if (has >= needs || _warned.Confirms(drive, goal != null ? $"pick {goal.Pick}" : $"{(backwards ? "backwards" : "ahead")} {drive.JumpKm} km", _now))
             return null;
         return $"NOT ENOUGH COOLANT: this jump takes {CoolantFor(drive, quote)}, and the ship has {Math.Floor(100 * has / needs):0}% of it. {(Rules.CriticalExplodes ? "The core will overheat and may blow up" : "The core will overheat and shut down")}{(Rules.SwitchedOffCools ? ", unless you switch the drive off after you have arrived" : "")}. Open again within {OverrideWithin:0} s to go anyway.";
     }
@@ -1038,6 +1054,7 @@ internal sealed class WormholeServer
         string why = "";
         if (!group.HasStatic && (group.Grids.Any() || Rules.PeopleAlone) && _trips.Start(group, mouth, group.Measure(mouth.Door.Axis), dampers, _now, out why))
         {
+            Guard("the way back", () => _places.WentIn(group, mouth));
             mouth.Hole.Through |= mouth.Hole.CloseBehind && group.Grids.Any(); // (a ship, not someone on a jetpack)
             return;
         }
@@ -1144,6 +1161,9 @@ internal sealed class WormholeServer
     /// <summary>A player asks something in a drive's panel.</summary>
     public void Asked(ClientId client, WormholeDriveComponent drive, string request) => Guard("a request", () => _requests.Asked(client, drive, request, _now));
 
+    /// <summary>A drive's distance slider has been moved.</summary>
+    public void SliderMoved(WormholeDriveComponent drive) => _places.SliderMoved(drive);
+
     /// <summary>A hotbar, somebody's, asks something of a drive.</summary>
     public void Pressed(WormholeDriveComponent drive, Request request) => Guard("a hotbar's request", () => _requests.Pressed(drive, request));
 
@@ -1157,7 +1177,8 @@ internal sealed class WormholeServer
             && !h.Closing && !h.Closed(_now) && h.Mouths.Any(m => double.IsPositiveInfinity(m.Cycle.ClosesAt) || m.Cycle.PhaseAt(m.Age(_now)) <= MouthPhase.Open));
 
     /// <summary>Tells whoever uses the drive: in its panel, and on screen for the players aboard.</summary>
-    private void Tell(WormholeDriveComponent drive, string message)
+    /// <param name="good">It is no refusal, however it is worded.</param>
+    private void Tell(WormholeDriveComponent drive, string message, bool good = false)
     {
         if (string.IsNullOrEmpty(message))
             return;
@@ -1166,7 +1187,7 @@ internal sealed class WormholeServer
         if (drive.Entity.Gone())
             return;
         var aboard = Travellers.Gather(_session, drive.Grid.Entity).People;
-        bool refused = !message.EndsWith("...", StringComparison.Ordinal) && !message.StartsWith("Wormhole open", StringComparison.Ordinal) && !message.StartsWith("Linked", StringComparison.Ordinal) && !message.StartsWith("Fully charged", StringComparison.Ordinal) && !message.StartsWith("Escorts sent", StringComparison.Ordinal);
+        bool refused = !good && !message.EndsWith("...", StringComparison.Ordinal) && !message.StartsWith("Wormhole open", StringComparison.Ordinal) && !message.StartsWith("Linked", StringComparison.Ordinal) && !message.StartsWith("Fully charged", StringComparison.Ordinal) && !message.StartsWith("Escorts sent", StringComparison.Ordinal);
         _news.ToPeople(aboard, new News { Notice = new Notice(drive.Name, message, refused ? Tone.Refused : Tone.Info) });
     }
 
@@ -1212,8 +1233,16 @@ internal sealed class WormholeServer
         }
         else
         {
-            double km = _opener.Next(drive).Kilometres;
-            text.AppendLine($"Jump {km:N0} km, about {Rules.TripSeconds(km):0} s inside.");
+            NextJump next = _opener.Next(drive);
+            double km = next.Kilometres;
+            if (_places.Goals.Line(drive, next, _now) is { } goal)
+            {
+                text.AppendLine(goal);
+                if (next is { Aim: not JumpAim.Ahead, Reach: InReach.Yes })
+                    text.AppendLine($"About {Rules.TripSeconds(next.Along):0} s inside.");
+            }
+            else
+                text.AppendLine($"Jump {km:N0} km, about {Rules.TripSeconds(km):0} s inside.");
             if (_quotes.GetValueOrDefault(drive) is { } quote)
             {
                 text.AppendLine($"A wormhole {quote.Metres:0} m wide for this ship: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");

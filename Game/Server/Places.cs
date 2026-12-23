@@ -1,0 +1,85 @@
+using Keen.Game2.Simulation.GameSystems.Identities;
+using Keen.VRage.Core.Game.Components;
+using Keen.VRage.Core.Game.Systems;
+using Keen.VRage.Library.Mathematics;
+using Keen.VRage.Multiplayer;
+using WormholeDrive.Game.Drive;
+using WormholeDrive.Rules;
+
+namespace WormholeDrive.Game.Server;
+
+/// <summary>Everything about places in one world: which there are, who knows them, which drive goes where. Kept with the world's save.</summary>
+internal sealed class Places
+{
+    private readonly Session _session;
+    private readonly PlacesFile _file;
+    private readonly PlaceBook _book;
+    private readonly GoalBook _goals;
+    private readonly Requests _requests;
+    private readonly Func<WormholeConfig> _config;
+    private readonly ServerNews _news;
+    private readonly Discoveries _discoveries;
+    private readonly PlaceDesk _desk;
+    private IReadOnlyCollection<WormholeDriveComponent> _drives = [];
+    private double _now, _passedAt = double.NaN;
+
+    public Stations Stations { get; }
+    public DriveGoals Goals { get; }
+
+    /// <summary>What a drive's crew is to read.</summary>
+    public event Action<WormholeDriveComponent, string>? Told;
+
+    public Places(Session session, Func<WormholeConfig> config, StationGates gates, Space space, Planets planets, WhoIsWhere people, DriveAccess access, Requests requests, ServerNews news)
+    {
+        (_session, _config, _requests, _news) = (session, config, requests, news);
+        _file = PlacesSave.Open(session, Pass);
+        _book = new PlaceBook(_file);
+        _goals = new GoalBook(_file);
+        Stations = new Stations(session, gates, space, _file);
+        space.Remembered = Stations.Zones;
+        var aims = new Aims(_goals, _book, () => Stations.All);
+        Goals = new DriveGoals(session, _goals, aims, access, requests, planets, config);
+        _discoveries = new Discoveries(_book, Stations, people, requests, config);
+        _discoveries.Found += Found;
+        _desk = new PlaceDesk(_book, _goals, aims, Stations, people, news, config, () => _now);
+        _desk.Aimed += drive => drive.Changed = true;
+        _desk.Serve(requests);
+    }
+
+    public void Tick(double now, IReadOnlyCollection<WormholeDriveComponent> drives)
+    {
+        (_now, _drives) = (now, drives);
+        if (double.IsNaN(_passedAt))
+            _passedAt = now;
+        else if (now - _passedAt > 60)
+            Pass();
+        Stations.Tick(now);
+        _discoveries.Tick(now, drives);
+    }
+
+    /// <summary>The slider of a drive has been moved: whoever moves it wants it to count.</summary>
+    public void SliderMoved(WormholeDriveComponent drive) => _desk.Ahead(drive);
+
+    public void WentIn(Travellers ship, Mouth entrance) => Goals.Left(ship, entrance.Door.Centre, _drives);
+
+    public void CameOut(Trip trip)
+    {
+        if (Goals.Arrived(trip, _drives, _now) is { } arrived)
+            Told?.Invoke(arrived.Drive, arrived.Text);
+    }
+
+    private void Found(Asker who, StationPlace station) => _news.To(who.Client, new News
+    {
+        Notice = new Notice("Wormhole drive", PlaceTexts.Discovered(station.Name, _book.Known(who.Key).Count(Stations.All.ContainsKey), Stations.All.Count), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
+    });
+
+    /// <summary>Lets the time that has gone by count for who has been away, and for drives that are gone.</summary>
+    private void Pass()
+    {
+        double seconds = double.IsNaN(_passedAt) ? 0 : Math.Clamp(_now - _passedAt, 0, 3600);
+        _passedAt = _now;
+        HashSet<string> here = _session.Get<IdentitiesSessionComponent>().GetClientIds().Select(_requests.WhoIs).OfType<Asker>().Select(a => a.Key).ToHashSet();
+        _book.Pass(seconds, here, _config().ForgetPlayersDays);
+        _goals.Pass(seconds, _drives.Select(d => d.GateId).ToHashSet());
+    }
+}

@@ -13,7 +13,7 @@ using Keen.VRage.Library.Utils;
 
 namespace WormholeDrive.Game.Drive;
 
-public enum DriveOrder { None, Open, Close, ChargeNow, Escorts, Block, OpenBackwards, Heat, Ice, Hydrogen, Drain, TryAlarm }
+public enum DriveOrder { None, Open, Close, ChargeNow, Escorts, Block, OpenBackwards, Heat, Ice, Hydrogen, Drain, TryAlarm, OpenAhead }
 
 /// <summary>
 /// The wormhole drive block. It holds the drive's settings and charge, and draws power to fill itself; the server's

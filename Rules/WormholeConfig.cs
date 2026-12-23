@@ -147,6 +147,14 @@ public sealed record WormholeConfig
     /// <summary>The furthest from a place that somebody marked that ships come out. Never nearer than half of it.</summary>
     public double SignatureArrivalMetres { get; init; } = 1000;
 
+    // The list of places
+    /// <summary>How near a ship with a working drive and antenna must come to a station for those aboard to know it from then on. 0: nothing is found.</summary>
+    public double DiscoverKm { get; init; } = 10;
+    /// <summary>How many places each player can mark. 0: none.</summary>
+    public double SetPointsPerPlayer { get; init; } = 20;
+    /// <summary>A player's list is dropped after so many days without them. 0: never.</summary>
+    public double ForgetPlayersDays { get; init; }
+
     // Who shares a tunnel
     /// <summary>"everyone" who takes the same wormhole, only those of one "faction", or each ship alone ("private"). Anyone can take any wormhole, and all come out at the same exit.</summary>
     public string TunnelSharing { get; init; } = Sharing.Everyone;
@@ -358,6 +366,9 @@ public sealed record WormholeConfig
             StationGateFromCentreMetres = In(StationGateFromCentreMetres, 0, 100_000, d.StationGateFromCentreMetres),
             StationArrivalMetres = In(StationArrivalMetres, 300, 5000, d.StationArrivalMetres),
             SignatureArrivalMetres = In(SignatureArrivalMetres, 300, 5000, d.SignatureArrivalMetres),
+            DiscoverKm = In(DiscoverKm, 0, 100, d.DiscoverKm),
+            SetPointsPerPlayer = In(SetPointsPerPlayer, 0, 100, d.SetPointsPerPlayer),
+            ForgetPlayersDays = In(ForgetPlayersDays, 0, 3650, d.ForgetPlayersDays),
             HeatBase = In(HeatBase, 0, 1e6, d.HeatBase),
             HeatPer1000Km = In(HeatPer1000Km, 0, 1e6, d.HeatPer1000Km),
             HoldHeatPerMW = In(HoldHeatPerMW, 0, 1000, d.HoldHeatPerMW),

@@ -126,7 +126,11 @@ public sealed record GateShown(string Drive, Spot From, Spot Centre, Spot Axis, 
 
 public enum Tone { Info, Refused }
 
-public sealed record Notice(string Title, string Text, Tone Tone);
+public sealed record Notice(string Title, string Text, Tone Tone)
+{
+    /// <summary>A sound of the game's own that goes with it. Games older than 0.9.2 show it without.</summary>
+    public string? Sound { get; init; }
+}
 
 /// <summary>The server's rules a player's game needs, sent when it joins.</summary>
 public sealed record RulesNews(bool ReplaceFastTravel)

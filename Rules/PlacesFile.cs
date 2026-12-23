@@ -42,6 +42,8 @@ public sealed class DriveGoal
     public bool Towards { get; set; }
     /// <summary>Where the ship last went into a tunnel.</summary>
     public Spot? Back { get; set; }
+    /// <summary>For the way back: where that led as it was picked. (Flying there, the ship goes into a tunnel again.)</summary>
+    public Spot? At { get; set; }
     /// <summary>Seconds this world has run without the drive being seen.</summary>
     public double Gone { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
@@ -111,6 +113,8 @@ public sealed class PlacesFile
             (drive.Name, drive.By, drive.Gone) = (PlaceBook.Clean(drive.Name), drive.By ?? "", Seconds(drive.Gone));
             if (drive.Back is { } back && !Real(back))
                 drive.Back = null;
+            if (drive.At is { } at && !Real(at))
+                drive.At = null;
         }
         foreach (string bad in Stations.Where(s => !Real(s.Value.Middle) || !(s.Value.Zone >= 0 && s.Value.Zone < 1e5)).Select(s => s.Key).ToList())
             Stations.Remove(bad);
