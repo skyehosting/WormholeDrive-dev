@@ -58,7 +58,7 @@
 
   <!-- Game assemblies: referenced in place, never copied. -->
   <ItemGroup>
-    <GameRef Include="VRage.Library;VRage.DCS;VRage.Core;VRage.Core.Game;VRage.Game;VRage.Game.Client;VRage.Physics;VRage.Multiplayer;VRage.Voxels;VRage.Voxels.Client;VRage.Render;VRage.Audio;VRage.UI;VRage.UI.Shared;Game2.Simulation;Game2.Game;Game2.Client;Avalonia.Base;Avalonia.Controls;Avalonia.Markup" />
+    <GameRef Include="VRage.Library;VRage.DCS;VRage.Core;VRage.Core.Game;VRage.Game;VRage.Game.Client;VRage.Physics;VRage.Multiplayer;VRage.Voxels;VRage.Voxels.Client;VRage.Render;VRage.Audio;VRage.UI;VRage.UI.Shared;Game2.Simulation;Game2.Game;Game2.Client;Avalonia.Base;Avalonia.Controls;Avalonia.Markup;Vortice.Direct3D12;SharpGen.Runtime" />
     <Reference Include="@(GameRef)">
       <HintPath>$(Game2Dir)\%(Identity).dll</HintPath>
       <Private>false</Private>

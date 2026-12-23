@@ -165,6 +165,7 @@ public static class SettingNotes
             ("Streamers", "Faint trails behind your ship in the tunnel (0 to 3). 0 = off."),
             ("TunnelStyle", "Server = as the server sets it; Classic = the glowing cloud tube; Citizen = a winding way through caverns with glowing openings. Also in the drive panel."),
             ("TunnelDetail", "How finely the Citizen tunnel is drawn. Auto = all of it, less while your graphics card can't keep up; High = always all; Low = faster. Also in the drive panel."),
+            ("TunnelShading", "Full = every pixel of the Citizen tunnel is drawn by itself. Half = every two together: about half the cost, edges a little less smooth. Your graphics card must be able to; the log says if it isn't."),
             ("TunnelBranches", "true = the tunnel is one strand of a web: side branches and hard turns (Classic), more openings, lamps and bridges (Citizen)."),
             ("TunnelWeb", "How much of that web you see: how many branches or funnels (0 to 5). 1 = as made, 0 = none."),
             ("WebFromServer", "true = the web as the server sets it, not the two above. Also in the drive panel, under Visuals."),
