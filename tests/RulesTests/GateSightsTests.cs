@@ -204,4 +204,19 @@ public class GateSightsTests
         Assert.Equal("a players' gate", _world.Aims.Of(Ship).Goal!.Name);
         Assert.NotNull(_world.Row(Cas, id));
     }
+
+    [Fact]
+    public void The_owner_reads_what_others_would_see_and_the_choice_goes_over_the_network_whole()
+    {
+        var finds = new GateFinds(GateMark.ByCode, Base, "Gate RT-41");
+        Assert.Equal(["everyone, by name: others see \"Red Harbour Market\"", "everyone, by a code: others see \"Gate RT-41\"", "only my faction: others don't find it"], finds.Rows().Select(r => $"{r.Name}: {r.Sub}"));
+        Assert.All(finds.Rows(), r => Assert.True(GateMark.IsChoice(r.Id)));
+        var head = new PlacesHead((string?)null) { Finds = finds };
+        string json = new News { Places = new RowChanges(1, Ship).Whole(head, []) }.ToJson();
+        Assert.Equal(head, News.Parse(json)!.Places!.Head);
+        Assert.DoesNotContain("everyone", json);
+        var has = new RowChanges(2, Ship);
+        has.Whole(head, []);
+        Assert.Equal(GateMark.ByName, has.Next(head with { Finds = finds with { Choice = GateMark.ByName } }, [])!.Head!.Finds!.Choice);
+    }
 }

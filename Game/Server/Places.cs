@@ -62,6 +62,10 @@ internal sealed class Places
         _discoveries.FoundGate += FoundGate;
         _desk.GateAt = id => _sights.Gates.Of(id) is { } gate ? gate.At : null;
         _desk.TellsOthers = Goals.TellsOthers;
+        var owners = new GateDesk(_sights, Gates, access, config);
+        owners.Serve(requests);
+        owners.Changed += _lists.Changed;
+        _lists.Finds = owners.For;
         _desk.Aimed += drive =>
         {
             drive.Changed = true;

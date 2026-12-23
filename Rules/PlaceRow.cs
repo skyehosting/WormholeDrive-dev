@@ -30,6 +30,8 @@ public sealed record PlacesHead(string? Goal)
     public string? Empty { get; init; }
     /// <summary>Whether this player may set points.</summary>
     public bool Marks { get; init; }
+    /// <summary>Who can find this station's gate. Null: this player has no say in that.</summary>
+    public GateFinds? Finds { get; init; }
     /// <summary>So many places more than are sent.</summary>
     public int More { get; init; }
 }

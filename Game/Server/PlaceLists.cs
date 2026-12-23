@@ -27,6 +27,9 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
         public bool Whole { get; set; } = true;
     }
 
+    /// <summary>Who can find a station's gate, for those who have a say in it.</summary>
+    public Func<Asker, WormholeDriveComponent, GateFinds?> Finds { get; set; } = (_, _) => null;
+
     private readonly Dictionary<ClientId, Watcher> _watchers = new();
     private int _round;
     private Requests? _requests;
@@ -88,7 +91,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
             Antenna = PlaceTexts.Antenna(rules.DiscoverKm, drive.Working, drive.Working && Discoveries.HasAntenna(drive)),
         };
         if (aims.Gates is { } gates)
-            head = head with { Goal = gates.GoalFor(watcher.Who.Key, head.Goal) };
+            head = head with { Goal = gates.GoalFor(watcher.Who.Key, head.Goal), Finds = Finds(watcher.Who, drive) };
         if (watcher.Whole)
             news.To(watcher.Who.Client, new News { Places = watcher.Has.Whole(head, list) });
         else if (watcher.Has.Next(head, list) is { } changes)

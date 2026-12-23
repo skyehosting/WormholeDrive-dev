@@ -1216,6 +1216,7 @@ internal sealed class WormholeServer
     {
         if (ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button))
             yield return ServerWords.Shutdown;
+        yield return ServerWords.Gates;
         yield return ServerWords.Places;
     }
 
