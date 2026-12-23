@@ -1233,6 +1233,8 @@ internal sealed class WormholeServer
         yield return ServerWords.Places;
         if (Rules.Signatures)
             yield return ServerWords.Signatures;
+        if (Rules.SharePlaces)
+            yield return ServerWords.Sharing;
     }
 
     /// <summary>A player asks something in a drive's panel.</summary>

@@ -8,7 +8,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 22;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures
+    private const int Newest = 23;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -170,6 +170,10 @@ public sealed record WormholeConfig
     public double SignatureHudSeconds { get; init; } = 120;
     /// <summary>How long it stays in the list.</summary>
     public double SignatureMinutes { get; init; } = 30;
+
+    // From one player to another
+    /// <summary>Players can share places and signatures with their faction, and pass a place on to another player.</summary>
+    public bool SharePlaces { get; init; } = true;
 
     // Who shares a tunnel
     /// <summary>"everyone" who takes the same wormhole, only those of one "faction", or each ship alone ("private"). Anyone can take any wormhole, and all come out at the same exit.</summary>

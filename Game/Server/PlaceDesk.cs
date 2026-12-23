@@ -13,6 +13,8 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
 {
     /// <summary>What a player's list holds, or how it reads, has changed.</summary>
     public event Action<Asker>? Changed;
+    /// <summary>What players share with their faction.</summary>
+    public required SharedPlaces Shares { get; init; }
     /// <summary>What a drive is set to has changed.</summary>
     public event Action<WormholeDriveComponent>? Aimed;
 
@@ -21,9 +23,10 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
         requests.On("goal", (asker, drive, request) => Pick(asker, drive, request.Id, towards: false));
         requests.On("towards", (asker, drive, request) => Pick(asker, drive, request.Id, towards: true));
         requests.On("point", (asker, drive, request) => ForPlayer(asker, who => SetPoint(who, drive, request.Name)));
-        requests.On("name", (asker, _, request) => ForPlayer(asker, who => book.Rename(who.Key, request.Id ?? "", request.Name)));
-        requests.On("star", (asker, _, request) => ForPlayer(asker, who => book.Star(who.Key, request.Id ?? "")));
+        requests.On("name", (asker, _, request) => ForPlayer(asker, who => book.Rename(who.Key, request.Id ?? "", request.Name, IsTheirs(who, request.Id))));
+        requests.On("star", (asker, _, request) => ForPlayer(asker, who => book.Star(who.Key, request.Id ?? "", IsTheirs(who, request.Id))));
         requests.On("forget", (asker, _, request) => ForPlayer(asker, who => signatures.Forget(who.Key, request.Id ?? "") || book.Forget(who.Key, request.Id ?? "", Beside(who, request.Id ?? ""))));
+        requests.On("share", (asker, drive, request) => ForPlayer(asker, who => Share(who, drive, request.Id ?? "")));
     }
 
     /// <summary>Back to straight ahead: the slider has been moved.</summary>
@@ -57,7 +60,7 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
         // (A hotbar doesn't say whose list to look in.)
         else if (asker != null && aims.Find(asker.Key, id) is { } place)
         {
-            goals.Pick(drive.GateId, id, place.Name, asker.Key, towards);
+            goals.Pick(drive.GateId, id, place.Name, asker.Key, towards, place.From);
             Aimed?.Invoke(drive);
         }
     }
@@ -79,6 +82,18 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Signa
         }
         return false;
     }
+
+    private bool Share(Asker who, WormholeDriveComponent drive, string id)
+    {
+        if (Shares.Toggle(who.Key, id) is not { } shared)
+            return false;
+        string name = aims.Find(who.Key, id)?.Name ?? "";
+        Say(who, drive, shared ? ShareTexts.IsShared(name, Shares.HasMates(who.Key)) : ShareTexts.IsNotShared(name), Tone.Info);
+        return true;
+    }
+
+    /// <summary>Whether a place is in a player's list because somebody shares it with them.</summary>
+    private bool IsTheirs(Asker who, string? id) => id is { Length: > 0 } && aims.Find(who.Key, id) is { From: not null };
 
     /// <summary>Whether a player is so near a station that they would find it again at once.</summary>
     private bool Beside(Asker who, string id) => stations.All.TryGetValue(id, out StationPlace? station)

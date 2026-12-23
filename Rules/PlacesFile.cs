@@ -26,6 +26,10 @@ public sealed class PlayerPlaces
     public double Away { get; set; }
     /// <summary>Gates of their own or of their faction that they have forgotten: those stand in a list without having been found.</summary>
     public List<string> Hidden { get; set; } = [];
+    /// <summary>Places of their list that their faction sees too (<see cref="SharedPlaces"/>).</summary>
+    public List<string> Shared { get; set; } = [];
+    /// <summary>Who was in their faction as that was last looked at. Kept only while they share something.</summary>
+    public List<string> Mates { get; set; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
 }
 
@@ -46,6 +50,8 @@ public sealed class DriveGoal
     public Spot? Back { get; set; }
     /// <summary>For the way back: where that led as it was picked. (Flying there, the ship goes into a tunnel again.)</summary>
     public Spot? At { get; set; }
+    /// <summary>Whoever picked it had it from this player, who shares it. Null: it was in their own list.</summary>
+    public string? From { get; set; }
     /// <summary>Seconds this world has run without the drive being seen.</summary>
     public double Gone { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
@@ -119,6 +125,8 @@ public sealed class PlacesFile
             player.Stars = Ids(player.Stars);
             player.Near = Ids(player.Near);
             player.Hidden = Ids(player.Hidden);
+            player.Shared = Ids(player.Shared);
+            player.Mates = Ids(player.Mates);
             player.Names = (player.Names ?? []).Where(n => PlaceBook.Clean(n.Value).Length > 0).ToDictionary(n => n.Key, n => PlaceBook.Clean(n.Value));
             player.Points = (player.Points ?? []).Where(p => p is { Id.Length: > 0 } && Real(p.At)).DistinctBy(p => p.Id).Select(p => p with { Name = PlaceBook.Clean(p.Name) is { Length: > 0 } name ? name : "Point" }).ToList();
             player.Away = Seconds(player.Away);

@@ -16,11 +16,12 @@ public sealed class GoalBook(PlacesFile file)
     /// <summary>What is picked for a drive; null: straight ahead.</summary>
     public DriveGoal? Picked(string drive) => Of(drive) is { Goal: not null } goal ? goal : null;
 
-    public DriveGoal Pick(string drive, string place, string name, string by, bool towards)
+    /// <param name="from">Whoever shares it with whoever picks it; null: it is in their own list.</param>
+    public DriveGoal Pick(string drive, string place, string name, string by, bool towards, string? from = null)
     {
         DriveGoal goal = Make(drive);
         (goal.Goal, goal.Name, goal.By, goal.Towards, goal.Pick) = (place, PlaceBook.Clean(name), by, towards, file.NextPick++);
-        goal.At = place == PlaceBook.Back ? goal.Back : null;
+        (goal.At, goal.From) = (place == PlaceBook.Back ? goal.Back : null, from);
         return goal;
     }
 
@@ -29,7 +30,7 @@ public sealed class GoalBook(PlacesFile file)
     {
         if (Picked(drive) is not { } goal)
             return false;
-        (goal.Goal, goal.Name, goal.By, goal.Towards, goal.At) = (null, "", "", false, null);
+        (goal.Goal, goal.Name, goal.By, goal.Towards, goal.At, goal.From) = (null, "", "", false, null, null);
         return true;
     }
 

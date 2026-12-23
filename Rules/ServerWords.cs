@@ -11,4 +11,6 @@ public static class ServerWords
     public const string Signatures = "signatures";
     /// <summary>The request that calls for help, or takes it back (its id is "back").</summary>
     public const string Help = "help";
+    /// <summary>Sharing places and signatures with one's faction, and passing a place on.</summary>
+    public const string Sharing = "sharing";
 }

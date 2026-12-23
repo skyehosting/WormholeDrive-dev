@@ -23,6 +23,7 @@ internal sealed class Places
     private readonly PlaceLists _lists;
     private readonly StationGates _gates;
     private readonly WhoIsWhere _people;
+    private readonly SharedPlaces _shares;
     private IReadOnlyCollection<WormholeDriveComponent> _drives = [];
     private double _now, _passedAt = double.NaN;
 
@@ -42,14 +43,17 @@ internal sealed class Places
         _file = PlacesSave.Open(session, Pass);
         _book = new PlaceBook(_file);
         _goals = new GoalBook(_file);
-        Signatures = new SignatureWatch(_file.Signatures, config, new Factions(session, requests.Player).Together);
+        var factions = new Factions(session, requests.Player);
+        Signatures = new SignatureWatch(_file.Signatures, config, factions.Together);
+        _shares = new SharedPlaces(_file, _book, config, factions.Together, requests.Players);
+        _shares.Ended += (player, many) => ToPlayer(player, ShareTexts.OtherFaction(many));
         Stations = new Stations(session, gates, space, _file);
         space.Remembered = Stations.Zones;
-        var aims = new Aims(_goals, _book, () => Stations.All, Signatures);
+        var aims = new Aims(_goals, _book, () => Stations.All, Signatures) { Shares = _shares };
         Goals = new DriveGoals(_goals, aims, access, requests, planets, config);
         _discoveries = new Discoveries(_book, Stations, people, requests, config);
         _discoveries.Found += Found;
-        _desk = new PlaceDesk(_book, _goals, aims, Signatures, Stations, people, news, config, () => _now);
+        _desk = new PlaceDesk(_book, _goals, aims, Signatures, Stations, people, news, config, () => _now) { Shares = _shares };
         _desk.Serve(requests);
         _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf, Signatures), aims, planets, news, config, () => _now) { Signatures = Signatures };
         _lists.Serve(requests);
@@ -103,6 +107,13 @@ internal sealed class Places
 
     private string? NameOf(string player) => _requests.Player(player) is { } known ? _requests.NameOf(known) : null;
 
+    /// <summary>Says something to a player who may be away: then nobody hears it.</summary>
+    private void ToPlayer(string player, string text)
+    {
+        foreach (ClientId client in _session.Get<IdentitiesSessionComponent>().GetClientIds().Where(c => _requests.WhoIs(c)?.Key == player).ToList())
+            _news.To(client, new News { Notice = new Notice("Wormhole drive", text, Tone.Info) });
+    }
+
     private void Found(Asker who, StationPlace station) => _news.To(who.Client, new News
     {
         Notice = new Notice("Wormhole drive", PlaceTexts.Discovered(station.Name, _book.Known(who.Key).Count(Stations.All.ContainsKey), Stations.All.Count), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
@@ -128,6 +139,9 @@ internal sealed class Places
         _passedAt = _now;
         HashSet<string> here = _session.Get<IdentitiesSessionComponent>().GetClientIds().Select(_requests.WhoIs).OfType<Asker>().Select(a => a.Key).ToHashSet();
         _book.Pass(seconds, here, _config().ForgetPlayersDays);
+        foreach (string player in _shares.Sharers())
+            _shares.Look(player);
+        _shares.Tidy();
         _goals.Pass(seconds, _drives.Select(d => d.GateId).ToHashSet());
         Settling?.Invoke();
     }

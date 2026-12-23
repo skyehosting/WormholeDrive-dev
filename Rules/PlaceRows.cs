@@ -28,7 +28,7 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         if (fly && (goal == PlaceBook.Back ? set!.At : set?.Back) is { } back)
             rows.Add(Judged(new PlaceRow(PlaceBook.Back, "Back to where I came from", ""), "", new Goal(back, GoalKind.Point), from, rules, planets));
         PlaceRow? picked = null;
-        if (goal != null && aims.Gates is { } gates && Aims.IsGate(goal) && !book.Knows(player, goal))
+        if (goal != null && aims.Gates is { } gates && Aims.IsGate(goal) && !book.Knows(player, goal) && aims.Shares?.From(player, goal) == null)
         {
             rows.Add(picked = GateRows.Others(goals.Picked(drive)!, gates, player, nameOf, from, rules, planets));
             goal = null; // (it has its row)
@@ -39,16 +39,41 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         foreach (string id in book.Known(player).Concat(book.Points(player).Select(p => p.Id)))
             if (aims.Find(player, id) is { } place)
                 rows.Add(Row(player, id, place, from, fly, rules, planets));
+        rows.AddRange(Shared(player, from, fly, rules, planets));
         foreach (KnownTrace known in signatures?.Book.KnownBy(player) ?? [])
             rows.Add(Signature(known, signatures!.NameFor(known, player), from, fly, rules, planets, antenna));
         // Somebody else picked a place that this player doesn't know: they see that it is set, by the name it was picked by.
-        if (goal != null && goal != PlaceBook.Back && !book.Knows(player, goal) && signatures?.Book.Known(player, goal) == null)
+        if (goal != null && goal != PlaceBook.Back && rows.All(r => r.Id != goal))
             rows.Add(Others(goals.Picked(drive)!, from, rules, planets, antenna));
         more = Math.Max(0, rows.Count - Most);
-        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || ReferenceEquals(r, picked)).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
+        // (What somebody shares, be it hundreds of places, never pushes out what is the player's own.)
+        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || ReferenceEquals(r, picked)).ThenBy(r => r.Theirs == true).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
+    }
+
+    /// <summary>What others share with a player, and they don't know themselves.</summary>
+    private IEnumerable<PlaceRow> Shared(string player, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    {
+        if (aims.Shares?.For(player) is not { Count: > 0 } shared)
+            yield break;
+        HashSet<string> own = [.. book.Known(player), .. book.Points(player).Select(p => p.Id), .. aims.Gates?.GivenTo(player) ?? []];
+        foreach (SharedPlace one in shared)
+            if (!own.Contains(one.Id) && aims.Found(player, one.Id, one.From[0]) is { } place)
+            {
+                PlaceRow row = Row(player, one.Id, place, from, fly, rules, planets);
+                yield return row with { Own = false, Point = false, Shared = null, Theirs = true, Sub = $"{ShareTexts.From(one.From.Take(2).Select(p => nameOf(p) ?? "somebody"))}: {row.Sub}" };
+            }
     }
 
     private PlaceRow Row(string player, string id, FoundPlace place, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    {
+        PlaceRow row = OwnRow(player, id, place, from, fly, rules, planets);
+        if (aims.Shares is not { } shares || !shares.May(player, id))
+            return row;
+        bool shared = shares.Shares(player, id);
+        return row with { Shared = shared, Sub = shared ? Joined(row.Sub, ShareTexts.Shared) : row.Sub };
+    }
+
+    private PlaceRow OwnRow(string player, string id, FoundPlace place, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
     {
         if (aims.Gates is { } sights && Aims.IsGate(id))
             return GateRows.Of(player, id, place, sights, book, from, fly, rules, planets);
@@ -78,6 +103,7 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         var row = new PlaceRow(picked.Goal!, picked.Name, $"picked by {nameOf(picked.By) ?? "somebody else"}");
         return aims.Find(picked.By, picked.Goal!) switch
         {
+            null when picked.From != null && aims.Shares?.IsGone(picked.Goal!) != true => row with { Why = ShareTexts.EndedWhy },
             null or { State: PlaceState.Gone } => row with { Why = "no longer there" },
             { Overheard: true } when !antenna => row with { Why = SignatureTexts.NeedsAntenna },
             { State: PlaceState.Down } => row with { Why = "its gates are down, they open again soon" },

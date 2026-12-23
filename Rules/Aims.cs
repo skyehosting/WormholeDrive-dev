@@ -13,6 +13,8 @@ public readonly record struct FoundPlace(PlaceState State, string Name, Goal Whe
     public double? Left { get; init; }
     /// <summary>A signature that was only overheard: flying there takes a working antenna.</summary>
     public bool Overheard { get; init; }
+    /// <summary>Somebody else's place, who shares it. Null: it is in the list of whoever asked.</summary>
+    public string? From { get; init; }
 }
 
 /// <summary>What a drive is set to: a place, or straight ahead (null), or a place that can't be flown to any more, and why.</summary>
@@ -31,22 +33,31 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
     /// <summary>The gates on players' stations; null: none.</summary>
     public GateSights? Gates { get; set; }
 
+    /// <summary>What players share with their faction; null: nothing.</summary>
+    public SharedPlaces? Shares { get; set; }
+
     /// <summary>A place out of a player's list; null if it isn't in there.</summary>
     public FoundPlace? Find(string player, string id)
     {
         if (signatures?.Book.Known(player, id) is { } known)
             return new FoundPlace(PlaceState.Fine, SignatureTexts.Name(known.Trace, signatures.Own(known.Trace, player)), new Goal(known.Hearing.At, GoalKind.Point))
                 { Left = known.Hearing.Left, Overheard = !known.Hearing.Was };
-        if (!book.Knows(player, id))
-            return null;
+        if (book.Knows(player, id))
+            return Found(player, id, null);
+        return Shares?.From(player, id) is { } from ? Found(player, id, from) : null;
+    }
+
+    /// <summary>A place that a player knows, or has from somebody who shares it: as this player may see it.</summary>
+    internal FoundPlace? Found(string player, string id, string? from)
+    {
         if (IsGate(id))
-            return Gates?.Find(player, id);
-        if (book.PointOf(player, id) is { } point)
-            return new FoundPlace(PlaceState.Fine, point.Name, new Goal(point.At, GoalKind.Point));
+            return Gates?.Find(player, id) is { } gate ? gate with { From = from } : null;
+        if (book.PointOf(from ?? player, id) is { } point)
+            return new FoundPlace(PlaceState.Fine, from == null ? point.Name : book.NameOf(player, id) ?? point.Name, new Goal(point.At, GoalKind.Point)) { From = from };
         StationPlace? station = stations().GetValueOrDefault(id);
         string name = book.NameOf(player, id) ?? station?.Name ?? OwnName(id);
-        return station == null ? new FoundPlace(PlaceState.Gone, name, default)
-            : new FoundPlace(station.Down ? PlaceState.Down : PlaceState.Fine, name, new Goal(station.Middle, GoalKind.Station, station.Zone));
+        return (station == null ? new FoundPlace(PlaceState.Gone, name, default)
+            : new FoundPlace(station.Down ? PlaceState.Down : PlaceState.Fine, name, new Goal(station.Middle, GoalKind.Station, station.Zone))) with { From = from };
     }
 
     /// <summary>What a drive's next wormhole goes to.</summary>
@@ -57,6 +68,8 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
             return default;
         if (id == PlaceBook.Back)
             return picked.At is { } left ? new Aim(To(picked, BackName, new Goal(left, GoalKind.Point), drive), null) : new Aim(null, "Nobody knows any more where this ship came from. Pick another place.");
+        if (picked.From != null && Find(picked.By, id) == null && Shares?.IsGone(id) != true)
+            return new Aim(null, ShareTexts.Ended(picked.Name));
         if (IsGate(id))
             return Find(picked.By, id) switch
             {

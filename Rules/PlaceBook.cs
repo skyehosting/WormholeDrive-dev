@@ -40,6 +40,8 @@ public sealed class PlaceBook(PlacesFile file)
     public bool Hidden(string player, string id) => Of(player)?.Hidden.Contains(id) == true;
     /// <summary>What was forgotten while they were beside it, and where they still are.</summary>
     public IReadOnlyList<string> Near(string player) => Of(player)?.Near ?? [];
+    /// <summary>A player's favourites, in the order they were starred.</summary>
+    public IReadOnlyList<string> Stars(string player) => Of(player)?.Stars ?? [];
     public bool Starred(string player, string id) => Of(player)?.Stars.Contains(id) == true;
 
     /// <summary>What a player calls a place; null: by its own name.</summary>
@@ -87,6 +89,7 @@ public sealed class PlaceBook(PlacesFile file)
             own.Hidden.Add(id);
         own.Stars.Remove(id);
         own.Names.Remove(id);
+        own.Shared.Remove(id);
         if (near && (id.StartsWith(Station) || id.StartsWith(Gate)) && !own.Near.Contains(id))
             own.Near.Add(id);
         return true;
@@ -105,9 +108,9 @@ public sealed class PlaceBook(PlacesFile file)
     }
 
     /// <summary>Gives a place the name a player wants to read; an empty one brings its own name back.</summary>
-    public bool Rename(string player, string id, string? name)
+    public bool Rename(string player, string id, string? name, bool shared = false)
     {
-        if (!Knows(player, id))
+        if (!shared && !Knows(player, id))
             return false;
         PlayerPlaces own = Make(player);
         string clean = Clean(name);
@@ -122,9 +125,10 @@ public sealed class PlaceBook(PlacesFile file)
     }
 
     /// <summary>Stars a place, or takes its star away.</summary>
-    public bool Star(string player, string id)
+    /// <param name="shared">It isn't in their own list, but somebody shares it with them.</param>
+    public bool Star(string player, string id, bool shared = false)
     {
-        if (!Knows(player, id))
+        if (!shared && !Knows(player, id))
             return false;
         List<string> stars = Make(player).Stars;
         if (!stars.Remove(id))
@@ -140,7 +144,7 @@ public sealed class PlaceBook(PlacesFile file)
         foreach ((string player, PlayerPlaces own) in file.Players.ToList())
         {
             own.Away = here.Contains(player) ? 0 : own.Away + seconds;
-            if (days > 0 && own.Away > days * 86_400 || own is { Known.Count: 0, Met.Count: 0, Points.Count: 0, Names.Count: 0, Hidden.Count: 0, Rest: null } && !here.Contains(player))
+            if (days > 0 && own.Away > days * 86_400 || own is { Known.Count: 0, Met.Count: 0, Points.Count: 0, Names.Count: 0, Hidden.Count: 0, Stars.Count: 0, Rest: null } && !here.Contains(player))
                 file.Players.Remove(player);
         }
     }

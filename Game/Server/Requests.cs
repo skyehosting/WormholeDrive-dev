@@ -120,6 +120,9 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
     /// <summary>The player kept under an id in files (<see cref="Asker.Key"/>), also one who is away; null: this world has none such.</summary>
     public IdentityId? Player(string key) => Identities.GetPlayerIdentityIds().Where(i => ((long)i).ToString(System.Globalization.CultureInfo.InvariantCulture) == key).Select(i => (IdentityId?)i).FirstOrDefault();
 
+    /// <summary>Everybody this world knows, also those who are away, by the ids they are kept under.</summary>
+    public IEnumerable<string> Players() => Identities.GetPlayerIdentityIds().Select(i => ((long)i).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
     /// <summary>What a player is called, also one who is away; null if nobody knows.</summary>
     public string? NameOf(IdentityId identity)
     {

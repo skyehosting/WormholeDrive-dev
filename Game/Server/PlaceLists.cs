@@ -87,7 +87,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
         IReadOnlyList<PlaceRow> list = rows.For(watcher.Who.Key, drive.GateId, TransitLanes.LaneAt(at) >= 0 ? null : at, only == null, rules, planets.All(now()), out int more, antenna);
         var head = new PlacesHead(only == null ? rows.Goal(drive.GateId) : null)
         {
-            Only = only, Marks = rules.SetPointsPerPlayer >= 1, More = more, Empty = list.Any(r => r.Own) ? null : PlaceTexts.Empty(rules.DiscoverKm, rules.SetPointsPerPlayer >= 1),
+            Only = only, Marks = rules.SetPointsPerPlayer >= 1, More = more, Empty = list.Any(r => r.Own || r.Theirs == true) ? null : PlaceTexts.Empty(rules.DiscoverKm, rules.SetPointsPerPlayer >= 1),
             Antenna = PlaceTexts.Antenna(station ? 0 : rules.DiscoverKm, drive.Working, antenna, rules.Signatures ? Game.Server.Signatures.Reach(drive, config()) : 0),
             Help = Signatures.HelpOf(watcher.Who.Key),
         };
@@ -98,10 +98,10 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
         watcher.Whole = false;
     }
 
-    /// <summary>Only of what stands in their own list: a place somebody else picked is not told exactly.</summary>
+    /// <summary>Only of what stands in their own list: a place somebody else picked or shares is not told exactly.</summary>
     private void ShowWay(Asker? asker, string id)
     {
-        if (asker != null && aims.Find(asker.Key, id) is { State: not PlaceState.Gone } place && (place.Left == null || config().EmitSignal))
+        if (asker != null && aims.Find(asker.Key, id) is { State: not PlaceState.Gone, From: null } place && (place.Left == null || config().EmitSignal))
             news.To(asker.Client, new News { Way = new WayNews(id, place.Name, place.Where.Middle) { Seconds = place.Left } });
     }
 }

@@ -20,6 +20,10 @@ public sealed record PlaceRow(string Id, string Name, string Sub)
     public long? Heard { get; init; }
     /// <summary>The way to a signature may be shown.</summary>
     public bool Shows { get; init; }
+    /// <summary>Whether the player's faction sees it too. Null: it can't be shared.</summary>
+    public bool? Shared { get; init; }
+    /// <summary>It is somebody else's, who shares it: this player can star and name it for themselves, and no more.</summary>
+    public bool? Theirs { get; init; }
 }
 
 /// <summary>What stands round the list, for one drive.</summary>
