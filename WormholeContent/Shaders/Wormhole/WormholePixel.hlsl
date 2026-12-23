@@ -77,6 +77,21 @@
 #include <Common/Math/Transformations.hlsli>
 #endif
 
+// The game compiles this file for its outlines (highlights) and for gathering a grid's surface (surfels) as well, one after the other, and shows
+// nothing of a material until all are done. Neither ever draws anything of ours, so for those there is nothing in it.
+#if defined(PASS_HIGHLIGHT) || defined(PASS_HIGHLIGHT_OCCLUDER) || defined(PASS_HIGHLIGHT_ERROR) || defined(PASS_SURFEL_GENERATION)
+void __MaterialPixel(
+    const in StageTransfer input,
+    const in SafeZoneFieldMaterial materialInstance,
+    const in ColorScaleCustomData entityInstanceCustomData,
+    const in EmptyCustomData instanceCustomData,
+    const in EmptyCustomData globalCustomData,
+    inout MaterialOutputInterface output)
+{
+    discard;
+}
+#else
+
 float CloudNoise(float3 p)
 {
     return GetTexture3D(Cloud_.NoiseTextureAId).SampleLevel(WrapNoAnisoSampler, p, 0.0f).r;
@@ -5325,6 +5340,7 @@ void __MaterialPixel(
     output.Color = (ColorLinearPremultiplied)float4(result.rgb * materialInstance.EmissivityStrength * INVERSE_COLOR_BOOST, result.w);
     output.ColorOpacity = result.w;
 }
+#endif
 
 // The game doesn't sort what is see-through: it averages it, and counts what is further off for less, a hundredth past some
 // 150 m. Seen through a cockpit's glass a tunnel would all but vanish behind the glass's own faint sheen, and the soft glow of

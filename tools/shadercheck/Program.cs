@@ -32,6 +32,7 @@ static class Proof
         string glass = File.ReadAllText(Path.Combine(project, @"Shaders\Wormhole\WormholeGlass.hlsl")), glassVertex = File.ReadAllText(Path.Combine(engine, @"Shaders\Geometry\Materials\PBRTransparentVertex.hlsl"));
         void Try(DxcShaderStage stage, string code, string entry, DxcDefine[] defs, string pass)
         {
+            var watch = System.Diagnostics.Stopwatch.StartNew(); // (the game compiles them one after the other and shows nothing until all are done)
             using var include = DxcCompiler.Utils.CreateDefaultIncludeHandler();
             var r = DxcCompiler.Compile(stage, code, entry, new DxcCompilerOptions { EnableDebugInfo = true, WarningsAreErrors = true, ShaderModel = DxcShaderModel.Model6_1 }, null, defs, include,
                 ["-I", Path.Combine(project, "Shaders"), "-I", Path.Combine(engine, "Shaders"), "-I", Path.Combine(engine, @"Shaders\Geometry\Materials"), "-HV", "2021"]);
@@ -39,7 +40,7 @@ static class Proof
             else
             {
                 ok++;
-                Console.WriteLine($"ok   {stage} {pass}: {r.GetResult().BufferSize} bytes of DXIL");
+                Console.WriteLine($"ok   {stage} {pass}: {r.GetResult().BufferSize} bytes of DXIL in {watch.ElapsedMilliseconds} ms");
                 if (Environment.GetEnvironmentVariable("RESOURCES") == "1" && pass.EndsWith("mask"))
                 {
                     var code1 = r.GetResult();   // what it reads, and where that must be bound
