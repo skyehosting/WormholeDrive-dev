@@ -38,7 +38,7 @@ static class Harness {
       GameServices.Add(host, ref b);
       var t = sets.PushDefinitionSetAsync(s, new Keen.VRage.Library.Serialization.ObjectBuilders.ObjectBuilderLoadingContext(b)); var sw = System.Diagnostics.Stopwatch.StartNew();
       while (!t.IsCompleted && sw.Elapsed.TotalMinutes < 5) { host.UpdateQueue.ProcessQueue(); Thread.Sleep(2); }
-      try { var set = t.GetAwaiter().GetResult(); Console.WriteLine($"PUSHED {s} in {sw.Elapsed.TotalSeconds:0.0}s"); if (s == "Core") Probe.Core(); else { Probe.World(); DriveProbe.Run(); BlockSheetProbe.Run(); EscortProbe.Run(System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]))); } }
+      try { var set = t.GetAwaiter().GetResult(); Console.WriteLine($"PUSHED {s} in {sw.Elapsed.TotalSeconds:0.0}s"); if (s == "Core") Probe.Core(); else { Probe.World(); DriveProbe.Run(); BlockSheetProbe.Run(); ModelReport.Run(Path.GetDirectoryName(Path.GetFullPath(extra[0]))); EscortProbe.Run(System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]))); } }
       catch (Exception e) { Console.WriteLine($"PUSH {s} FAILED: " + e.ToString()[..Math.Min(6000, e.ToString().Length)]); break; }
     }
     Log.Default?.Flush(); Console.Out.Flush();

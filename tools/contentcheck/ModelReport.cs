@@ -1,0 +1,31 @@
+using Keen.VRage.Core.Model.Data; using Keen.VRage.Core.Model.Serialization; using Keen.VRage.Library.Mathematics;
+/// Reads our own built models (.vrm) back through the game's own reader and says what came out: size, levels of detail, triangles,
+/// materials, solid shapes. WORMHOLE_MODELS=folder reads another folder; WORMHOLE_MODEL_PARTS=1 also gives every part's place.
+static class ModelReport {
+  public static void Run(string content) {
+    string folder = Environment.GetEnvironmentVariable("WORMHOLE_MODELS") ?? content;
+    foreach (string file in Directory.GetFiles(folder, "*.vrm", SearchOption.AllDirectories).Order()) {
+      try { Report(file); } catch (Exception e) { Console.WriteLine($"FAIL|model {Path.GetFileName(file)}: {e.GetType().Name} {e.Message}"); }
+    }
+  }
+  static void Report(string file) {
+    using var stream = File.OpenRead(file); using var model = ModelSerializationHelper.GetModelReader(".vrm", stream, file);
+    var data = model.ReadModelData(); var size = data.BoundingBox.Max - data.BoundingBox.Min;
+    using var solid = model.ReadColliders();
+    Console.WriteLine($"MODEL {Path.GetFileNameWithoutExtension(file)}: {size.X:0.00} x {size.Y:0.00} x {size.Z:0.00} m around {Text((data.BoundingBox.Max + data.BoundingBox.Min) / 2)}, {data.LODs.Length} levels, {data.MaterialAssignments.Count} materials, solid {solid?.HasRegularCollider}, precise {solid?.HasPreciseCollider}, mount helpers {solid?.HasMountPointsCollider}, {new FileInfo(file).Length / 1024} KB");
+    for (int i = 0; i < data.LODs.Length; i++) {
+      using var level = model.ReadLOD(i); var mesh = level.ReadMeshData();
+      Console.WriteLine($"  model level {i} from {data.LODs[i].Distance:0} m: {mesh.Parts.Sum(p => p.IndicesCount) / 3} triangles, {mesh.Parts.Select(p => p.Material).Distinct().Count()} materials, {mesh.Parts.Length} parts, sections {string.Join(" ", (mesh.Sections ?? []).Select(s => s.Name + ":" + s.Parts.Length))}");
+      if (Environment.GetEnvironmentVariable("WORMHOLE_MODEL_PARTS") == "1") Parts(mesh, level.ReadVertexData());
+    }
+  }
+  static void Parts(MeshData mesh, VertexData corners) {
+    int at = 0;
+    foreach (var part in mesh.Parts) {
+      Vector3 min = new(float.MaxValue), max = new(float.MinValue);
+      for (int i = at; i < at + part.IndicesCount; i++) { var v = corners.Vertices[corners.TriangleIndices[i]]; min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
+      Console.WriteLine($"    part {part.PartId}: {part.IndicesCount / 3} triangles, {Text(min)} to {Text(max)}"); at += part.IndicesCount;
+    }
+  }
+  static string Text(Vector3 v) => $"({v.X:0.###} {v.Y:0.###} {v.Z:0.###})";
+}
