@@ -3,7 +3,7 @@ using Keen.VRage.Library.Mathematics;
 namespace WormholeDrive.Rules;
 
 /// <summary>Where a place is, and what is the matter with it if nobody can fly there now.</summary>
-public enum PlaceState { Fine, Gone, Down }
+public enum PlaceState { Fine, Gone, Down, Shut, Silent }
 
 /// <summary>A place as it was found.</summary>
 /// <param name="Name">What the player who asked calls it; else its own name.</param>
@@ -21,11 +21,16 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
 {
     public const string BackName = "where you came from";
 
+    /// <summary>The gates on players' stations; null: none.</summary>
+    public GateSights? Gates { get; set; }
+
     /// <summary>A place out of a player's list; null if it isn't in there.</summary>
     public FoundPlace? Find(string player, string id)
     {
         if (!book.Knows(player, id))
             return null;
+        if (IsGate(id))
+            return Gates?.Find(player, id);
         if (book.PointOf(player, id) is { } point)
             return new FoundPlace(PlaceState.Fine, point.Name, new Goal(point.At, GoalKind.Point));
         StationPlace? station = stations().GetValueOrDefault(id);
@@ -41,6 +46,14 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
             return default;
         if (id == PlaceBook.Back)
             return picked.At is { } left ? new Aim(To(picked, BackName, new Goal(left, GoalKind.Point), drive), null) : new Aim(null, "Nobody knows any more where this ship came from. Pick another place.");
+        if (IsGate(id))
+            return Find(picked.By, id) switch
+            {
+                { State: PlaceState.Fine } gate => new Aim(To(picked, Gates!.Openly(picked.By, id), gate.Where, drive), null),
+                // (Everybody aboard reads this: whoever may know why reads that in their list.)
+                { } => new Aim(null, PlaceTexts.NoReply(picked.Name)),
+                null => new Aim(null, PlaceTexts.Capital($"{picked.Name} is gone. Pick another place.")),
+            };
         return Find(picked.By, id) switch
         {
             { State: PlaceState.Fine } place => new Aim(To(picked, place.Name, place.Where, drive), null),
@@ -48,6 +61,11 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
             _ => new Aim(null, $"{picked.Name} is gone. Pick another place."),
         };
     }
+
+    /// <summary>A place's name as it is kept with the drive that is set to it, where all who use the drive read it.</summary>
+    public string Openly(string player, string id, string name) => IsGate(id) ? Gates?.Openly(player, id) ?? GateSights.Nameless : name;
+
+    public static bool IsGate(string id) => id.StartsWith(PlaceBook.Gate, StringComparison.Ordinal);
 
     /// <summary>A station's own name, out of its id.</summary>
     public static string OwnName(string id) => id.StartsWith(PlaceBook.Station, StringComparison.Ordinal) ? id[PlaceBook.Station.Length..] : id;

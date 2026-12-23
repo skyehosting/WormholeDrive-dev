@@ -24,6 +24,8 @@ public sealed class PlayerPlaces
     public List<string> Near { get; set; } = [];
     /// <summary>Seconds this world has run since the player was last here.</summary>
     public double Away { get; set; }
+    /// <summary>Gates of their own or of their faction that they have forgotten: those stand in a list without having been found.</summary>
+    public List<string> Hidden { get; set; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
 }
 
@@ -71,6 +73,8 @@ public sealed class PlacesFile
     public long NextPoint { get; set; } = 1;
     public long NextPick { get; set; } = 1;
     public Dictionary<string, PlayerPlaces> Players { get; set; } = [];
+    /// <summary>Gates on players' stations, by a number of their own.</summary>
+    public Dictionary<string, GateMark> Gates { get; set; } = [];
     public Dictionary<string, DriveGoal> Drives { get; set; } = [];
     public Dictionary<string, StationMark> Stations { get; set; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
@@ -95,6 +99,14 @@ public sealed class PlacesFile
     /// <summary>Parts that are missing or make no sense, in a file somebody had their hands in, cost themselves only.</summary>
     private PlacesFile Whole()
     {
+        Gates = Some(Gates);
+        foreach ((string id, GateMark gate) in Gates.ToList())
+        {
+            (gate.Drive, gate.Name, gate.Code, gate.Owner) = (gate.Drive ?? "", PlaceBook.Clean(gate.Name), PlaceBook.Clean(gate.Code), gate.Owner ?? "");
+            (gate.Found, gate.GoneFor, gate.ClosedFor) = (GateMark.IsChoice(gate.Found) ? gate.Found : GateMark.ByCode, Seconds(gate.GoneFor), Seconds(gate.ClosedFor));
+            if (!Real(gate.At) || !Real(gate.Middle) || !(gate.Zone >= 0 && gate.Zone < 1e5))
+                Gates.Remove(id);
+        }
         Players = Some(Players);
         Drives = Some(Drives);
         Stations = Some(Stations);
@@ -104,6 +116,7 @@ public sealed class PlacesFile
             player.Met = Ids(player.Met);
             player.Stars = Ids(player.Stars);
             player.Near = Ids(player.Near);
+            player.Hidden = Ids(player.Hidden);
             player.Names = (player.Names ?? []).Where(n => PlaceBook.Clean(n.Value).Length > 0).ToDictionary(n => n.Key, n => PlaceBook.Clean(n.Value));
             player.Points = (player.Points ?? []).Where(p => p is { Id.Length: > 0 } && Real(p.At)).DistinctBy(p => p.Id).Select(p => p with { Name = PlaceBook.Clean(p.Name) is { Length: > 0 } name ? name : "Point" }).ToList();
             player.Away = Seconds(player.Away);

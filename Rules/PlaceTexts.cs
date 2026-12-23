@@ -58,6 +58,13 @@ public static class PlaceTexts
         : !antenna ? "Antenna: none works. This ship finds no new stations."
         : $"Antenna: working. Stations you pass within {discoverKm:0.#} km come into this list.";
 
+    /// <summary>A gate that isn't there, or isn't open, or isn't to be found any more: never which of them.</summary>
+    public static string NoReply(string name) => Capital($"{name} does not answer. Nothing was used.");
+    public static string DiscoveredGate(string name) => $"Discovered: {name}.";
+    /// <summary>A drive that others can use would show them the way to a gate that isn't theirs to know.</summary>
+    public const string OwnShipsOnly = "Only its owner's faction may find that gate. Pick it in a drive of yours that isn't shared with everyone.";
+    internal static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
     /// <summary>A gate, on the screen of who has just arrived beside it.</summary>
     public static string GateMark(string to) => $"to {Short(to)}";
 

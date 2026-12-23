@@ -12,6 +12,8 @@ public enum Discovery { Known, Again, New }
 public sealed class PlaceBook(PlacesFile file)
 {
     public const string Station = "s:", Point = "p:";
+    /// <summary>A gate on a player's station (<see cref="GateBook"/>).</summary>
+    public const string Gate = "g:";
     /// <summary>The place a drive's ship last came from.</summary>
     public const string Back = "back";
     public const int LongestName = 40;
@@ -31,7 +33,11 @@ public sealed class PlaceBook(PlacesFile file)
     public IReadOnlyList<string> Known(string player) => Of(player)?.Known ?? [];
     public IReadOnlyList<SetPoint> Points(string player) => Of(player)?.Points ?? [];
     public SetPoint? PointOf(string player, string id) => Of(player)?.Points.FirstOrDefault(p => p.Id == id);
-    public bool Knows(string player, string id) => Of(player) is { } own && (own.Known.Contains(id) || own.Points.Any(p => p.Id == id));
+    public bool Knows(string player, string id) => Of(player) is { } own && (own.Known.Contains(id) || own.Points.Any(p => p.Id == id)) || Given(player, id);
+    /// <summary>Whether a place stands in a player's list without having been found: gates of their own and of their faction.</summary>
+    public Func<string, string, bool> Given { get; set; } = (_, _) => false;
+    /// <summary>One of those that they have forgotten all the same.</summary>
+    public bool Hidden(string player, string id) => Of(player)?.Hidden.Contains(id) == true;
     /// <summary>What was forgotten while they were beside it, and where they still are.</summary>
     public IReadOnlyList<string> Near(string player) => Of(player)?.Near ?? [];
     public bool Starred(string player, string id) => Of(player)?.Stars.Contains(id) == true;
@@ -48,6 +54,7 @@ public sealed class PlaceBook(PlacesFile file)
         if (own.Known.Count >= MostKnown)
             own.Known.RemoveAt(Math.Max(0, own.Known.FindIndex(k => !own.Stars.Contains(k)))); // the oldest one without a star
         own.Known.Add(id);
+        own.Hidden.Remove(id);
         if (own.Met.Contains(id))
             return Discovery.Again;
         own.Met.Add(id);
@@ -73,13 +80,28 @@ public sealed class PlaceBook(PlacesFile file)
     /// <param name="near">They are beside it at this moment.</param>
     public bool Forget(string player, string id, bool near)
     {
-        if (Of(player) is not { } own || !own.Known.Remove(id) && own.Points.RemoveAll(p => p.Id == id) == 0)
+        bool given = Given(player, id);
+        if ((given ? Make(player) : Of(player)) is not { } own || !own.Known.Remove(id) && own.Points.RemoveAll(p => p.Id == id) == 0 && !given)
             return false;
+        if (given)
+            own.Hidden.Add(id);
         own.Stars.Remove(id);
         own.Names.Remove(id);
-        if (near && id.StartsWith(Station) && !own.Near.Contains(id))
+        if (near && (id.StartsWith(Station) || id.StartsWith(Gate)) && !own.Near.Contains(id))
             own.Near.Add(id);
         return true;
+    }
+
+    /// <summary>A place is no more: it goes out of the lists of these players, with the name and the star they gave it.</summary>
+    public void Drop(string id, Func<string, bool> whose)
+    {
+        foreach ((string player, PlayerPlaces own) in file.Players)
+            if ((own.Known.Contains(id) || own.Met.Contains(id) || own.Hidden.Contains(id) || own.Names.ContainsKey(id) || own.Stars.Contains(id)) && whose(player))
+            {
+                foreach (List<string> ids in new[] { own.Known, own.Met, own.Stars, own.Near, own.Hidden })
+                    ids.Remove(id);
+                own.Names.Remove(id);
+            }
     }
 
     /// <summary>Gives a place the name a player wants to read; an empty one brings its own name back.</summary>
@@ -118,7 +140,7 @@ public sealed class PlaceBook(PlacesFile file)
         foreach ((string player, PlayerPlaces own) in file.Players.ToList())
         {
             own.Away = here.Contains(player) ? 0 : own.Away + seconds;
-            if (days > 0 && own.Away > days * 86_400 || own is { Known.Count: 0, Met.Count: 0, Points.Count: 0, Names.Count: 0, Rest: null } && !here.Contains(player))
+            if (days > 0 && own.Away > days * 86_400 || own is { Known.Count: 0, Met.Count: 0, Points.Count: 0, Names.Count: 0, Hidden.Count: 0, Rest: null } && !here.Contains(player))
                 file.Players.Remove(player);
         }
     }
