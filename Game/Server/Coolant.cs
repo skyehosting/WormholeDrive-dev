@@ -150,21 +150,7 @@ internal sealed class Coolant
     private static void Look(WormholeDriveComponent drive, Found found, double now)
     {
         found.At = now;
-        found.Tanks = [];
-        foreach (Entity grid in drive.Grid.GetAllGridsInShip().Append(drive.Grid.Entity).Distinct())
-        {
-            if (grid.Gone() || grid.TryGet<CubeGridComponent>() is not { } ship) continue;
-            // Inspect named containers too. The game's default visitor only
-            // requests one component per block with an empty key.
-            foreach (CubeBlockComponent? block in ship.CubeBlockStorage.GetAllCubeBlocks())
-            {
-                if (block?.Entity is not { } entity || entity.Gone()) continue;
-                foreach (var component in entity.Components)
-                    if (component is ResourceContainerComponent tank && tank.ResourceType is { } type
-                        && TankResource.IsHydrogen(type.Name) && !found.Tanks.Contains(tank))
-                        found.Tanks.Add(tank);
-            }
-        }
+        found.Tanks = Stores.Aboard(drive.Grid, TankResource.Hydrogen);
         found.Containers = Joined(drive);
     }
 
@@ -220,34 +206,9 @@ internal sealed class Coolant
         return beside.ToList();
     }
 
-    private static bool Open(ResourceContainerComponent tank) => !tank.Entity.Gone() &&
-        tank.Mode != ContainerMode.Charge && tank.ResourceEntity.Has<ResourceNode>();
+    private static bool Open(ResourceContainerComponent tank) => Stores.Open(tank);
 
-    private static double FromTanks(Found found, double litres)
-    {
-        double got = 0;
-        foreach (ResourceContainerComponent tank in found.Tanks)
-        {
-            if (got >= litres)
-                break;
-            if (!Open(tank))
-                continue;
-            FixedPoint take = FixedPoint.Min((FixedPoint)(litres - got), tank.CurrentChargeValue);
-            if (take <= 0)
-                continue;
-            var resource = tank.ResourceEntity;
-            if (!resource.TryGet<ResourceNode>(out var node)) continue;
-            ref var data = ref resource.GetWritePtr<ResourceContainerComponent.ResourceContainerData>();
-            var remaining = data.CurrentChargeValue - take;
-            var demand = TankResource.RefillDemand(data.Mode, data.MaxCapacity, remaining,
-                data.Definition.Value.MaxChargingRate, node.MaxResourcesIn);
-            data.CurrentChargeValue = remaining;
-            got += (double)take;
-            if (demand > node.MaxResourcesIn)
-                resource.GetWritePtr<ResourceNode>().MaxResourcesIn = demand;
-        }
-        return got;
-    }
+    private static double FromTanks(Found found, double litres) => Stores.Take(found.Tanks, litres);
 
     private double FromIce(Found found, double wanted)
     {

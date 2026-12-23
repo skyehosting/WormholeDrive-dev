@@ -27,22 +27,7 @@ internal sealed class DrivePower(WormholeDriveComponent drive, WormholeConfig co
     }
 
     /// <summary>Takes up to so many kJ out of the batteries. How many it got.</summary>
-    public double FromBatteries(double kj)
-    {
-        double left = kj;
-        foreach (ResourceContainerComponent battery in kj > 0 ? Batteries() : [])
-        {
-            FixedPoint take = FixedPoint.Min((FixedPoint)left, battery.CurrentChargeValue);
-            if (take <= 0)
-                continue;
-            // Writing it marks it changed; the battery's own update then empties its cells to match.
-            battery.ResourceEntity.GetWritePtr<ResourceContainerComponent.ResourceContainerData>().CurrentChargeValue -= take;
-            left -= (double)take;
-            if (left <= 0)
-                break;
-        }
-        return Math.Max(0, kj - left);
-    }
+    public double FromBatteries(double kj) => kj > 0 ? Stores.Take(Batteries(), kj) : 0;
 
     /// <summary>Gives back what wasn't used after all, as far as there is room for it.</summary>
     public void Return(double kwh) => drive.StoredKj = Math.Max(drive.StoredKj, Math.Min(CapacityKj, drive.StoredKj + Math.Max(0, kwh) * PowerPrice.KilojoulesPerKwh));
@@ -60,14 +45,8 @@ internal sealed class DrivePower(WormholeDriveComponent drive, WormholeConfig co
         drive.SetChargeRate(drive.Brimful ? 0 : (full ? 0 : config.ChargeMW * 1000) + holdKw);
     }
 
-    private List<ResourceContainerComponent> Batteries()
-    {
-        var found = new List<ResourceContainerComponent>();
-        drive.Grid.VisitAllBlocksWithComponent<ResourceContainerComponent>(b =>
-        {
-            if (b.ResourceType.Name.Equals(WormholeDriveComponent.Electricity))
-                found.Add(b);
-        });
-        return found;
-    }
+    private List<ResourceContainerComponent>? _batteries;
+
+    /// <summary>Those that give anything away. (Looked for once: that goes through every block of the ship.)</summary>
+    private List<ResourceContainerComponent> Batteries() => _batteries ??= Stores.Aboard(drive.Grid, WormholeDriveComponent.Electricity).Where(Stores.Open).ToList();
 }

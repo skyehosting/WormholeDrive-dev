@@ -117,6 +117,11 @@ To check any install, open the newest `WormholeDrive_*.log` in the plugin's data
 Contributions are welcome — issues and pull requests both. By contributing you agree your work is released under the
 same license as this project.
 
+**Contributors**
+
+- [LordXaosa](https://github.com/LordXaosa): drives find the hydrogen in your tanks again, tanks fill up again after it,
+  and the panel shows the power a drive draws ([#2](https://github.com/skyehosting/WormholeDrive/pull/2)).
+
 ## License & credits
 
 Released under the [GNU General Public License v3.0](LICENSE) (see also [NOTICE](NOTICE)). In short: you may use, study, modify, fork and

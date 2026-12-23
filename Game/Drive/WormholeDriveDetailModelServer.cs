@@ -62,9 +62,8 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
         {
             _drive.WatchedAt = Environment.TickCount64;
             Server.PanelView view = Server.PanelView.Of(_drive);
-            string power = _drive.PowerReading();
-            Status = power + "\n" + view.Status;
-            DetailTitle = string.IsNullOrEmpty(view.NeedsFor) ? power : power + "\n" + view.NeedsFor;
+            Status = _drive.PowerReading() + "\n" + view.Status;
+            DetailTitle = view.NeedsFor;
             (Detail1, Level1) = Line(view, 0);
             (Detail2, Level2) = Line(view, 1);
             (Detail3, Level3) = Line(view, 2);
