@@ -20,6 +20,9 @@ for try in 1 2 3; do
   powershell -NoProfile -Command "Get-Process testhost -ErrorAction SilentlyContinue | Where-Object { \$_.StartTime -ge [DateTimeOffset]::FromUnixTimeSeconds($began).LocalDateTime } | Stop-Process -Force" || true
   [ "$try" = 3 ] && { tail -5 obj/tests.txt; echo "NOT RELEASED: the test runner hung three times"; exit 1; }
 done
+# Ships that fly on through an opening (ShipsFlyOn): flown in a model of the server, none may blink, jump or touch another.
+dotnet run -c Release --project tools/crossings -- all only=spaced > obj/crossings.txt || { grep BROKEN obj/crossings.txt | head; echo "NOT RELEASED: ships that fly on break a limit"; exit 1; }
+tail -1 obj/crossings.txt
 [ "$1" = "--content" ] || [ ! -f WormholeContent/Content/definitionsets.vrb ] && bash tools/content/build_content.sh
 # Built next to the installed copy: a running game may be using release/WormholeDrive.
 STAGE="$ROOT/release/new"; OUT="$STAGE/WormholeDrive"; rm -rf "$STAGE"; mkdir -p "$OUT/WormholeContent/Shaders/Wormhole" "$OUT/Sounds"
