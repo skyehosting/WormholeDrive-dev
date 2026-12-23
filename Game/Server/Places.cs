@@ -45,15 +45,16 @@ internal sealed class Places
         Signatures = new SignatureWatch(_file.Signatures, config, new Factions(session, requests.Player).Together);
         Stations = new Stations(session, gates, space, _file);
         space.Remembered = Stations.Zones;
-        var aims = new Aims(_goals, _book, () => Stations.All);
+        var aims = new Aims(_goals, _book, () => Stations.All, Signatures);
         Goals = new DriveGoals(_goals, aims, access, requests, planets, config);
         _discoveries = new Discoveries(_book, Stations, people, requests, config);
         _discoveries.Found += Found;
-        _desk = new PlaceDesk(_book, _goals, aims, Stations, people, news, config, () => _now);
+        _desk = new PlaceDesk(_book, _goals, aims, Signatures, Stations, people, news, config, () => _now);
         _desk.Serve(requests);
-        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf), aims, planets, news, config, () => _now) { Signatures = Signatures };
+        _lists = new PlaceLists(new PlaceRows(_book, _goals, aims, () => Stations.All, NameOf, Signatures), aims, planets, news, config, () => _now) { Signatures = Signatures };
         _lists.Serve(requests);
         _desk.Changed += _lists.Changed;
+        Signatures.Faded += Fade;
         _discoveries.Changed += _lists.Changed;
         _desk.Aimed += drive =>
         {
@@ -106,6 +107,19 @@ internal sealed class Places
     {
         Notice = new Notice("Wormhole drive", PlaceTexts.Discovered(station.Name, _book.Known(who.Key).Count(Stations.All.ContainsKey), Stations.All.Count), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
     });
+
+    /// <summary>The time of a signature is up: a drive that was set to go there goes straight ahead again. (A wormhole already opened to it leads there all the same.)</summary>
+    private void Fade(Faded gone)
+    {
+        foreach (WormholeDriveComponent drive in _drives.Where(d => !d.Entity.Gone() && _goals.Picked(d.GateId) is { } goal && goal.Goal == gone.Trace.Id && goal.By == gone.Player).ToList())
+        {
+            string name = _goals.Picked(drive.GateId)!.Name;
+            _goals.Ahead(drive.GateId);
+            drive.Changed = true;
+            _lists.Aimed(drive);
+            Told?.Invoke(drive, SignatureTexts.Faded(name));
+        }
+    }
 
     /// <summary>Lets the time that has gone by count for who has been away, and for drives that are gone.</summary>
     private void Pass()

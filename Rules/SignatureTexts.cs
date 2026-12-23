@@ -41,14 +41,12 @@ public static class SignatureTexts
 
     public const string Noticed = "Others with a drive and an antenna notice this.";
     public const string GateNoticed = "Opening this gate can be noticed at both ends.";
+    /// <summary>Why one that was only overheard can't be flown to.</summary>
+    public const string NeedsAntenna = "needs a working antenna";
     public const string NoHelp = "You can call for help within 30 minutes after you have dropped out of a tunnel.";
     public const string HelpInTunnel = "You can't call for help in a tunnel.";
     public const string HelpOff = "Nobody can hear you: signatures are off on this server.";
     public const string HelpAgain = "You have just called. Wait a moment.";
     public const string HelpBack = "You don't call for help any more.";
     public const string HelpCalled = "You call for help. Everyone within reach who listens can see where you are.";
-
-    /// <summary>Whether a ship notices openings, and why not.</summary>
-    public static string Listening(bool drive, bool antenna, double reachKm) => !drive ? "The drive isn't running: this ship hears no wormholes."
-        : !antenna ? "Antenna: none works. This ship hears nothing." : $"Antenna: working. Hears wormholes opening within {reachKm:N0} km.";
 }

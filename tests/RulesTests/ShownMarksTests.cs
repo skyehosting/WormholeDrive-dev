@@ -47,14 +47,14 @@ public class ShownMarksTests
     }
 
     [Fact]
-    public void What_is_taken_back_or_forgotten_goes_at_once()
+    public void What_is_taken_back_goes_at_once()
     {
         _marks.Take(Mark("t:1", 1), 0);
         _marks.Take(Mark("t:2", 2), 0);
         Now(0, 5, 1);
         _marks.Take(Mark("t:1", 1, 0), 2);
         Assert.Equal("t:2", Now(0, 5, 3));
-        _marks.Drop("t:2");
+        _marks.Take(Mark("t:2", 2, 0), 4);
         Assert.Equal("", Now(0, 5, 4));
     }
 

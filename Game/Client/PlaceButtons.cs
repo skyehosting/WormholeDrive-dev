@@ -71,11 +71,12 @@ internal sealed class PlaceButtons
         _point.IsVisible = _marks;
         _help.IsVisible = _helps != HelpState.None;
         _help.Content = _helps == HelpState.Calling ? "Stop calling for help" : "Call for help";
-        _star.IsVisible = _rename.IsVisible = _forget.IsVisible = own;
+        _star.IsVisible = _rename.IsVisible = own;
+        _forget.IsVisible = own || _row is { Heard: not null };
         _star.Content = _row is { Star: true } ? "Unstar" : "Star";
         _forget.Content = _sure != null ? $"Delete {_row!.Name}? Press again." : _row is { Point: true } ? "Delete" : "Forget";
         _towards.IsVisible = _row is { Towards: true };
-        _way.IsVisible = own && _row is { Km: not null };
+        _way.IsVisible = _row is { Km: not null } and ({ Own: true } or { Shows: true });
         _way.Content = Shown ? "Hide the way" : "Show the way";
     }
 

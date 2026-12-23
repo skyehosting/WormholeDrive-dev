@@ -175,6 +175,16 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
 
     private Trace? Calls(string player) => Book.All.FirstOrDefault(t => t is { End: SignatureEnd.Help, Left: > 0 } && t.Owner == player);
 
+    /// <summary>A player wants it out of their list.</summary>
+    public bool Forget(string player, string id)
+    {
+        if (Book.Known(player, id) is not { } known || !Book.Forget(player, id))
+            return false;
+        if (known.Hearing.Hud > 0)
+            Show?.Invoke(player, new SignatureNews(id, "", false, known.Hearing.At, 0));
+        return true;
+    }
+
     /// <summary>These players have noticed an opening, or a call.</summary>
     public void Noticed(OpeningMark opening, IEnumerable<string> players)
     {

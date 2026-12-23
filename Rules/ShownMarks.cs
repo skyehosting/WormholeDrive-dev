@@ -27,9 +27,6 @@ public sealed class ShownMarks
         _changed = true;
     }
 
-    /// <summary>The player has forgotten one: it goes at once.</summary>
-    public void Drop(string id) => _changed |= _known.Remove(id);
-
     /// <param name="most">So many show at a time.</param>
     /// <returns>Whether what shows isn't what showed before.</returns>
     public bool Pass(Vector3D eye, int most, double now)

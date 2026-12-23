@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.Library.Mathematics;
 using WormholeDrive.Rules;
@@ -13,13 +12,9 @@ internal sealed class SignatureMarks(Session session) : IDisposable
 {
     private const double Every = 1; // seconds
     private static readonly ColorSRGB Amber = new(255, 190, 90, 255), Blue = new(120, 190, 255, 255);
-    /// <summary>What was forgotten in a panel: those live on the screen's thread, this on the game's.</summary>
-    private static readonly ConcurrentQueue<string> Forgotten = new();
     private readonly ShownMarks _which = new();
     private readonly Dictionary<string, (SignatureNews News, OwnMark Mark)> _marks = new();
     private double _nextAt = double.NegativeInfinity;
-
-    public static void Drop(string id) => Forgotten.Enqueue(id);
 
     public void Take(SignatureNews news, double now)
     {
@@ -31,8 +26,6 @@ internal sealed class SignatureMarks(Session session) : IDisposable
     /// <param name="most">So many at a time.</param>
     public void Tick(Vector3D eye, int most, double now)
     {
-        while (Forgotten.TryDequeue(out string? id))
-            Take(new SignatureNews(id, "", false, default, 0), now);
         if (now < _nextAt && now > _nextAt - 2 * Every)
             return;
         _nextAt = now + Every;
@@ -54,6 +47,5 @@ internal sealed class SignatureMarks(Session session) : IDisposable
         foreach ((_, OwnMark mark) in _marks.Values)
             mark.Dispose();
         _marks.Clear();
-        Forgotten.Clear();
     }
 }
