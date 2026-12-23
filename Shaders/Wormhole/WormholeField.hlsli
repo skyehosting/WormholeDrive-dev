@@ -786,7 +786,6 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_OFADE   90.0    // the branch not taken at a fork: how far past the fork its chain of chambers starts to close (fixed on the trip)
 #define CB_OEND    130.0   // and where it has closed
 #define CB_PERIOD  8.5     // the gyroid sponge (CB_LAT 0)
-#define CB_FINE    3.8     // the fine lattice near the wall: bubbles and pinholes
 #ifndef CB_SHELL
 #define CB_SHELL   5.5     // how deep the sponge reaches behind a chamber's wall: closed beyond, so never endless lace
 #endif
@@ -820,9 +819,6 @@ float3 WallStars(float2 u, float flow, float t)
 #ifndef CB_K
 #define CB_K 1.1           // how far round the chamber wall rolls into a window (lip radius)
 #endif
-#ifndef CB_FISO
-#define CB_FISO 1.6        // the fine lattice's level above the big one's: a few bubbles, not lace
-#endif
 #ifndef CB_PG
 #define CB_PG 12.0         // the giants' lattice: one great egg or pill in so many of its cells
 #endif
@@ -842,7 +838,7 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_RINGW 1.2       // and how wide that ring is beyond the neck's radius
 #endif
 #ifndef CB_STEPK
-#define CB_STEPK 1.15      // the march's step, as a share of the room (the warps and noise bend the field a little)
+#define CB_STEPK 1.28      // the march's step, as a share of the room (the warps and noise bend the field a little)
 #endif
 #ifndef CB_OL
 #define CB_OL 0.6          // the chance of a second exit (O_L) beside a neck (+0.06 a density step)
@@ -857,10 +853,10 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_WANDER 0.14     // how much the sponge's openness wanders over the walls (broad bands, giants)
 #endif
 #ifndef CB_OMEGA
-#define CB_OMEGA 1.4        // how much further than the safe share of the room a step may go while the room falls slowly (over-relaxation)
+#define CB_OMEGA 1.2        // how much further than the safe share of the room a step may go while the room falls slowly (over-relaxation)
 #endif
 #ifndef CB_RELAX
-#define CB_RELAX 0.02      // how much coarser a hit a ray takes per step it has taken (grazing rays)
+#define CB_RELAX 0.03      // how much coarser a hit a ray takes per step it has taken (grazing rays)
 #endif
 #ifndef CB_SHA
 #define CB_SHA 0.06       // the share of the big voids' necks holding a lamp (+0.03 a density step)
@@ -917,7 +913,7 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_SKINF 0.30      // the size of the currents it is carried by (per unit: some 8 units across, drawn out along the chamber)
 #endif
 #ifndef CB_SKINN
-#define CB_SKINN 0.3       // how much the skin turns with the wall (its normal) besides being carried by the currents
+#define CB_SKINN 0.45      // how much the skin turns with the wall (its normal) besides being carried by the currents
 #endif
 #ifndef CB_SKINW
 #define CB_SKINW 0.5       // how strongly the skin's clouds are drawn along the silk's fibres (round the windows, along the stems)
@@ -925,14 +921,20 @@ float3 WallStars(float2 u, float flow, float t)
 #ifndef CB_SKINV
 #define CB_SKINV 0.9       // and how fast they run along the chamber (units a second, on Citizen's clock)
 #endif
+#ifndef CB_SKINR
+#define CB_SKINR 3.5       // and how fast round the currents (units a second where they are strong)
+#endif
+#ifndef CB_SKINA
+#define CB_SKINA 0.48      // how strongly the finer currents curl it (more: marble)
+#endif
+#ifndef CB_SKINT
+#define CB_SKINT 7.0       // how long each of the skin's two layers flows before it starts over, unseen (seconds)
+#endif
 #ifndef CB_GLOSS
 #define CB_GLOSS 0.10      // the sky reflected in the walls, glassy at a slant (x Fresnel)
 #endif
-#ifndef CB_LIVE
-#define CB_LIVE 1.0        // how much the structure moves of itself (0: still, as before; CbLive and its kin)
-#endif
-#ifndef CB_WAVE
-#define CB_WAVE -1.0       // which way the slow wave runs that turns the sponge: -1 the way ships fly, at just about their speed; 1 against them
+#ifndef CB_BREATH
+#define CB_BREATH 0.60     // how far the windows open and close, at most (u; CbPulse)
 #endif
 #ifndef CB_OLCLOSE
 #define CB_OLCLOSE 1.4     // how firmly the sponge closes round the second exit (its walls a clean membrane)
@@ -956,7 +958,7 @@ float3 WallStars(float2 u, float flow, float t)
 #define CB_MEET 1.0        // how exactly the walls are met: the march stops within this many times a pixel or so of them (three steps on from there follow)
 #endif
 #ifndef CB_COARSE
-#define CB_COARSE 1.0      // how much less exactly the walls are met at the least detail
+#define CB_COARSE 1.6      // how much less exactly the walls are met at the least detail
 #endif
 #ifndef CB_KCORE
 #define CB_KCORE 40.0      // and its core seen directly
@@ -972,19 +974,7 @@ float CbHash(int a, int b, int c, int slot)
     return float(h >> 8u) / 16777216.0;
 }
 
-// Smooth value noise (0..1) from the same integer hash, its lattice points at the integers (so on a P lattice's voids, one value
-// per void): no texel grain, so fine detail never sparkles when seen small.
-float CbVNoiseS(float3 p, int slot)
-{
-    float3 i = floor(p), f = p - i;
-    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    int x = int(i.x), y = int(i.y), z = int(i.z);
-    float a = lerp(lerp(CbHash(x, y, z, slot), CbHash(x + 1, y, z, slot), f.x), lerp(CbHash(x, y + 1, z, slot), CbHash(x + 1, y + 1, z, slot), f.x), f.y);
-    float b = lerp(lerp(CbHash(x, y, z + 1, slot), CbHash(x + 1, y, z + 1, slot), f.x), lerp(CbHash(x, y + 1, z + 1, slot), CbHash(x + 1, y + 1, z + 1, slot), f.x), f.y);
-    return lerp(a, b, f.z);
-}
-float CbVNoise(float3 p) { return CbVNoiseS(p, 7); }
-// Three such noises at once (0..1 each), from one hash per lattice point (its bits in three tens): for the currents in the skin.
+// Three such numbers from one hash (its bits in three tens).
 float3 CbHash3(int a, int b, int c, int slot)
 {
     uint h = uint(a) * 73856093u ^ uint(b) * 19349663u ^ uint(c) * 83492791u ^ uint(slot) * 2654435761u;
@@ -993,32 +983,42 @@ float3 CbHash3(int a, int b, int c, int slot)
     h = h ^ (h >> 16u);
     return float3(float(h & 1023u), float((h >> 10u) & 1023u), float((h >> 20u) & 1023u)) / 1023.0;
 }
-float3 CbVNoise3(float3 p, int slot)
-{
-    float3 i = floor(p), f = p - i;
-    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    int x = int(i.x), y = int(i.y), z = int(i.z);
-    float3 a = lerp(lerp(CbHash3(x, y, z, slot), CbHash3(x + 1, y, z, slot), f.x), lerp(CbHash3(x, y + 1, z, slot), CbHash3(x + 1, y + 1, z, slot), f.x), f.y);
-    float3 b = lerp(lerp(CbHash3(x, y, z + 1, slot), CbHash3(x + 1, y, z + 1, slot), f.x), lerp(CbHash3(x, y + 1, z + 1, slot), CbHash3(x + 1, y + 1, z + 1, slot), f.x), f.y);
-    return lerp(a, b, f.z);
-}
+// Three smooth noises at once, about -0.4 to 0.4, for one read of the noise (a host that has one texture of several: HOST_CLOUD3); their swells some 0.1 across.
+#ifdef HOST_CLOUD3
+float3 CbSwirl(float3 p) { return (CloudNoise3(p) - 0.70) * float3(1.35, 1.35, 2.3); }
+#else
+float3 CbSwirl(float3 p) { return (float3(CloudNoise(p), CloudNoise(p.yzx + 0.37), CloudNoise(p.zxy + 0.71)) - 0.70) * 1.35; }
+#endif
 
 // ---- The skin: the sky as the stuff of the megastructure ----
-// The way out of the wall its sky is read along: a flow of slow currents through the structure (a field of smooth noise drawn out along
-// the chamber and drifting along it, bent by a finer one that swirls, both on Citizen's clock), turned a little with the wall (its normal;
-// and bend: a turn across the silk's fibres, so the clouds stream along them, wrapping each window and running along the stems): the sky
-// folded small into swirls. qm: where the point is in the structure (CbLive). Returns 1 / the length before it was made a direction (where
-// that is short, the way turns fast: a wider footprint).
-float CbSkinWay(float3 qm, float3 n, float3 bend, float tc, out float3 vs)
+// The walls stand still; what lives is what lies on them. The game's sky is read along ways out of the wall that slow currents bend and fold into swirls, and
+// the whole of it runs: on along the chamber, the same everywhere (which stretches nothing), and round and round with the currents, along the wall. A flow
+// that bends would draw the picture out for ever, so it is laid on twice, each only for a while (CB_SKINT s) and half of that apart, each gone from sight
+// where it starts over: so it flows on without a jump, and never comes back to where it was.
+struct CbSkin
 {
-    float3 s = float3(qm.xy * CB_SKINF, (qm.z - tc * CB_SKINV) * CB_SKINF * 0.4);
-    float3 w1 = CbVNoise3(s, 41) - 0.5;
-    float a = tc * 0.21;
-    float3 wf = CbVNoise3(s * 2.3 + w1 * 1.6 + float3(0.9 * cos(a), 0.9 * sin(a), -tc * 0.05), 42) - 0.5;
-    float3 v = n * CB_SKINN + w1 * 2.0 + wf * 0.7 + bend;
-    float l2 = max(dot(v, v), 0.04), w = 1.0 / sqrt(l2);
-    vs = v * w;
-    return w;
+    float3 v0, v1;     // the ways to read the sky along, of the two
+    float l0, l1;      // and 1 / their lengths before they were made directions (where that is short, the way turns fast: a wider footprint)
+    float part;        // how much of the second
+    float3 swirl;      // the finer currents as they stand now (what the gloss ripples with)
+    float3 slow;       // and the broad ones, which stand still
+};
+CbSkin CbSkinOf(float3 q, float3 n, float3 bend, float tc)
+{
+    CbSkin s;
+    s.slow = CbSwirl(float3(q.xy, q.z * 0.4) * (0.1 * CB_SKINF));
+    // (round the currents' own middles, along the wall)
+    float3 run = cross(n, s.slow) * CB_SKINR, on = float3(q.xy, q.z - tc * CB_SKINV);
+    float age = tc / CB_SKINT + s.slow.z * 1.5, a0 = frac(age), a1 = frac(age + 0.5);
+    s.part = abs(1.0 - 2.0 * a0);
+    float3 k = float3(1.0, 1.0, 0.35) * (0.078 * CB_SKINF);
+    float3 w0 = CbSwirl((on - run * ((a0 - 0.5) * CB_SKINT)) * k + s.slow * 0.12), w1 = CbSwirl((on - run * ((a1 - 0.5) * CB_SKINT)) * k + s.slow * 0.12);
+    s.swirl = lerp(w0, w1, s.part);
+    float3 base = n * CB_SKINN + s.slow * 1.6 + bend;
+    s.v0 = base + w0 * CB_SKINA; s.v1 = base + w1 * CB_SKINA;
+    s.l0 = 1.0 / sqrt(max(dot(s.v0, s.v0), 0.04)); s.l1 = 1.0 / sqrt(max(dot(s.v1, s.v1), 0.04));
+    s.v0 *= s.l0; s.v1 *= s.l1;
+    return s;
 }
 // A sky of its own, for a world that hides the game's: nebulae and a few stars, in the skin's measure (1: as bright as the sky on the
 // whole). fp: how far the way turns across a pixel (the stars widen and dim with it, keeping their light, as a mip would).
@@ -1059,14 +1059,14 @@ float CbSkinStars(float3 qm, float3 n, float tc, float3 rdx, float3 rdy, float f
 {
     float k = CB_STARR, z = (qm.z - tc * CB_SKINV) * k;
     float3 wn = n * n;
-    wn *= wn;
+    wn *= wn; wn *= wn;
     wn /= wn.x + wn.y + wn.z;
     float3 dx = rdx * (fw * k), dy = rdy * (fw * k);
     float a = qm.x * k, b = qm.y * k, st = 0.0;
     for (int pl = 0; pl < 3 - int(dither * 0.5); pl++)   // (one sheet at a time, a loop kept a loop: few registers)
     {
         float wp = pl == 0 ? wn.x : (pl == 1 ? wn.y : wn.z);
-        if (wp <= 0.02) continue;
+        if (wp <= 0.08) continue;
         float2 tw = Turn(float2(a, b), tc * 0.05);
         float3 v = pl == 0 ? float3(sin(b), cos(b) * cos(z), cos(b) * sin(z))
                  : (pl == 1 ? float3(cos(a) * sin(z + 2.1), sin(a), cos(a) * cos(z + 2.1)) : normalize(float3(0.6 + tw.x, -0.5 + tw.y, 0.62)));
@@ -1142,34 +1142,23 @@ float CbEndFade(float z, float backZ, float frontZ)
          * lerp(1.0, smoothstep(12.0, 26.0, z - backZ), smoothstep(-102.0, -90.0, backZ));
 #endif
 }
-// ---- The living space: the structure is never still ----
-// Everything here moves on Citizen's clock (the trip's: all aboard see the same, nothing ever jumps), slowly (periods of 4-20 s), and
-// never into the clear way. The sponge turns a little about the way and drifts to and fro along it, in slow waves running along the
-// chamber (at the walls some half a unit, a third of that by the necks), so its windows slide over the chambers' walls; turning about the
-// way, it never comes nearer to it (periods of 15-25 s). q as the sponge stands at time tc.
-float3 CbLive(float3 q, float tc)
+// ---- What moves ----
+// The structure itself stands still: nothing in its shape knows the time, so it can be worked out once and for all. What lives is its surface (CbSkin) and,
+// now and then, its windows: a slow swell runs through the sponge on Citizen's clock (the trip's: all aboard see the same), and where it comes up strongly
+// a few openings widen while others close, as in a lava lamp; most of the time any one of them rests. Two sines a step of the march.
+float CbPulse(float3 q, float tc)
 {
-    float th = CB_LIVE * (0.05 * sin(tc * 0.28 + CB_WAVE * q.z * 0.045) + 0.03 * sin(tc * 0.43 - q.z * 0.07 + 1.3));
-    float c = 1.0 - 0.5 * th * th, s = th;   // (a small turn, at most 0.08)
-    return float3(c * q.x - s * q.y, s * q.x + c * q.y, q.z + CB_LIVE * 0.4 * sin(tc * 0.36 + q.z * 0.05 + 0.7));
-}
-// The walls' own wobble, as a living thing's: soft swells of a tenth of a unit or so, in blobs some 6 units across that come and go
-// over 4-7 s (its slope stays under 0.16, so the march's steps stay safe). Faded to nothing by the clear way where it is used.
-float CbWobble(float3 q, float tc)
-{
-    return 0.055 * sin(dot(q, float3(0.90, 0.50, 0.30)) + tc * 1.10) * sin(dot(q, float3(-0.40, 0.80, 0.45)) - tc * 0.90);
+    float s = sin(dot(q, float3(0.31, 0.23, 0.27)) + tc * 0.30) * sin(dot(q, float3(-0.21, 0.30, 0.19)) - tc * 0.23 + 1.3);
+    return CB_BREATH * s * abs(s);
 }
 
-// The sponge's domain, bent slowly (a*k ~ 0.3) and breathing with time; then a second, shorter bend of its own (a*k ~ 0.2), so the
-// lattices' order is lost: openings, stems and bowls all lean and wander, as if a terrain generator had carved them. And it breathes:
-// each part of it rocks to and fro by a few tenths of a unit (more far from the way), in waves of 16-24 s running through it (a*k under
-// 0.06), so its openings drift and its stems lean as one watches.
-float3 CbWarp(float3 q, float time)
+// The sponge's domain, bent (a*k ~ 0.3); then a second, shorter bend of its own (a*k ~ 0.2), so the lattices' order is lost: openings, stems and
+// bowls all lean and wander, as if a terrain generator had carved them.
+float3 CbWarp(float3 q)
 {
     // (few sines, each bending the next: a graphics card pays dearly for every one)
-    float3 a = sin(0.28 * float3(1.0, 0.81, 0.93) * q.yzx + float3(1.3, 4.1, 2.2) + time * 0.01), w = q + a;
-    w += 0.30 * sin(0.66 * float3(0.87, 1.0, 0.79) * w.zxy + 1.1 * a.yzx + float3(0.4, 2.9, 5.1) - time * 0.013);
-    return w + CB_LIVE * (0.14 + 0.10 * smoothstep(25.0, 196.0, dot(q.xy, q.xy))) * sin(0.21 * float3(0.9, 1.1, 0.8) * w.zxy + time * float3(0.31, 0.40, 0.26) + float3(0.5, 2.1, 4.0));
+    float3 a = sin(0.28 * float3(1.0, 0.81, 0.93) * q.yzx + float3(1.3, 4.1, 2.2)), w = q + a;
+    return w + 0.30 * sin(0.66 * float3(0.87, 1.0, 0.79) * w.zxy + 1.1 * a.yzx + float3(0.4, 2.9, 5.1));
 }
 // The voids' outlines, eroded as by weather: a smooth random swell (-0.2 to 0.2), so no opening is a clean circle.
 float CbRough(float3 w)
@@ -1177,17 +1166,6 @@ float CbRough(float3 w)
     float a = sin(dot(w, float3(0.74, 0.55, -0.60)) + 1.1 * sin(dot(w, float3(-0.41, 0.70, 0.52)) + 2.1));
     return 0.15 * a + 0.045 * sin(dot(w, float3(-1.7, 1.3, 1.9)) + 2.0 * a);
 }
-// A solid gyroid, > 0 in its open labyrinth; distance-like (analytic gradient, clamped so saddles never give huge steps; isoGrad:
-// how fast the level itself changes, so a level that rises with depth keeps the distance honest).
-float CbGyroidG(float3 w, float period, float iso, float isoGrad)
-{
-    float K = TAU / period;
-    float3 s = sin(K * w), c = cos(K * w);
-    float f = dot(s, c.yzx) - iso;
-    float3 g = c * c.yzx - s * s.zxy;
-    return f / (K * max(length(g), 0.9) + isoGrad);
-}
-float CbGyroid(float3 w, float period, float iso) { return CbGyroidG(w, period, iso, 0.0); }
 // A Schwarz P lattice, > 0 in its open side: round voids at the nodes (w = n * period) joined by narrow necks along the axes
 // (iso 0.5-1.2; the necks pinch shut at 1). Distance-like as above.
 float CbSchwarzG(float3 w, float period, float iso, float isoGrad)
@@ -1203,8 +1181,8 @@ float3 CbFrameB(float3 w) { return CbTurnB(w) + float3(1.7, 4.3, 2.9); }
 // The giants' frame: another exact rotation (by 7ths), and its way back.
 float3 CbFrameG(float3 w) { return float3(-3.0 * w.x - 2.0 * w.y + 6.0 * w.z, 6.0 * w.x - 3.0 * w.y + 2.0 * w.z, 2.0 * w.x + 6.0 * w.y + 3.0 * w.z) / 7.0 + float3(3.1, 0.7, 5.3); }
 float3 CbFrameGBack(float3 v) { return float3(-3.0 * v.x + 6.0 * v.y + 2.0 * v.z, -2.0 * v.x - 3.0 * v.y + 6.0 * v.z, 6.0 * v.x + 2.0 * v.y + 3.0 * v.z) / 7.0; }
-// How solid the sponge is at the wall: drifting along the way, more open the denser the web, breathing a little.
-float CbIso(float w, float time) { return CB_ISO0 + 0.15 * sin(w * 0.047 + 1.3) - 0.06 * (BRANCHES - 2.5); }
+// How solid the sponge is at the wall: drifting along the way, more open the denser the web.
+float CbIso(float w) { return CB_ISO0 + 0.15 * sin(w * 0.047 + 1.3) - 0.06 * (BRANCHES - 2.5); }
 // And behind it: the level rises with depth, so each window is a trumpet, wide at the wall, narrowing to a throat and ending blind;
 // where the rise is slow, a pocket opens on further. The mouths' size wanders over the wall too (giants and small ones, and broad
 // bands where the wall closes). Returns the level; grad: a bound on how fast it changes.
@@ -1748,7 +1726,7 @@ void CbEnter(inout CbPlace p, float w, int seed, WormholeLook look)
 }
 // The chain of places round the way, at q (off the way, and along the trip): its room (> 0 inside), distance-like. ring: how near the rim of an
 // opening in a wall the point is (0..1): there the sponge closes into a clean rolled lip.
-float CbMacro(float3 q, CbPlace p, float time, out float ring)
+float CbMacro(float3 q, CbPlace p, out float ring)
 {
     ring = 0.0;
     float w = q.z, wa = w - p.s, wb = p.e - w, L = p.e - p.s, wn = p.first ? wa : wb;
@@ -1799,12 +1777,11 @@ float CbMacro(float3 q, CbPlace p, float time, out float ring)
     H = lerp(H, p.h, in2);
     float2 l;
     float rl = CbSlot(q.xy, C, H, in2 > 0.0 ? 1.0 / max(dot(H, H), 1e-3) : hh1, l);
-    // (it is no true tube: a lobe winds along it, slowly turning, so its walls heave as if it breathed; and it swells and narrows at random, as if
-    // carved by a terrain generator, a swell slowly running along it)
-    float p1 = 0.21 * w + time * (0.01 - 0.25 * CB_LIVE);
+    // (it is no true tube: a lobe winds along it; and it swells and narrows at random, as if carved by a terrain generator)
+    float p1 = 0.21 * w;
     float2 cs = rl > 0.0 ? l / rl : float2(1.0, 0.0);
     R += in1 * (R * 0.075 * ((2.0 * cs.x * cs.y) * cos(p1) + (cs.x * cs.x - cs.y * cs.y) * sin(p1))
-              + min(0.13 * p.b.r, 1.1) * sin(dot(q, float3(0.31, 0.17, 0.23)) + p.b.r * 5.0 - 0.3 * CB_LIVE * time) * sin(dot(q, float3(-0.12, 0.29, 0.19)) + p.b.r * 11.0));
+              + min(0.13 * p.b.r, 1.1) * sin(dot(q, float3(0.31, 0.17, 0.23)) + p.b.r * 5.0) * sin(dot(q, float3(-0.12, 0.29, 0.19)) + p.b.r * 11.0));
     // (as steep as it narrows along the way a step may go only so far; but deep in the rock its depth is told as it is, so the places meet without a seam)
     float room = R - rl;
     room *= lerp(1.0, 1.0 / sqrt(1.0 + slope * slope), smoothstep(-2.5, -0.3, room));
@@ -1818,7 +1795,7 @@ float CbMacro(float3 q, CbPlace p, float time, out float ring)
         float2 v2 = q.xy - p.n * (2.4 + rb);
         float hi = dot(v2, float2(-p.n.y, p.n.x));
         float3 v = float3(dot(v2, p.n), hi * (h3 < 0.5 ? 0.12 : 0.75), (wa - L * (0.46 + 0.10 * h2)) * 0.72);
-        room = SmoothMin3(room, length(v) - rb * (1.0 + 0.10 * sin(0.5 * hi + time * 0.3) + (h3 < 0.5 ? min(0.004 * hi * hi, 0.25) : 0.0)), 1.6);
+        room = SmoothMin3(room, length(v) - rb * (1.0 + 0.10 * sin(0.5 * hi) + (h3 < 0.5 ? min(0.004 * hi * hi, 0.25) : 0.0)), 1.6);
     }
     // The place beyond the nearer end, and the way through to it (asked for only as far as the sponge behind their walls reaches, CB_SHELL; and none of it
     // goes on past this place's middle, where the other end takes over: lim).
@@ -1884,15 +1861,14 @@ float CbOtherWay(float2 q, float w, out float out2)
 }
 // The beams across a place: a stem, a bridge: a limb of membrane past the way at off to one side (nrm), running across it there (run: nrm turned by
 // a right angle; both are given, for one compiler gets the turn of a turn wrong) and leaning along the trip by lean, its middle at wm; rb: how thick,
-// flaring towards the walls. It lives: a slow bend runs along it, swaying its middle to and fro along the way (never nearer to it), and swells run
-// along it, as along a gut. acr: a measure across it, for the silk on it.
-float CbBeam(float3 q, float2 nrm, float2 run, float off, float lean, float wm, float rb, float time, float ph, out float acr)
+// flaring towards the walls, bent a little along the way (never nearer to it) and swelling here and there, as a gut. acr: a measure across it, for the silk on it.
+float CbBeam(float3 q, float2 nrm, float2 run, float off, float lean, float wm, float rb, float ph, out float acr)
 {
     float3 ax = float3(run, lean) / sqrt(1.0 + lean * lean), v = q - float3(nrm * off, wm);
-    float al = dot(v, ax);
-    v.z -= CB_LIVE * 0.35 * sin(al * 0.33 - time * 0.45 + ph) * (1.0 - smoothstep(3.0, 9.0, abs(al)));
+    float al = dot(v, ax), wave = sin(al * 0.42 + ph);
+    v.z -= 0.35 * wave * saturate(1.6 - 0.2 * abs(al));
     al = dot(v, ax);
-    float girth = 1.0 + 0.16 * sin(al * 0.45 + ph) + min(0.012 * al * al, 0.7) + CB_LIVE * 0.06 * sin(al * 0.7 - time * 0.7 + 2.0 * ph);
+    float girth = 1.0 + 0.18 * wave + min(0.012 * al * al, 0.7);
     acr = 0.55 * dot(v.xy, nrm);
     return (length(v - ax * al) - rb * girth) * 0.8;
 }
@@ -1900,21 +1876,21 @@ float CbBeam(float3 q, float2 nrm, float2 run, float off, float lean, float wm, 
 // places; none by its ends, and none ever within the clear way. room: the room round the point without them (one further off than that is let be).
 // What it answers holds for a while: until the line of sight has gone as far as that, none need be asked for again (CbBeamLow, at CbBeamT along it).
 static float CbBeamLow = 0.0, CbBeamT = 0.0;
-float CbBeams(float3 q, CbPlace p, float room, int seed, float time, out float acr)
+float2 CbLeanTo(float2 n, float a) { return (n + a * float2(-n.y, n.x)) / sqrt(1.0 + a * a); }      // (turned by about a: small ones only)
+float CbBeams(float3 q, CbPlace p, float room, out float acr)
 {
     float best = 1e3, low = min(q.z - p.s, p.e - q.z) + 2.4;
     acr = 0.0;
     CbBeamLow = p.kind == CB_SQUEEZE || p.kind == CB_CELLS || p.kind == CB_SHAFT ? low : 0.0;
     if (p.kind == CB_SQUEEZE || p.kind == CB_CELLS || p.kind == CB_SHAFT || room < 1.7 - length(q.xy)) return best;    // (nor any where the wall is nearer than they can be)
-    float step1 = p.kind == CB_FOREST ? 4.6 : (p.kind == CB_CANYON ? 9.0 : 15.0);
+    float step1 = p.kind == CB_FOREST ? 3.9 : (p.kind == CB_CANYON ? 9.0 : 15.0);
     float2 grain = p.kind == CB_CANYON ? normalize(p.b.h) : Turn(p.n, 1.2 * (frac(p.b.r * 17.3) - 0.5));   // (the stems of a forest stand much the same way)
     float c0 = floor((q.z - p.s) / step1 - 0.5);
     float3 h0 = frac(p.b.r * float3(171.3, 293.7, 411.9));                       // (the place's own numbers)
-    for (int i = 0; i < (p.kind == CB_FOREST ? 4 : 2); i++)
+    for (int i = 0; i < 2; i++)
     {
-        int layer = i / 2;
-        float c = c0 + float(i - 2 * layer);
-        float3 h = frac(h0 + (c + 37.0 * float(layer)) * float3(0.618034, 0.754878, 0.569840));     // (spread evenly from one to the next, so no two alike follow each other)
+        float c = c0 + float(i);
+        float3 h = frac(h0 + c * float3(0.618034, 0.754878, 0.569840));     // (spread evenly from one to the next, so no two alike follow each other)
         float wm = p.s + (c + 0.5 + 0.4 * (h.y - 0.5)) * step1;
         if (h.x > (p.kind == CB_FOREST ? 0.92 : (p.kind == CB_CANYON ? 0.65 : 0.30 + 0.07 * BRANCHES)) || wm < p.s + 4.5 || wm > p.e - 4.5) continue;
         float far1 = abs(q.z - wm) - 1.8 - 0.15 * length(q.xy);                  // (no nearer than this, by how far along the way it stands)
@@ -1922,12 +1898,12 @@ float CbBeams(float3 q, CbPlace p, float room, int seed, float time, out float a
         float3 g = CbMore(h, 17.7);
         float rb, off;
         float2 nrm = grain * (h.z < 0.5 ? -1.0 : 1.0);
-        if (p.kind == CB_FOREST) { rb = 0.28 + 0.55 * g.x * g.x; off = 2.0 + 1.25 * rb + 0.15 + (layer == 0 ? 1.8 * g.y : 2.5 + 5.0 * g.y); nrm = Turn(nrm, 0.7 * (g.z - 0.5)); }
-        else if (p.kind == CB_CANYON) { rb = 0.35 + 0.6 * g.x; off = 2.0 + 1.25 * rb + 0.3 + 4.5 * g.y * g.y; nrm = Turn(nrm, 0.5 * (g.z - 0.5)); }
+        if (p.kind == CB_FOREST) { rb = 0.28 + 0.55 * g.x * g.x; off = 2.0 + 1.25 * rb + 0.15 + (g.y < 0.6 ? 3.0 * g.y : 3.5 + 8.0 * (g.y - 0.6)); nrm = CbLeanTo(nrm, 0.7 * (g.z - 0.5)); }
+        else if (p.kind == CB_CANYON) { rb = 0.35 + 0.6 * g.x; off = 2.0 + 1.25 * rb + 0.3 + 4.5 * g.y * g.y; nrm = CbLeanTo(nrm, 0.5 * (g.z - 0.5)); }
         else { rb = 0.6 + 0.8 * g.x; off = 2.0 + 1.25 * rb + 0.4 + 2.4 * g.y; nrm = Turn(nrm, TAU * g.z); }
         far1 = abs(dot(q.xy, nrm) - off) - 1.7;                                  // (nor than this, by how far across it)
         if (far1 > room + 1.2) { low = min(low, far1); continue; }
-        float a1, d = CbBeam(q, nrm, float2(-nrm.y, nrm.x), off, 0.30 * (frac(g.x * 7.0) - 0.5), wm, rb, time, TAU * g.z, a1);
+        float a1, d = CbBeam(q, nrm, float2(-nrm.y, nrm.x), off, 0.30 * (frac(g.x * 7.0) - 0.5), wm, rb, TAU * g.z, a1);
         if (d < best) acr = a1;
         best = SmoothMin3(best, d, 0.5);
     }
@@ -1941,6 +1917,7 @@ float CbBeams(float3 q, CbPlace p, float room, int seed, float time, out float a
 static float2 CbLead = float2(0.0, 0.0);   // how the way slants at the point last asked about (CbRoom)
 static int CbBarIn = -99999;               // the route's bridge in the stretch last asked about: which stretch that is, and what stands in it (BridgeIn)
 static float4 CbBar = float4(0.0, 0.0, 0.0, 0.0);
+static float CbCovered = 0.0;       // how far Classic's clouds cover this tunnel by its ends: its finest is not seen through them, and there both are drawn
 static float CbFar = 0.0;           // how far along the line of sight the point asked about is
 // How wide the clear way is at w (none of the structure ever comes nearer to it, moving or not): the ship's own room in tight places, more in
 // the great ones; and wider by a bridge of the route's (bridge: 1 where there is one), where the ship swerves aside (route.drift).
@@ -1951,29 +1928,18 @@ float CbClear(float w, CbPlace p, float bridge)
     return max(r, 1.35 + 0.46 * bridge * exp(-x * x / 72.0));
 }
 
-// The room round a point (> 0 open), p from the ship along the main line; pl: the place it lies in (CbEnter), arc: the stretch of the way (CbArcAt). info: x the
-// places' own room (macro), y the sponge's (lat), z the lip (the blend of the two), w the field the fibres follow. All in real radii.
-float CbRoom(float3 p, CbPlace pl, CbArc arc, WormholeLook look, float backZ, float frontZ, out float4 info)
+// The shape: the room round q (off the way, and along the trip; > 0 open) in the place pl it lies in (CbEnter), the clear way round the way itself carved
+// into it last. Nothing in it changes on a trip but its windows (CbPulse), and it is the same for everyone. info: x the places' own room (macro), y the sponge's,
+// z the lip (the blend of the two; below 0: a beam), w the field the silk's fibres follow.
+float CbShapeAt(float3 q, CbPlace pl, WormholeLook look, out float4 info)
 {
     int seed = int(look.routeSeed + 0.5) * 131 + 7;
-    float tc = CbClock(look);
-    float2 qc = p.xy - CbOnArcBy(arc, p.z, CbLead);
-    float w = p.z + look.path;
+    float w = q.z, rr = length(q.xy), ring;
     int stretch1 = int(floor(w / STRETCH));
     if (stretch1 != CbBarIn) { bool two; CbBar.xyz = BridgeIn(stretch1, look, two); CbBar.w = two ? 1.0 : 0.0; CbBarIn = stretch1; }
     float3 bar = CbBar.xyz;
     bool crossed = CbBar.w > 0.5;
-    // Towards the tunnel's ends the whole chain narrows, windows, passages, bridges and its clear way with them (its cross-section drawn in, never
-    // below Classic's tube: so no passage is ever narrower than the way carved through it), so it is still itself as it meets Classic's throat;
-    // only the last stretch gives way to the plain tube.
-    float toEnd = min(p.z - backZ, frontZ - p.z), wallC = TUNNEL_WALL * Neck(toEnd);
-    float kS = lerp(0.58, 1.0, smoothstep(14.0, 55.0, toEnd));
-    float clear1 = CbClear(w, pl, abs(bar.z));
-    float corr = lerp(wallC, max(clear1 * kS, wallC), smoothstep(5.0, 18.0, toEnd));
-    float3 q = float3(qc / kS, w);
-    float rr = length(q.xy);
-    float ring;
-    float macro = CbMacro(q, pl, tc, ring);
+    float clear1 = CbClear(w, pl, abs(bar.z)), macro = CbMacro(q, pl, ring);
     // At a fork the other way.
     float xo = w - CbForked.x - CB_FORKAT;
     if (xo > -14.0 && xo < 64.0)
@@ -1983,46 +1949,36 @@ float CbRoom(float3 p, CbPlace pl, CbArc arc, WormholeLook look, float backZ, fl
         macro = SmoothMax(macro, other, 1.0);
     }
     float room = macro, lat = 9.0, lip = 0.0;
-    float3 qm = CbLive(q, tc);   // (the sponge as it stands now: it turns and drifts, CbLive)
-#ifdef CB_NOSPONGE
-    if (macro < -1e9)
-#else
     if (macro < 1.4)
-#endif
     {
-        float3 wq = CbWarp(qm, tc);
-        float iso = CbIso(qm.z, tc);
+        float3 wq = CbWarp(q);
+        float iso = CbIso(q.z);
         float ig;
         float depth = max(-macro, 0.0);
         // The wall right round each opening closes into a clean rolled ring 2-3 u wide, the sponge resuming beyond; and the sponge closes near the
         // clear way, so the carve never slices its thin sheets into blades.
         float neckClose = CB_RING * ring;
         float nearCorr = 1.0 - smoothstep(clear1 + 0.2, clear1 + 2.0, rr);
-        float isoW = CbIsoAt(qm, 0.0, iso, ig);
+        float isoW = CbIsoAt(q, 0.0, iso, ig);
         float riseR = (ig - 0.09) * CB_PRISE;
-        // (its openings open and close: the level breathes in a slow wave running through the sponge, some 17 s round, so here a window
-        // widens while there one narrows, and stems thin and thicken)
-        isoW += CB_LIVE * 0.08 * sin(dot(qm, float3(0.13, 0.11, 0.07)) - tc * 0.37);
-        // (a bound on how fast the level changes here: the rise, its breathing, and the ring and the clear way's closing where they act)
-        ig = 2.0 * (riseR + 0.07) + 0.17 + 0.04 * CB_LIVE + 1.4 * sqrt(ring) + 0.6 * nearCorr;
+        // (a bound on how fast the level changes here: the rise, and the ring and the clear way's closing where they act)
+        ig = 2.0 * (riseR + 0.07) + 0.17 + 1.4 * sqrt(ring) + 0.6 * nearCorr;
         float isoF = CB_PISO + 2.0 * (isoW - CB_ISO0 + riseR * depth + neckClose + 0.35 * nearCorr);
         float a = CbSchwarzG(wq, CB_PA, isoF, ig);
         float b = CbSchwarzG(CbFrameB(wq), CB_PB, isoF + CB_BISO, ig);
         // Where an A and a B void overlap they merge (one long opening), except in patches where the pair stays split by a thin septum
         // (one may burn while the other is dark: the reference's yin-yang pairs). The septum is the sheet where the two fields are equal.
-        float sm = 0.5 + 0.40 * sin(dot(qm, float3(0.21, 0.14, 0.09)) + 0.7) * sin(dot(qm, float3(-0.11, 0.17, 0.15)) + 2.9);
-        float sept = (abs(a - b) - lerp(-0.7, 0.10 + 0.22 * sm + CB_LIVE * 0.06 * sin(tc * 0.45 + sm * 9.0), smoothstep(0.3, 0.7, sm))) * 0.5;   // (septa thinning and thickening)
+        float sm = 0.5 + 0.40 * sin(dot(q, float3(0.21, 0.14, 0.09)) + 0.7) * sin(dot(q, float3(-0.11, 0.17, 0.15)) + 2.9);
+        float sept = (abs(a - b) - lerp(-0.7, 0.10 + 0.22 * sm, smoothstep(0.3, 0.7, sm))) * 0.5;
         float ab = SmoothMin3(SmoothMax(a, b, CB_PK), sept, 0.10);
         // Giants and pills (closing with depth as the foam does).
         float g = CbGiantRoom(wq, seed, ab - 0.7 + 0.55 * (isoF - CB_PISO)) - 0.55 * (isoF - CB_PISO);
         float big = SmoothMax(ab, g, 0.7);
         // Terrain: the voids' outlines eroded by a smooth noise (its size scaled to theirs), so no opening is a clean circle.
-        big += CbRough(wq);
+        big += CbRough(wq) + CbPulse(q, CbClock(look));
         // The skin: within 2 u behind the chamber's wall only voids that open decisively cut through, so the bowl stays a continuous
         // sheet and its windows are real openings, not dimples.
         big -= CB_SKIN * (1.0 - smoothstep(0.3, CB_SKIND, depth));
-        // Bubbles and pinholes only in dishes beside the big windows (and closing far off, where a pixel would hold them whole).
-        if (big < 0.6 && macro > -3.0 && CbFar < 42.0) big = SmoothMax(big, min(CbGyroid(wq + 3.7, CB_FINE, iso + CB_FISO) - 0.9 * smoothstep(0.0, 1.5, abs(big)), 1.5 + macro) - 3.0 * smoothstep(28.0, 42.0, CbFar), 0.4);
         lat = SmoothMin3(big, CB_SHELL + macro, 1.2);
         // The roll where the wall turns into a window: wide and round for the giants, tighter for small ones.
         float wG = smoothstep(-0.3, 0.3, g - ab) * smoothstep(-1.2, -0.3, g), wAB = smoothstep(-0.3, 0.3, a - b);
@@ -2030,15 +1986,13 @@ float CbRoom(float3 p, CbPlace pl, CbArc arc, WormholeLook look, float backZ, fl
         room = SmoothMax(macro, lat * 0.8, kLip);
         lip = max(kLip - abs(macro - lat * 0.8), 0.0) / kLip;
     }
-    // The field the membrane's fibres follow: the sponge's own (its contours wrap each window and run along the stems) and a slow flow
-    // along the chamber, turning as it goes (so on the plain wall they run on like a stream and bend round each window). (The sponge's
-    // field taken to its value outside the sponge before the sponge stops being asked, so the fibres never jump there.)
-    float latS = lerp(lat, 9.0, smoothstep(1.0, 1.4, macro));
-    float fib = latS + 0.32 * dot(qm.xy, float2(cos(0.045 * q.z + 0.8), sin(0.045 * q.z + 0.8)));   // (riding on the sponge as it turns)
+    // The field the membrane's fibres follow: the sponge's own (its contours wrap each window and run along the stems), taken to its value outside
+    // the sponge before the sponge stops being asked, so the fibres never jump there.
+    float latS = lerp(lat, 9.0, smoothstep(1.0, 1.4, macro)), fib = latS;
     // The beams across it, over the sponge: the silk runs along them.
     {
         float acr = 0.0, beam = 1e3;
-        if (CbBeamLow - 1.3 * abs(CbFar - CbBeamT) < room + 1.2) { beam = CbBeams(q, pl, room, seed, tc, acr); CbBeamT = CbFar; }
+        if (CbBeamLow - 1.3 * abs(CbFar - CbBeamT) < room + 1.2) { beam = CbBeams(q, pl, room, acr); CbBeamT = CbFar; }
         // (and a strut where the route has a bridge, which the ship swerves round: on the side away from that swerve)
         if (bar.z != 0.0 && abs(w - (float(stretch1) + 0.5) * STRETCH - 2.0) < room + 6.0)
         {
@@ -2048,7 +2002,7 @@ float CbRoom(float3 p, CbPlace pl, CbArc arc, WormholeLook look, float backZ, fl
                 float2 across = b == 0 ? bar.xy : Turn(bar.xy, 0.52);
                 float h1 = CbHash(stretch1, seed, 4 + b, 51), h2 = CbHash(stretch1, seed, 4 + b, 52), rb = 0.35 + 0.25 * h1, a1;
                 float2 nrm = float2(across.y * bar.z, -(across.x * bar.z));
-                float d = CbBeam(q, nrm, across * bar.z, 1.75 + 1.25 * rb + 0.5 + 0.8 * h2, 0.25 * (h2 - 0.5), (float(stretch1) + 0.5) * STRETCH + 4.0 * float(b), rb, tc, 6.0 * h2, a1);
+                float d = CbBeam(q, nrm, across * bar.z, 1.75 + 1.25 * rb + 0.5 + 0.8 * h2, 0.25 * (h2 - 0.5), (float(stretch1) + 0.5) * STRETCH + 4.0 * float(b), rb, 6.0 * h2, a1);
                 if (d < beam) acr = a1;
                 beam = SmoothMin3(beam, d, 0.5);
             }
@@ -2063,14 +2017,28 @@ float CbRoom(float3 p, CbPlace pl, CbArc arc, WormholeLook look, float backZ, fl
             room = SmoothMin3(room, beam, 0.9);
         }
     }
-    // Back in real radii; into Classic's throat at the very ends, and our clear way carved last (softly, so no blade is left).
-    room *= kS;
-    float rq = rr * kS;
-    // (the walls wobble a little, as a living thing's do (CbWobble), never by the clear way)
-    room += CB_LIVE * CbWobble(q, tc) * smoothstep(clear1 + 0.4, clear1 + 2.4, rq);
-    room = lerp(wallC - rq, room, smoothstep(5.0, 18.0, toEnd));
-#ifndef CB_NOCARVE
-    room = SmoothMax(room, corr - rq, 0.6);
+    info = float4(macro, latS, lip, fib);
+    return SmoothMax(room, clear1 - rr, 0.6);
+}
+
+// The room round a point as this viewer has it, p from the ship along the main line; arc: the stretch of the way (CbArcAt). The shape, drawn together towards the ends of this viewer's own trip; info as there. All in real radii.
+float CbRoom(float3 p, CbPlace pl, CbArc arc, WormholeLook look, float backZ, float frontZ, out float4 info)
+{
+    float2 qc = p.xy - CbOnArcBy(arc, p.z, CbLead);
+#ifdef TUNNEL_FAR
+    const float kS = 1.0;
+#else
+    // Towards the tunnel's ends the whole chain narrows, windows, passages, bridges and its clear way with them (its cross-section drawn in, never
+    // below Classic's tube: so no passage is ever narrower than the way carved through it), so it is still itself as it meets Classic's throat;
+    // only the last stretch gives way to the plain tube.
+    float toEnd = min(p.z - backZ, frontZ - p.z), wallC = TUNNEL_WALL * Neck(toEnd), kS = lerp(0.58, 1.0, smoothstep(14.0, 55.0, toEnd));
+#endif
+    float3 q = float3(qc / kS, p.z + look.path);
+    float room = CbShapeAt(q, pl, look, info) * kS;
+    info.xy *= kS;
+#ifndef TUNNEL_FAR
+    float rq = length(qc), plain = smoothstep(5.0, 18.0, toEnd);
+    room = SmoothMax(lerp(wallC - rq, room, plain), wallC - rq, 0.6 * plain + 0.001);
 #endif
     // This viewer's own picture: an eye that stands off from its ship (a third-person camera) never stands inside the structure, however tight the
     // place: a little room round it, widening towards the ship, is always open.
@@ -2078,7 +2046,6 @@ float CbRoom(float3 p, CbPlace pl, CbArc arc, WormholeLook look, float backZ, fl
         room = SmoothMax(room, lerp(1.25, 0.65, saturate(dot(p, CbEye.xyz) / dot(CbEye.xyz, CbEye.xyz))) - length(p - CbEye.xyz * saturate(dot(p, CbEye.xyz) / dot(CbEye.xyz, CbEye.xyz))), 0.5);
     // And so is the line behind it on which its convoy flies (straight in the game, while the way here falls away from it): room for a ship there.
     if (p.z < 0.0 && p.z > -9.0) room = SmoothMax(room, 0.9 * smoothstep(-9.0, -7.0, p.z) - length(p.xy - CbDrift - CbNose.xy * (p.z / CbNose.z)), 0.4);
-    info = float4(macro * kS, latS * kS, lip, fib);
     return room;
 }
 
@@ -2092,6 +2059,15 @@ void CbQuadShare(float4 own, out float4 a, out float4 b, out float4 c, out float
     bool odd = (QuadMine & 1) != 0, low = QuadMine > 1;
     float4 h0 = odd ? x : own, h1 = odd ? own : x, v0 = odd ? z : y, v1 = odd ? y : z;
     a = low ? v0 : h0; b = low ? v1 : h1; c = low ? h0 : v0; d = low ? h1 : v1;
+}
+// Something of two kinds, half the four having worked out one and half the other (CB_AOMINE): both together, from those who met the same wall (same, one of
+// each kind at least, or else this pixel's own stands for the other).
+float4 CbBoth(float4 own, float4 same)
+{
+    float4 a, b, c, d;
+    CbQuadShare(own, a, b, c, d);
+    float2 many = float2(same.x + same.w, same.y + same.z);
+    return (many.x > 0.0 ? (a * same.x + d * same.w) / many.x : own) + (many.y > 0.0 ? (b * same.y + c * same.z) / many.y : own);
 }
 #else
 #define CB_FOUR(make, a, b, c, d) { a = make(0); b = make(1); c = make(2); d = make(3); }
@@ -2224,50 +2200,48 @@ float CbBoltAt(int k, WormholeLook look, int seed, float tc, float we, float bac
     if (min(wb, wb2) < look.path + backZ + 2.0 || max(wb, wb2) > look.path + frontZ - 2.0) return 0.0;
     return bright;
 }
-// The bolt's light along the eye's ray: a jagged channel of 24 strokes, crooked at three scales (most mid-way), and two forks of 5 rooted
-// on random strokes of it, a pixel or two wide at any distance with a soft halo; hidden by whatever wall stands before it. A strike
-// (which runs toward the eye, foreshortened) wanders less, so it never folds into a scribble.
+// A bolt's corner i of 24 along its channel, crooked at three scales (most mid-way): side1, side2 across it, by up to amp.
+float3 CbBoltCorner(float3 a, float3 b, float3 side1, float3 side2, float amp, int id, int i)
+{
+    if (i >= 24) return b;
+    float u = float(i) / 24.0;
+    float2 off = float2(CbHash(id, i, 3, 71), CbHash(id, i, 3, 72)) * 0.035 + float2(CbHash(id, i / 3, 3, 73), CbHash(id, i / 3, 3, 74)) * 0.07
+               + float2(CbHash(id, i / 7, 3, 77), CbHash(id, i / 7, 3, 78)) * 0.12 - 0.1125;
+    return lerp(a, b, u) + (side1 * off.x + side2 * off.y) * amp * sin(3.14159 * u);
+}
+// The bolt's light along the eye's ray: a jagged channel of 24 strokes, and two forks of 5 rooted on random corners of it, a pixel or two wide at any
+// distance with a soft halo; hidden by whatever wall stands before it. A strike (which runs toward the eye, foreshortened) wanders less, so it never folds
+// into a scribble. Channel and forks are each asked for only where the line of sight comes near enough to see their halo.
 float CbBoltGlow(float3 o, float3 rd, float T, float3 a, float3 b, int id, float pixA, float strike, float2 wa, float2 wb)
 {
     float3 e0 = b - a;
     float L = length(e0);
-    {
-        // (nothing of it can show where the line of sight ends before all of it, or passes so far off that even its halo is gone: every
-        // stroke, the forks too, lies within 0.36 L of the straight way from a to b)
-        float reachB = 0.4 * L + 0.05;
-        float sa = dot(a - o, rd), sb = dot(b - o, rd);
-        if (min(sa, sb) - reachB >= T + 0.3) return 0.0;
-        float3 w0 = o - a;
-        float B = dot(rd, e0), D = dot(rd, w0), E = dot(e0, w0);
-        float3 q0 = a + e0 * saturate((E - B * D) / max(dot(e0, e0) - B * B, 1e-6)) - o;
-        float off0 = length(q0 - rd * dot(q0, rd));                  // (how near the straight way comes to the line of sight)
-        if (off0 - reachB > 110.0 * max(pixA * (max(sa, sb) + reachB) * 0.8, 0.002)) return 0.0;
-    }
+    // (how near the straight way from a to b comes to the line of sight: the channel lies within 0.16 L of it, the forks within 0.36 L)
+    float sa = dot(a - o, rd), sb = dot(b - o, rd), forks = 0.36 * L;
+    if (min(sa, sb) - forks >= T + 0.3) return 0.0;
+    float3 s0 = o - a;
+    float B0 = dot(rd, e0), E0 = dot(e0, s0);
+    float3 q0 = a + e0 * saturate((E0 - B0 * dot(rd, s0)) / max(dot(e0, e0) - B0 * B0, 1e-6)) - o;
+    float off0 = length(q0 - rd * dot(q0, rd)) - 45.0 * max(pixA * (max(sa, sb) + forks) * 0.8, 0.002);
+    if (off0 > forks) return 0.0;
     float3 side1 = normalize(cross(e0, float3(0.31, 0.77, 0.55))), side2 = normalize(cross(e0, side1));
-    float amp = lerp(1.0, 0.45, strike);
-    int f1 = 4 + int(6.0 * CbHash(id, 1, 3, 76)), f2 = 12 + int(7.0 * CbHash(id, 2, 3, 76));
-    float glow = 0.0;
-    float3 prev = a, br1 = a, br2 = a, d1 = e0, d2 = e0;
-    for (int i = 1; i <= 34; i++)
+    float amp = lerp(1.0, 0.45, strike) * L, glow = 0.0;
+    float3 prev = a, d1 = e0;
+    for (int i = off0 > 0.16 * L ? 25 : 1; i <= 34; i++)
     {
-        bool branch = i > 24;
-        bool first = i <= 29;
+        bool branch = i > 24, first = i <= 29;
         int vi = branch ? (first ? i - 24 : i - 29) : i;
         float3 pnt;
-        if (!branch)
-        {
-            float uu = float(vi) / 24.0, env = sin(3.14159 * uu);
-            float3 jit = side1 * ((CbHash(id, vi, 3, 71) - 0.5) * 0.035 + (CbHash(id, vi / 3, 3, 73) - 0.5) * 0.07 + (CbHash(id, vi / 7, 3, 77) - 0.5) * 0.12)
-                       + side2 * ((CbHash(id, vi, 3, 72) - 0.5) * 0.035 + (CbHash(id, vi / 3, 3, 74) - 0.5) * 0.07 + (CbHash(id, vi / 7, 3, 78) - 0.5) * 0.12);
-            pnt = vi == 24 ? b : lerp(a, b, uu) + jit * L * env * amp;
-        }
+        if (!branch) pnt = CbBoltCorner(a, b, side1, side2, amp, id, i);
         else
         {
-            float3 root = first ? br1 : br2;
-            if (vi == 1) prev = root;
-            float3 dirB = normalize(normalize(first ? d1 : d2) * 0.8 + (first ? side1 : -side2) * (0.45 + 0.5 * CbHash(id, first ? 1 : 2, 3, 75)));
-            float j1 = CbHash(id, vi + (first ? 40 : 60), 3, 71) - 0.5, j2 = CbHash(id, vi + (first ? 40 : 60), 3, 72) - 0.5;
-            pnt = root + dirB * L * 0.035 * float(vi) + (side1 * j1 + side2 * j2) * L * 0.025;
+            if (vi == 1)
+            {
+                int root = first ? 4 + int(6.0 * CbHash(id, 1, 3, 76)) : 12 + int(7.0 * CbHash(id, 2, 3, 76));
+                prev = CbBoltCorner(a, b, side1, side2, amp, id, root);
+                d1 = normalize(normalize(prev - CbBoltCorner(a, b, side1, side2, amp, id, root - 1)) * 0.8 + (first ? side1 : -side2) * (0.45 + 0.5 * CbHash(id, first ? 1 : 2, 3, 75)));
+            }
+            pnt = prev + d1 * L * 0.035 + (side1 * (CbHash(id, vi + (first ? 40 : 60), 3, 71) - 0.5) + side2 * (CbHash(id, vi + (first ? 40 : 60), 3, 72) - 0.5)) * L * 0.025;
         }
         // nearest approach of the eye's ray to the stroke prev..pnt
         float3 e = pnt - prev, w0 = o - prev;
@@ -2282,8 +2256,6 @@ float CbBoltGlow(float3 o, float3 rd, float T, float3 a, float3 b, int id, float
         if (STORM < 0.5) vis *= smoothstep(CB_CORR - 0.4, CB_CORR + 0.8, length(q1.xy - lerp(wa, wb, saturate(dot(q1 - a, e0) / max(dot(e0, e0), 1e-6)))));
         float taper = branch ? 0.55 * (1.0 - 0.15 * float(vi)) : 1.0;
         glow += vis * (exp(-dist * dist / (wpx * wpx * 1.4)) + (0.06 - 0.035 * strike) * exp(-dist / (wpx * 7.0))) * taper;
-        if (i == f1) { br1 = pnt; d1 = e; }
-        if (i == f2) { br2 = pnt; d2 = e; }
         prev = pnt;
     }
     return glow;
@@ -2350,10 +2322,12 @@ void CbWells(float3 wq, float2 lead, float narrow, float3 n, float3 ray, float3 
     n.z += dot(lead, n.xy); ray.z += dot(lead, ray.xy); ahead.z += dot(lead, ahead.xy);
     float lead2 = dot(lead, lead);
     Ew = 0.0; near = 0.0;
-    for (int g = 0; g < 4 - int(dither * 0.5); g++)
+    // (only the lattice the wall belongs to is asked, the same two rounds for every pixel; where the two meet each has faded out)
+    bool small1 = wA < 0.5;
+    float mine = smoothstep(0.5, 0.75, max(wA, 1.0 - wA));
+    for (int g = 0; g < 2 - int(dither * 0.5); g++)
     {
-        bool small1 = g > 1;
-        float sd = (g & 1) == 0 ? 1.0 : -1.0, period = small1 ? CB_PB : CB_PA, share0 = small1 ? CB_SHB + 0.06 * BRANCHES : CB_SHA + 0.03 * BRANCHES, share = share0 + 0.015 + 0.105 * narrow;   // (more of them burn in the narrow places)
+        float sd = g == 0 ? 1.0 : -1.0, period = small1 ? CB_PB : CB_PA, share0 = small1 ? CB_SHB + 0.06 * BRANCHES : CB_SHA + 0.03 * BRANCHES, share = share0 + 0.015 + 0.105 * narrow;   // (more of them burn in the narrow places)
         float3 u = small1 ? uB / CB_PB : wq / CB_PA, N = floor(u + 0.5), l = u - N, a = abs(l);
         int x = int(N.x), y = int(N.y), z = int(N.z), m = sd < 0.0 ? 1 : 0, slot = (small1 ? 91 : 90) + seed;
         float3 h = float3(CbHash(x - m, y, z * 3, slot), CbHash(x, y - m, z * 3 + 1, slot), CbHash(x, y, (z - m) * 3 + 2, slot));
@@ -2367,7 +2341,7 @@ void CbWells(float3 wq, float2 lead, float narrow, float3 n, float3 ray, float3 
         float3 zf = small1 ? CbTurnB(float3(0.0, 0.0, 1.0)) : float3(0.0, 0.0, 1.0), xf = small1 ? CbTurnB(float3(lead, 0.0)) : float3(lead, 0.0);
         float3 vz = (s * zf - dot(l, zf)) * period, vx = (s * xf - dot(l, xf)) * period;
         float3 va = (s - l) * period, d2 = max((dot(l, l) + s * (s - 2.0 * l)) * period * period + vz * (2.0 * vx + lead2 * vz), 1e-4), dl = sqrt(d2);
-        float3 e = CbLampLight(d2, dl, va, (s * wf - dot(l, wf)) * period, wf, (s * rf - dot(l, rf)) * period, pw, win, t, pixA, core) * (small1 ? 1.0 - wA : wA);
+        float3 e = CbLampLight(d2, dl, va, (s * wf - dot(l, wf)) * period, wf, (s * rf - dot(l, rf)) * period, pw, win, t, pixA, core) * mine;
         near += e.x + e.y + e.z;
         e *= saturate((s * nf - dot(l, nf)) * period / dl * 0.9 + 0.1);
         Ew += e.x + e.y + e.z;
@@ -2413,10 +2387,12 @@ void CbWells(float3 wq, float2 lead, float narrow, float3 n, float3 ray, float3 
 
 #ifdef HOST_QUAD
 #define CB_KEEPLOOP [loop]
+#define CB_HEARTS 2
 #define CB_AOTAPS 2               // the occlusion's two taps shared over the quad
 #define CB_AOMINE ((QuadMine ^ (QuadMine >> 1)) & 1)
 #else
 #define CB_KEEPLOOP
+#define CB_HEARTS 3
 #define CB_AOTAPS 1
 #define CB_AOMINE 0
 #endif
@@ -2487,7 +2463,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         if (d < 0.35 || CbPast(arc, pos.z)) break;
         t += d / max(sqrt(dot(v, v) + ray.z * ray.z), 0.9);
     }
-    float coarse = CB_MEET + CB_COARSE * (1.0 - DETAIL);
+    float detail = DETAIL * (1.0 - CbCovered), coarse = CB_MEET + CB_COARSE * (1.0 - detail);
     int total = CB_STEPS + 11 - int(look.dither * 0.5);
     for (int i = 0; i < total; i++)
     {
@@ -2562,7 +2538,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         {
             if (tap < 3) { nAcc += o * (d - dHit); gAcc += o * (i1.x - info.x - 0.8 * (i1.y - info.y)); lAcc += o * (i1.w - info.w); }
             else aoAcc += (hAo - d) / hAo;
-            tap = tap == 2 ? 5 + CB_AOMINE : (tap > 4 ? tap + CB_AOTAPS : tap + 1);
+            tap = tap == 2 ? (detail > 0.1 ? 5 + CB_AOMINE : 7) : (tap > 4 ? tap + CB_AOTAPS : tap + 1);
         }
     }
 #if CB_DEBUG > 0
@@ -2601,19 +2577,17 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
     float core = 0.0, ao = 1.0;                                                        // (the wells' lamps seen directly)
     float gasL = 0.0, gasA = 0.0;
 #ifdef HOST_QUAD
-    // (the occlusion's other two taps, from the neighbours that took them, where those met the same wall; else this pixel's own stands for them)
-    {
-        // (each kind of tap from whoever of the four took it and met the same wall; x: how shut in, z: which)
-        float4 a0, a1, a2, a3, own = float4(aoAcc, wall ? t : -1e3, float(CB_AOMINE), 0.0);
-        CbQuadShare(own, a0, a1, a2, a3);
-        float near = 0.02 * t + 0.02;
-        float4 k4 = float4(a0.z, a1.z, a2.z, a3.z), v4 = float4(a0.x, a1.x, a2.x, a3.x), w4 = step(abs(float4(a0.y, a1.y, a2.y, a3.y) - t), float4(near, near, near, near));
-        float2 sum2 = float2(dot(v4 * (1.0 - k4), w4), dot(v4 * k4, w4)), many2 = float2(dot(1.0 - k4, w4), dot(k4, w4));
-        aoAcc = (many2.x > 0.0 ? sum2.x / many2.x : aoAcc) + (many2.y > 0.0 ? sum2.y / many2.y : aoAcc);
-    }
+    // (who of the four met the same wall; and the occlusion's other tap, from the neighbours that took it, where they did)
+    float4 a0, a1, a2, a3;
+    CbQuadShare(float4(wall ? t : -1e3, 0.0, 0.0, 0.0), a0, a1, a2, a3);
+    float4 same = step(abs(float4(a0.x, a1.x, a2.x, a3.x) - t), float4(1.0, 1.0, 1.0, 1.0) * (0.02 * t + 0.02));
+    aoAcc = CbBoth(float4(aoAcc, 0.0, 0.0, 0.0), same).x;
 #endif
     float3 n = float3(0.0, 0.0, 1.0), q = n;
     float dd = 0.0, facing = 0.0, glt = 0.0;
+    // (each light's share of what faces it, shines and shades: nothing jumps where another becomes the strongest; own: those of the place's own heart)
+    float4 byN = float4(0.0, 0.0, 0.0, 0.0), byH = byN, ownH = byN;
+    float ownE = 0.0;
     float En = 0.0, Eh = 0.0, Espill = 0.0, Eg = 0.0, Ew = 0.0, EwNear = 0.0, streak = 0.0, litSide = 0.0, sheen = 0.0, slant = 0.0, shadow = 0.0;
     if (wall)
     {
@@ -2621,7 +2595,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         n = normalize(nAcc + float3(0.0, 0.0, 1e-6)); q = float3(p.xy - CbOnArc(arc, p.z), p.z + look.path);
         float2 lead = CbSlope(arc, p.z);                    // how the way slants here off the main line, and all that hangs on it with it
         dd = max(-info.x, 0.0); facing = saturate(-dot(n, ray));   // (how deep behind the chamber's wall: down a window)
-        ao = saturate(1.0 - aoAcc * 0.45);
+        ao = saturate(1.0 - aoAcc * 0.45 * smoothstep(0.1, 0.5, detail));   // (with less detail less of it, till it need not be asked for)
         // (how fast the lip's field changes along the wall)
         float3 gl = gAcc / 0.000576;
         float gn = dot(gl, n);
@@ -2640,7 +2614,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
             float3 into = float3(lerp(rp1 / max(length(rp1), 1.5), rq / max(length(rq), 1.5), smoothstep(0.0, 4.0, wn1)), (pl.first ? -0.8 : 0.8) * smoothstep(5.0, 0.0, wn1) * smoothstep(0.0, 2.5, wn1));
             into /= max(length(into), 1.0);                       // (and it dies away towards the slot's own middle line, where it turns about)
             float3 from = into * 1e-6 + float3(0.0, 0.0, 1e-9);     // into the wall: where a well's light comes from
-            CbWells(CbWarp(CbLive(q, tc), tc), lead, CbNarrow(pl, q.z), n, ray, into, ahead, t, dd, pixA, seed, look.dither, from, Ew, EwNear, streak, core);
+            CbWells(CbWarp(q), lead, CbNarrow(pl, q.z), n, ray, into, ahead, t, dd, pixA, seed, look.dither, from, Ew, EwNear, streak, core);
             streak = lerp(0.5, streak, smoothstep(0.10, 0.04, pixA * t));               // (calm where a pixel would hold many)
             // (a lamp's light stays in its window: on the plain wall outside only what pours over the lip)
             float inWin = 0.12 + 0.88 * smoothstep(0.05, 0.9, dd);
@@ -2656,9 +2630,10 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
             // (what each is: the way's light through the passages at both ends of the place, the hearts', what spills out of the passages, the further spaces' own)
             float4 ends = float4(CbBegin(max(pl.i - 1, 0)), pl.s, pl.e, CbBegin(min(pl.i + 2, CB_NPLACE - 1)));
             float along = saturate((q.z - ends.y) / (ends.z - ends.y));
-            float4 byN = float4(0.0, 0.0, 0.0, 0.0), byH = byN;   // (each light's share of what faces it, shines and shades: nothing jumps where another becomes the strongest)
-            for (int j = 0; j < 3 - int(look.dither * 0.5); j++)
+            // (its own heart, then the light from its two ends: one pixel of the four asks after this end, its neighbour after the other, so all go the same two rounds)
+            for (int j2 = 0; j2 < CB_HEARTS - int(look.dither * 0.5); j2++)
             {
+                int j = j2 == 0 ? 1 : (j2 == 2 || CB_AOMINE == 1 ? 2 : 0);
                 int ip = max(pl.i + j - 1, 0);
                 float wn = j == 0 ? ends.y : ends.z, part = j == 0 ? 1.0 - along : (j == 2 ? along : 1.0);
                 bool aside;
@@ -2703,12 +2678,27 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
                 if (j == 1 && aside)                                                                    // (one in a further space lights that, and through its opening what faces it)
                     eh *= max(1.0 - smoothstep(pl.at1.w, pl.at1.w + 2.0, sqrt(dh)), smoothstep(0.80, 0.94, -dot(vh.xy, from) / sqrt(dh * dot(from, from))));
                 float nh = dot(n, vh) / sqrt(dh), rh = saturate(dot(rr, vh) / sqrt(dh));
-                byH += eh * float4(saturate(2.0 * nh + 0.2), saturate(nh + 0.3), CbPow16(rh) * CbPow4(rh), saturate(2.0 * nh));
-                Eh += eh;
+                float4 by1 = eh * float4(saturate(2.0 * nh + 0.2), saturate(nh + 0.3), CbPow16(rh) * CbPow4(rh), saturate(2.0 * nh));
+                if (j == 1) { ownH = by1; ownE = eh; }
+                else { byH += by1; Eh += eh; }
             }
+        }
+    }
+#ifdef HOST_QUAD
+    {
+        float4 e4 = CbBoth(float4(En, Eh, Eg, Espill), same);
+        En = e4.x; Eh = e4.y; Eg = e4.z; Espill = e4.w;
+        byN = CbBoth(byN, same); byH = CbBoth(byH, same);
+    }
+#endif
+    Eh += ownE; byH += ownH;
+    if (wall)
+    {
+        {
+            float3 rr = reflect(ray, n);
             float byE = exp(-0.45 * dd) , byD = exp(-0.35 * dd);
             En *= byE; Eh *= byD; Eg *= byD; byN *= byE; byH *= byD;
-            float many = min(1.0, 3.0 / max(Eh, 1e-4)), s1 = saturate(dot(rr, ahead));   // (the light ahead)
+            float many = min(1.0, 3.0 / max(Eh, 1e-4)), s1 = saturate(dot(rr, normalize(float3(CbWay(40.0, look), 40.0))));   // (the light ahead)
             s1 *= s1; float s2 = s1; s1 *= s1; float s4 = s1; s1 *= s1;
             litSide += byN.x + byH.x + 0.5 * Eg;
             slant = 0.06 + 0.30 * byN.y + 0.25 * many * byH.y;
@@ -2741,7 +2731,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         float3 v = float3(hq.xy + CbWay(zl, look), zl) - origin;
         float2 gas = CbGas(v, ray, t);
         float b1 = dot(v, ray), th = gas.y / max(b1, 1.0), away = 0.25 * smoothstep(0.03, 0.15, th);     // (its size on screen holds: the angle off it)
-        float glow = pw * lamp * (26.0 * pow(1.0 + th * th / 0.0012, -0.8) + 0.03 * 3.14159 / gas.y + 70.0 * smoothstep(0.050, 0.026, th)) * gas.x / 3.14159 * smoothstep(0.55 * b1, 0.95 * b1, t);
+        float glow = pw * lamp * (26.0 / (1.0 + th * th / 0.0014) + 0.03 * 3.14159 / gas.y + 70.0 * smoothstep(0.050, 0.026, th)) * gas.x / 3.14159 * smoothstep(0.55 * b1, 0.95 * b1, t);
         gasL += glow * (1.0 - away) + pw * 0.4 * gas.x / gas.y; gasA += glow * away;
     }
     // (the bolts: boltW what they light the wall with, boltB what is seen of them; the wind clouds: wind. A number each, and all before the wall itself is looked into: then nothing
@@ -2783,7 +2773,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
     // Wind clouds through the clear way: thin wisps drawn out along the flight (swirled a little so they never line up on the vanishing
     // point), streaming past faster than the walls, added as faint light (never a veil over what is behind them).
     {
-        float wisp = 0.0, fineW = smoothstep(0.5, 0.95, DETAIL);
+        float wisp = 0.0, fineW = smoothstep(0.5, 0.95, detail);
         for (int k = 0; k < (fineW > 0.0 ? 4 : 0); k++)
         {
             float sk = 0.8 + 2.1 * (float(k) + 0.5) + 0.4 * (look.dither - 0.5);
@@ -2802,52 +2792,46 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         float gn;
         float3 rr = reflect(ray, n);
         // ---- What the wall is made of ----
-        float swell, lines, vein, skinB, starB = 0.0, reflB, strand = 0.6, close1 = exp(-t * t / 90.0), nearShip = close1 * smoothstep(0.3, 4.5, t);
+        float swell, lines, vein = 0.0, skinB, starB = 0.0, reflB, strand = 0.6, close1 = exp(-t * t / 90.0), nearShip = close1 * smoothstep(0.3, 4.5, t);
         {
-            float3 qm = CbLive(q, tc);                          // where it is in the structure, which never stands still (CbLive)
-            // Mottled in slow swells, silk wrapping the windows (all of it riding on the structure as it moves).
-            swell = Cloud(qm * float3(0.11, 0.11, 0.05) + float3(0.3, 0.7, tc * 0.004));
+            // Slow noises, three to a read: how the walls are mottled, where the fibres are thick and thin, and what bends the veins so they branch.
+            float3 slow = CbSwirl(q * 0.031 + 0.27), bent = CbSwirl(q * 0.075 + 0.63);
+            float dens = 0.5 + slow.x;
+            swell = saturate(0.5 + 1.8 * slow.z);
+            hs = smoothstep(0.25, 0.65, 0.5 + slow.y);
             // (the fibres follow the sponge's field: its contours wrap each window and run along the stems; on the plain wall, where that
             // field is flat and would close into rings, a slow flow along the chamber takes over, so they run on like a stream)
             float2 fd = float2(cos(0.045 * q.z + 0.8), sin(0.045 * q.z + 0.8));
-            float3 gF = lAcc / 0.000576;
+            float3 gF = lAcc / 0.000576 + float3(0.32 * fd, 0.0);
             gn = dot(gF, n);
             float wf = 0.6 * (1.0 - smoothstep(0.08, 0.35, sqrt(max(dot(gF, gF) - gn * gn, 0.0))));
             gF.xy += wf * fd;
             gn = dot(gF, n);
-            float gT = sqrt(max(dot(gF, gF) - gn * gn, 0.0)), gLt = max(gT, 0.05), fibX = info.w + wf * dot(qm.xy, fd);
-            // Four slow noises, in one loop (so there is one copy of their code): the blue's tone over the walls (a greyer teal-navy here, ultramarine
-            // there, anchored to the trip: it never swims); and the fibres': thicker in some places than others, of uneven length (fading in and out), wandering.
-            // (the fibres with the detail: once they have faded, what they give on the whole)
-            float dens = 0.0, dash = 0.0, wob = 0.0, silk = smoothstep(0.05, 0.6, DETAIL);
-            int noises = silk > 0.0 ? 4 : 1;
-            CB_KEEPLOOP for (int nk = 0; nk < noises; nk++)
-            {
-                float3 at = nk == 0 ? q * 0.035 + 9.1 : nk == 1 ? qm * 0.31 + 2.7 : nk == 2 ? float3(info.y * 3.0, swell * 2.0, 0.0) + qm * 0.6 : qm * 0.9 + float3(5.3, 1.1, tc * 0.02);
-                float slow = CbVNoise(at);
-                if (nk == 0) hs = smoothstep(0.3, 0.7, slow);
-                else if (nk == 1) dens = slow;
-                else if (nk == 2) dash = slow;
-                else wob = slow - 0.5;
-            }
+            float gT = sqrt(max(dot(gF, gF) - gn * gn, 0.0)), gLt = max(gT, 0.05), fibX = info.w + (0.32 + wf) * dot(q.xy, fd);
+            // (the fibres with the detail: once they have faded, what they give on the whole. Of uneven length, fading in and out: dash; wandering: bent)
+            float silk = smoothstep(0.05, 0.6, detail);
+            // (silk where the wall rolls into a window and along the beams; on the plain walls next to none: there it would close into rings, like height lines;
+            // close by, a lip's silk would lie on the wall as even lines: fainter there)
+            float rolled = smoothstep(0.55, 1.0, glt) * smoothstep(0.15, 0.7, info.z), beam1 = smoothstep(0.15, 0.7, -info.z);
             lines = 0.1 * (1.0 - silk);
             if (silk > 0.0)
-                lines += silk * CbLines(fibX + 0.15 * swell, (3.5 + 5.0 * dens) * pixA * t / max(facing, 0.3) * gLt, dash, wob) * smoothstep(0.08, 0.3, gLt)
+            {
+                float dash = Cloud(float3(info.y * 0.3, swell * 0.2, 0.0) + q * 0.06);
+                lines += silk * CbLines(fibX + 0.15 * swell, (3.5 + 5.0 * dens) * pixA * t / max(facing, 0.3) * gLt, dash, bent.x) * smoothstep(0.08, 0.3, gLt)
                        * (0.55 + 0.45 * exp(-abs(info.y) * 0.8)) * (1.0 - 0.75 * smoothstep(0.4, 2.0, dd)) * (1.0 - 0.6 * smoothstep(18.0, 60.0, t)) * smoothstep(0.08, 0.35, facing);   // (calm down a window, softer far off, gone edge-on)
-            // (silk where the wall rolls into a window and along the beams; on the plain walls next to none: there it would close into rings, like height lines)
-            lines *= 0.03 + 0.97 * max(smoothstep(0.55, 1.0, glt) * smoothstep(0.15, 0.7, info.z) * lerp(0.3, 1.0, smoothstep(3.0, 11.0, t)), 0.6 * smoothstep(0.15, 0.7, -info.z));   // (close by, a lip's silk would lie on the wall as even lines: fainter there)
-            // The skin: the sky itself as the stuff of the megastructure. The game's skybox (or a sky of its own where the world hides it), read
-            // along a way out of the wall carried and bent by the currents running through the structure (CbSkinWay), so its stars and clouds
-            // stream and swirl through every wall; as bright as it is against the sky's own mean, so every world's sky reads alike. Read as
-            // finely as the pixel's footprint there allows (the wall's length a pixel spans, times how fast the way turns along it: the
+            }
+            lines *= 0.03 + 0.97 * max(rolled * lerp(0.3, 1.0, smoothstep(3.0, 11.0, t)), 0.6 * beam1);
+            // The skin (CbSkinOf): the game's skybox (or a sky of its own where the world hides it), as bright as it is against the sky's own mean, so every world's
+            // sky reads alike. Read as finely as the pixel's footprint there allows (the wall's length a pixel spans, times how fast the way turns along it: the
             // currents', and the wall's own turning, fastest on lips and down bowls), so no star sparkles or crawls.
             // (turned only by the lips and along the beams, as the silk is; and not where the fibres have no way along the wall)
-            float drawn = max(smoothstep(0.55, 1.0, glt) * smoothstep(0.15, 0.7, info.z), smoothstep(0.15, 0.7, -info.z)) * smoothstep(0.05, 0.40, gLt);
-            float3 vs, bend = cross(n, gF) / max(gT, 1e-4) * drawn * (CB_SKINW * sin(fibX * 0.9) + 0.5 * CB_SKINW * sin(fibX * 2.3 + 1.3));   // (along the wall, across the fibres)
-            float wl = CbSkinWay(qm, n, bend, tc, vs);
+            float drawn = max(rolled, beam1) * smoothstep(0.05, 0.40, gLt);
+            float3 bend = cross(n, gF) / max(gT, 1e-4) * drawn * (CB_SKINW * sin(fibX * 0.9) + 0.5 * CB_SKINW * sin(fibX * 2.3 + 1.3));   // (along the wall, across the fibres)
+            CbSkin s = CbSkinOf(q, n, bend, tc);
             float curv = 0.25 + 0.9 * max(info.z, 0.0) + 0.5 * smoothstep(0.2, 1.5, dd), foot = t / max(facing, 0.12);
-            float kD = foot * (3.5 * CB_SKINF + 1.3 * CB_SKINN * curv + 1.4 * CB_SKINW * gLt) * wl, rg = 0.09 + pixA * foot * 2.0 * curv;
-            float3 rdx = normalize(cross(ray, float3(0.31, 0.77, 0.55))), rdy = cross(ray, rdx) * spans, rr = reflect(ray, n);
+            float kD = foot * (3.5 * CB_SKINF + 1.3 * CB_SKINN * curv + 1.4 * CB_SKINW * gLt), rg = 0.09 + pixA * foot * 2.0 * curv;
+            // (the gloss ripples as the skin flows: the wall looks wet and alive though it stands)
+            float3 rdx = normalize(cross(ray, float3(0.31, 0.77, 0.55))), rdy = cross(ray, rdx) * spans, rr = reflect(ray, normalize(n + 0.35 * s.swirl));
             rdx *= spans;
             // (the sky's own mean, the skin's measure. None where the world hides its sky: then the skin is a sky of its own, CbSpaceOwn)
 #ifdef HOST_SKY_MEAN
@@ -2855,41 +2839,47 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
 #else
             float mean = CbSkyMean();
 #endif
-            float skyInv = mean > 1e-5 ? 1.0 / mean : 0.0, skinL, reflL;
+            float skyInv = mean > 1e-5 ? 1.0 / mean : 0.0, reflL;
+            float2 two;
             if (skyInv > 0.0)
             {
-                skinL = CbSkyRel(vs, rdx * kD, rdy * kD, skyInv);
+                two = float2(CbSkyRel(s.v0, rdx * (kD * s.l0), rdy * (kD * s.l0), skyInv), CbSkyRel(s.v1, rdx * (kD * s.l1), rdy * (kD * s.l1), skyInv));
                 reflL = CbSkyRel(rr, float3(rg, rg, rg), float3(rg, -rg, 0.0), skyInv);   // (its gloss: the sky reflected, softly as a semi-gloss would)
             }
             else
             {
-                skinL = CbSpaceOwn(vs, 1.4 * spans * kD);
+                two = float2(CbSpaceOwn(s.v0, 1.4 * spans * kD * s.l0), CbSpaceOwn(s.v1, 1.4 * spans * kD * s.l1));
                 reflL = CbSpaceOwn(rr, rg);
             }
+            // (where the two are half and half they would even each other out: drawn apart again, so the skin never pales and darkens in a beat)
+            float skinL = max(1.0 + (lerp(two.x, two.y, s.part) - 1.0) / sqrt(s.part * s.part + (1.0 - s.part) * (1.0 - s.part)), 0.0);
             // (its stars: in patches, here and there)
-            float fineStars = smoothstep(0.5, 0.95, DETAIL);
+            float fineStars = smoothstep(0.5, 0.95, detail);
             if (dens > 0.60 && fineStars > 0.0)
             {
-                starB = max(CbSkinStars(qm, n, tc, rdx, rdy, foot * (1.0 + 0.5 * curv), skyInv, look.dither) * smoothstep(0.60, 0.72, dens) - CB_STAR0, 0.0);
-                starB = fineStars * starB / (1.0 + 0.35 * starB);
+                starB = max(CbSkinStars(q, n, tc, rdx, rdy, foot * (1.0 + 0.5 * curv), skyInv, look.dither) * smoothstep(0.60, 0.72, dens) - CB_STAR0, 0.0);
+                starB = fineStars * (1.0 - 0.8 * close1) * starB / (1.0 + 0.35 * starB);
             }
-            // (filtered: the sky's darks to black, its clouds and stars up, the brightest held, never burning)
             // (what slides by close: the ship's own faint light lies on it, so it is never black nor bare; and so near, a cloud of that sky would lie on the wall as a flat
             // patch of paint: a finer current runs through it, drawn out along the chamber, dark between its strands; and its black begins softly there: a cloud's rim is no cut)
             if (close1 > 0.02)
             {
-                float3 sp = float3(qm.xy, (qm.z - tc * CB_SKINV) * 0.35) * 0.8 + 1.2 * bend + 1.4 * wob;
+                float3 sp = float3(q.xy, (q.z - tc * CB_SKINV) * 0.35) * 0.8 + 1.2 * bend + 3.0 * s.swirl;
                 strand = smoothstep(0.30, 0.78, 0.62 * Cloud(sp * 0.13) + 0.38 * Cloud(sp * 0.35 + 0.31));
             }
+            // (filtered: the sky's darks to black, its clouds and stars up, the brightest held, never burning)
             float over = skinL - CB_SKIN0 * (1.0 - 0.15 * nearShip), skinD = 0.5 * (over + sqrt(over * over + 0.04 + 0.08 * close1)) * CB_SKINC;
             skinB = skinD / (1.0 + 0.22 * skinD) * lerp(1.0, 1.7 * strand, close1); reflB = reflL / (1.0 + 0.12 * reflL);
             // Thin branching veins of light (lightning frozen in the throat): the network where a smooth noise crosses its middle, a pixel or two
-            // wide at any distance, brightest by a lamp's throat.
-            float3 vw = qm + 1.4 * float3(Cloud(qm * 0.11 + 0.31), Cloud(qm * 0.11 + 0.57), Cloud(qm * 0.11 + 0.83));   // (bent, so it branches)
-            float vPatch = smoothstep(0.50, 0.78, Cloud(vw * 0.17 + 9.1)), wide3 = pixA * t / max(abs(dot(n, ray)), 0.25) * 0.8;             // (only here and there: a few veins, not a marble)
-            float v1 = max(9.0 * 0.20 * wide3, 0.012), v2 = max(9.0 * 0.48 * wide3, 0.012);                   // (the noise's change over about a pixel)
-            float cv1 = (Cloud(vw * 0.20 + float3(0.0, 0.0, tc * 0.01)) - 0.5) / v1, cv2 = (Cloud(vw * 0.48 + 3.7 + float3(0.0, 0.0, tc * 0.01)) - 0.5) / v2;
-            vein = vPatch * (exp(-cv1 * cv1) * smoothstep(0.30, 0.10, v1) * min(0.03 / v1, 1.0) + 0.35 * vPatch * exp(-cv2 * cv2) * smoothstep(0.30, 0.10, v2) * min(0.03 / v2, 1.0));
+            // wide at any distance, brightest by a lamp's throat; only here and there: a few veins, not a marble.
+            float vPatch = smoothstep(0.02, 0.17, slow.z + 0.5 * bent.z) * smoothstep(0.1, 0.5, detail);
+            if (vPatch > 0.0)
+            {
+                float3 vw = q + 4.2 * bent + 0.8 * s.swirl;
+                float wide3 = pixA * t / max(abs(dot(n, ray)), 0.25) * 0.8, v1 = max(9.0 * 0.20 * wide3, 0.012), v2 = max(9.0 * 0.48 * wide3, 0.012);   // (the noise's change over about a pixel)
+                float cv1 = (Cloud(vw * 0.20) - 0.5) / v1, cv2 = (Cloud(vw * 0.48 + 3.7) - 0.5) / v2;
+                vein = vPatch * (exp(-cv1 * cv1) * smoothstep(0.30, 0.10, v1) * min(0.03 / v1, 1.0) + 0.35 * vPatch * exp(-cv2 * cv2) * smoothstep(0.30, 0.10, v2) * min(0.03 / v2, 1.0));
+            }
         }
 
         // ---- Both together ----
@@ -3128,7 +3118,8 @@ float3 TunnelTo(float3 origin, float3 ray, Route route, WormholeLook look, float
 #else
     if (CITIZEN < 0.5)
         return ClassicTo(origin, ray, route, look, backZ, frontZ, lip, 0.0, clear, seen);
-    float classic = smoothstep(26.0, 6.0, min(origin.z - backZ, frontZ - origin.z));
+    float classic = smoothstep(26.0, 9.0, min(origin.z - backZ, frontZ - origin.z));
+    CbCovered = classic;
     float clearC = 0.0, seenC = 0.0, clearK = 0.0, seenK = 0.0;
     float3 citizen = classic < 0.999 ? CitizenTo(origin, ray, route, look, backZ, frontZ, lip, clearC, seenC) : float3(0.0, 0.0, 0.0);
     // (Where its ship flies straight on, Classic's bridges stand as far aside as the ship else goes round them.)
