@@ -49,3 +49,26 @@ class ModelFolder:
             "CollisionShapesAsset": {"AssetReference": self._copy(collision) if collision else None, "GroupsByFracture": [], "GeneratePreciseCollider": True}}})
         write_meta(path, "needle:" + name + ".model")
         return "{G}" + asset_id("needle:" + name + ".model")
+
+
+class NeedleDrive(ModelFolder):
+    """The Needle's models in the content project. Everything a definition has to know about them comes from here."""
+
+    def __init__(self, folder):
+        made = os.path.join(os.path.dirname(os.path.abspath(__file__)), "made")
+        with open(os.path.join(made, "meshes.json"), encoding="utf-8") as f:
+            about = json.load(f)
+        super().__init__(folder, made, about["materials"])
+        self.places, self.rings, self._levels = about["places"], about["rings"], about["meshes"]
+        self.whole = self._drive("Needle_Whole", "Needle_Whole_Collision.gltf")
+        self.broken = self._drive("Needle_Broken", "Needle_Broken_Collision.gltf")
+        self.dented = self._drive("Needle_Dented", "Needle_Whole_Collision.gltf")
+        self.broken_parts = list(dict.fromkeys(part for level in self._levels["Needle_Broken"] for part in level["parts"]))
+        self.dented_rings = sorted({part for level in self._levels["Needle_Dented"] for part in level["parts"] if part.startswith("Rings-")})
+
+    def _drive(self, name, collision=None, moved=True):
+        return self.model(name, [(level["file"], level["materials"]) for level in self._levels[name]], collision, moved)
+
+    def moving(self, name):
+        """A moving part's model: its middle is its own zero, and it has no solid shape."""
+        return self._drive(name, None, False)

@@ -8,14 +8,18 @@ import numpy as np
 class Solid:
     """A closed shape of one material. kind: '' armour, Frame, Support, Hide (small things that come last when it is built)."""
 
-    def __init__(self, verts, faces, material, kind="", uv=None, section=None):
+    def __init__(self, verts, faces, material, kind="", uv=None, section=None, piece=None):
         self.verts = np.asarray(verts, float).reshape(-1, 3)
         self.faces = [tuple(f) for f in faces]
         self.material, self.kind, self.uv, self.section = material, kind, uv, section  # uv: per face, per corner
+        self.piece = piece  # the breaking piece it belongs to, when it isn't one of the block's corners
 
     def moved(self, turn=None, by=(0, 0, 0)):
         verts = self.verts if turn is None else self.verts @ np.asarray(turn, float).T
-        return Solid(verts + np.asarray(by, float), self.faces, self.material, self.kind, self.uv, self.section)
+        return Solid(verts + np.asarray(by, float), self.faces, self.material, self.kind, self.uv, self.section, self.piece)
+
+    def of_piece(self, name):
+        self.piece = name; return self
 
     def middle(self):
         return (self.verts.min(0) + self.verts.max(0)) / 2
