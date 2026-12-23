@@ -30,7 +30,8 @@ public static class ShareTexts
     /// <summary>For a name that is nobody's: who there is to choose from.</summary>
     public static string Nobody(string typed, IReadOnlyCollection<string> there) => there.Count == 0 ? "Nobody else is in the game. Pass it on when they are."
         : $"{(typed.Length == 0 ? "Who is to have it?" : $"Nobody called {typed} is in the game.")} There {(there.Count == 1 ? "is" : "are")}: {Some(there)}.";
-    public static string Several(IReadOnlyCollection<string> they) => $"Which one? {Some(they)}.";
+    public static string Several(IReadOnlyCollection<string> they) => they.Distinct().Count() == 1
+        ? $"{they.Count} players in the game are called {they.First()}, so it can't be told which one you mean." : $"Which one? {Some(they)}.";
     private static string Some(IReadOnlyCollection<string> names) => string.Join(", ", names.Take(8)) + (names.Count > 8 ? $" and {names.Count - 8} more" : "");
     /// <summary>For the crew of a drive that was set to go there.</summary>
     public static string Ended(string name) => PlaceTexts.Capital($"{name} isn't shared any more. Pick another place.");

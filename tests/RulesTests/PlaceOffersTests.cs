@@ -248,6 +248,8 @@ public class PlaceOffersTests
     public void Two_of_one_name_are_nobody_to_be_sure_of()
     {
         Assert.Null(WhoIsMeant.Find("Ben", [new string("Ben"), new string("Ben"), "Cas"], n => n, out IReadOnlyList<string> several));
+        Assert.Equal("2 players in the game are called Ben, so it can't be told which one you mean.", ShareTexts.Several(several));
+        Assert.Equal("Which one? Ben, Benny.", ShareTexts.Several(["Ben", "Benny"]));
         Assert.Equal(2, several.Count);
         Assert.Equal("Nobody called Zoe is in the game. There are: Ben, Cas.", ShareTexts.Nobody("Zoe", ["Ben", "Cas"]));
         Assert.EndsWith("8 more.", ShareTexts.Nobody("", Enumerable.Range(1, 16).Select(i => $"P{i}").ToList()));
