@@ -18,6 +18,26 @@ public static class ShutdownText
     public const string NotThroughCollapsed = "The wormhole collapsed. Your ship was not through yet and stays here.";
     public const string ClosedOnly = "Closed. Those inside arrive. Only the owner or their faction can drop them out.";
 
+    /// <summary>"518 km", "4.2 km".</summary>
+    public static string Km(double kilometres) => kilometres < 9.95 ? $"{Math.Max(0, kilometres):0.0} km" : $"{kilometres:N0} km";
+
+    /// <summary>For everybody aboard a ship that dropped out: why, and where they are.</summary>
+    /// <param name="why">One of <see cref="DropWhy"/>.</param>
+    /// <param name="toExit">Kilometres to the exit they were bound for; null in the dark passage, which doesn't say where it ends.</param>
+    /// <param name="away">They were out of the game as it happened, and read it as they come back.</param>
+    public static string Out(string? why, double toEntrance, double? toExit, bool away)
+    {
+        string what = why switch { DropWhy.Switch => "The drive was switched off.", DropWhy.Collapse => "The wormhole collapsed.", _ => "The tunnel was shut down." };
+        if (away)
+            return $"While you were away: {char.ToLowerInvariant(what[0])}{what[1..]} You came out {Km(toEntrance)} from the entrance.";
+        return toExit is { } left && toEntrance + left > 0
+            ? $"{what} You are out {100 * toEntrance / (toEntrance + left):0}% of the way: {Km(toEntrance)} from the entrance, {Km(left)} from the exit."
+            : $"{what} You are out, {Km(toEntrance)} from the entrance.";
+    }
+
+    /// <summary>In the tunnel, for the crew of the drive that opened it.</summary>
+    public const string CrewInside = "Switching the drive off now drops everybody out.";
+
     /// <summary>"3 ships and 1 person".</summary>
     public static string Who(int ships, int alone) => (ships, alone) switch
     {

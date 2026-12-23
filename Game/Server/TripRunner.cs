@@ -566,7 +566,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             try
             {
                 Vector3D at = WhereItIs(trip, now), axis = Vector3D.Normalize(trip.Voyage!.Path.Direction);
-                Fall(trip, new DropPlan(why, DropSpots.Ball(trip.HalfLength, trip.Width / 2), hole.DarkSeconds == null ? trip.Voyage.MetresTravelled(now) : 0), at, axis, now);
+                string told = why == DropWhy.Switch && !(hole.Drive is { } drive && !drive.Entity.Gone() && GateLinks.Allied(session, drive.Grid.Entity, trip.Group.Root)) ? DropWhy.Shut : why; // (strangers don't read whose switch it was)
+                Fall(trip, new DropPlan(told, DropSpots.Ball(trip.HalfLength, trip.Width / 2), hole.DarkSeconds == null ? trip.Voyage.MetresTravelled(now) : 0, trip.Voyage.Path.Entrance, hole.DarkSeconds == null ? trip.Voyage.Path.Exit : null), at, axis, now);
                 fallen.Add(new Fallen(trip.Id, trip.IsShip, trip.Voyage.Progress(now), trip.ComeOut));
                 Log.Write($"Trip {trip.Id}: dropped out {trip.Voyage.Progress(now) * 100:0}% of the way ({why}).");
             }
@@ -727,6 +728,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             if (trip.Crew is { PutBack: > 0 } thrown)
                 Log.Write($"Trip {trip.Id}: on the way someone aboard was put back in their place {thrown.PutBack} times (the furthest from {thrown.Furthest:0.00} m).");
         }
+        if (trip.Drop is { } dropped)
+            drops.Say(trip, dropped, centre);
         if (trip.Early)
             news.ToAll(new News { Mouth = new MouthNews(-trip.Id, centre - axis * (here.HalfLength + 5), axis, Math.Max(10, here.Width * 0.8), MouthKind.Exit, 0, 0.5) });
         else if (trip.ExitMouth is { } mouth)
@@ -966,7 +969,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 group.TakeAlong(session, lane, all.Where(g => g != group).ToList());
                 if (note.DropAt is { } spot)
                 {
-                    DropAfterLoad(group, size, lane, note, spot, axis, now);
+                    DropAfterLoad(group, size, lane, note, spot, axis, end.Exit, now);
                     continue;
                 }
                 WorldTransform led = group.Root.Data.GetWorldTransform();
@@ -1025,14 +1028,14 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     }
 
     /// <summary>A save caught it between the moment its tunnel was ended and coming out: it comes out where that was settled.</summary>
-    private void DropAfterLoad(Travellers group, ShipProfile size, int lane, TripNote note, Vector3D spot, Vector3D axis, double now)
+    private void DropAfterLoad(Travellers group, ShipProfile size, int lane, TripNote note, Vector3D spot, Vector3D axis, Vector3D exit, double now)
     {
         // (It stands in there the way its lane lies, and goes on the way its note says.)
         var trip = new Trip(_nextId++, group, lane, Frame(axis, group.Root))
         {
             ExitSpeed = note.ExitSpeed, Gyros = Gyros.LogStranded(group, note.GyrosOff), Dampers = Dampeners.LogStranded(group, note.Dampened), HalfLength = size.HalfLength, Width = size.Width, Wreck = note.Wreck, Note = note,
         };
-        Fall(trip, new DropPlan(note.DropWhy ?? DropWhy.Button, DropSpots.Ball(size.HalfLength, size.Width / 2), 0), spot, Vector3D.Normalize(note.DropAxis is { } way ? way : axis), now);
+        Fall(trip, new DropPlan(note.DropWhy ?? DropWhy.Shut, DropSpots.Ball(size.HalfLength, size.Width / 2), 0, note.Entrance, note.Dark ? null : exit), spot, Vector3D.Normalize(note.DropAxis is { } way ? way : axis), now);
         _trips.Add(trip);
         Log.Write($"Trip {trip.Id}: the saved game had it dropped out of its tunnel, and out it comes ({note.DropWhy}).");
     }

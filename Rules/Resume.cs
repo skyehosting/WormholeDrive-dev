@@ -32,7 +32,7 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>The way it faces there.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Spot? DropAxis { get; init; }
-    /// <summary>What ended it: "switch", "button" or "collapse".</summary>
+    /// <summary>What ended it: a word of <see cref="Rules.DropWhy"/>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DropWhy { get; init; }
     public Course Course => new(Home, Behind, Seconds, Wide, Size, Seed) { SpeedIn = SpeedIn, SpeedOut = SpeedOut };

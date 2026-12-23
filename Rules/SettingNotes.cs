@@ -174,6 +174,8 @@ public static class SettingNotes
         Group("Other", "Loading, updates and testing.",
             ("LoadAheadKm", "How much of the world around the exit is loaded while you are still in the tunnel, in km (0 to 20). 0 = off."),
             ("CheckForUpdates", "Show a message in the game when a new version is out."),
+            ("EntryNotes", "true = as you fly up to a wormhole, a line says how far it leads and whether somebody can shut it while you are inside."),
+            ("SwitchNotesSeen", "On how many trips you were told that switching your own drive off drops everybody out. It is said three times. Set it to 0 to be told again."),
             ("Benchmark", "Measures what wormholes cost your PC. They blink while it runs. The result is in benchmark.txt."),
             ("Comments", "Write these explanations into this file. false = settings only.")),
     ];

@@ -52,6 +52,8 @@ internal sealed class WormholeServer
     private readonly DriveAccess _access;
     private readonly Requests _requests;
     private readonly Shutdowns _shutdowns;
+    private readonly EntryNotes _entryNotes;
+    private readonly Untold _untold;
     private readonly List<Wormhole> _holes = new();
     private readonly Dictionary<WormholeDriveComponent, PanelView> _panels = new();
     private readonly Dictionary<WormholeDriveComponent, string> _lastWord = new();
@@ -89,7 +91,7 @@ internal sealed class WormholeServer
             journal.LoadLegacyFile();          // the in-save store is unavailable: read and write the side file as before
         _dampenerRestore = new DampenerRestore(session, journal.TakeHeld());
         _untouched = new Untouched(session, people: true);
-        _trips = new TripRunner(session, () => Rules, _news, _watch, journal, _untouched, new Dropouts(session, _planets));
+        _trips = new TripRunner(session, () => Rules, _news, _watch, journal, _untouched, new Dropouts(session, _planets, _news, _untold = journal.Untold));
         _trips.Reopen = Reopen;
         _opener = new ShipOpener(session, () => Rules, _planets) { Standing = Standing };
         _gates = new GateLinks(session, () => Rules, _planets) { Standing = Standing };
@@ -127,6 +129,7 @@ internal sealed class WormholeServer
             Drives = () => _drives, Holes = () => _holes, FallShut = hole => FallShut(hole, ""), Tell = Tell,
             NoRebuild = name => _rebuilding.RemoveAll(r => r.Drive.GateId == name) > 0 | _gatesAgain.CallOff(name, _drives),
         };
+        _entryNotes = new EntryNotes(_people, _news) { Leads = mouth => _stationGates.Leads(mouth.Hole.Id, mouth == mouth.Hole.Mouths[0]) };
         _requests.On(ServerWords.Shutdown, (asker, drive, _) => _shutdowns.Asked(asker, drive));
     }
 
@@ -237,6 +240,8 @@ internal sealed class WormholeServer
                 Guard("opening", () => OpenShipWormhole(plot, path));
         });
         Guard("requests", () => _requests.Tick(now));
+        Guard("entry notes", () => _entryNotes.Tick(_holes, _drives, ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button), now));
+        _untold.Tick(seconds);
         Guard("gates", () => _restore.Tick(_drives, now, this));
         Guard("gates built again", () => _gatesAgain.Tick(_drives, Standing(), now, this));
         if (WormholeDrive.Game.Hooks.StationNetwork.On)
@@ -1053,6 +1058,8 @@ internal sealed class WormholeServer
         if (!group.HasStatic && (group.Grids.Any() || Rules.PeopleAlone) && _trips.Start(group, mouth, group.Measure(mouth.Door.Axis), dampers, _now, out why))
         {
             mouth.Hole.Through |= mouth.Hole.CloseBehind && group.Grids.Any(); // (a ship, not someone on a jetpack)
+            if (mouth.Hole.Drive is { } own && group.Members.Contains(own.Grid.Entity) && ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Switch) && !_access.OpenToAll(own))
+                _news.ToPeople(group.People, new News { Hint = new Hint(Hint.Crew, own.Name, ShutdownText.CrewInside) });
             return;
         }
         dampers?.Release();
@@ -1136,6 +1143,8 @@ internal sealed class WormholeServer
         _requests.Greeted(client, _now);
         if (!PluginPaths.DedicatedServer && _config.Wrong is { } problem)
             _news.To(client, new News { Notice = new Notice("WormholeDrive", problem, Tone.Refused) });
+        if (_requests.WhoIs(client) is { } who && _untold.Take((long)who.Identity) is { } missed)
+            _news.To(client, new News { Notice = new Notice("Wormhole", missed, Tone.Info) });
         foreach (Mouth mouth in _holes.SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting && m.Cycle.PhaseAt(m.Age(_now)) != MouthPhase.Closed))
             _news.To(client, new News { Mouth = mouth.News(_now) });
         // A player rejoining mid-tunnel gets their ride back at once, not only once their camera has drifted back into the lane.

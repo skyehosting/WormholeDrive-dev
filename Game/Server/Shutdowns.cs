@@ -122,7 +122,7 @@ internal sealed class Shutdowns(Func<WormholeConfig> config, DriveAccess access,
             came.ClosedOnly |= !drops;
             if (step.HasFlag(EndStep.DropOut))
             {
-                List<Fallen> fallen = trips.DropOut(hole, wish.Press == Press.Switch ? DropWhy.Switch : DropWhy.Button, spareTheLast: true, now);
+                List<Fallen> fallen = trips.DropOut(hole, wish.Press == Press.Switch ? DropWhy.Switch : DropWhy.Shut, spareTheLast: true, now);
                 came.Fallen.AddRange(fallen);
                 came.Arriving += inside - fallen.Count;
             }

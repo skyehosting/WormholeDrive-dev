@@ -1,3 +1,4 @@
+using Keen.Game2.Simulation.GameSystems.Ownership;
 using Keen.Game2.Simulation.WorldObjects.SafeZones;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
@@ -13,7 +14,7 @@ namespace WormholeDrive.Game.Server;
 /// planets' pull and safe zones, and lets two a tick go, so that a whole convoy doesn't make the server stumble. The trips themselves
 /// stay TripRunner's.
 /// </summary>
-internal sealed class Dropouts(Session session, Planets planets)
+internal sealed class Dropouts(Session session, Planets planets, ServerNews news, Untold untold)
 {
     private const int EachTick = 2, MostMoves = 6;
     private const double KeptAfter = 5; // seconds a place is kept once they are out
@@ -52,6 +53,18 @@ internal sealed class Dropouts(Session session, Planets planets)
     public void Out(Trip trip, double now) => _spots.Out(trip.Id, now + KeptAfter);
 
     public void Tick(double now) => _spots.Tick(now);
+
+    /// <summary>Tells everybody aboard why they are out, and where. Whoever is out of the game reads it as they come back.</summary>
+    public void Say(Trip trip, DropPlan plan, Vector3D at)
+    {
+        double from = (at - plan.From).Length() / 1000;
+        double? left = plan.To is { } exit ? (exit - at).Length() / 1000 : null;
+        List<Entity> aboard = trip.Group.People.ToList();
+        news.ToPeople(aboard, new News { Notice = new Notice("Wormhole", ShutdownText.Out(plan.Why, from, left, away: false), Tone.Refused) });
+        foreach (Entity person in aboard.Where(p => !Travellers.InGame(p)))
+            if (person.TryGet<OwnershipComponent>() is { } owned)
+                untold.Keep((long)owned.Owner, ShutdownText.Out(plan.Why, from, left, away: true));
+    }
 
     /// <summary>Where nobody is let out: planets' pull, and safe zones.</summary>
     private List<(Vector3D Centre, double Radius)> Closed(double now)

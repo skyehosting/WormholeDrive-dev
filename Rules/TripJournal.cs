@@ -43,6 +43,9 @@ public sealed class TripJournal
 
     public int NextLane { get; private set; }
 
+    /// <summary>What is still to be told to players who were out of the game as their tunnel ended.</summary>
+    public Untold Untold { get; } = new();
+
     /// <param name="file">The side file: read once by <see cref="LoadLegacyFile"/> for a world saved before the journal lived
     /// in the save, and written on every change only when <paramref name="eager"/>.</param>
     /// <param name="eager">Write the side file whenever a trip is noted. Off when the world save holds the journal instead
@@ -69,7 +72,9 @@ public sealed class TripJournal
     /// <summary>The whole journal as JSON, for the world save to hold.</summary>
     /// <param name="held">Dampeners held off at this moment for ships going in or just out, outside any lane (<see cref="HeldOff"/>).</param>
     public string Dump(IReadOnlyCollection<HeldOff>? held = null) =>
-        JsonSerializer.Serialize(new Stored(NextLane, _ends) { Held = held is { Count: > 0 } ? held.ToList() : null }, Options);
+        JsonSerializer.Serialize(new Stored(NextLane, _ends) { Held = held is { Count: > 0 } ? held.ToList() : null, Untold = Waiting() }, Options);
+
+    private List<Waiting>? Waiting() => Untold.All is { Count: > 0 } all ? all.ToList() : null;
 
     /// <summary>
     /// What the save that was loaded said was held off outside the lanes, once: whoever asks first puts it right, and it is gone from
@@ -94,6 +99,7 @@ public sealed class TripJournal
             foreach ((int lane, TripEnd end) in stored.Ends ?? [])
                 _ends[lane] = end;
             _held = stored.Held?.Where(h => h != null).ToList() ?? new();
+            Untold.Load(stored.Untold);
             return true;
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException)
@@ -159,7 +165,7 @@ public sealed class TripJournal
             return; // the world save holds the journal now; nothing to write at trip start
         string temp = _file + ".tmp";
         Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-        File.WriteAllText(temp, JsonSerializer.Serialize(new Stored(NextLane, _ends), Options));
+        File.WriteAllText(temp, JsonSerializer.Serialize(new Stored(NextLane, _ends) { Untold = Waiting() }, Options));
         File.Move(temp, _file, overwrite: true);
     }
 
@@ -168,5 +174,8 @@ public sealed class TripJournal
         /// <summary>Only in a world save, and left out when there is nothing, so the journal reads the same to an older version.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<HeldOff>? Held { get; init; }
+        /// <summary>Since 0.9.0, and left out when there is nothing.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<Waiting>? Untold { get; init; }
     }
 }

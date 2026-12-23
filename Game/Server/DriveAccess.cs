@@ -11,7 +11,7 @@ using WormholeDrive.Game.Drive;
 
 namespace WormholeDrive.Game.Server;
 
-/// <summary>Whose a drive is and who may use it, by the game's own rules. Where it can't be told, the answer is no.</summary>
+/// <summary>Whose a drive is and who may use it, by the game's own rules. Where it can't be told, the answer is the careful one.</summary>
 internal sealed class DriveAccess(Session session)
 {
     private static readonly StringId FullUse = StringId.Get("Unrestricted");
@@ -27,8 +27,10 @@ internal sealed class DriveAccess(Session session)
     /// <summary>Whether it is this player's own, or their faction's.</summary>
     public bool Theirs(WormholeDriveComponent drive, IdentityId player) => Ask(drive, () => Friendly(drive, player));
 
-    /// <summary>Whether its owner has shared it with everyone, strangers too.</summary>
-    public bool OpenToAll(WormholeDriveComponent drive) => Ask(drive, () => drive.Entity.TryGet<BlockPermissionsComponent>()?.AccessGroup.String == Everyone);
+    /// <summary>Whether its owner has shared it with everyone, strangers too. One without an owner, or an NPC's, counts as its users' own. Where
+    /// it can't be told it is taken for shared: then nobody inside is dropped out by somebody who may not.</summary>
+    public bool OpenToAll(WormholeDriveComponent drive) => Ask(drive, () => drive.Grid.Entity.TryGet<OwnershipComponent>() is { } owned && owned.Owner != default
+        && !session.Get<IdentitiesSessionComponent>().IsNPC(owned.Owner) && drive.Entity.TryGet<BlockPermissionsComponent>()?.AccessGroup.String == Everyone, otherwise: true);
 
     /// <summary>Whether two drives have one owner, or owners in one faction.</summary>
     public bool Together(WormholeDriveComponent a, WormholeDriveComponent b) => GateLinks.Allied(session, a.Grid.Entity, b.Grid.Entity);
@@ -36,7 +38,7 @@ internal sealed class DriveAccess(Session session)
     private bool Friendly(WormholeDriveComponent drive, IdentityId player) =>
         drive.Grid.Entity.TryGet<OwnershipComponent>() is { } owned && (owned.Owner == player || session.Get<IFactions>().InSameFaction(owned.Owner, player));
 
-    private bool Ask(WormholeDriveComponent drive, Func<bool> question)
+    private bool Ask(WormholeDriveComponent drive, Func<bool> question, bool otherwise = false)
     {
         try
         {
@@ -47,7 +49,7 @@ internal sealed class DriveAccess(Session session)
             if (!_failed)
                 Log.Write($"Who may use {drive.Name} couldn't be told: {ex.Message}");
             _failed = true;
-            return false;
+            return otherwise;
         }
     }
 }

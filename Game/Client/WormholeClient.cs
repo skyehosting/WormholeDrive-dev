@@ -615,12 +615,24 @@ internal sealed class WormholeClient : IDisposable
             _answered = true;
             Listen(rules);
         }
+        if (news.Hint is { } hint)
+            Say(hint);
         if (news.Notice is { } notice)
         {
             _session.Get<InGameUI>()?.DisplayNotification(new NotificationViewModel(notice.Title, notice.Text, TimeSpan.FromSeconds(6)));
             if (notice.Tone == Tone.Refused)
                 _sounds.Play("refuse", null, 0.7f * _effects.Current.Volume);
         }
+    }
+
+    /// <summary>A notice the player's own settings have a say in.</summary>
+    private void Say(Hint hint)
+    {
+        if (hint.Kind == Hint.Entry && !_effects.Current.EntryNotes || hint.Kind == Hint.Crew && _effects.Current.SwitchNotesSeen >= Hint.CrewTimes)
+            return;
+        if (hint.Kind == Hint.Crew)
+            _effects.Change(s => s.SwitchNotesSeen++);
+        _session.Get<InGameUI>()?.DisplayNotification(new NotificationViewModel(hint.Title, hint.Text, TimeSpan.FromSeconds(8)));
     }
 
     /// <summary>What the server can be asked for from now on. The first time it says so, this game says which version it is.</summary>

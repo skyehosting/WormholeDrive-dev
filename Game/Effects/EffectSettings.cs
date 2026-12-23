@@ -31,6 +31,10 @@ public sealed class EffectSettings
     public float Volume { get; set; } = 1f;
     /// <summary>Show a notice in the game when a newer release is out (looked for on GitHub every twelve hours).</summary>
     public bool CheckForUpdates { get; set; } = true;
+    /// <summary>As you fly up to a wormhole somebody opened: how far it leads, and that they can shut it while you are inside.</summary>
+    public bool EntryNotes { get; set; } = true;
+    /// <summary>On how many trips you have been told that switching your own drive off shuts its tunnel. It is said three times, then no more.</summary>
+    public int SwitchNotesSeen { get; set; }
     /// <summary>Red, green and blue, 0 to 1.</summary>
     public float[] Colour { get; set; } = [0.316f, 0.648f, 1f];
     /// <summary>How hard space bends round a wormhole as it tears open, pulling the stars behind it into arcs, 0 to 2. 0 keeps only the gentle bending round its rim.</summary>
@@ -141,6 +145,7 @@ public sealed class EffectSettings
         Volume = In(Volume, 0, 2, d.Volume);
         ViewStretch = In(ViewStretch, 0, 2, d.ViewStretch);
         Rumble = In(Rumble, 0, 3, d.Rumble);
+        SwitchNotesSeen = Math.Clamp(SwitchNotesSeen, 0, 1000);
         TunnelBumps = In(TunnelBumps, 0, 3, d.TunnelBumps);
         DarkenFrom = In(DarkenFrom, 1, 50, d.DarkenFrom);
         DarkenMost = In(DarkenMost, 0, 0.9f, d.DarkenMost);
