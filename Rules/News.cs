@@ -139,4 +139,6 @@ public sealed record RulesNews(bool ReplaceFastTravel)
     public float? Web { get; init; }
     /// <summary>How the tunnel looks on this server, Classic or Citizen (TunnelRoute). One older than 0.8.28 doesn't say: Classic.</summary>
     public string? Style { get; init; }
+    /// <summary>What this server can be asked for (<see cref="ServerWords"/>). One older than 0.9.0 doesn't say so, and can't be asked for anything.</summary>
+    public string[]? Knows { get; init; }
 }

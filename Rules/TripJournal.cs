@@ -12,6 +12,12 @@ public sealed record TripEnd(Spot Exit, Spot Axis, double ExitSpeed, string[]? G
 {
     /// <summary>Every trip through this lane since it was dug, so that one can go on from where a save caught it.</summary>
     public TripNote[]? Notes { get; init; }
+
+    /// <summary>
+    /// The way the lane lies, along which its ships stand and fly: the way its entrance leads. Trips noted before 0.9.0 don't say it;
+    /// they are read by the way their exit leads, as they always were (right wherever both ends lead the same way).
+    /// </summary>
+    public Spot LaneAxis() => Notes?.Select(n => n.Way).FirstOrDefault(w => w != null) ?? Axis;
 }
 
 /// <summary>

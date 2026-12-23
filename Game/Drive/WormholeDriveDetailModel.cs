@@ -69,6 +69,12 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Group(Main), Button("Close wormhole"), Label("Close wormhole"), ActionIcon("ActionIconButton"), WritableInInspectorWhen(nameof(CanClose), WritableWhen.True)]
     public void Close() => ClosePresses++;
 
+    /// <summary>
+    /// Asks the server for something about this drive. In a player's game it is sent, and the server knows who asked; a hotbar runs on the
+    /// server's own copy of the panel, which acts at once (WormholeDriveDetailModelServer), and there nobody knows who pressed.
+    /// </summary>
+    internal virtual void Ask(Rules.Request request) => Network.ServerLine.Ask(this, request);
+
     // Where the gate stands, against the drive. All at 0: ahead of the station, where there is room.
     [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Gate), Label("Size (m)"), Slider, Range(10f, nameof(MaxGateMetres)), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.True)]
     public float GateMetresShown { get => GateMetres; set => GateMetres = value; }

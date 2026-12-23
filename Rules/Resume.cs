@@ -17,6 +17,17 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>The bends of its way round planets. Left out for a straight one, as it was before 0.9.2.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Bend[]? Round { get; init; }
+    /// <summary>The way its entrance leads, along which its lane lies: not the way its exit leads, which may be another. Null in a note
+    /// written before 0.9.0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spot? Way { get; init; }
+    /// <summary>The names (GateId) of the one or two drives whose tunnel it is in, so that it is still theirs after the world was loaded
+    /// again. Null in one without a drive, and in a note written before 0.9.0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Owners { get; init; }
+    /// <summary>Its tunnel is a gate's between two stations, or lies behind one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OwnersGate { get; init; }
     public Course Course => new(Home, Behind, Seconds, Wide, Size, Seed) { SpeedIn = SpeedIn, SpeedOut = SpeedOut };
     /// <summary>Where it is along its lane so long after the tunnel was dug.</summary>
     public double Along(double since) => Cruise * since + Course.Along(since - Entered, free: false);

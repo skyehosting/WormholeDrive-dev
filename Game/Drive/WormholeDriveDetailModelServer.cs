@@ -48,6 +48,11 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
         PropertyChanged -= OnPropertyChanged;
     }
 
+    /// <summary>The drive this is the panel of.</summary>
+    internal WormholeDriveComponent TheDrive() => _drive;
+
+    internal override void Ask(Rules.Request request) => Server.WormholeServer.For(_drive.World)?.Pressed(_drive, request);
+
     private void Refresh()
     {
         _copying = true;

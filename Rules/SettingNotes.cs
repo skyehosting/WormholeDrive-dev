@@ -97,6 +97,8 @@ public static class SettingNotes
             ("OverloadSeconds", "Least time a drive without coolant takes to go critical, in seconds."),
             ("CriticalExplodes", "true = a critical drive blows up. false = it only shuts down until it has cooled."),
             ("CriticalBlast", "Size of that explosion compared to the game's largest warhead. 1 = the same.")),
+        Group("Switching off", "What switching a drive off does, in its panel or from a hotbar.",
+            ("SwitchedOffCools", "true = a drive that is switched off cools down by itself, slowly and without coolant. false = it needs coolant all the same.")),
         Group("Power", "What it costs to open a wormhole and to keep it open. Ship weight never matters.",
             ("PowerFactor", "Multiplies every power cost in this file. 1 = normal, 0.5 = half, 0 = free."),
             ("DrainBatteries", "true = a drive takes what it is missing from the grid's batteries."),
