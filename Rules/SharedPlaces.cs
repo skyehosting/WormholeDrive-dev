@@ -34,6 +34,7 @@ public sealed class SharedPlaces(PlacesFile file, PlaceBook book, Func<WormholeC
     {
         if (!May(player, id) || Of(player) is not { } own)
             return null;
+        bool was = own.Shared.Contains(id);
         if (own.Shared.Count > 0)
             Look(player); // (what they shared among other people goes first)
         if (own.Shared.Remove(id))
@@ -42,6 +43,8 @@ public sealed class SharedPlaces(PlacesFile file, PlaceBook book, Func<WormholeC
                 own.Mates.Clear();
             return false;
         }
+        if (was)
+            return false; // (it has gone with the rest just now: whoever stops sharing it doesn't share it with the new people)
         if (!HasRoom(player))
             return null;
         if (own.Shared.Count == 0)

@@ -116,6 +116,16 @@ public class SharedPlacesTests
     }
 
     [Fact]
+    public void Whoever_stops_sharing_among_new_people_doesnt_share_with_them_by_it()
+    {
+        string home = _world.SharedPoint();
+        _world.Faction[Ann] = "Blue";
+        Assert.False(_world.Shares.Toggle(Ann, home)); // her panel still said "Stop sharing"
+        Assert.Null(_world.Row(Dan, home));
+        Assert.Null(_world.Row(Ben, home));
+    }
+
+    [Fact]
     public void Somebody_new_in_the_faction_sees_what_is_shared()
     {
         string home = _world.SharedPoint();
