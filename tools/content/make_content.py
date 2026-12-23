@@ -5,8 +5,9 @@
 The plugin's own component is not in these sources: Keen's builder can't load plugin types. build_content.sh adds it
 between the builder's two passes (add_plugin_parts.py).
 
-The block is the jump drive Keen modelled for Space Engineers 2 and never used (GameData/Vanilla/Content/Blocks/JumpDrive/750):
-its body, damaged and broken models, its four spinning rotors and its icon all come from the game and its Mod SDK.
+The big drive wears our own model, the Needle (needle/, made with Blender by needle/build_needle.sh). With WORMHOLE_MODEL=jumpdrive
+it wears the jump drive Keen modelled for Space Engineers 2 and never used (GameData/Vanilla/Content/Blocks/JumpDrive/750) instead:
+body, damaged and broken models, four spinning rotors and icon, all from the game and its Mod SDK.
 """
 import json, os, shutil, subprocess, sys, uuid
 
@@ -58,7 +59,8 @@ for folder, items in (("Blocks", ()), ("Blocks/WormholeDrive", ()), ("Overrides"
     meta(os.path.join(assets, folder), G("folder:" + folder), items)
 
 icon = os.path.join(assets, "Blocks", "WormholeDrive", "WormholeDrive_Icon.png")
-shutil.copyfile(os.path.join(SDK, "GameData/Vanilla/Assets/Blocks/JumpDrive/750/Model/Icon/JumpDriveIcon.png"), icon)
+OWN_LOOK = os.environ.get("WORMHOLE_MODEL", "needle") == "needle"  # the switch is explained in block_defs.py (LOOK)
+shutil.copyfile(os.path.join(HERE, "needle/made/WormholeDrive_Icon.png") if OWN_LOOK else os.path.join(SDK, "GameData/Vanilla/Assets/Blocks/JumpDrive/750/Model/Icon/JumpDriveIcon.png"), icon)
 meta(icon, G("icon"))
 
 subprocess.run([sys.executable, os.path.join(HERE, "block_defs.py"), os.path.join(assets, "Blocks", "WormholeDrive"), G("icon"), GRAVITY_SUBCATEGORY], check=True)
