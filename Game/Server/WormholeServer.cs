@@ -132,6 +132,7 @@ internal sealed class WormholeServer
         _requests = new Requests(session, _people, _access, _news);
         _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
         _places.Told += (drive, text) => Tell(drive, text, good: true);
+        (_places.Gates.Holding, _places.Gates.ComesBack) = (Holding, name => _gatesAgain.Left(name, _now));
         _opener.GoalOf = _places.Goals.Of;
         _trips.SlowTo = trip => _places.Goals.SlowTo(trip, _now);
         _trips.CameOut += trip => Guard("an arrival", () => _places.CameOut(trip));
@@ -723,7 +724,7 @@ internal sealed class WormholeServer
             why = $"Recharging the field: {drive.CooldownLeft:0} s.";
         else if (GateLinks.OnStation(drive))
             OpenGate(drive, power, out why);
-        else if (!backwards && !straight && _places.Goals.Refusal(drive) is { } gone)
+        else if (!backwards && !straight && _places.Goals.RefusalNow(drive) is { } gone)
             why = gone;
         else if (_opener.TryPlot(drive, power, _now, backwards, straight, () => Uncooled(drive, backwards, straight), out why))
             why = backwards ? "Plotting the wormhole backwards..." : !straight && _opener.GoalOf(drive) is { } goal ? $"Plotting the wormhole {(goal.Towards ? "towards" : "to")} {goal.Name}, {RoughKm.Text(_opener.Next(drive).Along)}..." : "Plotting the wormhole...";

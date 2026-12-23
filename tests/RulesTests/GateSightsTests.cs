@@ -199,8 +199,8 @@ public class GateSightsTests
         _world.Gates.Choose(id, GateMark.OwnOnly);
         Assert.Null(_world.Row(Ben, id));
         Assert.Equal(new PlaceRow(GateSights.Hidden, "A players' gate", "picked by Ann"), _world.Row(Ben, GateSights.Hidden));
-        Assert.Equal(GateSights.Hidden, GateRows.Goal(Ben, _world.Rows.Goal(Ship), _world.Sights, _world.Book));
-        Assert.Equal(id, GateRows.Goal(Cas, _world.Rows.Goal(Ship), _world.Sights, _world.Book));
+        Assert.Equal(GateSights.Hidden, _world.Sights.GoalFor(Ben, _world.Rows.Goal(Ship)));
+        Assert.Equal(id, _world.Sights.GoalFor(Cas, _world.Rows.Goal(Ship)));
         Assert.Equal("a players' gate", _world.Aims.Of(Ship).Goal!.Name);
         Assert.NotNull(_world.Row(Cas, id));
     }

@@ -32,6 +32,18 @@ internal sealed class DriveAccess(Session session)
     public bool OpenToAll(WormholeDriveComponent drive) => Ask(drive, () => drive.Grid.Entity.TryGet<OwnershipComponent>() is { } owned && owned.Owner != default
         && !session.Get<IdentitiesSessionComponent>().IsNPC(owned.Owner) && drive.Entity.TryGet<BlockPermissionsComponent>()?.AccessGroup.String == Everyone, otherwise: true);
 
+    /// <summary>The player a drive's ship or station belongs to, as they are kept in files (<see cref="Asker.Key"/>); empty: nobody.</summary>
+    public string OwnerOf(WormholeDriveComponent drive)
+    {
+        IdentityId owner = default;
+        Ask(drive, () =>
+        {
+            owner = drive.Grid.Entity.TryGet<OwnershipComponent>()?.Owner ?? default;
+            return true;
+        });
+        return owner == default ? "" : ((long)owner).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Whether two drives have one owner, or owners in one faction.</summary>
     public bool Together(WormholeDriveComponent a, WormholeDriveComponent b) => GateLinks.Allied(session, a.Grid.Entity, b.Grid.Entity);
 

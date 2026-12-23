@@ -25,10 +25,33 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
     {
         if (!Counts(drive) || goals.Picked(drive.GateId) is not { } picked)
             return null;
+        if (TellsOthers(drive, picked.Goal!, picked.By))
+            return PlaceTexts.OwnShipsOnly;
         if (picked.By.Length > 0 && !MayStill(drive, picked.By, out string who))
             return PlaceTexts.MayNot(who);
         return aims.Of(drive.GateId).Refusal;
     }
+
+    /// <summary>The same for a drive that is about to open: only now is it looked whether a stranger's gate is there at all.</summary>
+    public string? RefusalNow(WormholeDriveComponent drive)
+    {
+        if (Counts(drive) && goals.Picked(drive.GateId) is { Goal: { } id } picked && Aims.IsGate(id))
+        {
+            LookAt(id);
+            aims.Gates?.Knock(picked.By, id);
+        }
+        return Refusal(drive);
+    }
+
+    /// <summary>Looks at a gate on a player's station, as it is at this moment.</summary>
+    public Action<string> LookAt { get; set; } = _ => { };
+
+    /// <summary>
+    /// Whether a drive that is set to a gate would show it to people who may not know it: only its owner's faction may, and anybody can
+    /// use the drive, or it is a stranger's.
+    /// </summary>
+    public bool TellsOthers(WormholeDriveComponent drive, string id, string picker) => aims.Gates is { } gates && gates.Secret(id) && gates.Friend(picker, id)
+        && (access.OpenToAll(drive) || !gates.Friend(access.OwnerOf(drive), id));
 
     /// <summary>What is picked at a drive, whether it can be flown to or not.</summary>
     public DriveGoal? Picked(WormholeDriveComponent drive) => goals.Picked(drive.GateId);

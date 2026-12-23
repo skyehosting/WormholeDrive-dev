@@ -87,6 +87,8 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
             Only = only, Marks = rules.SetPointsPerPlayer >= 1, More = more, Empty = list.Any(r => r.Own) ? null : PlaceTexts.Empty(rules.DiscoverKm, rules.SetPointsPerPlayer >= 1),
             Antenna = PlaceTexts.Antenna(rules.DiscoverKm, drive.Working, drive.Working && Discoveries.HasAntenna(drive)),
         };
+        if (aims.Gates is { } gates)
+            head = head with { Goal = gates.GoalFor(watcher.Who.Key, head.Goal) };
         if (watcher.Whole)
             news.To(watcher.Who.Client, new News { Places = watcher.Has.Whole(head, list) });
         else if (watcher.Has.Next(head, list) is { } changes)
@@ -97,7 +99,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
     /// <summary>Only of what stands in their own list: a place somebody else picked is not told exactly.</summary>
     private void ShowWay(Asker? asker, string id)
     {
-        if (asker != null && aims.Find(asker.Key, id) is { State: not PlaceState.Gone } place)
+        if (asker != null && aims.Find(asker.Key, id) is { State: not (PlaceState.Gone or PlaceState.Silent) } place)
             news.To(asker.Client, new News { Way = new WayNews(id, place.Name, place.Where.Middle) });
     }
 }

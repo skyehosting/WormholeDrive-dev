@@ -22,6 +22,10 @@ internal sealed class Discoveries(PlaceBook book, Stations stations, WhoIsWhere 
 
     /// <summary>Somebody has found a station they never knew.</summary>
     public event Action<Asker, StationPlace>? Found;
+    /// <summary>Somebody has found a gate of other people's.</summary>
+    public event Action<Asker, string>? FoundGate;
+    /// <summary>The gates on players' stations; null: none.</summary>
+    public GateSights? Gates { get; set; }
     /// <summary>What a player's list holds has changed.</summary>
     public event Action<Asker>? Changed;
 
@@ -41,10 +45,16 @@ internal sealed class Discoveries(PlaceBook book, Stations stations, WhoIsWhere 
         if (TransitLanes.LaneAt(at) >= 0)
             return;
         List<StationPlace> beside = stations.All.Values.Where(s => (s.Middle - at).LengthSquared() <= near * near).ToList();
-        if (beside.Count == 0 || !HasAntenna(drive))
+        List<string> gates = Gates?.Near(at, near).ToList() ?? [];
+        if (beside.Count + gates.Count == 0)
             return;
-        foreach (WhoIsWhere.Player player in people.Aboard(drive.Grid, now))
+        // (Most stations have nobody aboard, and looking for an antenna goes through all their blocks.)
+        List<WhoIsWhere.Player> aboard = people.Aboard(drive.Grid, now);
+        if (aboard.Count == 0 || !HasAntenna(drive))
+            return;
+        foreach (WhoIsWhere.Player player in aboard)
             if (requests.WhoIs(player.Client) is { } who)
+            {
                 foreach (StationPlace station in beside)
                 {
                     Discovery found = book.Discover(who.Key, station.Id);
@@ -53,6 +63,15 @@ internal sealed class Discoveries(PlaceBook book, Stations stations, WhoIsWhere 
                     if (found != Discovery.Known)
                         Changed?.Invoke(who);
                 }
+                foreach (string id in gates)
+                {
+                    Discovery found = Gates!.ComesBy(who.Key, id);
+                    if (found == Discovery.New)
+                        FoundGate?.Invoke(who, id);
+                    if (found != Discovery.Known)
+                        Changed?.Invoke(who);
+                }
+            }
     }
 
     /// <summary>What somebody forgot while they were beside it can be found again once they have left it.</summary>
@@ -61,7 +80,7 @@ internal sealed class Discoveries(PlaceBook book, Stations stations, WhoIsWhere 
         if (player.At is not { } at || requests.WhoIs(player.Client) is not { } who)
             return;
         foreach (string id in book.Near(who.Key).ToList())
-            if (!stations.All.TryGetValue(id, out StationPlace? station) || (station.Middle - at).Length() > 1.2 * near)
+            if ((stations.All.TryGetValue(id, out StationPlace? station) ? station.Middle : (Vector3D?)Gates?.Gates.Of(id)?.At) is not { } place || (place - at).Length() > 1.2 * near)
                 book.Away(who.Key, id);
     }
 

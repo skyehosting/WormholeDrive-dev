@@ -36,8 +36,4 @@ internal static class GateRows
         var row = new PlaceRow(picked.Goal!, PlaceTexts.Capital(gates.Openly(picked.By, picked.Goal!)), by);
         return gates.Find(picked.By, picked.Goal!) is { State: PlaceState.Fine } place ? PlaceRows.Judged(row, null, place.Where with { Zone = 0 }, from, rules, planets) : row with { Why = "no answer" };
     }
-
-    /// <summary>What is picked at a drive, as this player's list has it.</summary>
-    public static string? Goal(string player, string? goal, GateSights gates, PlaceBook book) =>
-        goal != null && Aims.IsGate(goal) && !book.Knows(player, goal) && !gates.MayKnow(player, goal) ? GateSights.Hidden : goal;
 }

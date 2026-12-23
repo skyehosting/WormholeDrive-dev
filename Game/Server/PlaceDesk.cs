@@ -13,6 +13,10 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Stati
 {
     /// <summary>What a player's list holds, or how it reads, has changed.</summary>
     public event Action<Asker>? Changed;
+    /// <summary>Where a gate on a player's station is; null: it is none.</summary>
+    public Func<string, Vector3D?> GateAt { get; set; } = _ => null;
+    /// <summary>Whether a drive set to a gate, by this player, would show it to people who may not know it.</summary>
+    public Func<WormholeDriveComponent, string, string, bool> TellsOthers { get; set; } = (_, _, _) => false;
     /// <summary>What a drive is set to has changed.</summary>
     public event Action<WormholeDriveComponent>? Aimed;
 
@@ -57,7 +61,12 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Stati
         // (A hotbar doesn't say whose list to look in.)
         else if (asker != null && aims.Find(asker.Key, id) is { } place)
         {
-            goals.Pick(drive.GateId, id, place.Name, asker.Key, towards);
+            if (TellsOthers(drive, id, asker.Key))
+            {
+                Say(asker, drive, PlaceTexts.OwnShipsOnly, Tone.Refused);
+                return;
+            }
+            goals.Pick(drive.GateId, id, aims.Openly(asker.Key, id, place.Name), asker.Key, towards);
             Aimed?.Invoke(drive);
         }
     }
@@ -81,8 +90,8 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Stati
     }
 
     /// <summary>Whether a player is so near a station that they would find it again at once.</summary>
-    private bool Beside(Asker who, string id) => stations.All.TryGetValue(id, out StationPlace? station)
-        && people.All(now()).Any(p => p.Client.Equals(who.Client) && p.At is { } at && (at - station.Middle).Length() <= 1.2 * config().DiscoverKm * 1000);
+    private bool Beside(Asker who, string id) => (stations.All.TryGetValue(id, out StationPlace? station) ? station.Middle : GateAt(id)) is { } middle
+        && people.All(now()).Any(p => p.Client.Equals(who.Client) && p.At is { } at && (at - middle).Length() <= 1.2 * config().DiscoverKm * 1000);
 
     private void ForPlayer(Asker? asker, Func<Asker, bool> does)
     {

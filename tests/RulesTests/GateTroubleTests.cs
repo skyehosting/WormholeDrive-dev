@@ -183,7 +183,7 @@ public class GateTroubleTests
                 foreach (string stranger in new[] { Ben, Dan })
                 {
                     IReadOnlyList<PlaceRow> rows = world.Rows.For(stranger, Ship, Away, true, Settings, [], out _);
-                    var head = new PlacesHead(GateRows.Goal(stranger, world.Rows.Goal(Ship), world.Sights, world.Book));
+                    var head = new PlacesHead(world.Sights.GoalFor(stranger, world.Rows.Goal(Ship)));
                     var has = new RowChanges(1, Ship);
                     sent.Add(new News { Places = has.Whole(head, rows) }.ToJson());
                     Assert.Contains(rows, r => r.Id == head.Goal); // (they see that something is set)

@@ -84,6 +84,9 @@ public sealed class GateSights(GateBook gates, PlaceBook book, Func<string, stri
     /// <param name="picker">Whoever picked it: a name they gave it is theirs to tell.</param>
     public string Openly(string picker, string id) => gates.Of(id) is not { Found: not GateMark.OwnOnly } mark ? Nameless : book.NameOf(picker, id) ?? Named(mark, friend: false);
 
+    /// <summary>What a drive is set to, by the id it has in this player's list.</summary>
+    public string? GoalFor(string player, string? goal) => goal != null && Aims.IsGate(goal) && !book.Knows(player, goal) && !MayKnow(player, goal) ? Hidden : goal;
+
     public static string Code(GateMark mark) => $"Gate {mark.Code}";
 
     /// <summary>Where its gate leads, for its owner and their faction; null: nowhere.</summary>
