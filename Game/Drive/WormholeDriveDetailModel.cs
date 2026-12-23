@@ -66,6 +66,20 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Group(Main), Button("Open wormhole backwards"), Label("Open wormhole backwards"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(IsStation), ShowWhen.False), WritableInInspectorWhen(nameof(CanOpenBackwards), WritableWhen.True)]
     public void OpenBackwards() => BackwardsPresses++;
 
+    // Whatever place is picked: where the ship points, as far as the slider says. For whoever is under fire.
+    [Group(Main), Button("Open straight ahead"), Label("Open straight ahead"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(FliesToPlaces), ShowWhen.True), WritableInInspectorWhen(nameof(CanOpenBackwards), WritableWhen.True)]
+    public void OpenStraightAhead() => Ask(new Rules.Request("ahead"));
+
+    // Picks it. In the panel it is the first row of the list, so this one is for hotbars.
+    [Group(Main), Button("Back to where I came from"), Label("Back to where I came from"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(Never), ShowWhen.True)]
+    public void PickBack() => Ask(new Rules.Request("goal") { Id = Rules.PlaceBook.Back });
+
+    [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
+    public bool FliesToPlaces => !IsStation && ServerRules.Knows.Contains(Rules.ServerWords.Places);
+
+    [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
+    public bool Never => false;
+
     [Group(Main), Button("Close wormhole"), Label("Close wormhole"), ActionIcon("ActionIconButton"), WritableInInspectorWhen(nameof(CanClose), WritableWhen.True)]
     public void Close() => ClosePresses++;
 

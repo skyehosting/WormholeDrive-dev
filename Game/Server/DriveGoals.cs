@@ -15,7 +15,7 @@ namespace WormholeDrive.Game.Server;
 /// Where each ship's drive goes next, and where its ship came from. A goal is asked about anew whenever it counts: whether it is still
 /// there, and whether whoever picked it may still use the drive.
 /// </summary>
-internal sealed class DriveGoals(Session session, GoalBook goals, Aims aims, DriveAccess access, Requests requests, Planets planets, Func<WormholeConfig> config)
+internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, Requests requests, Planets planets, Func<WormholeConfig> config)
 {
     /// <summary>The place a drive's next wormhole goes to. Null: straight ahead, or to a place that can't be flown to (<see cref="Refusal"/> says so).</summary>
     public FlightGoal? Of(WormholeDriveComponent drive) => Counts(drive) ? aims.Of(drive.GateId).Goal : null;
@@ -43,12 +43,8 @@ internal sealed class DriveGoals(Session session, GoalBook goals, Aims aims, Dri
         if (TransitLanes.LaneAt(At(drive)) >= 0)
             return $"Goal for the next jump: {goal.Name}.";
         WormholeConfig rules = config().For(drive.Size);
-        return PlaceTexts.Goal(goal.Name, next, goal.Where.Kind == GoalKind.Station ? rules.StationArrivalMetres : rules.SignatureArrivalMetres, Above(goal.Where.Middle, rules, now), rules);
+        return PlaceTexts.Goal(goal.Name, next, Arrival.Within(goal.Where.Kind, rules), Arrival.Over(goal.Where, rules, planets.All(now)), rules);
     }
-
-    /// <summary>How far above a place one comes out because it lies in a planet's pull, in metres; 0: it doesn't.</summary>
-    public double Above(Vector3D place, WormholeConfig rules, double now) =>
-        Arrival.Reached(place, Arrival.PullRoom(rules, rules.MinMouthMetres / 2), planets.All(now)) is { } end && (end - place).Length() is > 1 and var up ? up : 0;
 
     /// <summary>A ship goes into a tunnel here: every drive aboard remembers it.</summary>
     public void Left(Travellers ship, Vector3D here, IEnumerable<WormholeDriveComponent> drives)
@@ -73,13 +69,13 @@ internal sealed class DriveGoals(Session session, GoalBook goals, Aims aims, Dri
         Vector3D at = At(drive);
         double away = (goal.Where.Middle - at).Length();
         // (One that was out of reach as it was opened ends on the way; one that has come into reach since then ends there.)
-        double near = (goal.Where.Kind == GoalKind.Station ? Math.Max(rules.StationArrivalMetres, goal.Where.Zone + 1000) : rules.SignatureArrivalMetres) + Above(goal.Where.Middle, rules, now) + 5000;
+        double near = (goal.Where.Kind == GoalKind.Station ? Math.Max(rules.StationArrivalMetres, goal.Where.Zone + 1000) : rules.SignatureArrivalMetres) + Arrival.Over(goal.Where, rules, planets.All(now)) + 5000;
         bool leg = goal.Towards && away > near;
         goals.Arrived(drive.GateId, goal.Pick, leg);
         drive.Changed = true;
         if (!leg)
             return (drive, PlaceTexts.Arrived(goal.Name, away, goal.Where.Zone));
-        double left = (Arrival.WayTo(at, goal.Where.Middle, Arrival.PullRoom(rules, rules.MinMouthMetres / 2), planets.All(now))?.Distance ?? away) / 1000;
+        double left = (Arrival.WayTo(at, goal.Where.Middle, Arrival.UsualRoom(rules), planets.All(now))?.Distance ?? away) / 1000;
         return (drive, PlaceTexts.Closer(goal.Name, left, rules));
     }
 
@@ -88,7 +84,7 @@ internal sealed class DriveGoals(Session session, GoalBook goals, Aims aims, Dri
     /// <summary>Whether whoever picked a goal may still use its drive. They need not be aboard, nor in the game.</summary>
     private bool MayStill(WormholeDriveComponent drive, string player, out string who)
     {
-        IdentityId? identity = session.Get<IdentitiesSessionComponent>().GetPlayerIdentityIds().Where(i => ((long)i).ToString(System.Globalization.CultureInfo.InvariantCulture) == player).Select(i => (IdentityId?)i).FirstOrDefault();
+        IdentityId? identity = requests.Player(player);
         who = identity is { } known ? requests.NameOf(known) ?? "Whoever picked it" : "Whoever picked it";
         return identity is { } asked && access.MayUse(drive, asked);
     }

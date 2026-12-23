@@ -32,6 +32,9 @@ public sealed record News
     public RulesNews? Rules { get; init; }
     public AlarmNews? Alarm { get; init; }
     public GateShown? Gate { get; init; }
+    public PlacesNews? Places { get; init; }
+    public PlaceChanges? PlaceChanges { get; init; }
+    public WayNews? Way { get; init; }
 
     public string ToJson() => JsonSerializer.Serialize(this, Compact);
     public static News? Parse(string json) => JsonSerializer.Deserialize<News>(json, Compact);

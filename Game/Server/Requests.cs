@@ -117,6 +117,9 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
 
     private string NameOf(ClientId client) => WhoIs(client)?.Name ?? $"Player {client.Id}";
 
+    /// <summary>The player kept under an id in files (<see cref="Asker.Key"/>), also one who is away; null: this world has none such.</summary>
+    public IdentityId? Player(string key) => Identities.GetPlayerIdentityIds().Where(i => ((long)i).ToString(System.Globalization.CultureInfo.InvariantCulture) == key).Select(i => (IdentityId?)i).FirstOrDefault();
+
     /// <summary>What a player is called, also one who is away; null if nobody knows.</summary>
     public string? NameOf(IdentityId identity)
     {

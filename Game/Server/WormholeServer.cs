@@ -1210,6 +1210,7 @@ internal sealed class WormholeServer
     {
         if (ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button))
             yield return ServerWords.Shutdown;
+        yield return ServerWords.Places;
     }
 
     /// <summary>A player asks something in a drive's panel.</summary>

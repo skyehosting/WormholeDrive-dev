@@ -1,0 +1,153 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using WormholeDrive.Rules;
+
+namespace WormholeDrive.Game.Client;
+
+/// <summary>
+/// What can be done with the place that is marked, under the list. A button that would do nothing for it isn't there. For a name the
+/// buttons make room for a field: Enter keeps it, Escape doesn't.
+/// </summary>
+internal sealed class PlaceButtons
+{
+    private readonly Action<Request> _ask;
+    private readonly double _text;
+    private readonly WrapPanel _buttons = new() { Orientation = Orientation.Horizontal };
+    private readonly StackPanel _naming;
+    private readonly TextBlock _asks;
+    private readonly TextBox _name;
+    private readonly Button _point, _star, _rename, _forget, _towards, _way;
+    private PlaceRow? _row;
+    private bool _marks;
+    private string? _sure, _names; // the point that is deleted at the next press; what the name in the field is for ("": a new point)
+
+    public Control View { get; }
+
+    /// <param name="ask">Asks the server.</param>
+    /// <param name="text">The height of the text.</param>
+    public PlaceButtons(Action<Request> ask, double text)
+    {
+        (_ask, _text) = (ask, text);
+        _point = Add("Set a point here", () => Name("", "", "Name of this point (or leave it empty)"));
+        _star = Add("Star", () => Ask("star"));
+        _rename = Add("Rename", () => Name(_row!.Id, _row.Name, "Its own name again"));
+        _forget = Add("Forget", Forget);
+        _towards = Add("One jump towards it", () => Ask("towards"));
+        _way = Add("Show the way", Way);
+
+        _asks = new TextBlock { FontSize = text, TextWrapping = TextWrapping.Wrap };
+        _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, MinHeight = text * 1.7, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+        _name.KeyDown += Typed;
+        _naming = new StackPanel
+        {
+            Spacing = text * 0.3, IsVisible = false,
+            Children = { _asks, _name, new WrapPanel { Children = { Make("Keep", Keep), Make("Cancel", Done) } } },
+        };
+        View = new Panel { Children = { _buttons, _naming } };
+        Show();
+    }
+
+    /// <param name="row">The line that is marked; null: none.</param>
+    /// <param name="marks">Whether this player may set points.</param>
+    public void For(PlaceRow? row, bool marks)
+    {
+        if (row?.Id != _row?.Id)
+            _sure = null;
+        (_row, _marks) = (row, marks);
+        if (!string.IsNullOrEmpty(_names) && _names != row?.Id)
+            Done(); // (what was being renamed isn't marked any more, or has gone)
+        Show();
+    }
+
+    private void Show()
+    {
+        bool own = _row is { Own: true };
+        _point.IsVisible = _marks;
+        _star.IsVisible = _rename.IsVisible = _forget.IsVisible = own;
+        _star.Content = _row is { Star: true } ? "Unstar" : "Star";
+        _forget.Content = _sure != null ? $"Delete {_row!.Name}? Press again." : _row is { Point: true } ? "Delete" : "Forget";
+        _towards.IsVisible = _row is { Towards: true };
+        _way.IsVisible = own && _row is { Km: not null };
+        _way.Content = Shown ? "Hide the way" : "Show the way";
+    }
+
+    private bool Shown => _row != null && PlacesKnown.Ways.Contains(_row.Id);
+
+    private void Forget()
+    {
+        if (_row is { Point: true } && _sure != _row.Id)
+        {
+            _sure = _row.Id;
+            Show();
+            return;
+        }
+        _sure = null;
+        Ask("forget");
+        Show();
+    }
+
+    private void Way()
+    {
+        if (Shown)
+            WayMarks.Drop(_row!.Id);
+        else
+            Ask("way");
+    }
+
+    private void Ask(string what)
+    {
+        if (_row != null)
+            _ask(new Request(what) { Id = _row.Id });
+    }
+
+    private void Name(string id, string now, string empty)
+    {
+        _names = id;
+        _asks.Text = id.Length == 0 ? "A point where you are now. Its name:" : $"What you want to call {now}:";
+        (_name.Text, _name.Watermark) = (now, empty);
+        (_buttons.IsVisible, _naming.IsVisible) = (false, true);
+        _name.Focus();
+        _name.SelectAll();
+    }
+
+    private void Typed(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Escape))
+            return;
+        e.Handled = true;
+        if (e.Key == Key.Enter)
+            Keep();
+        else
+            Done();
+    }
+
+    private void Keep()
+    {
+        if (_names is { } id)
+            _ask(new Request(id.Length == 0 ? "point" : "name") { Id = id.Length == 0 ? null : id, Name = _name.Text ?? "" });
+        Done();
+    }
+
+    private void Done()
+    {
+        _names = null;
+        (_buttons.IsVisible, _naming.IsVisible) = (true, false);
+    }
+
+    private Button Add(string says, Action does)
+    {
+        Button button = Make(says, does);
+        _buttons.Children.Add(button);
+        return button;
+    }
+
+    private Button Make(string says, Action does)
+    {
+        var button = new Button { Content = says, FontSize = _text, Padding = new Thickness(_text * 0.6, _text * 0.2), Margin = new Thickness(0, 0, _text * 0.35, _text * 0.35) };
+        button.Click += (_, _) => does();
+        return button;
+    }
+}
