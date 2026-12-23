@@ -11,16 +11,15 @@ namespace WormholeDrive.Game.Server;
 /// <summary>What the server knows about the space round a goal at this moment: planets, openings, gates and safe zones.</summary>
 /// <param name="standing">Every opening there is, the exits that wait too.</param>
 /// <param name="gates">The openings among them that are gates.</param>
-internal sealed class Space(Session session, Planets planets, Func<IReadOnlyCollection<(Vector3D Centre, double Radius)>> standing, Func<IReadOnlyList<GateFace>> gates)
+/// <param name="exits">Those that ships' wormholes lead to.</param>
+internal sealed class Space(Session session, Planets planets, Func<IReadOnlyCollection<(Vector3D Centre, double Radius)>> standing, Func<IReadOnlyList<GateFace>> gates, Func<IReadOnlyList<ExitWay>> exits)
 {
     /// <summary>Safe zones that are known though they aren't loaded.</summary>
     public Func<IEnumerable<(Vector3D Centre, double Radius)>> Remembered { get; set; } = () => [];
 
     /// <param name="kept">Places kept for exits that are being looked for.</param>
-    public Surroundings Now(double now, IEnumerable<(Vector3D Centre, double Radius)> kept)
-    {
-        return new Surroundings(planets.All(now), [.. standing(), .. kept], gates(), Guarded());
-    }
+    public Surroundings Now(double now, IReadOnlyList<ExitWay> kept) =>
+        new(planets.All(now), [.. standing(), .. kept.Select(k => (k.Centre, k.Radius))], gates(), Guarded()) { Ways = [.. exits(), .. kept] };
 
     /// <summary>Every safe zone there is: as it stands where it is loaded, as it was last seen where it isn't.</summary>
     public List<(Vector3D Centre, double Radius)> Guarded()

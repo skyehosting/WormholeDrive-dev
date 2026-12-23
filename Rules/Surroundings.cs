@@ -5,6 +5,9 @@ namespace WormholeDrive.Rules;
 /// <summary>A gate that stands somewhere. <paramref name="Into"/>: the way ships fly into it; past it, behind, begins the dark passage.</summary>
 public readonly record struct GateFace(Vector3D Centre, Vector3D Into, double Radius);
 
+/// <summary>An exit that another ship comes out of, or will: straight along <paramref name="Axis"/>.</summary>
+public readonly record struct ExitWay(Vector3D Centre, Vector3D Axis, double Radius);
+
 /// <summary>Everything an exit has to keep clear of, as it is known at one moment. (Rock, ships and buildings are looked for by the game itself, once the place is loaded.)</summary>
 /// <param name="Planets">Where nothing may be: in their pull.</param>
 /// <param name="Taken">Every opening there is, the exits that wait and the places kept for those being looked for, gates too.</param>
@@ -15,6 +18,9 @@ public sealed record Surroundings(IReadOnlyList<PlanetReach> Planets, IReadOnlyC
     public const double WayOut = 2000;
     private const double Least = 300;   // metres between an exit and any other opening
     private const double Beside = 50;   // metres a ship has to spare as it flies past something on its way out
+    /// <summary>The exits among the openings, and the places kept for some.</summary>
+    public IReadOnlyList<ExitWay> Ways { get; init; } = [];
+
     private const double Near = 5000;   // metres: a gate further off has no behind any more
 
     /// <summary>It lies outside every planet's pull, with room to spare.</summary>
@@ -38,6 +44,23 @@ public sealed record Surroundings(IReadOnlyList<PlanetReach> Planets, IReadOnlyC
             && Zones.All(z => From(z.Centre) > z.Radius + half)
             && Taken.All(o => IsGate(o) || From(o.Centre) > o.Radius + half + Beside)
             && Gates.All(g => !Through(g, at, axis, half));
+    }
+
+    /// <summary>
+    /// Nobody's way out of another exit comes near its own: ships that arrive together don't meet out there. (Better so, but no must: an
+    /// exit where two ways cross is better than none.)
+    /// </summary>
+    public bool Uncrossed(Vector3D at, Vector3D axis, double half) => Ways.All(w => Between(at, axis * WayOut, w.Centre, w.Axis * WayOut) > w.Radius + half + Beside);
+
+    /// <summary>How near two straight ways come to each other.</summary>
+    internal static double Between(Vector3D a, Vector3D along, Vector3D b, Vector3D other)
+    {
+        Vector3D off = a - b;
+        double aa = along.LengthSquared(), bb = other.LengthSquared(), ab = Vector3D.Dot(along, other), ao = Vector3D.Dot(along, off), bo = Vector3D.Dot(other, off);
+        double flat = aa * bb - ab * ab, s = flat > 1e-9 * aa * bb ? Math.Clamp((ab * bo - ao * bb) / flat, 0, 1) : 0;
+        double t = Math.Clamp((ab * s + bo) / bb, 0, 1);
+        s = Math.Clamp((ab * t - ao) / aa, 0, 1);
+        return (off + along * s - other * t).Length();
     }
 
     private bool IsGate((Vector3D Centre, double Radius) opening) => Gates.Any(g => (g.Centre - opening.Centre).LengthSquared() < 1);

@@ -126,6 +126,6 @@ public sealed class PlacesFile
 
     private static Dictionary<string, T> Some<T>(Dictionary<string, T>? all) where T : class => (all ?? []).Where(p => p.Value != null).ToDictionary(p => p.Key, p => p.Value);
     private static List<string> Ids(List<string>? ids) => (ids ?? []).Where(i => !string.IsNullOrEmpty(i)).Distinct().ToList();
-    private static bool Real(Spot at) => double.IsFinite(at.X) && double.IsFinite(at.Y) && double.IsFinite(at.Z);
+    private static bool Real(Spot at) => Math.Abs(at.X) < 1e12 && Math.Abs(at.Y) < 1e12 && Math.Abs(at.Z) < 1e12; // (a thousand times as far as anything in the game)
     private static double Seconds(double value) => double.IsFinite(value) ? Math.Max(0, value) : 0;
 }

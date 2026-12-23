@@ -58,16 +58,24 @@ public sealed class Arrival(Goal goal, double radius, double half, WormholeConfi
     /// <param name="further">Metres further out than usual, for a station: nothing was to be learnt about the places nearer.</param>
     public ExitPlace? Around(Vector3D entrance, Surroundings around, double further = 0)
     {
+        ExitPlace? crossed = null;
         for (int i = 0; i < Throws; i++)
         {
             Vector3D out1 = Anywhere();
             Vector3D centre = goal.Middle + out1 * (Far() + further);
             if (around.OutOfPull(centre, Room) && around.Apart(centre, radius) && around.InFront(centre) && around.Unshielded(centre, radius)
-                && Facing(centre, out1, around) is { } axis && WayRound.Find(entrance, centre, Room, around.Planets) is { } way)
-                return new ExitPlace(centre, axis, way);
+                && Facing(centre, out1, around) is { } axis && Better(crossed, centre, axis, around) && WayRound.Find(entrance, centre, Room, around.Planets) is { } way)
+            {
+                if (around.Uncrossed(centre, axis, half))
+                    return new ExitPlace(centre, axis, way);
+                crossed = new ExitPlace(centre, axis, way);
+            }
         }
-        return null;
+        return crossed;
     }
+
+    /// <summary>The first good place will do where ships' ways out cross; after that only one where they don't.</summary>
+    private bool Better(ExitPlace? crossed, Vector3D centre, Vector3D axis, Surroundings around) => crossed == null || around.Uncrossed(centre, axis, half);
 
     /// <summary>A place above the goal, seen from the planet it is on or near, where the pull ends. Null if there is no planet near, or no such place.</summary>
     public ExitPlace? Above(Vector3D entrance, Surroundings around)
@@ -75,6 +83,7 @@ public sealed class Arrival(Goal goal, double radius, double half, WormholeConfi
         if (goal.Kind == GoalKind.Leg || Under(around.Planets) is not { } planet)
             return null;
         double least = goal.Kind == GoalKind.Station ? Beyond : 0.5 * rules.SignatureArrivalMetres;
+        ExitPlace? crossed = null;
         for (int i = 0; i < Throws; i++)
         {
             Vector3D side = goal.Middle + Across(Up(goal.Middle, planet), 2 * Math.PI * chance.NextDouble()) * (Aside * Math.Sqrt(chance.NextDouble()));
@@ -83,10 +92,15 @@ public sealed class Arrival(Goal goal, double radius, double half, WormholeConfi
             if (!around.OutOfPull(centre, Room) || !around.Apart(centre, radius) || !around.InFront(centre) || !around.Unshielded(centre, radius))
                 continue;
             for (int k = 0; k < 8; k++)
-                if (Vector3D.Normalize(up + Anywhere() * 0.9) is var axis && Vector3D.Dot(axis, up) > 0.17 && around.WayOutFree(centre, axis, half) && WayRound.Find(entrance, centre, Room, around.Planets) is { } way)
-                    return new ExitPlace(centre, axis, way);
+                if (Vector3D.Normalize(up + Anywhere() * 0.9) is var axis && Vector3D.Dot(axis, up) > 0.17 && around.WayOutFree(centre, axis, half)
+                    && Better(crossed, centre, axis, around) && WayRound.Find(entrance, centre, Room, around.Planets) is { } way)
+                {
+                    if (around.Uncrossed(centre, axis, half))
+                        return new ExitPlace(centre, axis, way);
+                    crossed = new ExitPlace(centre, axis, way);
+                }
         }
-        return null;
+        return crossed;
     }
 
     /// <summary>Where the way to a place ends: there, or above it where a planet's pull does. What its distance is measured to. Null if there is no such point.</summary>
@@ -124,10 +138,15 @@ public sealed class Arrival(Goal goal, double radius, double half, WormholeConfi
         double far = (centre - goal.Middle).Length(), clear = goal.Zone > 0 ? Math.Asin(Math.Min(1, (goal.Zone + half + 25) / Math.Max(far, 1))) : 0;
         double least = goal.Kind == GoalKind.Leg ? 0 : Math.Max(Degrees(40), clear), most = goal.Kind == GoalKind.Leg ? Degrees(20) : Math.Max(Degrees(60), clear + Degrees(5));
         double tilt = least + (most - least) * chance.NextDouble(), turn = 2 * Math.PI * chance.NextDouble();
+        Vector3D? crossed = null;
         for (int k = 0; k < 8; k++)
-            if (at * Math.Cos(tilt) + Across(at, turn + k * Math.PI / 4) * Math.Sin(tilt) is var axis && around.WayOutFree(centre, axis, half))
-                return Vector3D.Normalize(axis);
-        return null;
+            if (Vector3D.Normalize(at * Math.Cos(tilt) + Across(at, turn + k * Math.PI / 4) * Math.Sin(tilt)) is var axis && around.WayOutFree(centre, axis, half))
+            {
+                if (around.Uncrossed(centre, axis, half))
+                    return axis;
+                crossed ??= axis;
+            }
+        return crossed;
     }
 
     /// <summary>The planet the goal is on, or so near to that its pull takes room away round it.</summary>

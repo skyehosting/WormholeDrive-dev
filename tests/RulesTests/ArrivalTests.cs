@@ -103,6 +103,56 @@ public class ArrivalTests
         }
     }
 
+    /// <summary>The nearest two straight ways come to each other, step by step.</summary>
+    private static double Nearest(ExitPlace a, ExitPlace b)
+    {
+        double least = double.MaxValue;
+        for (double s = 0; s <= 2000; s += 10)
+        {
+            Vector3D off = a.Centre + a.Axis * s - b.Centre;
+            least = Math.Min(least, (off - b.Axis * Math.Clamp(Vector3D.Dot(off, b.Axis), 0, 2000)).Length());
+        }
+        return least;
+    }
+
+    [Fact]
+    public void Ten_ships_that_arrive_together_do_not_fly_out_across_each_other()
+    {
+        int Crossings(string station, bool knowing)
+        {
+            var chance = new Random(11);
+            var places = new List<ExitPlace>();
+            int crossed = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                Surroundings around = Round(station, [.. places.Select(p => (p.Centre, 62.5))]) with { Ways = knowing ? [.. places.Select(p => new ExitWay(p.Centre, p.Axis, 62.5))] : [] };
+                Arrival arrival = To(station, 50, chance);
+                ExitPlace? place = arrival.Around(Far, around) ?? arrival.Above(Far, around);
+                Assert.True(place != null, $"{station}: none for ship {i + 1}");
+                Check(station, place!.Value, 50, around);
+                crossed += places.Count(p => Nearest(p, place.Value) < 100);
+                places.Add(place.Value);
+            }
+            return crossed;
+        }
+        // (At Palatine a planet leaves so little room that the tenth ship's way may cross others.)
+        foreach (string station in SurvivalWorld.Stations.Keys.Where(s => s != "Palatine Station"))
+            Assert.True(Crossings(station, true) == 0, station);
+        int before = SurvivalWorld.Stations.Keys.Sum(s => Crossings(s, false)), now = SurvivalWorld.Stations.Keys.Sum(s => Crossings(s, true));
+        Assert.True(before > 30 && now <= 4, $"{before} ways crossed, and {now} now");
+    }
+
+    [Fact]
+    public void Where_every_way_out_crosses_another_there_is_a_place_all_the_same()
+    {
+        var walls = new List<ExitWay>();
+        for (int i = -10; i <= 10; i++)
+            for (int k = -10; k <= 10; k++)
+                walls.Add(new ExitWay(Far + new Vector3D(i * 200, k * 200, -1000), new Vector3D(0, 0, 1), 100));
+        var around = new Surroundings([], [], [], []) { Ways = walls };
+        Assert.NotNull(new Arrival(new Goal(Far, GoalKind.Station, 200), 60, 25, Rules, new Random(2)).Around(default, around));
+    }
+
     [Fact]
     public void A_point_is_reached_from_half_the_way_to_all_of_it()
     {
