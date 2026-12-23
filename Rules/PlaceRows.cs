@@ -88,7 +88,7 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
     private PlaceRow Row(string player, string id, FoundPlace place, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
     {
         PlaceRow row = OwnRow(player, id, place, from, fly, rules, planets);
-        if (Offers?.May(player, id) == true)
+        if (place.State != PlaceState.Gone && Offers?.May(player, id) == true)
             row = row with { Gives = true };
         if (aims.Shares is not { } shares || !shares.May(player, id))
             return row;

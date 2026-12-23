@@ -167,6 +167,15 @@ public class PlaceOffersTests
     }
 
     [Fact]
+    public void A_place_that_is_gone_has_no_button_to_give_it()
+    {
+        _world.Book.Discover(Ann, Vallation);
+        Assert.True(_world.Row(Ann, Vallation)!.Gives);
+        _world.Stations.Remove(Vallation);
+        Assert.Equal(("no longer there", null), (_world.Row(Ann, Vallation)!.Why, _world.Row(Ann, Vallation)!.Gives));
+    }
+
+    [Fact]
     public void A_gate_goes_only_to_whom_its_owner_lets_find_it()
     {
         string gate = _world.Gate(Dan, GateMark.OwnOnly);
