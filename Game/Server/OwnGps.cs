@@ -14,7 +14,7 @@ namespace WormholeDrive.Game.Server;
 /// <summary>
 /// Reads a player's own GPS entries: those they made themselves and have switched on in the game's list. It only reads, and it is the
 /// only thing in the plugin that may look there at all: tools/patchcheck goes through what is in here, instruction by instruction, and
-/// fails if anything else names the game's GPS store, or if this calls more there than what reads a name, a place and a kind.
+/// fails if anything else names the game's GPS store, or if this makes any call that isn't on a short list of those that only read.
 /// </summary>
 internal sealed class OwnGps(Session session, Func<string, IdentityId?> player)
 {
@@ -27,7 +27,7 @@ internal sealed class OwnGps(Session session, Func<string, IdentityId?> player)
         try
         {
             if (player(key) is not { } known || !known.IsValid() || session.TryGet<InProcessPerPlayerDataSessionComponent>() is not { } kept
-                || !kept.GetIdentityIds().Contains(known)) // (the game would put down an empty list for one it has nothing of: it does so itself for whoever joins)
+                || !kept.GetIdentityIds().Contains(known)) // (the game would put down an empty list for one it has nothing of. It has one of every player it knows, though: GPSSessionComponent asks for each one's as the world is loaded, and for whoever joins in the same moment as they become known)
                 return entries;
             GPSMarkerTypeDefinition own = Singleton<DefinitionManager>.Instance.GetConfiguration<GPSMarkersConfiguration>().PlayerMadeMarkerType;
             foreach (GPSMarker entry in kept.GetPerPlayerData<GPSMarkersServerData>(known).GPSMarkers)
