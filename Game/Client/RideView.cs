@@ -138,6 +138,9 @@ internal sealed class RideView : IDisposable
     /// <summary>The ship's exit it will be, or is, coming out of; not a station gate's.</summary>
     public long? ExitMouth => _ride is { Ahead: > 0 } ride ? ride.Exit : null;
 
+    /// <summary>Its tunnel was shut, and the ship is out through an opening of its own: whoever was with it in there has come out elsewhere.</summary>
+    public bool OutAlone => _ride is { Shut: true } && !double.IsNaN(_leftLaneAt);
+
     /// <summary>Set each frame: whether the player's eyes are inside a ship.</summary>
     public bool Indoors { get; set; }
 
@@ -403,6 +406,7 @@ internal sealed class RideView : IDisposable
             }
         }
         double t = now - _inLaneSince;
+        bool shut = false; // (in this very frame its end is another, and near: what lay ahead in the tunnel is gone, and a flash hides it)
         if (_ride is { } told && told.Lane == lane)
         {
             if (_awoke)
@@ -418,7 +422,7 @@ internal sealed class RideView : IDisposable
                     _pathOn += t - told.Age;
                     _inLaneSince = now - told.Age;
                     t = told.Age;
-                    (_changed, _crossedAt) = (true, 0);
+                    (_changed, _crossedAt, shut) = (true, 0, told.Shut);
                 }
                 else
                     (_route, _pathOn) = ((int)(told.Id & 15), 0);
@@ -527,7 +531,7 @@ internal sealed class RideView : IDisposable
         }
         DressForTheExit(mouths);
         Draw(at, shape.Anchor, shape.Held, null, stretches, flown);
-        return new RideFrame(way_in != null ? _ride?.Entrance ?? _boarding?.Mouth : null, null, crossed, false);
+        return new RideFrame(way_in != null ? _ride?.Entrance ?? _boarding?.Mouth : null, null, crossed, shut);
     }
 
     /// <summary>Set each frame: whether the player's ship is still coming out of its exit.</summary>
@@ -648,6 +652,8 @@ internal sealed class RideView : IDisposable
         string line = $"{ride.Kilometres * Math.Clamp(t / ride.Seconds, 0, 1):N0} of {ride.Kilometres:N0} km at {ride.Kilometres / ride.Seconds:N0} km/s, {left:0} s to the exit.\nThe ship is held on course. To leave early, let go of the throttle, then hold it.";
         if (ride.Dark)
             line = $"You went in the wrong way, and there is no telling where it ends. {left:0} s.\n{(ride.Steers ? "Let go of the throttle, then hold it, to break out early." : "There is no steering here: hold on.")}";
+        if (ride.Shut)
+            line = $"The tunnel has been shut down. An exit opens for you in {left:0} s.";
         if (_toast == null || _toastShown == null) // (nothing is shown while a menu is open: tried again)
         {
             _toast = new NotificationViewModel("Wormhole", line, null);

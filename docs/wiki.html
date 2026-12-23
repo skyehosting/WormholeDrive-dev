@@ -216,6 +216,8 @@
       <li>Your gyros and dampeners are off during the trip and come back as they were.</li>
       <li><strong>To leave early,</strong> let go of the throttle, then hold it for 1.5 seconds. You come out where you had got to.</li>
       <li>Ships that take the same wormhole share the tunnel. They keep their distance and come out one after the other. You see them all the way: a ship you follow in flies on ahead of you through the opening and down the tunnel, one behind you comes in after you, and at the far end they fly out ahead of you or after you. <code>ShipsFlyOn</code> in effects.json turns that off.</li>
+      <li>You come out of the exit where you went in. Fly in below a big ship or to its left, and you come out below it or to its left. Ships that go in side by side come out side by side. In a narrower exit you come out nearer to its middle, so your ship never touches the edge.</li>
+      <li>If the tunnel is shut while you are inside, an exit of your own opens where you were and is ready in 3 seconds. You fly out of it facing the way you were going. With <code>ShutdownExitSeconds</code> 0 you are out at once, in a flash.</li>
       <li>The exit opens shortly before the first ship reaches it. If nobody goes in, it never opens.</li>
       <li>On a short jump the first ship may stay a few seconds longer, so its exit is ready.</li>
       <li>A swarm of thousands of tiny points of light trails behind your ship, thick near the hull and thinning out in drifting threads: blue on a normal trip, red and orange in the dark passage.</li>
@@ -356,7 +358,7 @@
     </div>
     <p class="none" id="none" hidden>No setting matches that. Try a shorter word.</p>
     <div class="group" id="config-general"><h3>General</h3><p>The file itself, and tools for testing.</p><dl class="settings">
-<div class="setting"><dt>FileVersion<span>23</span></dt><dd>Which version wrote this file. Leave it alone. Updates add new settings here and never change the ones you have.</dd></div>
+<div class="setting"><dt>FileVersion<span>24</span></dt><dd>Which version wrote this file. Leave it alone. Updates add new settings here and never change the ones you have.</dd></div>
 <div class="setting"><dt>Comments<span>true</span></dt><dd>Write these explanations into this file. false = settings only.</dd></div>
 <div class="setting"><dt>CheckForUpdates<span>true</span></dt><dd>Look for a new version twice a day and say so in the server console.</dd></div>
 <div class="setting"><dt>PanelCheckSeconds<span>1</span></dt><dd>How often an open drive panel checks again what you need and what you have, in seconds (0.5 to 60).</dd></div>
@@ -461,6 +463,7 @@
 <div class="group" id="config-switching-off"><h3>Switching off</h3><p>What switching a drive off does, in its panel or from a hotbar.</p><dl class="settings">
 <div class="setting"><dt>SwitchedOffCools<span>true</span></dt><dd>true = a drive that is switched off cools down by itself, slowly and without coolant. false = it needs coolant all the same.</dd></div>
 <div class="setting"><dt>TunnelShutdown<span>&quot;switch&quot;</span></dt><dd>What shuts a tunnel, so that everybody inside drops out on the way: switch = switching the drive off, and the button; button = only the button; off = nothing.</dd></div>
+<div class="setting"><dt>ShutdownExitSeconds<span>3</span></dt><dd>How long an exit takes to open for everybody inside a tunnel that is shut, in seconds (1 to 10). 0 = they are out at once, in a flash.</dd></div>
 </dl></div>
 <div class="group" id="config-power"><h3>Power</h3><p>What it costs to open a wormhole and to keep it open. Ship weight never matters.</p><dl class="settings">
 <div class="setting"><dt>PowerFactor<span>1</span></dt><dd>Multiplies every power cost in this file. 1 = normal, 0.5 = half, 0 = free.</dd></div>

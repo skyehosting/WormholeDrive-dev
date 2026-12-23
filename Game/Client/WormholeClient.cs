@@ -581,12 +581,16 @@ internal sealed class WormholeClient : IDisposable
         if (news.V != News.Version && !_versionTold && (_versionTold = true))
             Log.Write($"The server runs another version of WormholeDrive (news {news.V}, this game {News.Version}): wormholes may look wrong.");
         if (news.Mouth is { } mouth)
-            Show(mouth);
+            Show(mouth.AsItIs());
         if (news.Closing is { } closing && _mouths.TryGetValue(closing.Id, out ShownMouth? shown))
         {
-            shown.Cycle.ClosesNowAt(closing.ClosesAt);
+            double closesAt = closing.ClosesAt;
             if (_known.TryGetValue(closing.Id, out var known))
-                _known[closing.Id] = (known.News with { ClosesAt = closing.ClosesAt }, known.OpenedAt);
+            {
+                closesAt -= MouthNews.Ahead(known.News.Opening);
+                _known[closing.Id] = (known.News with { ClosesAt = closesAt }, known.OpenedAt);
+            }
+            shown.Cycle.ClosesNowAt(closesAt);
         }
         if (news.Touched is { } touched && _mouths.TryGetValue(touched.Id, out ShownMouth? rippling))
         {
@@ -674,6 +678,7 @@ internal sealed class WormholeClient : IDisposable
         ServerLine.Say(new Request(Request.Hello) { Name = PluginVersion.Text });
     }
 
+    /// <param name="news">With its own ages (<see cref="MouthNews.AsItIs"/>).</param>
     private void Show(MouthNews news, double? openedAtAlready = null)
     {
         // Told again of one that stands already (the server has greeted us twice): nothing starts over.
@@ -694,7 +699,7 @@ internal sealed class WormholeClient : IDisposable
         _known[news.Id] = (news, openedAt);
         _mouthMaterials ??= MouthMaterials.Create(_effects.Current);
         bool flash = news.ClosesAt < 2; // where a ship steered out: a burst, not a doorway
-        var cycle = flash ? new MouthCycle(news.Radius, 0.15, news.ClosesAt, 1.2) : MouthCycle.Standard(news.Radius, news.ClosesAt, news.Seed);
+        var cycle = flash ? new MouthCycle(news.Radius, 0.15, news.ClosesAt, 1.2) : new MouthCycle(news.Radius, news.Opening ?? MouthCycle.ShipOpeningSeconds, news.ClosesAt, MouthCycle.ShipClosingSeconds, news.Seed);
         var view = new MouthView(news.Centre, news.Axis, news.Kind, cycle, _mouthMaterials, _effects.Current, news.Dark);
         float reach = Reach(news.Radius);
         float volume = _effects.Current.Volume;
@@ -965,8 +970,8 @@ internal sealed class WormholeClient : IDisposable
             loaded.Place.Dispose();
             _ahead = null;
         }
-        // (Before anything asks where somebody is seen.)
-        _fliesOn.Tick(now, eye, _followed, _ride, _mouths.Select(m => (m.Key, m.Value.View)), _effects.Current.ShipsFlyOn && _benchmark?.Hiding != true);
+        // (Before anything asks where somebody is seen. Out of a tunnel that was shut each came by an opening of their own: nobody is to be waited for at this one.)
+        _fliesOn.Tick(now, eye, _followed, _ride, _mouths.Select(m => (m.Key, m.Value.View)), _effects.Current.ShipsFlyOn && _benchmark?.Hiding != true && _ride?.OutAlone != true);
         _who.Own = Own();
         foreach ((long id, ShownMouth mouth) in _mouths)
         {

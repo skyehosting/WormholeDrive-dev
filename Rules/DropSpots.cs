@@ -13,7 +13,11 @@ public sealed class DropSpots
     private readonly Dictionary<long, (Vector3D At, double Radius, double Until)> _kept = new();
 
     /// <summary>Whether somebody still in the tunnel drops out. Whoever is nearly at the exit, or waits for their turn there, comes out of it as planned.</summary>
-    public static bool Drops(bool riding, double secondsLeft) => riding && secondsLeft >= Voyage.NearlyThere;
+    /// <param name="opens">How long the openings take to form that they drop out through: nobody waits longer for a new one than for the old.</param>
+    public static bool Drops(bool riding, double secondsLeft, double opens = 0) => riding && secondsLeft >= Math.Max(Voyage.NearlyThere, opens);
+
+    /// <summary>The radius of the opening that forms for one party alone: two and a half times as wide as it is, but no wider than its tunnel, which it fits.</summary>
+    public static double Opening(double width, double tunnel) => Math.Min(Math.Max(10, 1.25 * width), Math.Max(tunnel, 0.6 * width));
 
     /// <summary>The ball a ship fits in, whichever way it is turned.</summary>
     public static double Ball(double halfLength, double halfWidth) => Math.Sqrt(halfLength * halfLength + halfWidth * halfWidth);

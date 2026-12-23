@@ -27,7 +27,7 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     /// <summary>The mouth it went in through: everyone who takes the same one shares a tunnel.</summary>
     public long EntranceId { get; init; }
     /// <summary>How it moves in there.</summary>
-    public Course Course { get; init; }
+    public Course Course { get => _course; init => _course = value; }
     /// <summary>How it flies the tunnel itself (the TunnelFlight setting, decided as it went in); null: straight down its lane.</summary>
     public TunnelFlight? Plan { get; set; }
     public Bubble? Bubble { get; init; }
@@ -57,7 +57,7 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     /// <summary>Everyone has been told that it is about to come out of its exit.</summary>
     public bool Announced { get; set; }
     /// <summary>What everyone aboard is told of the trip, to tell again to whoever rejoins during it. Its age counts from <see cref="StartedAt"/>.</summary>
-    public RideNews? News { get; init; }
+    public RideNews? News { get => _news; init => _news = value; }
     public double StartedAt { get; init; }
 
     /// <summary>Null for a ship found stranded in a lane, which is only taken out.</summary>
@@ -72,7 +72,7 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public double HalfLength { get; init; }
     public double Width { get; init; }
     /// <summary>Where across its exit and up from its middle it comes out (<see cref="PlaceAcross"/>); 0: through the middle.</summary>
-    public Vector3D Place { get; init; }
+    public Vector3D Place { get => _place; init => _place = value; }
 
     /// <summary>It is out: what still holds it (its speed, its dampeners) is let go a little later.</summary>
     public bool Arrived { get; set; }
@@ -86,6 +86,8 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public bool Early { get; set; }
     /// <summary>Its tunnel was ended with it inside, and it is let out on the way. Null: it wasn't.</summary>
     public DropPlan? Drop { get; set; }
+    /// <summary>It rides on in its shut tunnel until there is room for the opening it is to come out through.</summary>
+    public bool Seeks => Stage == TripStage.Riding && Before == null && Drop is { Opens: > 0 };
     /// <summary>What the journal has of it, to go on from a save.</summary>
     public TripNote? Note { get; set; }
     public Landing? Landing { get; set; }
@@ -97,18 +99,24 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     private Voyage? _voyage;
     private Wormhole? _hole;
     private Mouth? _exitMouth;
+    private Course _course;
+    private RideNews? _news;
+    private Vector3D _place;
 
     /// <summary>
     /// Hands it to another wormhole on its way, or as it waits for its turn at the exit: from now on it is that one's rider and bound for
-    /// that exit, and what was begun at the old one is dropped. False, with nothing changed, if it is out or on its way out early.
+    /// that exit, through the middle of it, and what was begun at the old one is dropped. False, with nothing changed, if it is out or on its way out early.
     /// </summary>
     /// <param name="voyage">Its way there, from the time it set out (<see cref="StartedAt"/>).</param>
-    public bool HandOver(Wormhole hole, Mouth exit, Voyage voyage)
+    /// <param name="left">How many seconds of it are left.</param>
+    /// <param name="news">What those aboard are told of it from now on.</param>
+    public bool HandOver(Wormhole hole, Mouth exit, Voyage voyage, double left, RideNews? news)
     {
         if (!Seat.HandTo(hole.Riders, leaving: Stage == TripStage.Done || Early))
             return false;
         Before ??= _hole;
-        (_hole, _exitMouth, _voyage) = (hole, exit, voyage);
+        (_hole, _exitMouth, _voyage, _news, _place) = (hole, exit, voyage, news, default);
+        (_course, Plan) = (_course.CutShort(voyage.Seconds - left, left), null);
         (Stage, LeavingSince, Looked, Announced, Runs) = (TripStage.Riding, 0, 0, false, null);
         Landing?.Dispose();
         Landing = null;
