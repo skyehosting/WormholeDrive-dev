@@ -1301,7 +1301,7 @@ int CbKindOf(int i, int k, int n, float L, int kind0, float h)
     {
         int a;
         if (even1) a = L > 25.0 ? (h < 0.60 ? CB_CAVERN : CB_CANYON) : (h < 0.60 || L < 15.0 ? CB_SQUEEZE : CB_CANYON);
-        else a = L > 25.0 ? (h < 0.42 ? CB_HALL : (h < 0.80 ? CB_FOREST : CB_SHAFT)) : (h < 0.5 || L < 15.0 ? CB_CELLS : CB_SHAFT);
+        else a = L > 25.0 ? (h < 0.42 ? CB_HALL : (h < 0.80 ? CB_FOREST : CB_SHAFT)) : (L > 17.0 ? CB_FOREST : (h < 0.5 || L < 15.0 ? CB_CELLS : CB_SHAFT));
         if (k == 1 && a == kind0) a = even1 ? (a == CB_CANYON ? (L > 25.0 ? CB_CAVERN : CB_SQUEEZE) : CB_CANYON) : (a == CB_SHAFT ? (L > 25.0 ? CB_FOREST : CB_CELLS) : CB_SHAFT);
         return a;
     }
@@ -1876,10 +1876,11 @@ float CbOtherWay(float2 q, float w, out float out2)
 {
     float x = w - CbForked.x - CB_FORKAT, wave, open1 = smoothstep(2.0, 16.0, x);
     float2 up, v = q - CbOtherAt(w, up, wave);
-    v -= up * clamp(dot(v, up), -(0.8 + 1.4 * open1), 0.8 + 1.4 * open1);
-    float room = 2.3 + 0.9 * open1 - 0.9 * wave + 3.6 * smoothstep(22.0, 40.0, x) - length(v);
+    float al = dot(v, up);
+    v -= up * clamp(al, -(0.8 + 1.4 * open1), 0.8 + 1.4 * open1);
+    float room = 2.3 + 0.7 * sin(1.1 * al + 0.35 * x + CbForked.x) + 0.9 * open1 - 0.9 * wave + 3.6 * smoothstep(22.0, 40.0, x) - length(v);
     out2 = -room;
-    return SmoothMin3(SmoothMin3(room * 0.85, x + 12.0, 2.0), 56.0 - x, 5.0);
+    return SmoothMin3(SmoothMin3(room * 0.75, x + 12.0, 2.0), 56.0 - x, 5.0);
 }
 // The beams across a place: a stem, a bridge: a limb of membrane past the way at off to one side (nrm), running across it there (run: nrm turned by
 // a right angle; both are given, for one compiler gets the turn of a turn wrong) and leaning along the trip by lean, its middle at wm; rb: how thick,
@@ -2726,7 +2727,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         float3 hq = float3(0.0, 0.0, CbForked.x + CB_FORKAT + 36.0);
         bool aside = false;
         float pw = 0.0, lamp = 0.0;
-        if (fork) { float zo = hq.z - we; pw = 1.4 * smoothstep(2.0, 14.0, zo) * smoothstep(95.0, 70.0, zo); }
+        if (fork) { float zo = hq.z - we; pw = 0.35 * smoothstep(2.0, 14.0, zo) * smoothstep(95.0, 70.0, zo); }
         else pw = CbHeartAt(i, seed, we, hq, aside);
         float zl = hq.z - look.path;
         // (those the other way: hidden behind the walls, but for one just passed, going over within a dozen u: else its glow would go out at once)
