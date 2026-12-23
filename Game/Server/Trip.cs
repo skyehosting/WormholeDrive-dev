@@ -65,6 +65,8 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     /// <summary>The wormhole it is in, and the exit it is bound for. Another one's after <see cref="HandOver"/>.</summary>
     public Wormhole? Hole { get => _hole; init => _hole = value; }
     public Mouth? ExitMouth { get => _exitMouth; init => _exitMouth = value; }
+    /// <summary>The one it went into, once it was handed to another: that one's tunnel has been shut, and they drop out of it. Null: it wasn't.</summary>
+    public Wormhole? Before { get; private set; }
     /// <summary>Its place among that wormhole's riders, from going in until its stern is out.</summary>
     public Seat Seat { get; } = new();
     public double HalfLength { get; init; }
@@ -103,6 +105,7 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     {
         if (!Seat.HandTo(hole.Riders, leaving: Stage == TripStage.Done || Early))
             return false;
+        Before ??= _hole;
         (_hole, _exitMouth, _voyage) = (hole, exit, voyage);
         (Stage, LeavingSince, Looked, Announced, Runs) = (TripStage.Riding, 0, 0, false, null);
         Landing?.Dispose();

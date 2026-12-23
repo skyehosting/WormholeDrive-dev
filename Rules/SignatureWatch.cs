@@ -30,6 +30,7 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
     private readonly Dictionary<long, Fall> _falls = new();
     private readonly Dictionary<string, double> _called = new();
     private double _clock, _aged;
+    private bool _lit;
 
     public SignatureBook Book { get; } = new(shelf, chance);
 
@@ -75,7 +76,17 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
     }
 
     /// <summary>One end of a gate that players have linked. Nobody flees through it: it is told at once.</summary>
-    public void Gate(long mouth, Whose whose, Vector3D at, double metres) => Ask(Open(mouth, SignatureEnd.Gate, whose, at, metres));
+    /// <param name="crew">Everybody at the two stations: it is theirs, and needs no mark.</param>
+    public void Gate(long mouth, Whose whose, Vector3D at, double metres, IEnumerable<string> crew)
+    {
+        OpeningMark end = Open(mouth, SignatureEnd.Gate, whose, at, metres);
+        foreach (string player in crew)
+            Book.Were(end, player, Life);
+        Ask(end);
+    }
+
+    /// <summary>Whether an opening left a signature.</summary>
+    public bool Knows(long mouth) => _open.ContainsKey(mouth);
 
     /// <summary>A wormhole from before the world was loaded stands again, for those inside: its two ends are what they were.</summary>
     /// <param name="drive">Null: the exit of a dark passage.</param>
@@ -229,6 +240,9 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
     {
         _clock += seconds;
         _aged += seconds;
+        if (_lit && !config().EmitSignal)
+            TakeDown();
+        _lit = config().EmitSignal;
         foreach (UntoldExit exit in _untold.Pass(seconds))
             if (Book.Of(exit.Opening!.Trace) is { } trace)
                 foreach (string player in exit.Heard)
@@ -243,6 +257,18 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
         foreach (long tunnel in _falls.Where(f => _clock - f.Value.At > FallenKept).Select(f => f.Key).ToList())
             _falls.Remove(tunnel);
         Age(here);
+    }
+
+    /// <summary>The server has been told to send nothing to the HUDs any more: what is there goes, and stays in the lists.</summary>
+    private void TakeDown()
+    {
+        foreach (Trace trace in Book.All)
+            foreach ((string player, Hearing hearing) in trace.Heard)
+                if (hearing.Hud > 0)
+                {
+                    hearing.Hud = 0;
+                    Show?.Invoke(player, new SignatureNews(trace.Id, "", false, hearing.At, 0));
+                }
     }
 
     /// <summary>Brings every time up to this moment, for a save too.</summary>

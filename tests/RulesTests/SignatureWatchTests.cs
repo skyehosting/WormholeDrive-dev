@@ -263,11 +263,59 @@ public class SignatureWatchTests(ITestOutputHelper say)
     {
         _world.Add("cole", 100, 500);
         _world.Add("eve", 3000, 500);
-        _world.Watch.Gate(1, new Whose("a", "x", "Alpha"), Km(0), 100);
-        _world.Watch.Gate(2, new Whose("b", "y", "Beta"), Km(3100), 100);
+        _world.Add("cora", 0, 500);
+        _world.Watch.Gate(1, new Whose("a", "x", "Alpha"), Km(0), 100, ["cora"]);
+        _world.Watch.Gate(2, new Whose("b", "y", "Beta"), Km(3100), 100, ["cora"]);
         _world.Run(1);
         Assert.Matches("^[A-Z]{2}-[0-9]{2} gate, medium$", Assert.Single(_world.List("cole")));
         Assert.NotEqual(_world.List("cole")[0], Assert.Single(_world.List("eve")));
+        Assert.Equal(2, _world.List("cora").Count);                                 // whoever is at one of the stations knows both ends
+        Assert.DoesNotContain(_world.Huds, h => h.Player == "cora");
+        Assert.True(_world.Watch.Knows(1) && !_world.Watch.Knows(3));
+    }
+
+    [Fact]
+    public void Switched_off_the_signal_takes_its_marks_down_and_leaves_the_lists_alone()
+    {
+        SignatureWorld.Ship anna = _world.Add("anna", 0);
+        _world.Add("cole", 100);
+        _world.Open(anna, 1000);
+        _world.Run(5);
+        _world.Rules = new WormholeConfig { EmitSignal = false };
+        _world.Run(1);
+        Assert.Equal(("cole", 0.0), (_world.Huds[^1].Player, _world.Huds[^1].News.Left));
+        Assert.Single(_world.List("cole"));
+        int sent = _world.Huds.Count;
+        _world.Run(10);
+        Assert.Equal(sent, _world.Huds.Count);
+    }
+
+    [Fact]
+    public void Many_at_once_reach_everybody_and_no_tick_carries_them_all()
+    {
+        List<SignatureWorld.Ship> fleet = [.. Enumerable.Range(0, 30).Select(i => _world.Add($"f{i}", i * 70))];
+        _world.Add("cole", 900, 4000);
+        foreach (SignatureWorld.Ship ship in fleet)
+            _world.Open(ship, 1000);
+        _world.Tick();
+        Assert.InRange(_world.AntennasAsked, 1, Ears<SignatureWorld.Ship>.EachTick);
+        _world.Run(1);
+        Assert.Equal(30, _world.List("cole").Count);
+        Assert.Equal(30, _world.List("cole").Select(r => r[..5]).Distinct().Count());
+    }
+
+    [Fact]
+    public void Who_comes_aboard_later_or_opens_themselves_hears_only_what_is_theirs()
+    {
+        SignatureWorld.Ship anna = _world.Add("anna", 0), cole = _world.Add("cole", 100);
+        _world.Open(anna, 1000);
+        _world.Run(1);
+        cole.Aboard.Add("late");
+        _world.Open(cole, 1000);
+        _world.Run(200);
+        Assert.Equal(2, _world.List("late").Count);                                // both ends of the jump they were aboard for, and not Anna's
+        Assert.Equal(3, _world.List("cole").Count);
+        Assert.Equal(3, _world.List("anna").Count);
     }
 
     [Fact]

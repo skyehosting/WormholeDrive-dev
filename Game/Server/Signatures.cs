@@ -43,7 +43,8 @@ internal sealed class Signatures
         _watch.Listen += opening => _ears.Ask(opening, Drives!());
         _watch.Show += (player, mark) =>
         {
-            if (_here.TryGetValue(player, out ClientId client))
+            // (Whoever left the game a moment ago may have left their number to somebody else, who is to see nothing of theirs.)
+            if (_here.TryGetValue(player, out ClientId client) && _requests.WhoIs(client)?.Key == player)
                 _news.To(client, new News { Signature = mark });
         };
         requests.On(ServerWords.Help, Help);
@@ -69,8 +70,9 @@ internal sealed class Signatures
     /// <summary>Two stations are linked by their players, now and not before the world was loaded.</summary>
     public void Linked(Wormhole gate) => Safely("a gate", () =>
     {
-        _watch.Gate(gate.Mouths[0].Id, WhoseOf(gate.Drive!), gate.Mouths[0].Door.Centre, 2 * gate.Mouths[0].Cycle.Radius);
-        _watch.Gate(gate.Mouths[1].Id, WhoseOf(gate.Partner!), gate.Mouths[1].Door.Centre, 2 * gate.Mouths[1].Cycle.Radius);
+        List<string> crew = Aboard(gate.Drive!).Concat(Aboard(gate.Partner!)).Distinct().ToList();
+        _watch.Gate(gate.Mouths[0].Id, WhoseOf(gate.Drive!), gate.Mouths[0].Door.Centre, 2 * gate.Mouths[0].Cycle.Radius, crew);
+        _watch.Gate(gate.Mouths[1].Id, WhoseOf(gate.Partner!), gate.Mouths[1].Door.Centre, 2 * gate.Mouths[1].Cycle.Radius, crew);
     });
 
     /// <summary>A tunnel a save caught people in stands again.</summary>
@@ -86,14 +88,15 @@ internal sealed class Signatures
         if (!trip.Early && trip.ExitMouth is { } exit)
             _watch.CameOut(exit.Id, exit.Door.Centre);
         List<(string Key, string Name)> party = trip.Group.People.Where(p => !p.Gone() && KeyOf(p) != null).DistinctBy(KeyOf).Select(p => (KeyOf(p)!, NameOf(p))).ToList();
-        if (trip.Hole is { } hole)
+        Wormhole? tunnel = trip.Before ?? trip.Hole;
+        if (tunnel is { } hole)
             _watch.Rode(party.Select(p => p.Key), hole.Mouths.Select(EndOf).ToArray());
         else if (trip.Drop is { } saved)
             _watch.RodeSaved(party.Select(p => p.Key), saved.From, saved.To);
-        if (trip.Drop == null)
+        if (trip.Drop == null && trip.Before == null)
             return;
-        List<string> crew = trip.Hole is { } shut ? Drives().Where(d => shut.Owners.Contains(d.GateId) && !d.Entity.Gone()).SelectMany(Aboard).Distinct().ToList() : [];
-        _watch.DroppedOut(trip.Hole?.Id ?? -1 - trip.Lane, party, at, crew);
+        List<string> crew = tunnel is { } shut ? Drives().Where(d => shut.Owners.Contains(d.GateId) && !d.Entity.Gone()).SelectMany(Aboard).Distinct().ToList() : [];
+        _watch.DroppedOut(tunnel?.Id ?? -1 - trip.Lane, party, at, crew);
     });
 
     public void Tick(double now)
@@ -175,13 +178,15 @@ internal sealed class Signatures
     {
         Wormhole hole = mouth.Hole;
         // (Through the back of an opening: that has the number of its front, by which it is known already, or it is the server's own.)
+        if (mouth.Dark && _watch.Knows(mouth.Id))
+            return new TunnelEnd(mouth.Id, SignatureEnd.In, new Whose("", "", ""), mouth.Door.Centre, 2 * mouth.Cycle.Radius);
         if (mouth.Dark)
             return Holes().SelectMany(h => h.Mouths.Select(m => (Hole: h, Mouth: m))).FirstOrDefault(m => !m.Mouth.Dark && m.Mouth.Id == mouth.Id) is { Mouth: { } front } ? EndOf(front) : null;
         if (hole.Standing || hole.DarkSeconds != null && (mouth.Waiting || mouth.Kind == MouthKind.Entrance) || hole.DarkSeconds == null && hole.Owners.Count == 0)
             return null;
-        bool first = mouth == hole.Mouths[0], gate = mouth.Kind == MouthKind.Gate || hole.OwnersGate;
+        bool gate = mouth.Kind == MouthKind.Gate || hole.OwnersGate;
         Whose whose = hole.DarkSeconds != null ? new Whose($"dark {mouth.Id}", "", "") : WhoseOf(gate ? Nearest(hole.Owners, mouth.Door.Centre) : hole.Owners[0]);
-        return new TunnelEnd(mouth.Id, gate && hole.DarkSeconds == null ? SignatureEnd.Gate : first ? SignatureEnd.In : SignatureEnd.Out, whose, mouth.Door.Centre, 2 * mouth.Cycle.Radius);
+        return new TunnelEnd(mouth.Id, gate && hole.DarkSeconds == null ? SignatureEnd.Gate : mouth.Kind == MouthKind.Exit ? SignatureEnd.Out : SignatureEnd.In, whose, mouth.Door.Centre, 2 * mouth.Cycle.Radius);
     }
 
     /// <summary>Which of a gate's two drives stands at one end of it.</summary>
