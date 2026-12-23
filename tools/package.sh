@@ -54,7 +54,8 @@ dotnet build tools/startcheck -c Release --nologo -v q >/dev/null
 DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null | tail -1
 [ -z "$(find "$OUT" -name "config.json" -o -name "effects.json")" ] || { echo "NOT RELEASED: somebody's settings are in the package"; exit 1; }
 VERSION=$(grep -oE "<Version>[^<]+" WormholeDrive.csproj | cut -c10-)
+# (Only this version's zip is replaced: the older ones are the way back.)
 # Not PowerShell's Compress-Archive: it writes backslashes, which a Linux server unpacks into wrongly named files.
-(cd release && rm -f WormholeDrive-*.zip && python -c "import shutil; shutil.make_archive('WormholeDrive-$VERSION', 'zip', 'new', 'WormholeDrive')")
+(cd release && rm -f "WormholeDrive-$VERSION.zip" && python -c "import shutil; shutil.make_archive('WormholeDrive-$VERSION', 'zip', 'new', 'WormholeDrive')")
 [ -n "$HOLD" ] && echo "HELD: checked, not installed" || bash tools/install_new.sh   # HOLD=1: only to see whether it would pass
 ls -la release
