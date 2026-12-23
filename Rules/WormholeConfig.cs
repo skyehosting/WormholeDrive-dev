@@ -8,7 +8,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 21;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places
+    private const int Newest = 22;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -154,6 +154,20 @@ public sealed record WormholeConfig
     public double SetPointsPerPlayer { get; init; } = 20;
     /// <summary>A player's list is dropped after so many days without them. 0: never.</summary>
     public double ForgetPlayersDays { get; init; }
+
+    // Signatures: who notices a wormhole that opens
+    /// <summary>Everybody aboard a ship with a working drive and a working antenna notices wormholes that open within that drive's reach. Off: nobody does; whoever flew in a tunnel still knows its two ends.</summary>
+    public bool Signatures { get; init; } = true;
+    /// <summary>They are shown on the HUD as well. Off: only in the list in the drive's panel.</summary>
+    public bool EmitSignal { get; init; } = true;
+    /// <summary>How long after the first ship has come out others learn where. 0: at once.</summary>
+    public double SignatureExitDelaySeconds { get; init; } = 90;
+    /// <summary>Whether a signature says how big the opening was: small, medium or huge.</summary>
+    public bool SignatureSize { get; init; } = true;
+    /// <summary>How long a signature shows on the HUD.</summary>
+    public double SignatureHudSeconds { get; init; } = 120;
+    /// <summary>How long it stays in the list.</summary>
+    public double SignatureMinutes { get; init; } = 30;
 
     // Who shares a tunnel
     /// <summary>"everyone" who takes the same wormhole, only those of one "faction", or each ship alone ("private"). Anyone can take any wormhole, and all come out at the same exit.</summary>
@@ -372,6 +386,9 @@ public sealed record WormholeConfig
             DiscoverKm = In(DiscoverKm, 0, 100, d.DiscoverKm),
             SetPointsPerPlayer = In(SetPointsPerPlayer, 0, 100, d.SetPointsPerPlayer),
             ForgetPlayersDays = In(ForgetPlayersDays, 0, 3650, d.ForgetPlayersDays),
+            SignatureExitDelaySeconds = In(SignatureExitDelaySeconds, 0, 600, d.SignatureExitDelaySeconds),
+            SignatureHudSeconds = In(SignatureHudSeconds, 10, 3600, d.SignatureHudSeconds),
+            SignatureMinutes = In(SignatureMinutes, 1, 1440, d.SignatureMinutes),
             HeatBase = In(HeatBase, 0, 1e6, d.HeatBase),
             HeatPer1000Km = In(HeatPer1000Km, 0, 1e6, d.HeatPer1000Km),
             HoldHeatPerMW = In(HoldHeatPerMW, 0, 1000, d.HoldHeatPerMW),
