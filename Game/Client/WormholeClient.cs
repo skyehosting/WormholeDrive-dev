@@ -433,7 +433,7 @@ internal sealed class WormholeClient : IDisposable
         Measure(camera);
         _pictureTime = _picture.At(now, RenderEngineComponent.Instance.RenderFrameTime?.AnimationFrameTime.TotalSeconds ?? double.NaN);
         TunnelView.LeftOut = _detail.LeftOut(now, _effects.Current, _ride is { InTunnel: true }, _benchmark != null);
-        HalfShading.Tick(_effects.Current, _ride is { InTunnel: true });
+        HalfShading.Tick(_effects.Current, _ride is { InTunnel: true }, _detail.Halved);
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);

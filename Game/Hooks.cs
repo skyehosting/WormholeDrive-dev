@@ -211,8 +211,8 @@ internal static class Hooks
             f.NeedField(f.NeedField("Keen.Game2.Client.WorldObjects.CubeGrids.ArmorRenderComponent", "_sectorUpdateRecords")?.FieldType.GetGenericArguments().LastOrDefault(), "RenderSector");
             f.NeedField("Keen.Game2.Client.WorldObjects.CubeBlocks.Render.BlockRenderComponent", "_renderer");
         }, Effects);
-        // The tunnel at half the shading (Game/Client/HalfShading.cs): hooked only once a player asks for it. This says in the log whether it could be.
-        HalfShading = Feature.Define("The tunnel can be drawn at half the shading, if asked for (players)", f =>
+        // The tunnel at half the shading (Game/Client/HalfShading.cs): hooked only once a player asks for it or their card needs it. This says in the log whether it could be.
+        HalfShading = Feature.Define("The tunnel can be drawn at half the shading, if asked for or needed (players)", f =>
         {
             RenderCarryOn.Load();
             const string Core = "Keen.VRage.Render12.Core.";

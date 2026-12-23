@@ -11,7 +11,7 @@ namespace WormholeDrive.Game.Client;
 /// <summary>
 /// The Citizen tunnel's shader run once for every two pixels side by side (effects.json TunnelShading): the graphics card's variable rate
 /// shading, set right before the renderer draws that tunnel and taken back right after (<see cref="TunnelDraw"/>), so nothing else is ever
-/// drawn with it. The renderer is hooked only once a player asks for it, by its own thread and between two pictures; from then on until the
+/// drawn with it. The renderer is hooked only once a player asks for it or their card can't keep up, by its own thread and between two pictures; from then on until the
 /// game is closed the hook stays and does nothing while it isn't wanted. Whatever goes wrong switches it off for good, with a line in the log.
 /// </summary>
 internal static class HalfShading
@@ -30,15 +30,16 @@ internal static class HalfShading
 
     /// <summary>Once a frame, by the game's own thread.</summary>
     /// <param name="shown">Whether this player is in a tunnel.</param>
-    public static void Tick(EffectSettings settings, bool shown)
+    /// <param name="needed">Whether their graphics card can't keep up otherwise.</param>
+    public static void Tick(EffectSettings settings, bool shown, bool needed)
     {
-        bool chosen = settings.TunnelShading == TunnelShading.Half;
+        bool chosen = TunnelShading.IsHalf(settings.TunnelShading, settings.TunnelDetail, needed) && FieldMaterial.CitizenNow(settings) && !FieldMaterial.Plain(settings);
         if (chosen && _stage == Stage.NotAsked)
             Ask();
         if (chosen != _chosen && _stage == Stage.Ready)
             Log.Write(chosen ? "Tunnel shading: half again." : "Tunnel shading: full again.");
         _chosen = chosen;
-        Wanted = chosen && shown && _stage == Stage.Ready && FieldMaterial.CitizenNow(settings) && !FieldMaterial.Plain(settings);
+        Wanted = chosen && shown && _stage == Stage.Ready;
     }
 
     private static void Ask()

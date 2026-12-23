@@ -14,12 +14,20 @@ public sealed class TunnelDetail
     private const double Down = 0.25, Up = 0.5;
     /// <summary>The card's times come some frames late: what comes in this soon after the tunnel is shown or gone belongs to neither.</summary>
     private const double Settle = 0.5;
+    /// <summary>Still too slow with this many steps left out: detail alone won't do.</summary>
+    private const int Enough = 8;
 
     private double _with = double.NaN, _without = double.NaN, _changedAt = double.NegativeInfinity, _steppedAt = double.NegativeInfinity, _lastAt = double.NaN;
     private bool _shown;
 
     /// <summary>How many steps are left out now.</summary>
     public int LeftOut { get; private set; }
+
+    /// <summary>
+    /// Whether two pixels should share one run of the shader (<see cref="TunnelShading"/>), which saves far more than detail does. Once it is
+    /// so it stays: going to and fro would be seen, and detail comes back instead when there is room.
+    /// </summary>
+    public bool Halved { get; private set; }
 
     /// <summary>A setting as written (any case, or nonsense): one of the three, Auto if it is none.</summary>
     public static string Named(string? written) =>
@@ -53,9 +61,14 @@ public sealed class TunnelDetail
         }
         _with = Eased(_with, double.IsNaN(_with) ? gpu : Math.Min(gpu, 1.25 * _with), passed / 0.4); // (one slow frame says little)
         double allowed = Allowed(_without);
+        if (_with > allowed && LeftOut >= Enough && !Halved)
+        {
+            (Halved, _changedAt, _with) = (true, now, double.NaN); // (measured anew from here)
+            return;
+        }
         if (_with > allowed && LeftOut < Most && now - _steppedAt >= Down)
             (LeftOut, _steppedAt) = (LeftOut + 1, now);
-        else if (_with < 0.8 * allowed && LeftOut > 0 && now - _steppedAt >= Up)
+        else if (_with < (Halved ? 0.9 : 0.8) * allowed && LeftOut > 0 && now - _steppedAt >= Up)
             (LeftOut, _steppedAt) = (LeftOut - 1, now);
     }
 

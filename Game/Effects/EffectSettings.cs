@@ -23,8 +23,8 @@ public sealed class EffectSettings
     public string TunnelStyle { get; set; } = "Server";
     /// <summary>How finely the Citizen tunnel is drawn: Auto (all of it, less while the graphics card can't keep up), High or Low. Set in the drive panel's Visuals too.</summary>
     public string TunnelDetail { get; set; } = "Auto";
-    /// <summary>How often the graphics card works out the Citizen tunnel's picture: Full (for every pixel) or Half (for every two side by side). Off, that is Full, as it comes.</summary>
-    public string TunnelShading { get; set; } = "Full";
+    /// <summary>How often the graphics card works out the Citizen tunnel's picture: Auto (Full, and Half once the graphics card can't keep up; always Half with TunnelDetail Low), Full (for every pixel) or Half (for every two side by side).</summary>
+    public string TunnelShading { get; set; } = "Auto";
     /// <summary>
     /// The web as the server sets it (its TunnelWeb and TunnelWebDensity) rather than TunnelBranches and TunnelWeb above. Where a server
     /// doesn't say (one older than 0.8.27), those above count. Set in the drive panel's Visuals too.
