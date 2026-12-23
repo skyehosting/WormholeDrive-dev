@@ -3,6 +3,7 @@ using Keen.Game2.Simulation.GameSystems.Identities;
 using Keen.Game2.Simulation.GameSystems.Ownership;
 using Keen.Game2.Simulation.GameSystems.Permissions;
 using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
+using Keen.Game2.Simulation.WorldObjects.CubeGrids;
 using Keen.VRage.Core.Game.Components;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.Library.Utils;
@@ -17,6 +18,8 @@ internal sealed class DriveAccess(Session session)
     private static readonly StringId FullUse = StringId.Get("Unrestricted");
     /// <summary>What the game calls a block its owner has opened to all (PermissionsConfig.def).</summary>
     private const string Everyone = "Everyone";
+    /// <summary>What SE2 Online calls a whole ship or station that its owner has shared with everyone (its WorldSocial).</summary>
+    private const string EveryoneOnline = "Y51.Everyone";
     private bool _failed;
 
     /// <summary>Whether a player may use it: it is theirs, their faction's, or shared with everyone.</summary>
@@ -31,6 +34,10 @@ internal sealed class DriveAccess(Session session)
     /// it can't be told it is taken for shared: then nobody inside is dropped out by somebody who may not.</summary>
     public bool OpenToAll(WormholeDriveComponent drive) => Ask(drive, () => drive.Grid.Entity.TryGet<OwnershipComponent>() is { } owned && owned.Owner != default
         && !session.Get<IdentitiesSessionComponent>().IsNPC(owned.Owner) && drive.Entity.TryGet<BlockPermissionsComponent>()?.AccessGroup.String == Everyone, otherwise: true);
+
+    /// <summary>Whether strangers can use it: it is shared with everyone itself, or the whole ship is. Where it can't be told, they can.</summary>
+    public bool StrangersMayUse(WormholeDriveComponent drive) => OpenToAll(drive)
+        || Ask(drive, () => drive.Grid.Entity.TryGet<GridPermissionsComponent>()?.BuildPermissions.String is Everyone or EveryoneOnline, otherwise: true);
 
     /// <summary>The player a drive's ship or station belongs to, as they are kept in files (<see cref="Asker.Key"/>); empty: nobody.</summary>
     public string OwnerOf(WormholeDriveComponent drive)

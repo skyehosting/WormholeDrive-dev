@@ -128,6 +128,8 @@ internal sealed class Places
             return;
         Told?.Invoke(arrived.Drive, arrived.Text);
         _lists.Aimed(arrived.Drive);
+        if (!arrived.There)
+            return; // (Still far away: which gates stand there, and where, isn't to be seen from here.)
         if (trip.Hole!.Goal!.Where.Kind == GoalKind.Station && Stations.All.TryGetValue(trip.Hole.Goal.Id, out StationPlace? station))
             ShowGates(arrived.Drive, station);
         else if (Aims.IsGate(trip.Hole.Goal.Id))
