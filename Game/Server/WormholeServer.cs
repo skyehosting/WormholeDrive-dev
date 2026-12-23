@@ -62,7 +62,8 @@ internal sealed class WormholeServer
     private long _nextId = 1;
     private long _updateTold;
     private readonly NegativeExits _negative;
-    private TickMeter? _meter;
+    private TickMeter? _meter, _askedMeter;
+    private double _askedMs; // what switching off and requests have taken of this tick
 
     private WormholeServer(Session session)
     {
@@ -184,9 +185,12 @@ internal sealed class WormholeServer
             long from = System.Diagnostics.Stopwatch.GetTimestamp();
             server.Tick();
             if (!server.Rules.Benchmark)
-                server._meter = null;
+                (server._meter, server._askedMeter) = (null, null);
             else if ((server._meter ??= new TickMeter()).Add(server._now, System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds, server._trips.Trips.Count) is { } told)
                 WormholeDrive.WormholePlugin.Say($"{told} {server._holes.Count} wormholes open.");
+            if (server.Rules.Benchmark && (server._askedMeter ??= new TickMeter("of that, switching off, requests and entrance lines")).Add(server._now, server._askedMs, server._trips.Trips.Count) is { } asked)
+                WormholeDrive.WormholePlugin.Say(asked);
+            server._askedMs = 0;
         }
         catch (Exception ex)
         {
@@ -231,7 +235,7 @@ internal sealed class WormholeServer
         });
         if (now - _drivesAt > 1)
             Guard("drives", () => FindDrives(now));
-        Guard("shutting down", () => _shutdowns.Tick(now)); // (before the drives themselves: a core about to burst is saved by its switch)
+        Timed("shutting down", () => _shutdowns.Tick(now)); // (before the drives themselves: a core about to burst is saved by its switch)
         foreach (WormholeDriveComponent drive in _drives)
             Guard("drive", () => UpdateDrive(drive, seconds));
         Guard("opening", () =>
@@ -239,11 +243,11 @@ internal sealed class WormholeServer
             foreach ((Plot plot, JumpPath path) in _opener.Ready(now)) // (one by one: each keeps clear of the one before)
                 Guard("opening", () => OpenShipWormhole(plot, path));
         });
-        Guard("requests", () => _requests.Tick(now));
-        Guard("entry notes", () => _entryNotes.Tick(_holes, _drives, ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button), now));
+        Timed("requests", () => _requests.Tick(now));
+        Timed("entry notes", () => _entryNotes.Tick(_holes, _drives, ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button), now));
         _untold.Tick(seconds);
         Guard("gates", () => _restore.Tick(_drives, now, this));
-        Guard("gates built again", () => _gatesAgain.Tick(_drives, Standing(), now, this));
+        Timed("gates built again", () => _gatesAgain.Tick(_drives, Standing(), now, this));
         if (WormholeDrive.Game.Hooks.StationNetwork.On)
             Guard("station gates", () => _stationGates.Tick(now));
         Guard("escorts", () => _escorts.Tick(now, seconds, _holes));
@@ -285,6 +289,14 @@ internal sealed class WormholeServer
     /// <summary>When each drive's panel was last worked out.</summary>
     private readonly Dictionary<WormholeDriveComponent, double> _paneled = new();
     private readonly Dictionary<string, double> _lastFailure = new();
+
+    /// <summary>A part with a line of its own in the benchmark (<see cref="_askedMeter"/>).</summary>
+    private void Timed(string part, Action action)
+    {
+        long from = System.Diagnostics.Stopwatch.GetTimestamp();
+        Guard(part, action);
+        _askedMs += System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+    }
 
     private void Guard(string part, Action action)
     {
@@ -1167,7 +1179,7 @@ internal sealed class WormholeServer
     }
 
     /// <summary>A player asks something in a drive's panel.</summary>
-    public void Asked(ClientId client, WormholeDriveComponent drive, string request) => Guard("a request", () => _requests.Asked(client, drive, request, _now));
+    public void Asked(ClientId client, WormholeDriveComponent drive, string request) => Timed("a request", () => _requests.Asked(client, drive, request, _now));
 
     /// <summary>A hotbar, somebody's, asks something of a drive.</summary>
     public void Pressed(WormholeDriveComponent drive, Request request) => Guard("a hotbar's request", () => _requests.Pressed(drive, request));
