@@ -15,7 +15,7 @@ internal sealed class Names : ISignatureTypeProvider<string, object>
     private static readonly Regex MadeUp = new(@"(?<=>\w__(?:DisplayClass|AnonymousType|AnonymousDelegate|locals|wrap|Finally)?)\d+(?:_\d+)*|(?<=>g__\w+\|)\d+(?:_\d+)*|(?<=^<)\d+(?=>__)|(?<=>F)[0-9A-F]{64}(?=__)");
 
     // A local that a lambda uses, or that has to last over an await, is kept in a field of its name: it is a local all the same.
-    private static readonly Regex Keeps = new(@"^<>c__DisplayClass|^<.*>d__\d"), Local = new(@"^\w+$|(?<=^<)\w+(?=>5__\d+$)");
+    private static readonly Regex Keeps = new(@"^<>c__DisplayClass|^<.*>d(__\d|`|$)"), Local = new(@"^\w+$|(?<=^<)\w+(?=>5__\d+$)|(?<=^<>3__)\w+$");
     private static readonly Regex Space = new(@"[\w.]+::"), Arity = new(@"`\d+");
 
     /// <summary>For reading: without the namespaces.</summary>

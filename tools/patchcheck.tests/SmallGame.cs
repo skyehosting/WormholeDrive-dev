@@ -67,11 +67,20 @@ internal sealed class SmallGame : IDisposable
 
             public int[] Table() => new[] { 3, 1, 4, 1, 5, 9, 2, 6 };
 
-            public IEnumerable<int> Count(int to)
+            public IEnumerable<int> Count(int limit)
             {
-                for (int i = 0; i < to; i++)
+                for (int i = 0; i < limit; i++)
                     yield return i * 3;
             }
+
+            public List<T> Pick<T>(List<T> all, T not) where T : class => all.FindAll(one => one != not);
+
+            public Func<Task> Later(int wait) => async () =>
+            {
+                int half = wait / 2;
+                await Task.Delay(wait);
+                Log.Write("later" + half);
+            };
 
             async Task<int> ILoads<int, string>.Load(string label)
             {

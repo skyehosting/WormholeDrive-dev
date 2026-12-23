@@ -19,6 +19,8 @@ public class FingerprintTests
     [InlineData("no longer tried", "Read", "return -1;", "throw;")]
     [InlineData("in a table", "Table", "5, 9", "9, 5")]
     [InlineData("in an iterator", "Count", "i * 3", "i * 4")]
+    [InlineData("in a lambda for any type", "Pick", "one != not", "one == not")]
+    [InlineData("after an await in a lambda", "Later", "\"later\"", "\"much later\"")]
     [InlineData("after an await", "Load", "label.Length + 1", "label.Length + 2")]
     public void Finds(string what, string method, string old, string now)
     {
@@ -32,6 +34,9 @@ public class FingerprintTests
     [InlineData("only compiled again", "", "")]
     [InlineData("another name for a local", "kept", "held")]
     [InlineData("another name for a local that a lambda uses", "gained", "won")]
+    [InlineData("another name for one that a lambda for any type uses", " not", " without")]
+    [InlineData("another name for one that lasts over an await in a lambda", "half", "part")]
+    [InlineData("another name for one that an iterator is given", "limit", "most")]
     [InlineData("another name for a local that lasts over an await", "had", "got")]
     [InlineData("another name for what it takes", "label", "title")]
     [InlineData("a name for its lambda's", "s => s < gained", "speed => speed < gained")]
@@ -43,7 +48,7 @@ public class FingerprintTests
     public void PassesOver(string what, string old, string now)
     {
         using SmallGame before = new(), after = new(old.Length == 0 ? SmallGame.Source : SmallGame.Source.Replace(old, now), at: "D:\\another\\pc\\Ship.cs");
-        foreach (string method in new[] { "Step", "Read", "Table", "Count", "Load" })
+        foreach (string method in new[] { "Step", "Read", "Table", "Count", "Pick", "Later", "Load" })
         {
             Assert.True(before.Inside(method).Fingerprint() == after.Inside(method).Fingerprint(), $"{what}: {method}");
             Assert.Equal(0, SideBySide.Of(before.Inside(method), after.Inside(method)).Changes);
@@ -60,7 +65,7 @@ public class FingerprintTests
     }
 
     [Fact]
-    public void NothingIsAnotherInTheSameFile()
+    public void NothingIsAnotherInTheSameProgram()
     {
         using SmallGame once = new(), again = new();
         Assert.Equal(once.All.Select(i => i.Fingerprint()), again.All.Select(i => i.Fingerprint()));

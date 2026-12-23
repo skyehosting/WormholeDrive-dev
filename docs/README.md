@@ -334,7 +334,8 @@ It is a warning and stops nothing. The `tools\patchcheck` line above takes one o
 1. `--show`, and look at each method it lists (`~` changed, `-` gone, `+` new) and at the hook of ours named with it. A newer
    compiler at Keen's can write the same thing differently: side by side shows that too.
 2. `--write`, also when nothing changed, and after adding a hook. Only fingerprints go into the file, no game code.
-3. Keep a copy of this version's `Game2\*.dll` for the next time, outside the repo: they are Keen's and never go into git.
+3. Keep a copy of this version's own program files (`VRage*.dll`, `Game2*.dll`, `SpaceEngineers2.dll`) for the next time,
+   outside the repo: they are Keen's and never go into git.
 
 It doesn't see names that are looked up inside a method of ours, nor what the game's methods call in turn.
 `dotnet test tools\patchcheck.tests -c Release` tries it on small programs of its own.
