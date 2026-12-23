@@ -1,8 +1,10 @@
 // SE2Core - shared prototype core. VENDORED from the prototype-engineers skill (core\). It changes
 // only with a skill update; scripts\update-core.ps1 then refreshes this copy. Do not edit either.
+// THIS COPY DIFFERS, and update-core.ps1 would undo it: errors that aren't ours are written down whole (Note, with ErrorTally and
+// ErrorWay from Rules\), and the guard passes over methods without a token instead of failing on them (Token). After a refresh, put
+// both back; the second belongs in the skill's own core too.
 using System.Diagnostics;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Keen.VRage.Core;
 using Keen.VRage.Library.Utils;
@@ -305,7 +307,7 @@ internal sealed class Feature
     }
 
     private static readonly ErrorTally Foreign = new();
-    private static readonly ConditionalWeakTable<Exception, object> Noted = new();
+    private static readonly ErrorWay Way = new(Harmony.GetOriginalMethodFromStackframe);
 
     /// <summary>Harmony throws an error that isn't ours anew from here: whoever logs it further up, the game too,
     /// has it begin at our hook and not where it did. So it goes into our log first, whole, and to disk at once, as
@@ -315,7 +317,7 @@ internal sealed class Feature
         try
         {
             // On its way up it may pass more of our hooks, thrown anew at each: only the first saw where it began.
-            if (!Noted.TryAdd(ex.GetBaseException(), "seen") || Foreign.Hear(Kind(ex), Environment.TickCount64 / 1000.0) is not { } heard)
+            if (!Way.Begins(ex, frames) || Foreign.Hear(Kind(ex), Environment.TickCount64 / 1000.0) is not { } heard)
                 return;
             string through = frames.Length > 0 && Harmony.GetOriginalMethodFromStackframe(frames[^1]) is { DeclaringType: { } type } target
                 ? $"{type.Name}.{target.Name} (hooked: {HooksAt(target)})" : "a method we hook";

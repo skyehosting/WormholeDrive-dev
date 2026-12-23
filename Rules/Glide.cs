@@ -9,6 +9,8 @@ namespace WormholeDrive.Rules;
 /// the gas that is told so much further on (in finer steps than the way itself, a fifth of them).
 /// Classic is left as it was: its clouds, its sky and its stars stream by the picture's own clock, evenly, and a box that moved would shake
 /// them. The Citizen tunnel gives way to it before an end, and this with it.
+/// It is even from one step of the world to the next. Where pictures come faster or slower than those (60 a second), some show the same step
+/// again or pass one over, and the walls stand and jump with them: only the shader, which has the picture's own clock, can mend that.
 /// </summary>
 public static class Glide
 {
