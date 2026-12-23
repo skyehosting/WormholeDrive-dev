@@ -138,10 +138,13 @@ internal sealed class PlacesView
             _holder = null;
     }
 
+    /// <summary>No panel has the list, or one that is no longer on the screen.</summary>
+    private static bool Free => _holder == null || _holder._view.GetVisualRoot() == null;
+
     /// <summary>The list is this panel's from now on, if no other one has it.</summary>
     private void Take()
     {
-        if (_holder == null)
+        if (Free)
         {
             _holder = this;
             _waited = 0;
@@ -154,7 +157,7 @@ internal sealed class PlacesView
 
     private void Watch()
     {
-        if (_holder == null)
+        if (Free)
         {
             Take();
             return;

@@ -12,7 +12,7 @@ internal sealed class ExitFinder(Session session, ExitSearch search, double radi
     private Landing? _look;
 
     /// <summary>The place it is after, or has found: nobody else's exit goes there meanwhile.</summary>
-    public (Vector3D Centre, double Radius)? Kept => search.Place is { } place ? (place.Centre, radius) : null;
+    public ExitWay? Kept => search.Place is { } place ? new ExitWay(place.Centre, place.Axis, radius) : null;
 
     /// <summary>The place that was found to be clear; null as long as there is none.</summary>
     public ExitPlace? Found { get; private set; }

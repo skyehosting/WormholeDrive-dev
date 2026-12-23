@@ -69,8 +69,7 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
         Vector3D at = At(drive);
         double away = (goal.Where.Middle - at).Length();
         // (One that was out of reach as it was opened ends on the way; one that has come into reach since then ends there.)
-        double near = (goal.Where.Kind == GoalKind.Station ? Math.Max(rules.StationArrivalMetres, goal.Where.Zone + 1000) : rules.SignatureArrivalMetres) + Arrival.Over(goal.Where, rules, planets.All(now)) + 5000;
-        bool leg = goal.Towards && away > near;
+        bool leg = goal.Towards && away > Around(goal, rules, now);
         goals.Arrived(drive.GateId, goal.Pick, leg);
         drive.Changed = true;
         if (!leg)
@@ -78,6 +77,18 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
         double left = (Arrival.WayTo(at, goal.Where.Middle, Arrival.UsualRoom(rules), planets.All(now))?.Distance ?? away) / 1000;
         return (drive, PlaceTexts.Closer(goal.Name, left, rules));
     }
+
+    /// <summary>What a ship is slowed to once it is out, in m/s: near a station, but not high above one on the ground, nor half way to it. 0: it isn't.</summary>
+    public double SlowTo(Trip trip, double now)
+    {
+        WormholeConfig rules = config();
+        return trip.Hole?.Goal is { Where.Kind: GoalKind.Station } goal && rules.ShipExitSpeed <= 0 && Arrival.Over(goal.Where, rules, planets.All(now)) <= 0
+            && (goal.Where.Middle - trip.ComeOut).Length() <= Around(goal, rules, now) ? rules.StationArrivalSpeed : 0;
+    }
+
+    /// <summary>Whoever comes out no further from a goal than this has got there.</summary>
+    private double Around(FlightGoal goal, WormholeConfig rules, double now) =>
+        (goal.Where.Kind == GoalKind.Station ? Math.Max(rules.StationArrivalMetres, goal.Where.Zone + 1000) : rules.SignatureArrivalMetres) + Arrival.Over(goal.Where, rules, planets.All(now)) + 5000;
 
     private Aim AimOf(WormholeDriveComponent drive) => aims.Of(drive.GateId, () => Discoveries.HasAntenna(drive));
 

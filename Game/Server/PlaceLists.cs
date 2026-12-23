@@ -31,9 +31,11 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
 
     public required SignatureWatch Signatures { get; init; }
     private int _round;
+    private Requests? _requests;
 
     public void Serve(Requests requests)
     {
+        _requests = requests;
         requests.On("watch", (asker, drive, request) => Watch(asker, drive, request.Id));
         requests.On("way", (asker, _, request) => ShowWay(asker, request.Id ?? ""));
     }
@@ -52,7 +54,11 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
         if (_watchers.Values.MinBy(w => w.NextAt) is not { } watcher || watcher.NextAt > now())
             return;
         watcher.NextAt = now() + Every;
-        Send(watcher);
+        // (Whoever left the game a moment ago may have left their number to somebody else, who is to see nothing of theirs.)
+        if (_requests?.WhoIs(watcher.Who.Client)?.Key == watcher.Who.Key)
+            Send(watcher);
+        else
+            _watchers.Remove(watcher.Who.Client);
     }
 
     private void Hurry(Func<Watcher, bool> which)
@@ -66,7 +72,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
     {
         if (asker == null)
             return;
-        if (!_watchers.TryGetValue(asker.Client, out Watcher? watcher) || watcher.Drive != drive || watcher.Has.Round.ToString() != has && !watcher.Whole)
+        if (!_watchers.TryGetValue(asker.Client, out Watcher? watcher) || watcher.Drive != drive || watcher.Who.Key != asker.Key || watcher.Has.Round.ToString() != has && !watcher.Whole)
             _watchers[asker.Client] = watcher = new Watcher(asker, drive, new RowChanges(++_round, drive.GateId)) { NextAt = now() };
         watcher.SeenAt = now();
     }

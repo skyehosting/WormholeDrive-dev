@@ -96,7 +96,7 @@ internal sealed class WormholeServer
             journal.LoadLegacyFile();          // the in-save store is unavailable: read and write the side file as before
         _dampenerRestore = new DampenerRestore(session, journal.TakeHeld());
         _untouched = new Untouched(session, people: true);
-        _space = new Space(session, _planets, Standing, GateFaces);
+        _space = new Space(session, _planets, Standing, GateFaces, ExitWays);
         _trips = new TripRunner(session, () => Rules, _news, _watch, journal, _untouched, new Dropouts(_planets, _space, _news, _untold = journal.Untold));
         _trips.Reopen = Reopen;
         _opener = new ShipOpener(session, () => Rules, _planets) { Standing = Standing, Space = _space };
@@ -134,6 +134,7 @@ internal sealed class WormholeServer
         _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
         _places.Told += (drive, text) => Tell(drive, text, good: true);
         _opener.GoalOf = _places.Goals.Of;
+        _trips.SlowTo = trip => _places.Goals.SlowTo(trip, _now);
         _trips.CameOut += trip => Guard("an arrival", () => _places.CameOut(trip));
         _signatures = new Signatures(session, _places.Signatures, () => Rules, _people, _requests, _news) { Drives = () => _drives, Holes = () => _holes };
         _places.Settling += _signatures.Settle;
@@ -184,6 +185,10 @@ internal sealed class WormholeServer
     /// <summary>Every gate, with the way ships fly into it.</summary>
     private IReadOnlyList<GateFace> GateFaces() =>
         _holes.SelectMany(h => h.Mouths).Where(m => m is { Dark: false, Kind: MouthKind.Gate } && m.Cycle.PhaseAt(m.Age(_now)) != MouthPhase.Closed).Select(m => new GateFace(m.Door.Centre, m.Door.Axis, m.Cycle.Radius)).ToList();
+
+    /// <summary>Every exit of a ship's wormhole, with the way ships fly out of it.</summary>
+    private IReadOnlyList<ExitWay> ExitWays() =>
+        _holes.SelectMany(h => h.Mouths).Where(m => m is { Dark: false, Kind: MouthKind.Exit } && m.Cycle.PhaseAt(m.Age(_now)) != MouthPhase.Closed).Select(m => new ExitWay(m.Door.Centre, m.Door.Axis, m.Cycle.Radius)).ToList();
 
     public static WormholeServer? For(Session? session) => session != null && Running.TryGetValue(session, out var server) ? server : null;
 

@@ -152,7 +152,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     private double _polledAt;
 
     /// <summary>The places kept for exits that are being looked for: no two ships get the same.</summary>
-    private IEnumerable<(Vector3D Centre, double Radius)> Kept(ExitFinder? but) => _plots.Where(p => p.Finder != null && p.Finder != but).Select(p => p.Finder!.Kept).OfType<(Vector3D, double)>().ToList();
+    private IReadOnlyList<ExitWay> Kept(ExitFinder? but) => _plots.Where(p => p.Finder != null && p.Finder != but).Select(p => p.Finder!.Kept).OfType<ExitWay>().ToList();
 
     /// <summary>
     /// How far a drive's next jump goes: price, charging, coolant, panel and the jump itself all ask this. To a place, by the way
