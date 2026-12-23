@@ -140,6 +140,19 @@ public class RunOnTests(ITestOutputHelper output)
         Assert.Null(runs.Told);
     }
 
+    /// <summary>In the material it can't be taken for what stands there otherwise, wherever a trip is, and comes back finely enough.</summary>
+    [Fact]
+    public void It_stands_clear_of_everything_else_in_the_material()
+    {
+        Assert.Equal(2f, RunOn.InMaterial(null, 2f));
+        for (double run = -RunOn.Hour / 2; run <= RunOn.Hour / 2; run += 17.123)
+        {
+            float there = RunOn.InMaterial((float)run, 2f);
+            Assert.True(there > 1000);
+            Assert.InRange(there - RunOn.Above - run, -0.002, 0.002);
+        }
+    }
+
     /// <summary>
     /// A world that can't keep up (four steps in the time of five): the walls go more slowly, as the world does, but evenly. A world that stands: so do
     /// the walls, a moment on. And one that lost half a second, or a picture's clock that did: nothing jumps by more than the walls run on.

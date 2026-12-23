@@ -6,6 +6,9 @@
 //                                4 a bolt of lightning (FieldMesh.Bolt: x along it, plus 2 on the second card, y across; colour: life, seed)
 //                                3 the shroud: the space behind a mouth, which hides a ship passing through from outside
 //                                5 a streamer off a corner of the ship in the tunnel (FieldMesh.Bolt, first card; colour: strength, seed)
+//                                the Citizen tunnel's own shader (TUNNEL_CITIZEN) knows that it is one: there, from 1000 up, how far along the ship is less 6 radii
+//                                for every second on this picture's clock, plus 16384: so the walls go by evenly however many pictures there are to a step
+//                                of the world (Rules/RunOn.cs); below, that isn't told
 //   HighlightFalloffPower        which way it flows: 1 in (an entrance, and a station gate), -1 out (an exit; -2: out of the dark passage); 0 (unused now) a gate open from both sides, 3 the tunnel of the dark passage
 //   CollisionHighlightDistance   a mouth and its cards: steps of the march through the clouds, quality against cost
 //                                the tunnel (which marches as many steps whatever it says): how much of the web it is one strand of,
@@ -15,8 +18,7 @@
 //                                of itself (SWAYS), and 32 for every thirty-second of the detail left out of its walls (DETAIL there;
 //                                effects.json TunnelDetail)
 //   EmissivityStrength           brightness
-//   AnimationSpeedFar            the Citizen tunnel: x how far along the ship is less 6 radii for every second on this picture's clock, y whether that
-//                                is told (1): so the walls go by evenly however many pictures there are to a step of the world (Rules/RunOn.cs)
+//   AnimationSpeedFar            must stay 0: the game's vertex shader moves TexCoordFar by it as time goes
 //   AnimationSpeed               how bright the tunnel is, and the light that runs along ships in it
 //   TexCoordFar                  mouth: the point in units of the radius, across the axis.
 //                                tunnel: the place on one of the six walls of its box (FieldMesh.Tunnel)
@@ -5042,12 +5044,14 @@ void __MaterialPixel(
             look.flies = (sizeBits & 0x2000u) != 0u && !landed ? 1.0f : 0.0f;
             // (The Citizen walls run on by the picture's clock from the world's last step. But never far from what that step said: where the world stands,
             // so do they. The clock in milliseconds once it is so late that the other is no finer.)
-            if (CITIZEN > 0.5f && materialInstance.AnimationSpeedFar.y > 0.5f && look.flies < 0.5f && look.cells > 0.5f)
+#ifdef TUNNEL_CITIZEN
+            if (materialInstance.RefractiveIndex > 1000.0f && look.flies < 0.5f && look.cells > 0.5f)
             {
                 float hour = Engine_.AnimationFrameTime < 8192.0f ? fmod(Engine_.AnimationFrameTime, 3600.0f) : float(uint(Engine_.AnimationFrameTimeSpan) % 3600000u) * 0.001f;
-                float on = hour * TUNNEL_FLOW + materialInstance.AnimationSpeedFar.x - look.path;
+                float on = hour * TUNNEL_FLOW + (materialInstance.RefractiveIndex - 16384.0f) - look.path;
                 look.path += clamp(on - 3600.0f * TUNNEL_FLOW * floor(on / (3600.0f * TUNNEL_FLOW) + 0.5f), -1.0f, 1.5f);
             }
+#endif
             if (landed) look.cleared = float((packed >> 18) & 127u) / 127.0f;
             look.clearAt = Deep(entityInstanceCustomData.Scale);
             look.farSky = farKnown ? 1.0f : 0.0f;
