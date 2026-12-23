@@ -97,6 +97,7 @@ internal sealed class WormholeClient : IDisposable
     private ScreenTone? _tone;
     /// <summary>Never shown: it has the game compile the shader as the world loads.</summary>
     private WarmTunnels? _warm;
+    private WarmMouth? _warmMouth;
     private readonly DetailChoice _detail = new();
     /// <summary>Followed all the time, so that it is settled when a ride begins.</summary>
     private readonly PictureClock _picture = new();
@@ -401,11 +402,9 @@ internal sealed class WormholeClient : IDisposable
         if (!_greeted)
         {
             _greeted = true;
-            // Made now, not at the first wormhole: the game compiles the shader, which can take a while the first time, once
-            // something is made of the material, seen or not.
             _mouthMaterials ??= MouthMaterials.Create(_effects.Current);
             _tunnelMaterial ??= FieldMaterial.Tunnel(_effects.Current);
-            _warm ??= new WarmTunnels(_effects.Current);
+            Warm();
             // And what is drawn behind solid things (lightning, the sparks) has a state of its own, which has to be ready when lightning strikes.
             // So has the glass of those who go through, and that has to be ready before they do.
             if (!FieldMaterial.Plain(_effects.Current))
@@ -1112,6 +1111,19 @@ internal sealed class WormholeClient : IDisposable
             : "Markers: fading back in, the player's own place is through the exit ahead of the view.");
     }
 
+    /// <summary>
+    /// Makes one of everything now, not at the first wormhole: the game compiles a shader, which can take a while the first time, once
+    /// something is made of its material, seen or not. The opening first: it is what is seen first.
+    /// </summary>
+    private void Warm()
+    {
+        (WarmMouth? mouth, WarmTunnels? tunnels) = (_warmMouth, _warm);
+        _warmMouth = new WarmMouth(_effects.Current);
+        _warm = new WarmTunnels(_effects.Current);
+        mouth?.Dispose(); // (only now: the game lets go of what nothing is made of any more)
+        tunnels?.Dispose();
+    }
+
     /// <summary>Settings changed: everything drawn is made again with them.</summary>
     private void Rebuild()
     {
@@ -1132,8 +1144,7 @@ internal sealed class WormholeClient : IDisposable
         _streamers?.Dispose();
         _streamers = null;
         _bolts = null;
-        _warm?.Dispose();
-        _warm = null;
+        Warm();
         foreach ((MouthNews news, double openedAt) in mouths)
             Show(news, openedAt);
         if (_ride != null)
@@ -1301,6 +1312,7 @@ internal sealed class WormholeClient : IDisposable
         Release("the tunnel's detail", _detail);
         HalfShading.Wanted = false;
         Release("the ride", _ride);
+        Release("the opening kept ready", _warmMouth);
         Release("the tunnel kept ready", _warm);
         Release("the far end", _ahead?.Place);
         foreach (ShownMouth mouth in _mouths.Values)
