@@ -63,8 +63,8 @@ internal sealed class Signatures
     {
         Wormhole hole = exit.Hole;
         if (hole.Mouths.Count != 2 || hole.DarkSeconds == null && (hole.OwnersGate || hole.Owners.Count == 0))
-            return; // (behind a gate, or from a save that doesn't say whose it is)
-        _watch.Exit(exit.Id, hole.DarkSeconds != null ? null : hole.Drive is { } drive ? WhoseOf(drive) : WhoseOf(hole.Owners[0]), exit.Door.Centre, 2 * exit.Cycle.Radius);
+            return; // (behind a gate, or from a save that doesn't say whose it is; by its name, as the drive itself may be gone by now)
+        _watch.Exit(exit.Id, hole.DarkSeconds != null ? null : WhoseOf(hole.Owners[0]), exit.Door.Centre, 2 * exit.Cycle.Radius);
     });
 
     /// <summary>Two stations are linked by their players, now and not before the world was loaded.</summary>
