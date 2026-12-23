@@ -32,6 +32,9 @@ public sealed record News
     public RulesNews? Rules { get; init; }
     public AlarmNews? Alarm { get; init; }
     public GateShown? Gate { get; init; }
+    public PlacesNews? Places { get; init; }
+    public PlaceChanges? PlaceChanges { get; init; }
+    public WayNews? Way { get; init; }
 
     public string ToJson() => JsonSerializer.Serialize(this, Compact);
     public static News? Parse(string json) => JsonSerializer.Deserialize<News>(json, Compact);
@@ -129,7 +132,11 @@ public sealed record GateShown(string Drive, Spot From, Spot Centre, Spot Axis, 
 
 public enum Tone { Info, Refused }
 
-public sealed record Notice(string Title, string Text, Tone Tone);
+public sealed record Notice(string Title, string Text, Tone Tone)
+{
+    /// <summary>A sound of the game's own that goes with it. Games older than 0.9.2 show it without.</summary>
+    public string? Sound { get; init; }
+}
 
 /// <summary>A notice the player's own settings have a say in. Since 0.9.0; an older game passes over it.</summary>
 /// <param name="Kind">Which setting: <see cref="Entry"/> or <see cref="Crew"/>.</param>

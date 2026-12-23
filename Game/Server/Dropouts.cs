@@ -1,5 +1,4 @@
 using Keen.Game2.Simulation.GameSystems.Ownership;
-using Keen.Game2.Simulation.WorldObjects.SafeZones;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
 using Keen.VRage.Core.Game.Systems;
@@ -14,7 +13,7 @@ namespace WormholeDrive.Game.Server;
 /// planets' pull and safe zones, and lets two a tick go, so that a whole convoy doesn't make the server stumble. The trips themselves
 /// stay TripRunner's.
 /// </summary>
-internal sealed class Dropouts(Session session, Planets planets, ServerNews news, Untold untold)
+internal sealed class Dropouts(Planets planets, Space space, ServerNews news, Untold untold)
 {
     private const int EachTick = 2, MostMoves = 6;
     private const double KeptAfter = 5; // seconds a place is kept once they are out
@@ -70,9 +69,7 @@ internal sealed class Dropouts(Session session, Planets planets, ServerNews news
     private List<(Vector3D Centre, double Radius)> Closed(double now)
     {
         var closed = planets.All(now).Select(p => (p.Centre, p.GravityRadius)).ToList();
-        foreach (Entity e in session.GetEntitiesOfType<SafeZoneComponent>())
-            if (!e.Gone() && e.Get<SafeZoneComponent>() is { } zone && zone.WorldArea.Radius > 1)
-                closed.Add((zone.WorldArea.Center, zone.WorldArea.Radius));
+        closed.AddRange(space.Guarded());
         return closed;
     }
 }

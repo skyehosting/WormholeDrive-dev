@@ -8,7 +8,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 20;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown
+    private const int Newest = 21;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -138,6 +138,24 @@ public sealed record WormholeConfig
     public double StationGateMarginMetres { get; init; } = 30;
     /// <summary>Each prebuilt gate stands this far from the station centre (1 km by default). Set it to 0 to sit just outside the force field instead.</summary>
     public double StationGateFromCentreMetres { get; init; } = 1000;
+
+    // Flying to a place
+    /// <summary>Ships can fly to a place picked in the drive's panel, whichever way they point. Off: straight ahead only, as before.</summary>
+    public bool JumpToPlaces { get; init; } = true;
+    /// <summary>How far from the middle of a station ships come out. More where its safe zone or the ship is too big for that.</summary>
+    public double StationArrivalMetres { get; init; } = 1000;
+    /// <summary>The furthest from a place that somebody marked that ships come out. Never nearer than half of it.</summary>
+    public double SignatureArrivalMetres { get; init; } = 1000;
+    /// <summary>Near a station ships are slowed to this once they are clear of their exit, in m/s. 0: they go on as fast as they went in.</summary>
+    public double StationArrivalSpeed { get; init; } = 50;
+
+    // The list of places
+    /// <summary>How near a ship with a working drive and antenna must come to a station for those aboard to know it from then on. 0: nothing is found.</summary>
+    public double DiscoverKm { get; init; } = 10;
+    /// <summary>How many places each player can mark. 0: none.</summary>
+    public double SetPointsPerPlayer { get; init; } = 20;
+    /// <summary>A player's list is dropped after so many days without them. 0: never.</summary>
+    public double ForgetPlayersDays { get; init; }
 
     // Who shares a tunnel
     /// <summary>"everyone" who takes the same wormhole, only those of one "faction", or each ship alone ("private"). Anyone can take any wormhole, and all come out at the same exit.</summary>
@@ -351,6 +369,12 @@ public sealed record WormholeConfig
             StationGateMetres = In(StationGateMetres, 5, 1000, d.StationGateMetres),
             StationGateMarginMetres = In(StationGateMarginMetres, 0, 5000, d.StationGateMarginMetres),
             StationGateFromCentreMetres = In(StationGateFromCentreMetres, 0, 100_000, d.StationGateFromCentreMetres),
+            StationArrivalMetres = In(StationArrivalMetres, 300, 5000, d.StationArrivalMetres),
+            SignatureArrivalMetres = In(SignatureArrivalMetres, 300, 5000, d.SignatureArrivalMetres),
+            StationArrivalSpeed = StationArrivalSpeed <= 0 ? 0 : In(StationArrivalSpeed, 10, 500, d.StationArrivalSpeed),
+            DiscoverKm = In(DiscoverKm, 0, 100, d.DiscoverKm),
+            SetPointsPerPlayer = In(SetPointsPerPlayer, 0, 100, d.SetPointsPerPlayer),
+            ForgetPlayersDays = In(ForgetPlayersDays, 0, 3650, d.ForgetPlayersDays),
             HeatBase = In(HeatBase, 0, 1e6, d.HeatBase),
             HeatPer1000Km = In(HeatPer1000Km, 0, 1e6, d.HeatPer1000Km),
             HoldHeatPerMW = In(HoldHeatPerMW, 0, 1000, d.HoldHeatPerMW),

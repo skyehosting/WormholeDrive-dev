@@ -27,7 +27,15 @@ internal static class DriveStatusView
     /// <param name="about">The drive's panel, as this player's game has it.</param>
     public static object Create(object about) => new StackPanel
     {
-        Spacing = 8, DataContext = about,
+        DataContext = about, Children = { Needs(), new PlacesView(((WormholeDriveDetailModel)about).Ask, TextSize()).View },
+    };
+
+    /// <summary>The height the game writes its panels in.</summary>
+    private static double TextSize() => Application.Current is { } game && game.TryGetResource("Text-Size-Medium", null, out object? size) && size is double height ? height : 24;
+
+    private static StackPanel Needs() => new()
+    {
+        Spacing = 8,
         Children =
         {
             Line(nameof(WormholeDriveDetailModel.DetailTitle), null, FontWeight.Bold),

@@ -118,6 +118,11 @@ internal sealed record Coasting(Travellers Group, Vector3 Velocity, double Until
     public double NoSteeringBefore { get; init; }
     /// <summary>Nor does anything turn it until then: its gyros are its own again, but what they last aimed at lies where it came from.</summary>
     public bool Straight { get; init; }
+    /// <summary>What it is slowed to once it is out of the opening, in m/s (<see cref="ArrivalSpeed"/>). 0: it isn't.</summary>
+    public double SlowTo { get; init; }
+    /// <summary>Those on their feet aboard, whose places are taken anew as it begins to slow.</summary>
+    public Crew? Crew { get; init; }
+    public bool Slowing { get; set; }
 }
 
 /// <summary>A ship on its way out of an opening.</summary>

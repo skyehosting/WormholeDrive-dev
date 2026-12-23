@@ -7,7 +7,7 @@ namespace WormholeDrive.Game.Server;
 internal sealed class Mouth(long id, Doorway door, MouthCycle cycle, MouthKind kind, double openedAt, Wormhole hole)
 {
     public long Id { get; } = id;
-    public Doorway Door { get; } = door;
+    public Doorway Door { get; private set; } = door;
     public MouthCycle Cycle { get; } = cycle;
     public MouthKind Kind { get; } = kind;
     public double OpenedAt { get; private set; } = openedAt;
@@ -19,6 +19,13 @@ internal sealed class Mouth(long id, Doorway door, MouthCycle cycle, MouthKind k
     public void Wait() => Waiting = true;
 
     public void Open(double now) => (Waiting, OpenedAt) = (false, now);
+
+    /// <summary>It will open somewhere else than it was to: only as long as nobody has seen anything of it.</summary>
+    public void MoveTo(Vector3D centre)
+    {
+        if (Waiting)
+            Door = new Doorway(centre, Door.Axis);
+    }
 
     /// <summary>Nobody comes: it never opens.</summary>
     public void CallOff()

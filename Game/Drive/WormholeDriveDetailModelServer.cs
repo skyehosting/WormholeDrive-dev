@@ -153,7 +153,10 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
         {
             // Players' games send these: held to the slider's range here, so a broken or modified game can't send nonsense.
             case nameof(JumpKm):
+                float was = _drive.JumpKm;
                 _drive.JumpKm = float.IsFinite(JumpKm) ? Math.Clamp(JumpKm, 1f, MaxJumpKm) : _drive.JumpKm;
+                if (_drive.JumpKm != was)
+                    Server.WormholeServer.For(_drive.World)?.SliderMoved(_drive);
                 break;
             case nameof(OpenSeconds):
                 _drive.OpenSeconds = float.IsFinite(OpenSeconds) ? Math.Clamp(OpenSeconds, (float)Rules.WormholeConfig.LeastOpenSeconds, MaxOpenSeconds) : _drive.OpenSeconds;

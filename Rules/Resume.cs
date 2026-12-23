@@ -14,6 +14,9 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>It was held steady in its lane (the ShipsSway setting off): it neither swayed nor leant, so how it is turned has no lean
     /// in it to take off. A note written before 0.8.23 doesn't say so: then it swayed.</summary>
     public bool Still { get; init; }
+    /// <summary>The bends of its way round planets. Left out for a straight one, as it was before 0.9.2.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Bend[]? Round { get; init; }
     /// <summary>The way its entrance leads, along which its lane lies: not the way its exit leads, which may be another. Null in a note
     /// written before 0.9.0.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -25,6 +28,9 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>Its tunnel is a gate's between two stations, or lies behind one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OwnersGate { get; init; }
+    /// <summary>The place its wormhole was opened to. Null: straight ahead, and in a note written before 0.9.2.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoalNote? Goal { get; init; }
     /// <summary>Its tunnel was ended with it inside, and this is where it comes out: written down in the moment that was decided, so that a
     /// save made before it is out brings it out there too, and not at the exit. Null: it is on its way as planned.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
