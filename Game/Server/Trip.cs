@@ -61,9 +61,12 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public double StartedAt { get; init; }
 
     /// <summary>Null for a ship found stranded in a lane, which is only taken out.</summary>
-    public Voyage? Voyage { get; init; }
-    public Wormhole? Hole { get; init; }
-    public Mouth? ExitMouth { get; init; }
+    public Voyage? Voyage { get => _voyage; init => _voyage = value; }
+    /// <summary>The wormhole it is in, and the exit it is bound for. Another one's after <see cref="HandOver"/>.</summary>
+    public Wormhole? Hole { get => _hole; init => _hole = value; }
+    public Mouth? ExitMouth { get => _exitMouth; init => _exitMouth = value; }
+    /// <summary>Its place among that wormhole's riders, from going in until its stern is out.</summary>
+    public Seat Seat { get; } = new();
     public double HalfLength { get; init; }
     public double Width { get; init; }
 
@@ -86,6 +89,26 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public int Looked { get; set; }
     /// <summary>Holding its gyros off went wrong once, and the log says so.</summary>
     public bool HoldFailed { get; set; }
+
+    private Voyage? _voyage;
+    private Wormhole? _hole;
+    private Mouth? _exitMouth;
+
+    /// <summary>
+    /// Hands it to another wormhole on its way, or as it waits for its turn at the exit: from now on it is that one's rider and bound for
+    /// that exit, and what was begun at the old one is dropped. False, with nothing changed, if it is out or on its way out early.
+    /// </summary>
+    /// <param name="voyage">Its way there, from the time it set out (<see cref="StartedAt"/>).</param>
+    public bool HandOver(Wormhole hole, Mouth exit, Voyage voyage)
+    {
+        if (!Seat.HandTo(hole.Riders, leaving: Stage == TripStage.Done || Early))
+            return false;
+        (_hole, _exitMouth, _voyage) = (hole, exit, voyage);
+        (Stage, LeavingSince, Looked, Announced, Runs) = (TripStage.Riding, 0, 0, false, null);
+        Landing?.Dispose();
+        Landing = null;
+        return true;
+    }
 }
 
 /// <summary>Travellers just out of a wormhole, kept at their exit speed for a moment so the exit stays clear.</summary>

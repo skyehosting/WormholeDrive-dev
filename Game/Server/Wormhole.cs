@@ -35,8 +35,9 @@ internal sealed class Wormhole
     public double? UnsharedSince { get; set; }
     /// <summary>When someone was last in it, or on their way in or out.</summary>
     public double UsedAt { get; set; } = double.NegativeInfinity;
+    public Riders Riders { get; } = new();
     /// <summary>Ships that went in and haven't come out yet. A wormhole stays until they all have.</summary>
-    public int Riding { get; set; }
+    public int Riding => Riders.Count;
     /// <summary>What it cost; null for gates and the dark.</summary>
     public JumpQuote? Quote { get; init; }
     /// <summary>Its entrance is to close behind the first ship through.</summary>

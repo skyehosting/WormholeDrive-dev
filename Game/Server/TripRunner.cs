@@ -210,7 +210,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             why = Unstable;
             return false;
         }
-        mouth.Hole.Riding++;
+        trip.Seat.Take(mouth.Hole.Riders);
         _trips.Add(trip);
         WormholeDrive.WormholePlugin.Say($"Trip {trip.Id} begins: {group.Members.Count} travelling {path.Distance / 1000:0} km, {voyage.Seconds:0} s.");
         Log.Write($"Trip {trip.Id}{(dark ? " (dark)" : "")}{(trip.Still ? " (held steady)" : "")}: {group.Members.Count} travelling {path.Distance / 1000:0} km in lane {lane}{(shared.Count > 0 ? $" behind {shared.Count} more ({-trip.Course.Home:0} m back)" : "")}, {voyage.Seconds:0.0} s, in at {speedIn:0} m/s, out at {speed:0}, {gyros.Count} gyros off, set up in {System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds:0.0} ms.");
@@ -579,6 +579,23 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         return fallen;
     }
 
+    /// <summary>
+    /// Hands a trip to another wormhole's exit (<see cref="Trip.HandOver"/>). Everybody is told if its old exit was about to let it out,
+    /// and a save made from now on brings it out at the new one. False if it is on its way out already. (Nothing calls it yet: it is
+    /// there for the quick openings of 0.9.1, which also have to tell those aboard of their new end.)
+    /// </summary>
+    public bool HandOver(Trip trip, Wormhole hole, Mouth exit, Voyage voyage)
+    {
+        Mouth? old = trip.Announced ? trip.ExitMouth : null;
+        if (!trip.HandOver(hole, exit, voyage))
+            return false;
+        if (old != null && old.Id != exit.Id && !_emerging.Any(e => e.Mouth.Id == old.Id) && !_trips.Any(t => t.Announced && t.ExitMouth?.Id == old.Id))
+            news.ToAll(new News { Passing = Leaving(old) with { On = false } });
+        Settle(trip, exit.Door.Centre, exit.Door.Axis, DropWhy.Shut);
+        Log.Write($"Trip {trip.Id}: handed to wormhole {hole.Id}, {voyage.Remaining(trip.StartedAt):0.0} s from in to out.");
+        return true;
+    }
+
     /// <summary>How many are in a wormhole's tunnel, ships and people without one alike.</summary>
     public int Inside(Wormhole hole) => _trips.Count(t => t.Hole == hole && t.Stage != TripStage.Done);
 
@@ -589,11 +606,17 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         trip.ComeOut = drops.Place(trip, plan, at + axis * ahead, now) - axis * ahead;
         trip.Landing?.Dispose();
         trip.Landing = null;
+        Settle(trip, trip.ComeOut, axis, plan.Why);
+    }
+
+    /// <summary>Writes into its note where a trip comes out instead of at its exit.</summary>
+    private void Settle(Trip trip, Vector3D at, Vector3D axis, string why)
+    {
         if (trip.Note is not { } note)
             return;
         try
         {
-            TripNote told = note with { DropAt = trip.ComeOut, DropAxis = axis, DropWhy = plan.Why };
+            TripNote told = note with { DropAt = at, DropAxis = axis, DropWhy = why };
             trip.Note = told;
             journal.Revise(trip.Lane, note, told);
         }
@@ -742,7 +765,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         }
         WormholeDrive.WormholePlugin.Say($"Trip {trip.Id} out {(trip.Early ? "early" : "at the exit")}.");
         Log.Write($"Trip {trip.Id}: out {(trip.Early ? "early" : "at the exit")}{(trip.Storm is { } was1 ? $", {100 * was1.Lost:0}% of it gone after {was1.Next} blasts ({was1.OnHull} on it), {adrift.Count} pieces adrift" : "")}{(shift.LengthSquared() > 1 ? $", moved {shift.Length():0} m to clear room" : "")}.");
-        if (trip.Early && trip.Note is { } note)
+        if (trip.Note is { } note && (trip.Early || note.DropAt != null)) // (out before its note says: another still in there would be taken for it)
             journal.OutEarly(trip.Lane, note);
         if (trip.Drop is { } dropped)
             drops.Say(trip, dropped, centre); // (last: should it fail, they are out all the same)
@@ -773,8 +796,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             trip.Dampers?.Release(); // else they come back on once it has flown clear (Coast)
         if (!_trips.Any(t => t.Lane == trip.Lane))
             ReleaseLane(trip.Lane);
-        if (trip.Hole != null && !_emerging.Any(e => e.Trip == trip))
-            trip.Hole.Riding = Math.Max(0, trip.Hole.Riding - 1); // (else once it is wholly out of the opening)
+        if (!_emerging.Any(e => e.Trip == trip))
+            trip.Seat.Leave(); // (else once it is wholly out of the opening)
     }
 
     /// <summary>Ships on their way out of an opening: says when the nose breaks its surface, and when the stern is out.</summary>
@@ -796,8 +819,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             if (depth < e.HalfLength && now < e.Until)
                 continue;
             _emerging.Remove(e);
-            if (e.Trip?.Hole is { } hole)
-                hole.Riding = Math.Max(0, hole.Riding - 1);
+            e.Trip?.Seat.Leave();
             if (!_emerging.Any(o => o.Mouth == e.Mouth))
                 news.ToAll(new News { Passing = new MouthPassing(e.Mouth.Id, On: false) });
         }
@@ -1004,7 +1026,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                     storm.Before = storm.Ordeal.MayBeLost(elapsed); // (its hull now is what was left: no catching up past what the trip may cost)
                     trip.Storm = storm;
                 }
-                exit.Hole.Riding++;
+                trip.Seat.Take(exit.Hole.Riders);
                 _trips.Add(trip);
                 crew.Moved(now);
                 Fly(trip, rules, now, 1 / 60.0);
@@ -1020,8 +1042,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             {
                 _trips.Remove(half);
                 drops.Out(half, now);
-                if (half.Hole is { } hole) // (else its exit would stand open for ever)
-                    hole.Riding = Math.Max(0, hole.Riding - 1);
+                half.Seat.Leave(); // (else its exit would stand open for ever)
             }
             return false;
         }
