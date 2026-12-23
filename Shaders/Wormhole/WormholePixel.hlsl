@@ -96,6 +96,13 @@ float CloudNoise(float3 p)
 {
     return GetTexture3D(Cloud_.NoiseTextureAId).SampleLevel(WrapNoAnisoSampler, p, 0.0f).r;
 }
+// Three noises for one read, the smoother ones first; going from texel to texel softly, so what it bends has no corners.
+float3 CloudNoise3(float3 p)
+{
+    float3 at = p * 128.0f - 0.5f, cell = floor(at), f = at - cell;
+    return GetTexture3D(Cloud_.NoiseTextureAId).SampleLevel(WrapNoAnisoSampler, (cell + 0.5f + f * f * (3.0f - 2.0f * f)) / 128.0f, 0.0f).grb;
+}
+#define HOST_CLOUD3
 
 // The game's own skybox in any direction, not only what is on screen: how the tunnel wraps all of it round its wall. The
 // tunnel's axes, seen from the camera, are set before it is asked.
