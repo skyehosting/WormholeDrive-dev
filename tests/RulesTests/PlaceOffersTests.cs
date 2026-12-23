@@ -88,6 +88,16 @@ public class PlaceOffersTests
     }
 
     [Fact]
+    public void No_two_offers_go_by_one_number_whatever_the_file_says()
+    {
+        Give(Ann, Dan, _world.Point());
+        _world.File.NextOffer = 1;                      // somebody had their hands in it
+        _world.Restart();
+        Give(Ben, Dan, _world.Point(Ben, "Mine"));
+        Assert.Equal(2, _world.List(Dan).Where(r => r.Offer == true).Select(r => r.Id).Distinct().Count());
+    }
+
+    [Fact]
     public void The_same_place_offered_again_is_the_same_offer()
     {
         string home = _world.Point();

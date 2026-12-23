@@ -152,6 +152,7 @@ public sealed class PlacesFile
             Stations.Remove(bad);
         // (Numbers are never given twice, whatever the file says.)
         NextPoint = Math.Max(NextPoint, 1 + Players.Values.SelectMany(p => p.Points).Select(p => p.Id.StartsWith("p:") && long.TryParse(p.Id[2..], out long id) ? id : 0).DefaultIfEmpty(0).Max());
+        NextOffer = Math.Max(NextOffer, 1 + Players.Values.SelectMany(p => p.Offers).Select(o => o.Id.StartsWith(PlaceOffers.Offer) && long.TryParse(o.Id[2..], out long id) ? id : 0).DefaultIfEmpty(0).Max());
         NextPick = Math.Max(NextPick, 1 + Drives.Values.Select(d => d.Pick).DefaultIfEmpty(0).Max());
         return this;
     }
