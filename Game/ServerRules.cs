@@ -39,12 +39,19 @@ internal static class ServerRules
         set => _style = Rules.TunnelRoute.Style(value);
     }
 
+    /// <summary>
+    /// Whether the ship of the player's trip sways and leans of itself, as the ride's news has it (<see cref="Rules.RideNews.Still"/>): where the server's
+    /// ShipsSway is on, and for a wreck. The Citizen tunnel's way then goes round its bridges, as that ship does; else straight on past them.
+    /// </summary>
+    public static bool ShipSways { get; set; }
+
     /// <summary>What the server says it can be asked for (<see cref="Rules.ServerWords"/>); nothing until it has, or if it is older than 0.9.0.</summary>
     public static IReadOnlyCollection<string> Knows { get; set; } = [];
 
     /// <summary>As a world closes: what its server said doesn't hold for the next one.</summary>
     public static void Forget()
     {
+        ShipSways = false;
         _told = null;
         _web = null;
         _style = null;

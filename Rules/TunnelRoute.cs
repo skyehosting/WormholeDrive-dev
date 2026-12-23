@@ -136,10 +136,11 @@ public static class TunnelRoute
 
     /// <summary>
     /// What the tunnel's material tells its shader (WormholePixel.hlsl, CollisionHighlightDistance): how much web, 16 more for the
-    /// Citizen style, and 32 for every step of detail left out of its walls (<see cref="TunnelDetail"/>).
+    /// Citizen style, 8 more there where the ship sways and leans of itself, so that its way goes round the bridges with the ship's as ever,
+    /// and 32 for every step of detail left out of its walls (<see cref="TunnelDetail"/>).
     /// </summary>
-    public static float Told(float web, bool citizen, int leftOut = 0) =>
-        Math.Clamp(web, 0f, MostWeb) + (citizen ? 16f + 32f * Math.Clamp(leftOut, 0, TunnelDetail.Most) : 0f);
+    public static float Told(float web, bool citizen, int leftOut = 0, bool sways = false) =>
+        Math.Clamp(web, 0f, MostWeb) + (citizen ? 16f + (sways ? 8f : 0f) + 32f * Math.Clamp(leftOut, 0, TunnelDetail.Most) : 0f);
 
     /// <summary>The tunnel styles, as the settings name them: the glowing cloud tube, and the dark cavern of funnels.</summary>
     public const string Classic = "Classic", Citizen = "Citizen", AsServer = "Server";

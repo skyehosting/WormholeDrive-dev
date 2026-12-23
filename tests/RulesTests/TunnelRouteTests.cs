@@ -162,6 +162,9 @@ public class TunnelRouteTests
         Assert.Equal(2f, TunnelRoute.Told(2f, false));
         Assert.Equal(19f, TunnelRoute.Told(3f, true));
         Assert.Equal(21f, TunnelRoute.Told(9f, true));   // (the web held at 5, so the style never runs into it)
+        // Round a ship that sways of itself the Citizen tunnel is told so; Classic is steered the same either way.
+        Assert.Equal(27f, TunnelRoute.Told(3f, true, sways: true));
+        Assert.Equal(2f, TunnelRoute.Told(2f, false, sways: true));
         Assert.Equal((TunnelRoute.Citizen, TunnelRoute.Citizen, TunnelRoute.Classic, TunnelRoute.Classic, TunnelRoute.Classic),
             (TunnelRoute.Style("citizen"), TunnelRoute.Style(" Citizen "), TunnelRoute.Style("classic"), TunnelRoute.Style("Abyss"), TunnelRoute.Style(null)));
     }

@@ -11,8 +11,12 @@
 //                                the tunnel (which marches as many steps whatever it says): how much of the web it is one strand of,
 //                                0..5, from effects.json (TunnelBranches, TunnelWeb; Rules/TunnelRoute.cs Web): side branches in its walls
 //                                and a hard turn into one now and then (Classic), the funnels in its walls (Citizen); 0 none (BRANCHES);
-//                                16 more for the Citizen style (CITIZEN in WormholeField.hlsli)
+//                                16 more for the Citizen style (CITIZEN in WormholeField.hlsli), 8 more there where the ship sways and leans
+//                                of itself (SWAYS), and 32 for every thirty-second of the detail left out of its walls (DETAIL there;
+//                                effects.json TunnelDetail)
 //   EmissivityStrength           brightness
+//   AnimationSpeedFar            the Citizen tunnel: x how far along the ship is less 6 radii for every second on this picture's clock, y whether that
+//                                is told (1): so the walls go by evenly however many pictures there are to a step of the world (Rules/RunOn.cs)
 //   AnimationSpeed               how bright the tunnel is, and the light that runs along ships in it
 //   TexCoordFar                  mouth: the point in units of the radius, across the axis.
 //                                tunnel: the place on one of the six walls of its box (FieldMesh.Tunnel)
@@ -126,6 +130,22 @@ float3 FarSkyLight(float3 way, float3 dx, float3 dy)
     return SkyboxColor(way, dx, dy) * Environment_.SkyboxBrightness;
 }
 
+// The same sky for the walls (Citizen's skin): the level worked out here from the slopes, as the card would for a read that is as fine every way. A card has no read of a
+// cube by its slopes: the driver makes one of several, which is dear, and dearer still by the registers it holds for them. SkySize: how many pixels wide one face is.
+static float SkySize = 1024.0f;
+float SkyFaceSize() { uint w, h, levels; GetTextureCube(Environment_.SkyBoxIndex).GetDimensions(0, w, h, levels); return float(w); }
+#define HOST_SKY_SOFT 1
+float3 FarSkySoft(float3 way, float3 dx, float3 dy)
+{
+    if (Environment_.HideSkybox != 0) return float3(0.0f, 0.0f, 0.0f);
+    // (on the face the way meets: how fast the place on it moves)
+    float3 a = abs(way), e = a.z >= max(a.x, a.y) ? float3(0.0f, 0.0f, 1.0f) : a.y >= a.x ? float3(0.0f, 1.0f, 0.0f) : float3(1.0f, 0.0f, 0.0f);
+    float m = 1.0f / dot(way, e);
+    float3 at = way * m, u = (dx - at * dot(dx, e)) * m, v = (dy - at * dot(dy, e)) * m;
+    float level = 0.5f * log2(max(max(dot(u, u), dot(v, v)) * 0.25f * SkySize * SkySize, 1e-12f));
+    return GetTextureCube(Environment_.SkyBoxIndex).SampleLevel(BiasedLinearSampler, way, level).rgb * Environment_.BackGroundColor.Values.rgb * Environment_.SkyboxBrightness;
+}
+
 // How much of the exit's hole that sky covers. In the lane all of it, where it is known. Once the ship is out (landed) it lies over
 // what really stands there and fades away (cleared: 0 to 1 over ExitFade), so that stations, rocks and ships seem to fade in out of
 // it; and it is gone before the eye reaches the opening (toExit, in radii; clearAt: how far behind it the ship was put back).
@@ -172,12 +192,48 @@ static float DustNow = 0.0f;                 // effects.json Dust, for a mouth a
 static float TearBendNow = 0.0f;             // effects.json TearBend, for a mouth (TearShift)
 static float BranchesNow = 0.0f;             // effects.json TunnelBranches and TunnelWeb, for the tunnel on the ride
 #define BRANCHES BranchesNow
+static float SwaysNow = 0.0f;                // Citizen: the ship of this trip sways and leans of itself (the server's ShipsSway)
+#ifndef SWAYS                                // (compiled with SWAYS=1 it is always steered so: to hold its pictures against older ones)
+#define SWAYS SwaysNow
+#endif
 static float StyleNow = 0.0f;                // the tunnel's style (TunnelStyle): 0 Classic, 1 Citizen
+// What this material can draw at all, by its state (Game/Effects/FieldMaterial.cs; WormholeField.hlsli says what each stands for), so that nothing
+// else is compiled in: a tunnel in one style, or anything but a tunnel (TUNNEL_OPENING). A state that says nothing can draw everything.
+#if defined(TUNNEL_CLASSIC)
+#define CITIZEN 0.0f
+#elif defined(TUNNEL_CITIZEN)
+#define CITIZEN 1.0f
+#else
 #define CITIZEN StyleNow
-// How the tunnel's line of sight changes to the next pixel across and down: taken below before anything branches, where the pixels side by side
-// are all still doing the same thing (Citizen's walls draw their fine lines and sample the sky by it).
-static float3 RayDX = float3(0.0f, 0.0f, 0.0f), RayDY = float3(0.0f, 0.0f, 0.0f);
-#define HOST_RAY_DERIVS 1
+#endif
+static float DetailNow = 1.0f;               // effects.json TunnelDetail, 0..1
+#define DETAIL DetailNow
+// How far off the middle of the view this pixel looks (the cosine), and how much of the view's plane, one off, it spans: from its place alone.
+static float2 PixelAt = float2(0.0f, 0.0f);
+#define HOST_PIXEL 1
+float2 HostPixel()
+{
+    float3 s = ComputeScreenRay(ScreenToUV(PixelAt - 0.5f));
+    return float2(1.0f / length(s), abs(ComputeScreenRay(ScreenToUV(PixelAt + float2(0.5f, -0.5f))).x - s.x));
+}
+// The four pixels of a quad (2 by 2) can hand one another what each has worked out (Citizen's walls share out the taps for their occlusion).
+#define HOST_QUAD 1
+static int QuadMine = 0;                     // which of its quad's four this pixel is
+float4 QuadSum(float4 v)
+{
+    v += QuadReadAcrossX(v);
+    return v + QuadReadAcrossY(v);
+}
+// How bright the whole sky is, from its six faces' smallest mips: the same everywhere, so three pixels of a quad read two faces each and add up. (Only
+// where nothing has branched yet: all four must be there.)
+static float SkyMeanNow = 0.0f;
+#define HOST_SKY_MEAN SkyMeanNow
+float SkyMean()
+{
+    float3 way = QuadMine == 0 ? float3(1.0f, 0.0f, 0.0f) : QuadMine == 1 ? float3(0.0f, 1.0f, 0.0f) : float3(0.0f, 0.0f, 1.0f);
+    float3 both = FarSkySoft(way, float3(4.0f, 4.0f, 4.0f), float3(4.0f, -4.0f, 4.0f)) + FarSkySoft(-way, float3(4.0f, 4.0f, 4.0f), float3(4.0f, -4.0f, 4.0f));
+    return QuadSum(float4(QuadMine < 3 ? dot(both, float3(0.25f, 0.45f, 0.30f)) / 6.0f : 0.0f, 0.0f, 0.0f, 0.0f)).x;
+}
 #include <Wormhole/WormholeField.hlsli>
 
 // ---- Solid things ----
@@ -398,6 +454,14 @@ float3 BentScene(float3 from, float2 screenUV, float w, float3 across, float3 up
 }
 #endif
 
+#if defined(TUNNEL_CLASSIC) || defined(TUNNEL_CITIZEN)
+#define SURFACE 2.0f
+#elif defined(TUNNEL_OPENING)
+#define SURFACE (materialInstance.RefractiveIndex > 1.5f && materialInstance.RefractiveIndex < 2.5f ? 0.0f : materialInstance.RefractiveIndex)   // (never the tunnel)
+#else
+#define SURFACE materialInstance.RefractiveIndex
+#endif
+
 #ifdef PASS_UNLIT
 #define NOTHING_HERE { discard; return; }
 #else
@@ -427,7 +491,7 @@ void __MaterialPixel(
     // For the mask: how much further off than this surface it stands, in metres.
     float further = 0.0f;
 #ifdef PASS_UNLIT
-    if (materialInstance.RefractiveIndex > 2.5f || (materialInstance.RefractiveIndex > 0.5f && materialInstance.RefractiveIndex < 1.5f)) NOTHING_HERE;
+    if (SURFACE > 2.5f || (SURFACE > 0.5f && SURFACE < 1.5f)) NOTHING_HERE;
     steps = max(8, steps / 2);   // (seen by itself only through a shield)
 #endif
 
@@ -456,10 +520,10 @@ void __MaterialPixel(
     look.wakeAge = -1.0f;
     look.wakeAge2 = -1.0f;
     uint sizeBits = asuint(entityInstanceCustomData.Scale);
-    bool isTunnel = materialInstance.RefractiveIndex > 1.5f && materialInstance.RefractiveIndex < 2.5f;
+    bool isTunnel = SURFACE > 1.5f && SURFACE < 2.5f;
     bool passing = !isTunnel && (sizeBits & 0x200u) != 0u, aboard = !isTunnel && (sizeBits & 0x400u) != 0u;
     float side1 = !isTunnel && (sizeBits & 0x800u) != 0u ? -1.0f : 1.0f;   // which side of the opening they are on once in
-    Shielded = !isTunnel && materialInstance.RefractiveIndex < 3.5f && (sizeBits & 0x1000u) != 0u;   // (a bolt's or a streamer's size is a plain length: every other one had that bit set, and was all but gone)
+    Shielded = !isTunnel && SURFACE < 3.5f && (sizeBits & 0x1000u) != 0u;   // (a bolt's or a streamer's size is a plain length: every other one had that bit set, and was all but gone)
     float said = side1 > 0.0f ? materialInstance.EdgeSmoothness : materialInstance.TransitionCloseDistance;
     if (!isTunnel && said > 0.5f)
     {
@@ -472,7 +536,7 @@ void __MaterialPixel(
     if (passing && passingDeep > 0.0f) HiddenTo = min(HiddenTo, passingDeep + 0.1f);
     // (Whole numbers below 2^24, so they come apart exactly.)
     float strengths = materialInstance.TransitionFarDistance;
-    if (!isTunnel && materialInstance.RefractiveIndex < 1.5f && strengths >= 0.0f && strengths < 1e6f)
+    if (!isTunnel && SURFACE < 1.5f && strengths >= 0.0f && strengths < 1e6f)
     {
         // (And 262144 more for a Citizen tunnel, so what is seen of it through the opening is drawn so too: FieldMaterial.Strengths.)
         StyleNow = strengths >= 262144.0f ? 1.0f : 0.0f;
@@ -533,7 +597,14 @@ void __MaterialPixel(
     float3 upward = cross(normal, across);
     // The axis points at the viewer, and the tunnel runs the other way.
     float3 ray = float3(dot(eyeRay, across), dot(eyeRay, upward), -dot(eyeRay, normal));
-    RayDX = ddx(ray); RayDY = ddy(ray);
+    PixelAt = input.PositionScreenSpace.xy;
+    // (told from where the first of the four stands, not by odd and even: where one run of the shader stands for 2 pixels or 4, all are odd)
+    float2 quadAt = QuadReadLaneAt(input.PositionScreenSpace.xy, 0u);
+    QuadMine = (input.PositionScreenSpace.x > quadAt.x + 0.25f ? 1 : 0) + (input.PositionScreenSpace.y > quadAt.y + 0.25f ? 2 : 0);
+#if !defined(TUNNEL_CLASSIC) && !defined(TUNNEL_OPENING)
+    SkySize = SkyFaceSize();
+    SkyMeanNow = SkyMean();
+#endif
     // The sky beyond a tunnel's exit (FarSkyWay), found here, before anything branches, so that the skybox is sampled as finely as the
     // game samples it. While the ship is in the lane the tunnel's material may say how it stands to the tunnel: three numbers of a turn,
     // none past 1 (else nothing is known). Once the ship is out (the same bits as "landed" below) it is the sky round the view itself.
@@ -548,7 +619,7 @@ void __MaterialPixel(
     output.NormalView = normal;
     output.Color = (ColorLinearPremultiplied)float4(0.0f, 0.0f, 0.0f, 0.0f);
     output.ColorOpacity = 0.0f;
-    if (materialInstance.RefractiveIndex > 4.5f)
+    if (SURFACE > 4.5f)
     {
         // A streamer off a block at the back of the ship: a breath of blue haze that starts on the block, flutters and is gone
         // before it ends, with a swarm of tiny points of light running down it in threads. Drawn on the first card only, which
@@ -563,7 +634,7 @@ void __MaterialPixel(
         // light says so as well: else the upscaler, holding on to past frames, would wipe the tiny moving points out or drag tails.)
         Forget = max(smoothstep(0.0f, 0.06f, result.w), smoothstep(0.0f, 0.10f, sparkle));
     }
-    else if (materialInstance.RefractiveIndex > 3.5f)
+    else if (SURFACE > 3.5f)
     {
         // A bolt: a jagged line that jumps to a new path twice as it flickers out, with finer ones branching off.
         float life = float(packed & 0xFFu) / 255.0f, seed1 = float((packed >> 8) & 0xFFu) + floor(life * 2.99f) * 17.0f;
@@ -587,7 +658,7 @@ void __MaterialPixel(
         Forget = saturate(glow1);
         result = float4(AsMade(float3(0.72f, 0.70f, 1.0f) * glow1), saturate(glow1 * 0.5f));
     }
-    else if (materialInstance.RefractiveIndex > 2.5f)
+    else if (SURFACE > 2.5f)
     {
         // The shroud: where a ship that has gone in would be seen from outside, the sky that is behind it.
         float3 sky = SampleSkyboxColor(screenUV) / max(materialInstance.EmissivityStrength, 0.001f);
@@ -620,7 +691,7 @@ void __MaterialPixel(
         // (A station's shield draws the scene over again, with the ship in it, and that would be averaged with this.)
         if (hide && Shielded) Counts = 100.0f;
     }
-    else if (materialInstance.RefractiveIndex > 0.5f && materialInstance.RefractiveIndex < 1.5f)
+    else if (SURFACE > 0.5f && SURFACE < 1.5f)
     {
         // A card: each line of sight is drawn from the one it crosses more squarely, so exactly once.
         bool second = at.x > 16.0f;
@@ -638,7 +709,7 @@ void __MaterialPixel(
     }
     else
     {
-        if (materialInstance.RefractiveIndex > 1.5f)
+        if (SURFACE > 1.5f)
         {
             // The eye is inside: where it is, worked out from the place on the box it looks at.
             float far1 = surfaceAt;
@@ -651,14 +722,25 @@ void __MaterialPixel(
             uint stands = sizeBits & 3u;
             // (With nothing along the way and yet "flies": the ship is out in the world again, its box on the exit itself, and the
             // field says how far the exit has cleared since, over ExitFade. Rules/TunnelRoute.cs PackOut.)
+            // (TUNNEL_FAR: in the lane, and no end near enough to be told.)
+#ifdef TUNNEL_FAR
+            const bool landed = false;
+#else
             bool landed = (sizeBits & 0x20FCu) == 0x2000u;
+#endif
             bool farMask = false;   // (the far sky in the mask, below)
             // (On the way in through an opening that isn't at rest that field is its stage and its seed instead. Rules/TunnelRoute.cs PackStage.)
+#ifdef TUNNEL_FAR
+            const bool tinted = false;
+            const float backZ = -1e4f, frontZ = 1e4f;
+            if ((stands & 1u) == 0u) eye.z += float(packed >> 18) / 160.0f * (stands < 2u ? -1.0f : 1.0f);
+#else
             bool tinted = (sizeBits & 0x22FCu) == 0x200u;
             float held = landed || tinted ? 0.0f : float(packed >> 18) / 160.0f * (stands < 2u ? -1.0f : 1.0f);
             if ((stands & 1u) == 0u) eye.z += held;
             bool far2 = !landed && !tinted && (packed >> 18) >= 16383u;
             float backZ = stands < 2u && !far2 ? held : -1e4f, frontZ = stands >= 2u && !far2 ? held : 1e4f;
+#endif
             // Out in the world, with everything solid on the tunnel's own side out of the picture, only a line of sight that leaves by
             // its open end, past the hole, has anything behind the wall to keep out: there it is masked, as close as can be, at the
             // wall or where the line crosses the end's plane, whichever is nearer. Behind the walls on the tunnel's own side there is
@@ -691,14 +773,27 @@ void __MaterialPixel(
                     NOTHING_HERE;
             }
             look.ride = 1.0f;
-            // (Its web, 0..5, and 16 more for Citizen: Rules/TunnelRoute.cs Told.)
+            // (Its web, 0..5, 16 more for Citizen, and 8 more there where the ship itself sways: Rules/TunnelRoute.cs Told.)
             float told = materialInstance.CollisionHighlightDistance;
+            float coarser = floor(told / 32.0f);   // (thirty-seconds of its detail left out)
+            told -= 32.0f * coarser;
+            DetailNow = saturate(1.0f - coarser / 32.0f);
             StyleNow = told >= 15.5f ? 1.0f : 0.0f;
-            BranchesNow = clamp(told - 16.0f * StyleNow, 0.0f, 5.0f);
+            told -= 16.0f * StyleNow;
+            SwaysNow = told >= 7.5f ? 1.0f : 0.0f;
+            BranchesNow = clamp(told - 8.0f * SwaysNow, 0.0f, 5.0f);
             look.cells = float((sizeBits >> 2) & 63u);
             look.routeSeed = float((sizeBits >> 8) & 15u);
             look.path = float(packed & 0x3FFFFu) / 32.0f;   // (Rules/TunnelRoute.cs PathSteps)
             look.flies = (sizeBits & 0x2000u) != 0u && !landed ? 1.0f : 0.0f;
+            // (The Citizen walls run on by the picture's clock from the world's last step. But never far from what that step said: where the world stands,
+            // so do they. The clock in milliseconds once it is so late that the other is no finer.)
+            if (CITIZEN > 0.5f && materialInstance.AnimationSpeedFar.y > 0.5f && look.flies < 0.5f && look.cells > 0.5f)
+            {
+                float hour = Engine_.AnimationFrameTime < 8192.0f ? fmod(Engine_.AnimationFrameTime, 3600.0f) : float(uint(Engine_.AnimationFrameTimeSpan) % 3600000u) * 0.001f;
+                float on = hour * TUNNEL_FLOW + materialInstance.AnimationSpeedFar.x - look.path;
+                look.path += clamp(on - 3600.0f * TUNNEL_FLOW * floor(on / (3600.0f * TUNNEL_FLOW) + 0.5f), -1.0f, 1.5f);
+            }
             if (landed) look.cleared = float((packed >> 18) & 127u) / 127.0f;
             look.clearAt = Deep(entityInstanceCustomData.Scale);
             look.farSky = farKnown ? 1.0f : 0.0f;
@@ -725,6 +820,17 @@ void __MaterialPixel(
             SkyGain = 1.0f / max(materialInstance.EmissivityStrength, 0.001f);   // the sky's own brightness, whatever the effect's
             float2 lean = float2(0.0f, 0.0f);
             result = float4(0.0f, 0.0f, 0.0f, 0.0f);
+            // The light on the ships in it, worked out before the tunnel, so that what it is made of needn't be kept meanwhile; added after it.
+            float4 hulls = float4(0.0f, 0.0f, 0.0f, 0.0f);
+#ifdef USES_LBUFFER
+            if (hull > 0.0f && materialInstance.AnimationSpeed.y > 0.0f)
+            {
+                float3 scene = LBuffer.SampleLevel(LinearSampler, screenUV, 0).rgb;
+                // (Citizen: how far along by the eye, not by the box, which stands a hair elsewhere each time: Rules/Glide.cs.)
+                float3 lit = AsMade(HullLight(input.PositionScreenSpace.xy, float3(p1.xy, p1.z - CITIZEN * eye.z), solidAt * entityInstanceCustomData.Scale, (sizeBits & 0x1000u) != 0u, scene, look) * TunnelGain * materialInstance.AnimationSpeed.y);
+                hulls = float4((lit + scene * OVER / max(materialInstance.EmissivityStrength, 0.001f)) * hull, hull);
+            }
+#endif
             if (veil > 0.0f)
             {
             result = Passage(eye, ray, look, backZ, frontZ, lean);
@@ -784,16 +890,11 @@ void __MaterialPixel(
 #endif
             result *= veil;
             }
-#ifdef USES_LBUFFER
-            if (hull > 0.0f && materialInstance.AnimationSpeed.y > 0.0f)
+            if (hulls.w > 0.0f)
             {
-                float3 scene = LBuffer.SampleLevel(LinearSampler, screenUV, 0).rgb;
-                float3 lit = AsMade(HullLight(input.PositionScreenSpace.xy, p1, solidAt * entityInstanceCustomData.Scale, (sizeBits & 0x1000u) != 0u, scene, look) * TunnelGain * materialInstance.AnimationSpeed.y);
-                result.rgb += (lit + scene * OVER / max(materialInstance.EmissivityStrength, 0.001f)) * hull;
-                result.w += OVER * hull;
-                Forget = max(Forget * veil, 0.35f * hull);   // it runs, and the hull under it stands
+                result += float4(hulls.rgb, OVER * hulls.w);
+                Forget = max(Forget * veil, 0.35f * hulls.w);   // it runs, and the hull under it stands
             }
-#endif
             if (result.w <= 0.0f) NOTHING_HERE;
             // A little behind the wall, or where the mist hides everything, if that is nearer: ships in here are nearer still.
             float mask = min(far1 * 1.005f + 0.5f / entityInstanceCustomData.Scale, Mist(entityInstanceCustomData.Scale) * 1.02f);
