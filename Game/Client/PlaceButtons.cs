@@ -134,6 +134,9 @@ internal sealed class PlaceButtons
     private void Done()
     {
         _names = null;
+        // (While a field has the keyboard the game gets no key at all, and a hidden one keeps it.)
+        if (_name.IsFocused)
+            TopLevel.GetTopLevel(_name)?.FocusManager?.ClearFocus();
         (_buttons.IsVisible, _naming.IsVisible) = (true, false);
     }
 
