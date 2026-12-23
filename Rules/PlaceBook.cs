@@ -149,6 +149,9 @@ public sealed class PlaceBook(PlacesFile file)
         }
     }
 
+    /// <summary>For testing: all that is kept of a player, in one line.</summary>
+    public string Written(string player) => Of(player) is { } own ? PlacesFile.Line(own) : "nothing";
+
     /// <summary>For testing: a player's whole list goes.</summary>
     public void Clear(string player) => file.Players.Remove(player);
 

@@ -27,6 +27,9 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
         public bool Whole { get; set; } = true;
     }
 
+    /// <summary>Who can find a station's gate, for those who have a say in it.</summary>
+    public Func<Asker, WormholeDriveComponent, GateFinds?> Finds { get; set; } = (_, _) => null;
+
     private readonly Dictionary<ClientId, Watcher> _watchers = new();
 
     public required SignatureWatch Signatures { get; init; }
@@ -91,6 +94,8 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
             Antenna = PlaceTexts.Antenna(station ? 0 : rules.DiscoverKm, drive.Working, antenna, rules.Signatures ? Game.Server.Signatures.Reach(drive, config()) : 0),
             Help = Signatures.HelpOf(watcher.Who.Key),
         };
+        if (aims.Gates is { } gates)
+            head = head with { Goal = gates.GoalFor(watcher.Who.Key, head.Goal), Finds = Finds(watcher.Who, drive) };
         if (watcher.Whole)
             news.To(watcher.Who.Client, new News { Places = watcher.Has.Whole(head, list) });
         else if (watcher.Has.Next(head, list) is { } changes)
@@ -101,7 +106,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
     /// <summary>Only of what stands in their own list: a place somebody else picked or shares is not told exactly.</summary>
     private void ShowWay(Asker? asker, string id)
     {
-        if (asker != null && aims.Find(asker.Key, id) is { State: not PlaceState.Gone, From: null } place && (place.Left == null || config().EmitSignal))
+        if (asker != null && aims.Find(asker.Key, id) is { State: not (PlaceState.Gone or PlaceState.Silent), From: null } place && (place.Left == null || config().EmitSignal))
             news.To(asker.Client, new News { Way = new WayNews(id, place.Name, place.Where.Middle) { Seconds = place.Left } });
     }
 }

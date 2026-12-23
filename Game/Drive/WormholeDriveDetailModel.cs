@@ -187,6 +187,12 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Group(Test), Button("Empty ice and hydrogen (debug)"), Label("Empty ice and hydrogen (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
     public void Drain() => DrainPresses++;
 
+    [Group(Test), Button("Show my list (debug)"), Label("Show my list (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
+    public void ShowMyList() => Ask(new Rules.Request("showlist"));
+
+    [Group(Test), Button("Clear my list (debug)"), Label("Clear my list (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
+    public void ClearMyList() => Ask(new Rules.Request("clearlist"));
+
     /// <summary>What is shown of a setting changes with it.</summary>
     protected override void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string propertyName = null!)
     {

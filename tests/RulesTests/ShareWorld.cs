@@ -63,6 +63,6 @@ internal sealed class ShareWorld
     public void Pick(string player, string id)
     {
         FoundPlace place = Aims.Find(player, id)!.Value;
-        Goals.Pick(Ship, id, place.Name, player, false, place.From);
+        Goals.Pick(Ship, id, Aims.Openly(player, id, place.Name), player, false, place.From);
     }
 }

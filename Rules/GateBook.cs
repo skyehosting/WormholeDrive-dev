@@ -9,6 +9,7 @@ namespace WormholeDrive.Rules;
 public sealed class GateBook
 {
     private const double SamePlace = 100; // metres a drive may be put aside without being somewhere else
+    private const double SameBase = 1000; // metres within which a new gate is as hidden as the one its owner has there, or had
     private const double KeptFor = 86_400, NeverStood = 600; // seconds a mark is kept whose drive is gone
     private readonly PlacesFile _file;
     private readonly Random _chance;
@@ -52,7 +53,7 @@ public sealed class GateBook
             (id, mark) = Add(seen.Drive, mark.Found);
         }
         if (mark == null)
-            (id, mark) = Add(seen.Drive, GateMark.ByCode);
+            (id, mark) = Add(seen.Drive, HiddenHere(seen) ? GateMark.OwnOnly : GateMark.ByCode);
         (mark.Name, mark.Owner, mark.At, mark.Middle, mark.Zone, mark.GoneFor) = (PlaceBook.Clean(seen.Name), seen.Owner, seen.At, seen.Middle, seen.Zone, 0);
         mark.Stood |= seen.Stands;
         return id!;
@@ -89,6 +90,9 @@ public sealed class GateBook
 
     /// <summary>Whether it has been its owner's faction's alone for so long that everybody else forgets it.</summary>
     public static bool Closed(GateMark mark) => mark.Found == GateMark.OwnOnly && mark.ClosedFor > KeptFor;
+
+    /// <summary>Whether its owner has a gate here that only their faction may find: another one, or one built again, doesn't give the base away.</summary>
+    private bool HiddenHere(GateSeen seen) => _file.Gates.Values.Any(g => g.Found == GateMark.OwnOnly && g.Owner.Length > 0 && ((Vector3D)g.At - seen.At).Length() <= SameBase && _together(g.Owner, seen.Owner));
 
     private (string Id, GateMark Mark) Add(string drive, string found)
     {

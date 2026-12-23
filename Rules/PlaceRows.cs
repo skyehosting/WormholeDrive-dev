@@ -31,6 +31,8 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         if (goal != null && aims.Gates is { } gates && Aims.IsGate(goal) && !book.Knows(player, goal) && aims.Shares?.From(player, goal) == null)
         {
             rows.Add(picked = GateRows.Others(goals.Picked(drive)!, gates, player, nameOf, from, rules, planets));
+            if (set!.From != null && aims.Find(set.By, goal) == null)
+                rows[^1] = picked = picked with { Km = null, Towards = false, Why = ShareTexts.EndedWhy };
             goal = null; // (it has its row)
         }
         foreach (string id in aims.Gates?.GivenTo(player).Except(book.Known(player)).ToList() ?? [])

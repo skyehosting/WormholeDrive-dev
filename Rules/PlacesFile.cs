@@ -88,6 +88,9 @@ public sealed class PlacesFile
 
     public string Write() => JsonSerializer.Serialize(this, Format);
 
+    /// <summary>One player's part of it, in one line.</summary>
+    internal static string Line(PlayerPlaces own) => JsonSerializer.Serialize(own, new JsonSerializerOptions(Format) { WriteIndented = false });
+
     /// <summary>Null if it can't be read. An empty text is an empty list: the save was made by a version without one.</summary>
     public static PlacesFile? Read(string? json)
     {

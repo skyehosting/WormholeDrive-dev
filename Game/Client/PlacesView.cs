@@ -1,14 +1,10 @@
 using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Templates;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SE2Core;
@@ -31,6 +27,7 @@ internal sealed class PlacesView
     private readonly ObservableCollection<PlaceItem> _items = [];
     private readonly Dictionary<string, PlaceItem> _byId = new();
     private readonly PlaceButtons _buttons;
+    private readonly GateChoiceView _choice;
     private readonly TextBox _search;
     private readonly ListBox _list;
     private readonly TextBlock _title, _only, _empty, _more, _antenna;
@@ -49,6 +46,7 @@ internal sealed class PlacesView
     {
         (_ask, _text) = (ask, text);
         _buttons = new PlaceButtons(ask, text);
+        _choice = new GateChoiceView(ask, text);
         _title = Words(FontWeight.Bold);
         _title.VerticalAlignment = VerticalAlignment.Center;
         (_only, _empty, _more, _antenna) = (Words(), Words(), Words(), Words());
@@ -65,7 +63,7 @@ internal sealed class PlacesView
         _view = new Grid
         {
             ColumnDefinitions = { new ColumnDefinition(1000, GridUnitType.Star) { MaxWidth = text * Widest }, new ColumnDefinition(1, GridUnitType.Star) },
-            Children = { new StackPanel { Spacing = text * 0.35, Margin = new Thickness(0, text * 0.6, 0, 0), Children = { top, _only, _list, _empty, _more, _buttons.View, _antenna } } },
+            Children = { new StackPanel { Spacing = text * 0.35, Margin = new Thickness(0, text * 0.6, 0, 0), Children = { _choice.View, top, _only, _list, _empty, _more, _buttons.View, _antenna } } },
         };
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(Asks), DispatcherPriority.Background, (_, _) => Watch());
         _timer.Stop();
@@ -76,17 +74,8 @@ internal sealed class PlacesView
 
     private ListBox MakeList()
     {
-        var row = new PlaceRowView(_text);
-        var list = new ListBox
-        {
-            ItemsSource = _items, SelectionMode = SelectionMode.Single, MaxHeight = _text * LeastList, Background = Brushes.Transparent, Padding = default,
-            ItemTemplate = new FuncDataTemplate<PlaceItem>((_, _) => row.Make()),
-        };
-        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled); // (long names end in dots, nothing is moved sideways)
-        ScrollViewer.SetVerticalScrollBarVisibility(list, ScrollBarVisibility.Auto);
-        // The game centres what stands in its lists; here every line goes from edge to edge.
-        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>()) { Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch), new Setter(TemplatedControl.PaddingProperty, default(Thickness)), new Setter(Layoutable.MarginProperty, default(Thickness)), new Setter(Layoutable.MinHeightProperty, 0.0) } });
-        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Template().OfType<ContentPresenter>().Name("PART_ContentPresenter")) { Setters = { new Setter(ContentPresenter.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) } });
+        ListBox list = PlaceListBox.Make(_items, _text, Pick);
+        list.MaxHeight = _text * LeastList;
         list.ContainerPrepared += (_, e) =>
         {
             bool row1 = e.Index >= 0 && e.Index < _items.Count && _items[e.Index].IsRow;
@@ -99,14 +88,6 @@ internal sealed class PlacesView
             _marked = (list.SelectedItem as PlaceItem)?.Row?.Id;
             Tell();
         };
-        list.AddHandler(InputElement.TappedEvent, (_, e) => Pick((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as PlaceItem));
-        list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
-        {
-            if (e.Key != Key.Enter)
-                return;
-            e.Handled = true;
-            Pick(list.SelectedItem as PlaceItem);
-        }, RoutingStrategies.Tunnel);
         list.PointerExited += (_, _) => Fill(keep: false);
         return list;
     }
@@ -204,6 +185,7 @@ internal sealed class PlacesView
         _view.IsVisible = mine;
         _title.Text = head.Only == null ? "Where to" : "Known places";
         _search.IsVisible = _list.IsVisible = there;
+        _choice.Show(head.Finds);
         Say(_only, !known ? PlaceTexts.OlderServer : there ? head.Only : _waited > 1.5 * Asks ? PlaceTexts.NoAnswer : null);
         Say(_empty, there ? head.Empty : null);
         Say(_more, there && head.More > 0 ? $"And {PlaceTexts.Count(head.More, "place")} more." : null);

@@ -75,7 +75,8 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
             {
                 { State: PlaceState.Fine } gate => new Aim(To(picked, Gates!.Openly(picked.By, id), gate.Where, drive), null),
                 // (Everybody aboard reads this: whoever may know why reads that in their list.)
-                { } => new Aim(null, PlaceTexts.NoReply(picked.Name)),
+                // Whoever may not know it reads the name it was picked by, as ever: another one would tell that its owner has changed something.
+                { } => new Aim(null, PlaceTexts.NoReply(Gates!.Friend(picked.By, id) ? Gates.Openly(picked.By, id) : picked.Name)),
                 null => new Aim(null, PlaceTexts.Capital($"{picked.Name} is gone. Pick another place.")),
             };
         return Find(picked.By, id) switch

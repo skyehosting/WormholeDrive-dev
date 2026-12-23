@@ -24,6 +24,9 @@ public sealed class SignatureBook(SignatureShelf shelf, Random? chance = null)
     private readonly Random _chance = chance ?? new Random();
     private readonly Dictionary<string, Trace> _byId = shelf.Traces.ToDictionary(t => t.Id);
 
+    /// <summary>Codes that gates go by: no signature gets one of them.</summary>
+    public Func<IEnumerable<string>> OtherCodes { get; set; } = () => [];
+
     public IReadOnlyCollection<Trace> All => shelf.Traces;
 
     public Trace? Of(string id) => _byId.GetValueOrDefault(id);
@@ -82,7 +85,7 @@ public sealed class SignatureBook(SignatureShelf shelf, Random? chance = null)
     }
 
     /// <summary>A code that nothing in use has.</summary>
-    public string NewCode() => SignatureCodes.New(_chance, shelf.Traces.Select(t => t.Code).ToHashSet());
+    public string NewCode() => SignatureCodes.New(_chance, shelf.Traces.Select(t => t.Code).Concat(OtherCodes()).ToHashSet());
 
     /// <summary>The signature of an opening that stands at this place, as after a restart.</summary>
     /// <param name="drive">Null: whosever it is.</param>
