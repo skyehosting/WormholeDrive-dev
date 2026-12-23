@@ -23,8 +23,6 @@ internal sealed class Wormhole
     public IReadOnlyList<string> Owners { get; private init; }
     /// <summary>It is a gate, or the dark behind one, or was before the world was loaded.</summary>
     public bool OwnersGate { get; private init; }
-    /// <summary>For a dark passage: the wormhole it lies behind.</summary>
-    public Wormhole? Parent { get; private init; }
     /// <summary>A gate between two station drives (two linked mouths), or a prebuilt one the server stood with no drives.</summary>
     public bool IsGate => Partner != null || Standing;
     /// <summary>A prebuilt station gate: no drive, no power, stands until the world ends or the setting is turned off.</summary>
@@ -79,7 +77,7 @@ internal sealed class Wormhole
     /// <summary>Digs the dark passage: in by the back of one of another wormhole's mouths, out at an exit of its own.</summary>
     public static Wormhole Beneath(long id, Wormhole above, Mouth back, double kilometres, double seconds)
     {
-        var hole = new Wormhole(id, above.Drive, null, kilometres) { DarkSeconds = seconds, Owners = above.Owners, OwnersGate = above.OwnersGate, Parent = above };
+        var hole = new Wormhole(id, above.Drive, null, kilometres) { DarkSeconds = seconds, Owners = above.Owners, OwnersGate = above.OwnersGate };
         hole._mouths.Add(new Mouth(back.Id, back.Door, back.Cycle, MouthKind.Entrance, back.OpenedAt, hole) { Dark = true });
         return hole;
     }

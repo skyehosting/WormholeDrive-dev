@@ -38,10 +38,11 @@ internal sealed class WormholeServer
     private readonly ShipOpener _opener;
     private readonly GateLinks _gates;
     private readonly GateRestore _restore;
+    private readonly GateRebuild _gatesAgain;
     private readonly GateUpkeep _upkeep;
     private readonly Escorts _escorts;
     private readonly StationGates _stationGates;
-    // Ship wormholes waiting to build themselves again after a warhead collapsed them (station gates rebuild through StationGates).
+    // Ship wormholes waiting to build themselves again after a warhead collapsed them (gates: GateRebuild, the server's own: StationGates).
     private readonly List<(double At, JumpPath Path, double Radius, JumpQuote Quote, bool CloseBehind, WormholeDriveComponent Drive)> _rebuilding = new();
     private readonly Coolant _coolant = new();
     private readonly Blasts _blasts;
@@ -93,6 +94,7 @@ internal sealed class WormholeServer
         _opener = new ShipOpener(session, () => Rules, _planets) { Standing = Standing };
         _gates = new GateLinks(session, () => Rules, _planets) { Standing = Standing };
         _restore = new GateRestore(_gates);
+        _gatesAgain = new GateRebuild(_gates) { Tell = Tell };
         _blasts = new Blasts(session);
         _escorts = new Escorts(session, () => Rules, _news);
         _stationGates = new StationGates(session, () => Rules)
@@ -123,7 +125,7 @@ internal sealed class WormholeServer
         _shutdowns = new Shutdowns(() => Rules, _access, _trips, _opener, _people, _news)
         {
             Drives = () => _drives, Holes = () => _holes, FallShut = hole => FallShut(hole, ""), Tell = Tell,
-            NoRebuild = name => _rebuilding.RemoveAll(r => r.Drive.GateId == name) > 0,
+            NoRebuild = name => _rebuilding.RemoveAll(r => r.Drive.GateId == name) > 0 | _gatesAgain.CallOff(name, _drives),
         };
         _requests.On(ServerWords.Shutdown, (asker, drive, _) => _shutdowns.Asked(asker, drive));
     }
@@ -236,6 +238,7 @@ internal sealed class WormholeServer
         });
         Guard("requests", () => _requests.Tick(now));
         Guard("gates", () => _restore.Tick(_drives, now, this));
+        Guard("gates built again", () => _gatesAgain.Tick(_drives, Standing(), now, this));
         if (WormholeDrive.Game.Hooks.StationNetwork.On)
             Guard("station gates", () => _stationGates.Tick(now));
         Guard("escorts", () => _escorts.Tick(now, seconds, _holes));
@@ -969,11 +972,14 @@ internal sealed class WormholeServer
                 Mouth a = hole.Mouths[0], b = hole.Mouths[1];
                 if (hole.Standing)
                     _stationGates.Collapsed(hole.Id, _now);
-                else if (hole.Drive is { } drive && !drive.Entity.Gone())
+                else if (!hole.IsGate && hole.Drive is { } drive && !drive.Entity.Gone())
                     _rebuilding.Add((_now + Rules.RebuildSeconds, JumpPath.Between(a.Door.Centre, b.Door.Centre), a.Cycle.Radius, hole.Quote ?? JumpQuote.For(Rules, hole.Kilometres, 2 * a.Cycle.Radius, 0), hole.CloseBehind, drive));
             }
             if (left.HasFlag(EndStep.Close))
                 FallShut(hole, why, spared: false);
+            // (As a gate, not as a ship's wormhole: when its openings have fallen shut, and not before they could stand there again.)
+            if (left.HasFlag(EndStep.BuildAgain) && Rules.WarheadsRebuild && hole is { IsGate: true, DarkSeconds: null, Drive: { } one, Partner: { } two } && !one.Entity.Gone() && !two.Entity.Gone())
+                _gatesAgain.Add(one, two, _now + Math.Max(Rules.RebuildSeconds, hole.Mouths.Max(m => m.Cycle.EndsAt - m.Age(_now)) + 0.5));
         }
     }
 
@@ -982,6 +988,8 @@ internal sealed class WormholeServer
     {
         foreach (var r in _rebuilding.Where(r => r.At <= now).ToList())
         {
+            if (_holes.Any(h => h.Collapsed && h.Drive == r.Drive && !h.Closed(now)))
+                continue; // (the old one is still falling shut in the same place, or lets the last of those inside out: a moment more)
             _rebuilding.Remove(r);
             if (r.Drive.Entity.Gone() || Holding(r.Drive) != null || _opener.Plotting(r.Drive))
                 continue; // (its drive has gone, or has opened another meanwhile)
@@ -1212,6 +1220,8 @@ internal sealed class WormholeServer
                 if (_upkeep.Resting(drive))
                     text.AppendLine($"Out of coolant here: {other.Name} cools the gate alone until there is some.");
             }
+            else if (_gatesAgain.Left(drive.GateId, _now) is { } left)
+                text.AppendLine($"The gate collapsed. It builds itself again{(left > 0 ? $" in {Math.Ceiling(left):0} s" : " as soon as it can")}.");
             else if (reachable.Count == 0)
                 text.AppendLine($"No other station drive you share within {Rules.StationMaxKm:N0} km.");
             else if (reachable.FirstOrDefault(r => Label(r.Drive, r.Km) == drive.Destination) is { Drive: not null } pick)
