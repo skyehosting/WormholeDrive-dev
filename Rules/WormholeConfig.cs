@@ -174,6 +174,8 @@ public sealed record WormholeConfig
     // From one player to another
     /// <summary>Players can share places and signatures with their faction, and pass a place on to another player.</summary>
     public bool SharePlaces { get; init; } = true;
+    /// <summary>Players can pick their own GPS entries as goals. They are only read.</summary>
+    public bool OwnGpsAsGoals { get; init; } = true;
 
     // Who shares a tunnel
     /// <summary>"everyone" who takes the same wormhole, only those of one "faction", or each ship alone ("private"). Anyone can take any wormhole, and all come out at the same exit.</summary>

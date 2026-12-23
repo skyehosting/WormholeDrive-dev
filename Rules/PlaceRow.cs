@@ -30,6 +30,8 @@ public sealed record PlaceRow(string Id, string Name, string Sub)
     public bool? Gives { get; init; }
     /// <summary>Somebody holds it out to this player, who can take it or not.</summary>
     public bool? Offer { get; init; }
+    /// <summary>One of the player's own GPS entries.</summary>
+    public bool? Gps { get; init; }
 }
 
 /// <summary>What stands round the list, for one drive.</summary>

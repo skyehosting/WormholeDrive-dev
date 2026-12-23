@@ -19,7 +19,7 @@ internal sealed class PlaceButtons
     private readonly StackPanel _naming;
     private readonly TextBlock _asks;
     private readonly TextBox _name;
-    private readonly Button _point, _star, _rename, _forget, _towards, _way, _help, _share, _tell, _give, _take, _refuse, _keep;
+    private readonly Button _gps, _point, _star, _rename, _forget, _towards, _way, _help, _share, _tell, _give, _take, _refuse, _keep;
     private PlaceRow? _row;
     private bool _marks;
     private HelpState _helps;
@@ -27,6 +27,9 @@ internal sealed class PlaceButtons
     private string _does = ""; // what the server is asked with that name
 
     public Control View { get; }
+
+    /// <summary>The player's GPS entries are to be shown in the list, or not any more.</summary>
+    public event Action? Unfold;
 
     /// <param name="ask">Asks the server.</param>
     /// <param name="text">The height of the text.</param>
@@ -46,6 +49,8 @@ internal sealed class PlaceButtons
         _take = Add("Take it", () => Ask("take"));
         _refuse = Add("No, thanks", () => Ask("refuse"));
         _keep = Make("Keep", Keep);
+        _gps = Add("", () => Unfold?.Invoke());
+        _gps.IsVisible = false;
 
         _asks = new TextBlock { FontSize = text, TextWrapping = TextWrapping.Wrap };
         _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, MinHeight = text * 1.7, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
@@ -71,6 +76,10 @@ internal sealed class PlaceButtons
             Done(); // (what was being renamed isn't marked any more, or has gone)
         Show();
     }
+
+    /// <param name="many">So many GPS entries there are; 0: no button.</param>
+    /// <param name="shown">They are in the list.</param>
+    public void Gps(int many, bool shown) => (_gps.IsVisible, _gps.Content) = (many > 0, shown ? "Hide my GPS entries" : $"My GPS entries ({many:N0})");
 
     private void Show()
     {

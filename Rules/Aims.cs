@@ -36,12 +36,17 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
     /// <summary>What players share with their faction; null: nothing.</summary>
     public SharedPlaces? Shares { get; set; }
 
+    /// <summary>Players' own GPS entries; null: they are no goals.</summary>
+    public GpsGoals? Gps { get; set; }
+
     /// <summary>A place out of a player's list; null if it isn't in there.</summary>
     public FoundPlace? Find(string player, string id)
     {
         if (signatures?.Book.Known(player, id) is { } known)
             return new FoundPlace(PlaceState.Fine, SignatureTexts.Name(known.Trace, signatures.Own(known.Trace, player)), new Goal(known.Hearing.At, GoalKind.Point))
                 { Left = known.Hearing.Left, Overheard = !known.Hearing.Was };
+        if (GpsGoals.Is(id))
+            return Gps?.Of(player).TryGetValue(id, out GpsEntry entry) == true ? new FoundPlace(PlaceState.Fine, entry.Name, new Goal(entry.At, GoalKind.Point)) : null;
         if (book.Knows(player, id))
             return Found(player, id, null);
         return Shares?.From(player, id) is { } from ? Found(player, id, from) : null;

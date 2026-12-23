@@ -48,12 +48,15 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         rows.AddRange(Offered(player, from, rules, planets));
         foreach (KnownTrace known in signatures?.Book.KnownBy(player) ?? [])
             rows.Add(Signature(known, signatures!.NameFor(known, player), from, fly, rules, planets, antenna) with { Tells = signatures.MayTell(known.Hearing) ? true : null });
+        if (fly && aims.Gps is { } gps)
+            foreach ((string id, GpsEntry entry) in gps.Of(player))
+                rows.Add(Judged(new PlaceRow(id, entry.Name, "") { Gps = true }, "", new Goal(entry.At, GoalKind.Point), from, rules, planets));
         // Somebody else picked a place that this player doesn't know: they see that it is set, by the name it was picked by.
         if (goal != null && goal != PlaceBook.Back && rows.All(r => r.Id != goal))
             rows.Add(Others(goals.Picked(drive)!, from, rules, planets, antenna));
         more = Math.Max(0, rows.Count - Most);
-        // (What somebody shares, be it hundreds of places, never pushes out what is the player's own.)
-        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || r.Offer == true || ReferenceEquals(r, picked)).ThenBy(r => r.Theirs == true).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
+        // (What somebody shares, be it hundreds of places, never pushes out what is the player's own, nor do their GPS entries.)
+        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || r.Offer == true || ReferenceEquals(r, picked)).ThenBy(r => r.Gps == true ? 2 : r.Theirs == true ? 1 : 0).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
     }
 
     /// <summary>What others offer a player, as this player may see it. How far it is they read, but where it is nobody is told before they take it.</summary>

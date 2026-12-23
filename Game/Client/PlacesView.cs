@@ -35,6 +35,7 @@ internal sealed class PlacesView
     private ScrollViewer? _panel; // what the game scrolls the whole page in
     private readonly DispatcherTimer _timer;
     private string? _marked;
+    private bool _gps; // the player's GPS entries are in the list too
     private bool _narrow, _filling, _broken;
     private double _waited;
 
@@ -46,6 +47,11 @@ internal sealed class PlacesView
     {
         (_ask, _text) = (ask, text);
         _buttons = new PlaceButtons(ask, text);
+        _buttons.Unfold += () =>
+        {
+            _gps = !_gps;
+            Fill(keep: false);
+        };
         _choice = new GateChoiceView(ask, text);
         _title = Words(FontWeight.Bold);
         _title.VerticalAlignment = VerticalAlignment.Center;
@@ -192,7 +198,8 @@ internal sealed class PlacesView
         Say(_antenna, there ? head.Antenna : null);
 
         List<PlaceLine> before = _items.Select(i => i.Line).ToList();
-        List<PlaceLine> lines = !there ? [] : keep && before.Count > 0 ? PlaceOrder.Held(before, list.Rows) : PlaceOrder.Lines(list.Rows, head.Only == null, _search.Text);
+        List<PlaceLine> lines = !there ? [] : keep && before.Count > 0 ? PlaceOrder.Held(before, list.Rows) : PlaceOrder.Lines(PlaceOrder.Folded(list.Rows, _gps, _search.Text, head.Goal), head.Only == null, _search.Text);
+        _buttons.Gps(there ? list.Rows.Count(r => r.Gps == true) : 0, _gps);
         bool first = _items.Count == 0 && lines.Count > 0;
         _filling = true;
         InPlace.Make(_items, lines.Select(l => Item(l, head)).ToList());

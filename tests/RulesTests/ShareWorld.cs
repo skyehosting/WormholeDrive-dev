@@ -24,6 +24,9 @@ internal sealed class ShareWorld
     public Dictionary<string, StationPlace> Stations { get; } = SurvivalWorld.Stations.Select(s => new StationPlace(s.Key, s.Value, 200, [], false)).ToDictionary(s => s.Id);
     public List<(string Player, int Many)> Ended { get; } = [];
     public double Now { get; set; } = 1000;
+    /// <summary>The players' own GPS entries, as the game keeps them.</summary>
+    public Dictionary<string, List<GpsEntry>> Gps { get; } = [];
+    public int GpsRead { get; private set; }
 
     public ShareWorld() => Begin();
 
@@ -42,8 +45,14 @@ internal sealed class ShareWorld
         Shares = new SharedPlaces(File, Book, () => Rules, Together, () => Names.Keys) { MayKnow = (player, id) => !Aims.IsGate(id) || Sights.MayKnow(player, id) };
         Offers = new PlaceOffers(File, Book, () => Rules, () => Now) { MayKnow = Shares.MayKnow };
         Shares.Ended += (player, many) => Ended.Add((player, many));
-        Aims = new Aims(Goals, Book, () => Stations) { Gates = Sights, Shares = Shares };
+        Aims = new Aims(Goals, Book, () => Stations) { Gates = Sights, Shares = Shares, Gps = new GpsGoals(ReadGps, () => Rules, () => Now) };
         Rows = new PlaceRows(Book, Goals, Aims, () => Stations, Names.GetValueOrDefault) { Offers = Offers };
+    }
+
+    private IReadOnlyList<GpsEntry> ReadGps(string player)
+    {
+        GpsRead++;
+        return Gps.GetValueOrDefault(player) ?? [];
     }
 
     public bool Together(string a, string b) => a == b || Faction.TryGetValue(a, out string? one) && Faction.TryGetValue(b, out string? other) && one == other;

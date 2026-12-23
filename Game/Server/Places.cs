@@ -58,7 +58,7 @@ internal sealed class Places
         _shares.Ended += (player, many) => ToPlayer(player, ShareTexts.OtherFaction(many));
         Stations = new Stations(session, gates, space, _file);
         space.Remembered = Stations.Zones;
-        var aims = new Aims(_goals, _book, () => Stations.All, Signatures) { Shares = _shares };
+        var aims = new Aims(_goals, _book, () => Stations.All, Signatures) { Shares = _shares, Gps = new GpsGoals(new OwnGps(session, requests.Player).Read, config, () => _now) };
         Goals = new DriveGoals(_goals, aims, access, requests, planets, config) { LookAt = Gates.Look };
         aims.Gates = _sights;
         _discoveries = new Discoveries(_book, Stations, people, requests, config);
