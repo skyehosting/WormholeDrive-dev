@@ -99,6 +99,9 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Stati
             Changed?.Invoke(asker);
     }
 
+    /// <summary>To one player, on screen.</summary>
+    public void Say(Asker asker, WormholeDriveComponent drive, string text) => Say(asker, drive, text, Tone.Info);
+
     private void Say(Asker? asker, WormholeDriveComponent drive, string text, Tone tone, string? sound = null)
     {
         var said = new News { Notice = new Notice(drive.Name, text, tone) { Sound = sound } };

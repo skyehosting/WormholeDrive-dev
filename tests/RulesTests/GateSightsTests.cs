@@ -219,4 +219,19 @@ public class GateSightsTests
         has.Whole(head, []);
         Assert.Equal(GateMark.ByName, has.Next(head with { Finds = finds with { Choice = GateMark.ByName } }, [])!.Head!.Finds!.Choice);
     }
+
+    [Fact]
+    public void For_testing_a_list_is_written_in_one_line_and_emptied()
+    {
+        string id = _world.FoundByBen();
+        _world.Book.Rename(Ben, id, "Red's shop");
+        Assert.Equal("nothing", _world.Book.Written(Dan));
+        Assert.Contains($"\"{id}\":\"Red's shop\"", _world.Book.Written(Ben));
+        Assert.DoesNotContain('\n', _world.Book.Written(Ben));
+        _world.Book.Clear(Ben);
+        _world.Book.Clear(Ann);
+        Assert.Null(_world.Row(Ben, id));
+        Assert.Equal(Discovery.New, _world.Sights.ComesBy(Ben, id)); // (as if they had never been there)
+        Assert.NotNull(_world.Row(Ann, id));
+    }
 }

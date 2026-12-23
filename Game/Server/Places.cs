@@ -66,6 +66,9 @@ internal sealed class Places
         owners.Serve(requests);
         owners.Changed += _lists.Changed;
         _lists.Finds = owners.For;
+        var debug = new ListDebug(_book, _sights, people, requests, config, () => _now) { Say = _desk.Say };
+        debug.Serve();
+        debug.Changed += _lists.Changed;
         _desk.Aimed += drive =>
         {
             drive.Changed = true;
