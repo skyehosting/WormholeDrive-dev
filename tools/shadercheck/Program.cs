@@ -11,7 +11,9 @@ using Vortice.Dxc;
 // And WormholeGlass.hlsl for every one it holds for the game's glass, as Game/Effects/CutGlass.cs has it drawn.
 const string Game = @"C:\Program Files (x86)\Steam\steamapps\common\SpaceEngineers2\Game2";
 AssemblyLoadContext.Default.Resolving += (c, n) => { var p = Path.Combine(Game, n.Name + ".dll"); return File.Exists(p) ? c.LoadFromAssemblyPath(p) : null; };
-return Proof.Run(Game, args[0]);
+// (With "0/6" behind it only the first of six parts: the six together compile just what one alone would.)
+string[] part = (args.Length > 1 ? args[1] : "0/1").Split('/');
+return Proof.Run(Game, args[0], int.Parse(part[0]), int.Parse(part[1]));
 
 static class Proof
 {
@@ -19,7 +21,7 @@ static class Proof
     static readonly string[][] Only = [[], ["TUNNEL_OPENING"], ["TUNNEL_CLASSIC"], ["TUNNEL_CITIZEN"], ["TUNNEL_CITIZEN", "TUNNEL_DEEP"], ["TUNNEL_CITIZEN", "TUNNEL_DEEP", "TUNNEL_FAR"]];
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    internal static int Run(string game, string project)
+    internal static int Run(string game, string project, int part, int parts)
     {
         NativeLibrary.Load(Path.Combine(game, "dxil.dll")); NativeLibrary.Load(Path.Combine(game, "dxcompiler.dll"));
         string engine = Path.GetFullPath(Path.Combine(game, @"..\VRage\GameData\Engine"));
@@ -27,11 +29,12 @@ static class Proof
         if (source.Contains("#include <Wormhole/")) { Console.WriteLine("FAIL the shader still includes a file of ours; package it with tools/inline_shader.js"); return 1; }
         // (The game's vertex shader adds AnimationFrameTime * AnimationSpeedFar to TexCoordFar, from which ours works out where the eye is: that number has to stay 0.)
         if (source.Contains("materialInstance.AnimationSpeedFar")) { Console.WriteLine("FAIL the shader is told something in AnimationSpeedFar, which moves TexCoordFar"); return 1; }
-        int ok = 0, bad = 0;
+        int ok = 0, bad = 0, turn = 0;
         string vertex = File.ReadAllText(Path.Combine(engine, @"Shaders\Geometry\Materials\SafeZoneVertex.hlsl"));
         string glass = File.ReadAllText(Path.Combine(project, @"Shaders\Wormhole\WormholeGlass.hlsl")), glassVertex = File.ReadAllText(Path.Combine(engine, @"Shaders\Geometry\Materials\PBRTransparentVertex.hlsl"));
         void Try(DxcShaderStage stage, string code, string entry, DxcDefine[] defs, string pass)
         {
+            if (turn++ % parts != part) return;
             var watch = System.Diagnostics.Stopwatch.StartNew(); // (the game compiles them one after the other and shows nothing until all are done)
             using var include = DxcCompiler.Utils.CreateDefaultIncludeHandler();
             var r = DxcCompiler.Compile(stage, code, entry, new DxcCompilerOptions { EnableDebugInfo = true, WarningsAreErrors = true, ShaderModel = DxcShaderModel.Model6_1 }, null, defs, include,
@@ -82,6 +85,7 @@ static class Proof
                 Try(DxcShaderStage.Pixel, source, "__PixelShader", Mask(["STAGE_PIXEL", .. only]), $"{pass} {only.LastOrDefault()} as the mask");
             Try(DxcShaderStage.Vertex, vertex, "__VertexShader", Mask("STAGE_VERTEX"), pass + " as the mask");
         }
+        if (parts > 1) Console.WriteLine($"part {part + 1} of {parts}, out of {turn}");
         Console.WriteLine($"{ok} compiled, {bad} failed"); return bad;
     }
 }
