@@ -170,6 +170,10 @@ internal sealed class FieldMaterial : IDisposable
     /// <summary>And one for each part of a tunnel, with the mask and without: the last figure counts them.</summary>
     private static Guid TunnelStateId(TunnelPart part, bool masks) => new($"9a3c6f1e-2b4d-4e8a-a1c7-5d0e9f3b7b{(int)part * 2 + (masks ? 1 : 0):x2}");
 
+    private static readonly HashSet<Guid> CitizenTunnelStates = [.. TunnelParts.Citizen.SelectMany(part => new[] { TunnelStateId(part, true), TunnelStateId(part, false) })];
+    /// <summary>Whether a material state is that of a Citizen tunnel seen from inside: nothing else has these.</summary>
+    public static bool IsCitizenTunnel(Guid state) => CitizenTunnelStates.Contains(state);
+
     /// <summary>What the shader leaves out for it (WormholeField.hlsli says what each stands for): a tunnel's part draws only that, anything else no tunnel.</summary>
     private static string[] Only(TunnelPart? part) => part switch
     {

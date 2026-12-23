@@ -429,6 +429,7 @@ internal sealed class WormholeClient : IDisposable
                 Receive(item.News);
         Measure(camera);
         TunnelView.LeftOut = _detail.LeftOut(now, _effects.Current, _ride is { InTunnel: true }, _benchmark != null);
+        HalfShading.Tick(_effects.Current, _ride is { InTunnel: true });
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);
@@ -1291,6 +1292,7 @@ internal sealed class WormholeClient : IDisposable
         Release("what was out of the picture", _unseen);
         Release("the benchmark", _benchmark);
         Release("the tunnel's detail", _detail);
+        HalfShading.Wanted = false;
         Release("the ride", _ride);
         Release("the tunnel kept ready", _warm);
         Release("the far end", _ahead?.Place);
