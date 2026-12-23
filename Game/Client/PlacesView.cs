@@ -47,11 +47,7 @@ internal sealed class PlacesView
     {
         (_ask, _text) = (ask, text);
         _buttons = new PlaceButtons(ask, text);
-        _buttons.Unfold += () =>
-        {
-            _gps = !_gps;
-            Fill(keep: false);
-        };
+        _buttons.Unfold += Unfold;
         _choice = new GateChoiceView(ask, text);
         _title = Words(FontWeight.Bold);
         _title.VerticalAlignment = VerticalAlignment.Center;
@@ -212,6 +208,15 @@ internal sealed class PlacesView
         if (first && marked != null)
             Dispatcher.UIThread.Post(() => _list.ScrollIntoView(marked), DispatcherPriority.Background); // (once the lines have their places)
         Tell();
+    }
+
+    /// <summary>Puts the player's GPS entries into the list, or takes them out of it again.</summary>
+    private void Unfold()
+    {
+        _gps = !_gps;
+        Fill(keep: false);
+        if (_gps && _items.FirstOrDefault(i => i.Row is { Gps: true }) is { } first) // (they stand last: out of sight in a long list)
+            Dispatcher.UIThread.Post(() => _list.ScrollIntoView(first), DispatcherPriority.Background);
     }
 
     private PlaceItem Item(PlaceLine line, PlacesHead head)
