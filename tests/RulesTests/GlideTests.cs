@@ -67,6 +67,7 @@ public class GlideTests(ITestOutputHelper output)
         TunnelView tunnel = TunnelView.Last!;
         Vector3D lane = TransitLanes.PositionOf(7), aboard = Way * trip.Along + new Vector3D(0, trip.Up, 0);
         double start = trip.Course?.Along(0, false) ?? 0;
+        bool straight = trip.Course == null || (trip.Still && citizen);   // (neither the ship sways nor the tunnel round it: Citizen's way has its own winding)
         var news = new RideNews(9, 7, Way, 1, 2, -Way * deep, ahead, radius, trip.ExitRadius, speed, speed, 1000, trip.Seconds, 0)
             { Start = start, Still = trip.Still ? trip.Course : null, Flies = trip.Flies, Alone = trip.Alone };
         var flight = new Flight(trip.Seconds, radius, deep, ahead, speed, speed);
@@ -95,8 +96,8 @@ public class GlideTests(ITestOutputHelper output)
             double path = (tunnel.State & 0x3FFFF) / TunnelRoute.PathSteps, held = tunnel.Held, gas = tunnel.Anchor is TunnelAnchor.Entrance or TunnelAnchor.Exit ? held : 0;
             Vector3D e = InBox(eye), l = InBox(line);
             Vec2 bend = TunnelFlight.Axis(l.Z + gas, path / TunnelRoute.Speed, TunnelFlight.ShaderBend(held) * TunnelFlight.Lasting(path));
-            // And with nothing left out: how far ahead of the ship's middle the eye is (the ship sways, or the tunnel round it: that is one), and the trip's own sums.
-            double age = t >= crossedAt ? t - later : t, fore = Vector3D.Dot(Aboard(Ship(still: trip.Course == null)) - line, Way) / tunnel.Size;
+            // And with nothing left out: how far ahead of the ship's middle the eye is (the ship sways, or Classic's tunnel round it: that is one), and the trip's own sums.
+            double age = t >= crossedAt ? t - later : t, fore = Vector3D.Dot(Aboard(Ship(still: straight)) - line, Way) / tunnel.Size;
             double begins = flight.At(age, 0, tunnel.Size).Origin(tunnel.Size) / tunnel.Size, flownTo = trip.Flies ? Math.Max(0, 6 * t + begins) : 6 * t;
             seen.Add(new Seen(t, tunnel.Anchor, tunnel.Size, path, path + e.Z + gas, t >= crossedAt ? double.NaN : flownTo + fore - begins, held - e.Z - gas,
                 Math.Min(fore - flight.Entrance(age) / tunnel.Size, flight.Exit(age) / tunnel.Size - fore), trip.Flies ? Math.Max(Math.Abs(l.X - bend.X), Math.Abs(l.Y - bend.Y)) : 0));
@@ -180,6 +181,8 @@ public class GlideTests(ITestOutputHelper output)
         foreach ((Seen a, Seen b) in classic.Zip(citizen))
         {
             Assert.Equal((a.Time, a.Anchor, a.Size, a.Path), (b.Time, b.Anchor, b.Size, b.Path));
+            if (trip.Still)
+                continue;   // (Classic's tunnel sways round it, Citizen's doesn't)
             if (Math.Abs(a.End) < 100)
                 Assert.True(Math.Abs(a.End - b.End) < (b.OnEnd ? 1e-6 : 2 * Hair), $"{b.Time:0.00} s: the end {a.End:0.0000} ahead is {b.End:0.0000} ahead");
             if (!b.OnEnd && b.Near > 27 && !trip.Flies)

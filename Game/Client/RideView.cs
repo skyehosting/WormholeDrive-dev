@@ -174,32 +174,37 @@ internal sealed class RideView : IDisposable
     {
         _shown = (at, axis, size, state);
         if (_tilt.IsNone)
-            _tunnel.Show(at, axis, size, state);
+            _tunnel.Show(at, axis, size, state, runsOn: _runsOn.Told);
         else
-            _tunnel.Show(Drawn(at), axis, size, state, Quaternion.Inverse(_tilt.Turn));
+            _tunnel.Show(Drawn(at), axis, size, state, Quaternion.Inverse(_tilt.Turn), _runsOn.Told);
     }
+
+    /// <summary>Set each frame: what the picture's own clock says (<see cref="PictureClock"/>); not a number where that isn't known.</summary>
+    public double PictureTime { get; set; } = double.NaN;
+    private readonly RunOn _runsOn = new();
 
     // A ship held steady in its lane (RideNews.Still: no sway, no lean): the ride is worked out as if it swayed and leant as ships otherwise do, from where the
     // view would be then, and the tunnel drawn the other way round about the ship's middle (Rules/Tilt.cs). Walls, drains, bridges, gas, the
     // sky beyond the exit and the mouths' hum then stand to the ship exactly as they would to one that swayed. None out of the lane.
+    // (And none in the Citizen style: its way winds, and leans into each turn as it does. Two leans that know nothing of one another would rock.)
     private Tilt _tilt = Tilt.None, _tiltShown = Tilt.None, _tiltFrom = Tilt.None;
     private Vector3D _pivot;
     private double _tiltSince = double.NegativeInfinity;
-    private long _tiltTrip = -1;
+    private (long Trip, bool Citizen) _tiltOf = (-1, false);
 
     /// <summary>Where something worked out round the swaying ship is drawn round the steady one.</summary>
     private Vector3D Drawn(Vector3D at) => _tilt.IsNone ? at : _tilt.Still(_pivot, at);
 
     /// <summary>
     /// This frame's sway and lean for a ship held steady, about <paramref name="pivot"/>, the middle of everything that travels; and where the view
-    /// would be had the ship swayed. Another trip's (crossing over to another ship in the tunnel) is eased into.
+    /// would be had the ship swayed. Another trip's (crossing over to another ship in the tunnel), and another style's, is eased into.
     /// </summary>
     private Vector3D Tilting(double now, double t, Vector3D pivot, Vector3D eye)
     {
-        Tilt wanted = _ride is { Still: { } course } ? Tilt.Of(course, t, Flying.Frame(_axis)) : Tilt.None;
-        long trip = _ride?.Id ?? -1;
-        if (trip != _tiltTrip)
-            (_tiltFrom, _tiltSince, _tiltTrip) = (_tiltShown, _tiltTrip < 0 ? double.NegativeInfinity : now, trip); // (the first trip told of: as it is at once)
+        Tilt wanted = _ride is { Still: { } course } && !_material.Citizen ? Tilt.Of(course, t, Flying.Frame(_axis)) : Tilt.None;
+        (long Trip, bool) of = (_ride?.Id ?? -1, _material.Citizen);
+        if (of != _tiltOf)
+            (_tiltFrom, _tiltSince, _tiltOf) = (_tiltShown, _tiltOf.Trip < 0 ? double.NegativeInfinity : now, of); // (the first trip told of: as it is at once)
         double k = Math.Clamp((now - _tiltSince) / 1.5, 0, 1);
         (_tilt, _pivot) = (Tilt.Between(_tiltFrom, wanted, k * k * (3 - 2 * k)), pivot);
         _tiltShown = _tilt;
@@ -517,8 +522,11 @@ internal sealed class RideView : IDisposable
         // A ship that flies the tunnel itself goes over or under its bridges: told from where its gas begins, they are where the ship has them.
         if (flies)
             flown = Math.Max(0, flown + shape.Origin(size) / size / TunnelRoute.Speed);
+        // (The Citizen walls run on by the picture's clock. Not for a ship that flies the tunnel itself, by the world's steps; nor once further along than can be told.)
+        bool runs = _material.Citizen && !flies && stretches > 0 && flown < TunnelFlight.Longest;
+        double? left = _runsOn.LeftOut(flown * TunnelRoute.Speed, runs ? PictureTime : double.NaN);
         if (_material.Citizen)
-            shape = Glide.Of(shape, TunnelRoute.LeftOut(flown, stretches), Math.Min(along - entrance, exit - along) / size, size);
+            shape = Glide.Of(shape, left ?? TunnelRoute.LeftOut(flown, stretches), Math.Min(along - entrance, exit - along) / size, size);
         Vector3D at = middle + _axis * shape.Along;
         if (flies)
         {

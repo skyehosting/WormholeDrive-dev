@@ -25,7 +25,9 @@ internal sealed class FieldMaterial : IDisposable
     private readonly Dictionary<TunnelPart, (SafeZoneFieldMaterialDefinitionObjectBuilder Made, SafeZoneFieldMaterialDefinition Definition)> _parts = new();
     private readonly TunnelPart _first;
     private readonly float _web;
+    private readonly bool _sways = ServerRules.ShipSways; // (a tunnel is made again once that changes)
     private int _leftOut;
+    private float? _runsOn;
 
     public SafeZoneFieldMaterialDefinition Definition => _parts[_first].Definition;
 
@@ -55,9 +57,26 @@ internal sealed class FieldMaterial : IDisposable
         if (steps == _leftOut || !Citizen)
             return;
         _leftOut = steps;
+        TellAnew(b => b.CollisionHighlightDistance = TunnelRoute.Told(_web, true, steps, _sways));
+    }
+
+    /// <summary>
+    /// Has the Citizen tunnel's walls run on by the picture's own clock (<see cref="Rules.RunOn"/>), or, with null, stand where each step of the
+    /// world has them. As with <see cref="LeaveOut"/>, the same materials are told anew.
+    /// </summary>
+    public void RunOn(float? told)
+    {
+        if (told == _runsOn || !Citizen)
+            return;
+        _runsOn = told;
+        TellAnew(b => b.AnimationSpeedFar = told is { } on ? new Vector2(on, 1f) : Vector2.Zero);
+    }
+
+    private void TellAnew(Action<SafeZoneFieldMaterialDefinitionObjectBuilder> tell)
+    {
         foreach ((TunnelPart part, var had) in _parts.ToList())
         {
-            had.Made.CollisionHighlightDistance = TunnelRoute.Told(_web, true, steps);
+            tell(had.Made);
             _parts[part] = (had.Made, RuntimeDefinitionHelper.Create<SafeZoneFieldMaterialDefinition>(had.Made, null, keepBuilderGuid: true));
             RenderEngineComponent.Instance.CommandBuffer.MaterialSystem_ReuploadMaterial(_parts[part].Definition);
         }
@@ -90,6 +109,9 @@ internal sealed class FieldMaterial : IDisposable
     public static bool CitizenNow(EffectSettings settings) =>
         (settings.TunnelStyle == TunnelRoute.AsServer ? ServerRules.Style : settings.TunnelStyle) == TunnelRoute.Citizen;
 
+    /// <summary>What a tunnel made now is told of all that (<see cref="TunnelRoute.Told"/>).</summary>
+    public static float ToldNow(EffectSettings settings) => TunnelRoute.Told(WebNow(settings), CitizenNow(settings), sways: ServerRules.ShipSways);
+
     private static float Sane(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 10f) : 1f;
 
     /// <summary>
@@ -117,7 +139,7 @@ internal sealed class FieldMaterial : IDisposable
     private static SafeZoneFieldMaterialDefinitionObjectBuilder Numbers(EffectSettings settings, Surface surface, float flow, int steps, (float Ahead, float Back) rock, Quaternion? farSky, TunnelPart part)
     {
         var b = DefinitionHelper.CreateObjectBuilder<SafeZoneFieldMaterialDefinitionObjectBuilder>();
-        b.AnimationSpeedFar = Vector2.Zero;
+        b.AnimationSpeedFar = Vector2.Zero; // (a tunnel's: RunOn)
         b.UVScaleFar = Vector2.One;
         b.TransitionCloseDistance = 1e6f;
         b.TransitionFarDistance = 2e6f;
@@ -136,7 +158,7 @@ internal sealed class FieldMaterial : IDisposable
             b.CollisionHighlightDistance = Math.Clamp(steps, 8, 64);
             // The tunnel marches as many steps whatever it is told: there the same number carries how much of the web it is one strand of.
             if (surface == Surface.Tunnel)
-                b.CollisionHighlightDistance = TunnelRoute.Told(WebNow(settings), part != TunnelPart.Classic);
+                b.CollisionHighlightDistance = TunnelRoute.Told(WebNow(settings), part != TunnelPart.Classic, sways: ServerRules.ShipSways);
             b.EmissivityStrength = float.IsFinite(settings.Brightness) ? Math.Clamp(settings.Brightness, 0.01f, 20f) : 1f;
             (b.EdgeSmoothness, b.TransitionCloseDistance) = rock; // where rock begins on either side
             // A tunnel has no rock: there the same numbers, and one more, say how the sky beyond its exit stands to it. Left as they

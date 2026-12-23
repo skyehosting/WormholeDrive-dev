@@ -88,9 +88,11 @@ internal sealed class TunnelView : IDisposable
     /// <param name="size">From <see cref="TunnelRoute.PackSize"/>.</param>
     /// <param name="state">From <see cref="TunnelRoute.Pack"/> or <see cref="TunnelRoute.PackRipple"/>.</param>
     /// <param name="turned">A turn in the world's directions on top of how it faces: round a ship held steady in its lane it sways and leans instead (Rules/Tilt.cs).</param>
-    public void Show(Vector3D at, Vector3D axis, float size, uint state, Quaternion? turned = null)
+    /// <param name="runsOn">What its walls run on by between two steps of the world (<see cref="RunOn"/>); null: they don't.</param>
+    public void Show(Vector3D at, Vector3D axis, float size, uint state, Quaternion? turned = null, float? runsOn = null)
     {
         _material.LeaveOut(LeftOut);
+        _material.RunOn(runsOn);
         DrawWith(TunnelParts.For(_material.Citizen, size, state));
         var place = new WorldTransform(at, turned is { } turn ? Quaternion.Normalize(turn * Facing(axis)) : Facing(axis));
         _root.UpdateTransform(in place);

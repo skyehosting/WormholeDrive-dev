@@ -13,6 +13,7 @@ using Keen.VRage.Core.Game.GameSystems.GameTimes;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.DCS.Components;
 using Keen.VRage.Library.Mathematics;
+using Keen.VRage.Render.EngineComponents;
 using Keen.VRage.Physics.Data;
 using SE2Core;
 using WormholeDrive.Game.Effects;
@@ -54,7 +55,7 @@ internal sealed class WormholeClient : IDisposable
 
     private readonly Session _session;
     private readonly EffectsFile _effects = new();
-    private float _webMade = float.NaN;
+    private float _toldMade = float.NaN;
     private bool? _citizenMade;
     private readonly SoundBoard _sounds = new(PluginPaths.Sounds);
     private readonly ScreenEffects _screen = new();
@@ -97,6 +98,9 @@ internal sealed class WormholeClient : IDisposable
     /// <summary>Never shown: it has the game compile the shader as the world loads.</summary>
     private WarmTunnels? _warm;
     private readonly DetailChoice _detail = new();
+    /// <summary>Followed all the time, so that it is settled when a ride begins.</summary>
+    private readonly PictureClock _picture = new();
+    private double _pictureTime = double.NaN;
     /// <summary>The exit's surroundings, loading in this player's game while they are still on the way.</summary>
     private (Landing Place, double Until)? _ahead;
     private RideView? _ride;
@@ -361,18 +365,18 @@ internal sealed class WormholeClient : IDisposable
         _effects.WriteChanges(); // (what was changed in the drive panel's Visuals)
         bool changed = _effects.Refresh(now); // first of all: what is made below is made with these settings
         VisualChoices.File = _effects; // (what the drive panel's Visuals show and change)
-        // How much of the web the tunnel shows: the player's own, or as the server sets it (which it may say at any time). Only the
-        // tunnel is made again for it: the mouths and their hums stay as they are.
-        float web = FieldMaterial.WebNow(_effects.Current);
+        // How much of the web the tunnel shows: the player's own, or as the server sets it (which it may say at any time); and whether the
+        // ship sways of itself in there. Only the tunnel is made again for it: the mouths and their hums stay as they are.
+        float toldNow = FieldMaterial.ToldNow(_effects.Current);
         bool citizen = FieldMaterial.CitizenNow(_effects.Current);
         if (_citizenMade is { } before && before != citizen)
             changed = true; // (the openings too: they show the tunnel through them)
         _citizenMade = citizen;
-        if (web != _webMade)
+        if (toldNow != _toldMade)
         {
-            if (!float.IsNaN(_webMade) && !changed)
+            if (!float.IsNaN(_toldMade) && !changed)
                 RemakeTunnel();
-            _webMade = web;
+            _toldMade = toldNow;
         }
         if (_effects.Problem is { } problem && _session.Get<InGameUI>() is { } screen)
         {
@@ -428,6 +432,7 @@ internal sealed class WormholeClient : IDisposable
             if (ReferenceEquals(item.Session, _session))
                 Receive(item.News);
         Measure(camera);
+        _pictureTime = _picture.At(now, RenderEngineComponent.Instance.RenderFrameTime?.AnimationFrameTime.TotalSeconds ?? double.NaN);
         TunnelView.LeftOut = _detail.LeftOut(now, _effects.Current, _ride is { InTunnel: true }, _benchmark != null);
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
@@ -624,6 +629,7 @@ internal sealed class WormholeClient : IDisposable
             Riding().Board(boarding);
         if (news.Ride is { } ride)
         {
+            ServerRules.ShipSways = ride is { Still: null, Alone: false }; // (the tunnel is made again with it: Tick)
             Riding().Begin(ride);
             (_leading, _alone) = (null, ride.Alone); // (it may be another ship than before)
             LoadAhead(ride);
@@ -930,6 +936,7 @@ internal sealed class WormholeClient : IDisposable
         {
             CameraMode.Hold();
             _ride.Paused = _benchmark?.Hiding == true;
+            _ride.PictureTime = _pictureTime;
             _ride.Indoors = _session.GetEntitiesOfType<CubeGridComponent>().Any(g => !g.Gone() && (g.Data.GetWorldTransform().Position - eye).LengthSquared() < 1e6 && Within(g, eye, 0));
             _ride.Masked = TransitLanes.LaneAt(eye) < 0;
             _ride.OutsideOnly = _farSide.AllClear;
