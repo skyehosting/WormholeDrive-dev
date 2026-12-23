@@ -127,7 +127,7 @@ internal sealed class WormholeServer
         _requests = new Requests(session, _people, _access, _news);
         _shutdowns = new Shutdowns(() => Rules, _access, _trips, _opener, _people, _news)
         {
-            Drives = () => _drives, Holes = () => _holes, FallShut = hole => FallShut(hole, ""), Tell = Tell,
+            Drives = () => _drives, Holes = () => _holes, FallShut = hole => FallShut(hole, ""), Tell = Tell, HalfIn = hole => _boarding.Any(hole),
             NoRebuild = name => _rebuilding.RemoveAll(r => r.Drive.GateId == name) > 0 | _gatesAgain.CallOff(name, _drives),
         };
         _entryNotes = new EntryNotes(_people, _news) { Leads = mouth => _stationGates.Leads(mouth.Hole.Id, mouth == mouth.Hole.Mouths[0]) };

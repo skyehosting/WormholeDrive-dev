@@ -728,8 +728,6 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             if (trip.Crew is { PutBack: > 0 } thrown)
                 Log.Write($"Trip {trip.Id}: on the way someone aboard was put back in their place {thrown.PutBack} times (the furthest from {thrown.Furthest:0.00} m).");
         }
-        if (trip.Drop is { } dropped)
-            drops.Say(trip, dropped, centre);
         if (trip.Early)
             news.ToAll(new News { Mouth = new MouthNews(-trip.Id, centre - axis * (here.HalfLength + 5), axis, Math.Max(10, here.Width * 0.8), MouthKind.Exit, 0, 0.5) });
         else if (trip.ExitMouth is { } mouth)
@@ -746,6 +744,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         Log.Write($"Trip {trip.Id}: out {(trip.Early ? "early" : "at the exit")}{(trip.Storm is { } was1 ? $", {100 * was1.Lost:0}% of it gone after {was1.Next} blasts ({was1.OnHull} on it), {adrift.Count} pieces adrift" : "")}{(shift.LengthSquared() > 1 ? $", moved {shift.Length():0} m to clear room" : "")}.");
         if (trip.Early && trip.Note is { } note)
             journal.OutEarly(trip.Lane, note);
+        if (trip.Drop is { } dropped)
+            drops.Say(trip, dropped, centre); // (last: should it fail, they are out all the same)
         Finish(trip, now);
     }
 

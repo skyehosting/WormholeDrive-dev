@@ -41,6 +41,8 @@ internal sealed class Shutdowns(Func<WormholeConfig> config, DriveAccess access,
     /// <summary>Lets the openings of one that has been marked as ended fall shut, without a word.</summary>
     public required Action<Wormhole> FallShut { get; init; }
     public required Action<WormholeDriveComponent, string, Tone> Tell { get; init; }
+    /// <summary>Whether a ship is on its way in through one of its openings now.</summary>
+    public required Func<Wormhole, bool> HalfIn { get; init; }
     /// <summary>Whatever waits to build itself again for a drive of that name doesn't. False if nothing did.</summary>
     public required Func<string, bool> NoRebuild { get; init; }
 
@@ -84,9 +86,10 @@ internal sealed class Shutdowns(Func<WormholeConfig> config, DriveAccess access,
             return;
         }
         done.Add(id);
-        bool again = wish.Press == Press.Switch && _saidAt.TryGetValue(id, out double said) && now - said < SayEvery;
+        done.UnionWith(came.Others.Select(o => o.Drive.GateId)); // (both ends of a gate in one tick: the second crew has been told by the first)
+        bool again = wish.Press != Press.Button && _saidAt.TryGetValue(id, out double said) && now - said < SayEvery;
         if (again && came.Who.Nobody)
-            return; // (a switch flipped to and fro)
+            return; // (a switch flipped to and fro, or a hotbar pressed again and again)
         _saidAt[id] = now;
         string text = came.Dropped ? ShutdownText.Crew(wish.Press, came.Who) : came.ClosedOnly ? ShutdownText.CrewClosed(wish.Press) : ShutdownText.CrewCalledOff(wish.Press);
         if (!wish.Drive.Entity.Gone())
@@ -110,7 +113,7 @@ internal sealed class Shutdowns(Func<WormholeConfig> config, DriveAccess access,
         foreach (Wormhole hole in Holes().Where(h => h.Owners.Contains(id)).ToList())
         {
             int inside = trips.Inside(hole);
-            if (hole.End.Dropped || hole.Closing && inside == 0 || hole.Closed(now) && inside == 0)
+            if (!hole.End.LeftToShut(hole.Closed(now), inside, HalfIn(hole)))
                 continue;
             WormholeDriveComponent? other = hole.Owners.FirstOrDefault(o => o != id) is { } name ? Drives().FirstOrDefault(d => d.GateId == name && !d.Entity.Gone()) : null;
             if (!ShutdownRight.Shuts(wish.Press, hole.OwnersGate, other is { Working: true, Block.Enabled: true }))
@@ -120,14 +123,20 @@ internal sealed class Shutdowns(Func<WormholeConfig> config, DriveAccess access,
             came.Any = true; // (with nothing to do: it was closed already, and those inside can't be dropped out from here)
             came.Dropped |= drops;
             came.ClosedOnly |= !drops;
-            if (step.HasFlag(EndStep.DropOut))
+            try
             {
-                List<Fallen> fallen = trips.DropOut(hole, wish.Press == Press.Switch ? DropWhy.Switch : DropWhy.Shut, spareTheLast: true, now);
-                came.Fallen.AddRange(fallen);
-                came.Arriving += inside - fallen.Count;
+                if (step.HasFlag(EndStep.DropOut))
+                {
+                    List<Fallen> fallen = trips.DropOut(hole, wish.Press == Press.Switch ? DropWhy.Switch : DropWhy.Shut, spareTheLast: true, now);
+                    came.Fallen.AddRange(fallen);
+                    came.Arriving += inside - fallen.Count;
+                }
             }
-            if (step.HasFlag(EndStep.Close))
-                FallShut(hole);
+            finally
+            {
+                if (step.HasFlag(EndStep.Close))
+                    FallShut(hole); // (whatever went wrong: marked as ended, it would stand open for ever)
+            }
             if (other != null && step != EndStep.Nothing)
                 came.Others.Add((other, drops));
         }

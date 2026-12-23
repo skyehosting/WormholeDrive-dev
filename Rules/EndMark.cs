@@ -19,6 +19,10 @@ public sealed class EndMark
     /// <summary>Everybody in it has been dropped out, and whoever was only half in is not taken any more.</summary>
     public bool Dropped { get; private set; }
 
+    /// <summary>Whether there is still something of it to shut: it stands, or somebody is in its tunnel or half in its opening.</summary>
+    /// <param name="closed">Its openings have fallen shut.</param>
+    public bool LeftToShut(bool closed, int inside, bool halfIn) => !Dropped && (inside > 0 || halfIn || !Closing && !closed);
+
     public EndStep Take(EndCause cause)
     {
         if (Dropped)
