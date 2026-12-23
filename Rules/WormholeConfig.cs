@@ -8,7 +8,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 19;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway
+    private const int Newest = 20;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -187,6 +187,8 @@ public sealed record WormholeConfig
     public bool CriticalExplodes { get; init; } = true;
     /// <summary>How big that blast is against the game's largest warhead.</summary>
     public double CriticalBlast { get; init; } = 1.5;
+    /// <summary>The core of a drive that is switched off, and holds no wormhole open, cools by itself. Off: it needs coolant all the same.</summary>
+    public bool SwitchedOffCools { get; init; } = true;
     /// <summary>Only one drive works on a ship, however many are built into it.</summary>
     public bool OneDrivePerShip { get; init; } = true;
 

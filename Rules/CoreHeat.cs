@@ -8,8 +8,11 @@ namespace WormholeDrive.Rules;
 public readonly record struct HeatState(double Degrees, double Climb = 0, bool Tripped = false, double Load = 1)
 {
     public bool Hot => Degrees > 0;
+    /// <summary>Its drive is switched off and holds nothing open: it cools by itself. What it was climbing at is kept meanwhile
+    /// (<see cref="Climb"/>), so that switching it off and on again wins nobody a fresh minute. Not saved: seen anew each tick.</summary>
+    public bool Resting { get; init; }
     /// <summary>It is running away: the alarm sounds.</summary>
-    public bool Overloading => Climb > 0 && !Tripped;
+    public bool Overloading => Climb > 0 && !Tripped && !Resting;
 }
 
 /// <summary>
@@ -68,7 +71,7 @@ public sealed class CoreHeat(WormholeConfig rules)
         if (now.Degrees <= 0 && made <= 0)
             return default;
         if (now.Tripped)
-            return Cooler(now, rules.CoolingPerSecond / 4 * seconds);
+            return Cooler(now, RestsBy * seconds);
         double wanted = Wanted(now, seconds, running), missing = wanted <= 0 ? 0 : Math.Clamp(1 - taken / wanted, 0, 1);
         if (missing < 0.02)
             return now.Degrees + made - taken is var left and > 0 ? now with { Degrees = left, Climb = 0 } : made > 0 ? now with { Degrees = 0, Climb = 0 } : default;
@@ -82,6 +85,12 @@ public sealed class CoreHeat(WormholeConfig rules)
         critical = true;
         return new HeatState(rules.CriticalHeat, 0, Tripped: true, now.Load);
     }
+
+    /// <summary>What a core loses by itself, in degrees a second: a quarter of what coolant takes.</summary>
+    public double RestsBy => rules.CoolingPerSecond / 4;
+
+    /// <summary>A core whose drive is switched off: no coolant, no climbing, and it can't become critical.</summary>
+    public HeatState Rest(HeatState now, double seconds) => Cooler(now with { Resting = true }, RestsBy * Math.Max(0, seconds));
 
     /// <summary>Seconds until it is critical; null while it isn't running away.</summary>
     public double? Left(HeatState now) => now.Overloading ? Math.Max(0, (rules.CriticalHeat - now.Degrees) / now.Climb) : null;
