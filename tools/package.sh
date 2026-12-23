@@ -34,6 +34,7 @@ dotnet run -c Release --project tools/shadercheck -- "$(cygpath -w "$OUT/Wormhol
 tail -1 obj/shadercheck.txt; grep -qE "^[1-9][0-9]* compiled, 0 failed" obj/shadercheck.txt || { grep -iE "FAIL|error" obj/shadercheck.txt | head; echo "NOT RELEASED: a shader doesn't compile"; exit 1; }
 # Nothing is released with a hook that doesn't fit the game.
 dotnet run -c Release --project tools/patchcheck -- "$GAME" "$(cygpath -w "$OUT/WormholeDrive.dll")" > obj/patchcheck.txt || true
+sed -n 's/^INSIDE|//p' obj/patchcheck.txt   # (what Keen changed inside the methods we use: to be looked at, it stops nothing)
 tail -1 obj/patchcheck.txt; grep -q "ALL CHECKS PASSED" obj/patchcheck.txt || { grep -E "OFF|FAIL|on=False" obj/patchcheck.txt | head; echo "NOT RELEASED"; exit 1; }
 bash tools/contentcheck/run.sh | grep -E "G MENU|BLASTS|DRIVE OK|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start"
 # The server's start command: the game's own plugin loader must find us through it.

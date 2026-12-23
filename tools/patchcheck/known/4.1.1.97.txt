@@ -1,0 +1,59 @@
+# The methods of the game, version 4.1.1.97, that this plugin hooks or counts on: a fingerprint of the inside, how many instructions
+# that is, the program file, the method. None of the game's code. Written by tools\patchcheck with --write once we have looked at
+# what changed in them (docs/README.md, "After a game update").
+# read by: 1
+3dfeb96cd4dbe15d    19 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.CanObstructView(Keen.VRage.DCS.Accessors.DEntity) : bool
+eb6b26af1f658d61    24 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.get_EnableTargetBased() : bool
+87ef2ad962ed1672     4 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.CameraComponent.SetNextTransitionNonSmooth()
+7373fe2bd20e496e    70 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.CameraComponent.Update()
+10d9b2a29be3cbd6   206 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.CameraMovementEffectsComponent.OnUpdateCameraMovementEffect()
+2015253d4de25ba0  1089 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Modes.ThirdPersonCameraComponent.CameraCollisionDetection(ref Keen.Game2.Client.GameSystems.CameraSystems.Modes.ThirdPersonCameraComponent.ThirdPersonCameraData, ref Keen.Game2.Client.GameSystems.CameraSystems.Modes.ThirdPersonCameraComponent.AdjustedFocusPointData, Keen.VRage.DCS.Accessors.Writable<Keen.Game2.Client.GameSystems.CameraSystems.CameraControllerChildComponent.CameraAdjustedWorldTransformData>, ref Keen.Game2.Client.GameSystems.CameraSystems.Modes.ThirdPersonCameraComponent.ThirdPersonDesiredWorldTransform)
+602260f2ae0c174f    72 Game2.Client           Keen.Game2.Client.GameSystems.FastTravel.FastTravelClientSessionComponent.IsValidDestination(Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent) : bool
+df5541da4dbf18ac   129 Game2.Client           Keen.Game2.Client.GameSystems.GPS.GPSMarkerHelpers.DisplayMarker(Keen.Game2.Client.GameSystems.GPS.GPSMarkerHelpers.MarkerDrawSettings, Keen.VRage.Render.Contracts.ImmediateDrawBatch, ref Keen.Game2.Client.GameSystems.GPS.MarkerBunch, Keen.Game2.Simulation.GameSystems.GPS.LevelsOfDetail, Keen.VRage.Library.Mathematics.Vector2, Keen.VRage.Library.Mathematics.Vector2, bool)
+6be1cf269f26d5a6   583 Game2.Client           Keen.Game2.Client.GameSystems.GPS.GPSMarkerRenderSessionComponent.DrawHUDMarkers()
+8a798a6c86eaf5cf    52 Game2.Client           Keen.Game2.Client.GameSystems.PlayerControl.PlayerInput.InputHandlers.CockpitInputHandlerComponent.CheckVisibility() : bool
+cc98c5fd7560715e   282 Game2.Client           Keen.Game2.Client.GameSystems.UI3D.UI3DDefaultRendering.DrawSensorField(Keen.Game2.Client.GameSystems.UI3D.UI3DSessionComponent, Keen.VRage.Library.Mathematics.OrientedBoundingBoxD, Keen.VRage.Library.Mathematics.ColorSRGB, float, float, float, float)
+0d336c32f99f2677    49 Game2.Client           Keen.Game2.Client.GameSystems.UI3D.UI3DSessionComponent.UpdateTransform()
+4932c7d7e38c8e7e    37 Game2.Client           Keen.Game2.Client.UI.TerminalScreen.ControlPanel.BlockDetails.BlockDetailViewLocator.Build(object) : Avalonia.Controls.Control
+3fd9aa3d9733921c    32 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.AreaLightRenderComponent.UpdateLight()
+78d7a62c2d5de5c5     4 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.AreaLightRenderComponent.get_HasLight() : bool
+ef1fc6ea07f0e2cf    19 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.CapsuleLightRenderComponent.UpdateLight()
+f5d57c1c6ef9c528     4 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.CapsuleLightRenderComponent.get_HasLight() : bool
+2abc57213c04774a    14 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.PointLightRenderComponent.UpdateLight()
+5684e99020ed19d7     4 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.PointLightRenderComponent.get_HasLight() : bool
+f080bd4c97641023    52 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.SpotLightRenderComponent.UpdateLight()
+c1664b99079fca98     4 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.SpotLightRenderComponent.get_HasLight() : bool
+eaa800d1c47fa6c3    44 Game2.Game             Keen.Game2.Game.GameComponents.GameWorldBuilder.CreateBaseGame(ref Keen.VRage.DCS.Builders.EntityBuilder, bool, int, bool) : Keen.Game2.Game.SessionComponents.WorldSessionComponentObjectBuilder
+a9f676fc99fd5fbd     3 Game2.Game             Keen.Game2.Game.SessionComponents.WorldSessionComponent.get_OwnedSession() : Keen.VRage.Core.Game.Systems.Session
+ba9c2d4ce9de35ed     3 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.get_Destinations() : System.Collections.Immutable.ImmutableArray<string>
+5f2609680336cafd     3 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.get_Name() : string
+b296ed4fc1329117     4 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.set_Destinations(System.Collections.Immutable.ImmutableArray<string>)
+87a2db25cd7a4f5e     4 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.set_Name(string)
+9ee49f843b092e6a    86 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelServerSessionComponent.ValidateOperation(Keen.VRage.Multiplayer.ClientId, Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelServerSessionComponent.FastTravelServerOperation)
+970b214bb562b0d3     4 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelSessionComponent.get_Fields() : Keen.VRage.Library.Collections.Readers.HashSetReader<Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent>
+e3cfc0ed97cca731   498 Game2.Simulation       Keen.Game2.Simulation.GameSystems.Physicss.ConnectedEntitySearchSessionComponent.FindConnectedEntities(Keen.VRage.DCS.Components.Entity, Keen.VRage.Library.Memory.BufferReference<Keen.VRage.DCS.Components.Entity>, Keen.Game2.Simulation.GameSystems.Physicss.IFindConnectedEntities.SearchArguments)
+94f9ac0ecd77ee3a   597 Game2.Simulation       Keen.Game2.Simulation.GameSystems.Physicss.UnobstructedSpaceSearchSessionComponent.TryProbeLargeScaleFreeSpace(Keen.VRage.Library.Mathematics.Vector3D, Keen.Game2.Simulation.GameSystems.Physicss.FreeSpaceLargeScaleSearchInfo) : Keen.VRage.Library.Threading.Task<System.Nullable<Keen.VRage.Core.WorldTransform>>
+36c283c9825c9132     3 Game2.Simulation       Keen.Game2.Simulation.WorldObjects.CubeBlocks.PowerableBlockComponent.get_Enabled() : bool
+b4195da7ffd9e938    31 Game2.Simulation       Keen.Game2.Simulation.WorldObjects.CubeBlocks.PowerableBlockComponent.set_Enabled(bool)
+6935394a8a874494    16 Game2.Simulation       Keen.Game2.Simulation.WorldObjects.CubeBlocks.Toolbar.BlockToolbarServerComponent.TryGetDetailModelType(string) : System.Type
+1902de8149b60e24     7 Game2.Simulation       Keen.Game2.Simulation.WorldObjects.CubeGrids.CubeGridComponent.RemoveBlock(Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent)
+6eae99b71d476b26    11 Game2.Simulation       Keen.Game2.Simulation.WorldObjects.SafeZones.SafeZoneComponent.get_WorldArea() : Keen.VRage.Library.Mathematics.BoundingSphereD
+6388381132b6e3b7    16 Game2.Simulation       Keen.Game2.Simulation.WorldObjects.Weapons.ExplosiveBlockComponent.DestroyAndExplode()
+5fd090877491c28d    10 VRage.Animation.Client Keen.VRage.Animation.Client.IK.RiggingFeetIKBaseComponent.get_CurrentDescent() : float
+85e4aea19de2d285     1 VRage.Core.Game        Keen.VRage.Core.Game.Components.SessionComponent.OnBeforeSessionUnloaded()
+9d60025fd7d1bff0     3 VRage.Core.Game        Keen.VRage.Core.Game.Components.SessionComponent.get_Session() : Keen.VRage.Core.Game.Systems.Session
+5edf15f5b933bc6b    19 VRage.Core.Game        Keen.VRage.Core.Game.Data.EntityTransformFunctions.Teleport(Keen.VRage.DCS.Accessors.DEntityContext, ref Keen.VRage.Core.WorldTransform)
+3cc962506b33589d     4 VRage.Core.Game        Keen.VRage.Core.Game.Definitions.EntityLayerConfiguration.set_LayerPairInteraction(Keen.VRage.Library.Collections.Readers.DictionaryReader<Keen.VRage.Core.Game.Definitions.EntityLayerPair, Keen.VRage.Core.Game.Definitions.LayerInteractionType>)
+616036e0f38e6c33     4 VRage.Core.Game        Keen.VRage.Core.Game.Definitions.EntityLayerConfiguration.set_Layers(System.Collections.Immutable.ImmutableArray<Keen.VRage.Library.Utils.StringId>)
+ae60326cd73d66b2     5 VRage.Core.Game        Keen.VRage.Core.Game.GameSystems.SpaceProbe.SpaceProbeSessionComponent.PreloadAsync(Keen.VRage.Library.Mathematics.BoundingBoxD, Keen.VRage.Core.Game.GameSystems.SpaceProbe.Precision) : Keen.VRage.Library.Threading.Task<Keen.VRage.Core.Game.GameSystems.SpaceProbe.IPreloadedSpace>
+34d6b3f6492707d6   291 VRage.Core.Game        Keen.VRage.Core.Game.Systems.Session.Update(bool)
+5543014817534c9e   225 VRage.Game.Client      Keen.VRage.Game.Client.Effects.Components.ParticleEffectsSessionComponent.SpawnEffectWithBudget(Keen.VRage.Library.Mathematics.Vector3D, Keen.VRage.Core.RelativeTransform, Keen.VRage.Render.Data.ParticleEffectDefinition, Keen.VRage.Render.Data.ParticleEffectUserParameters, bool, Keen.VRage.Render.Data.IRenderParent, Keen.VRage.Render.Contracts.RootEntity, bool, int, Keen.VRage.Render.Data.EntityType, string, System.Nullable<Keen.VRage.Game.Client.Effects.Components.ParticleEffectsSessionComponent.EffectPoolManager.EffectPoolHandle>) : Keen.VRage.Game.Client.Effects.Components.ParticleEffectHandle
+8874a74183472230   139 VRage.Physics          Keen.VRage.Physics.Havok.Layers.LayerInteractionHandler..ctor(Keen.VRage.Physics.Havok.HavokSessionComponent, Keen.VRage.Core.Game.Definitions.EntityLayerConfiguration)
+3e672cbe9207054a    17 VRage.Render           Keen.VRage.Render.Contracts.AreaLightEntity.SetParameters(Keen.VRage.Library.Mathematics.ColorLinear, Keen.VRage.Library.Mathematics.Vector2, float, float, Keen.VRage.Library.Utils.ResourceHandle)
+f8f5f4ccaa91444b    12 VRage.Render           Keen.VRage.Render.Contracts.CapsuleLightEntity.SetParameters(Keen.VRage.Library.Mathematics.ColorLinear, float, float)
+5187a1f3d3451f91     7 VRage.Render           Keen.VRage.Render.Contracts.PointLightEntity.SetParameters(Keen.VRage.Library.Mathematics.ColorLinear, Keen.VRage.Render.Data.FlareDefinition)
+a6bf3cd8e1ce9690    10 VRage.Render           Keen.VRage.Render.Contracts.SpotLightEntity.SetParameters(Keen.VRage.Library.Mathematics.ColorLinear, float, Keen.VRage.Library.Utils.ResourceHandle, Keen.VRage.Render.Data.FlareDefinition)
+f1988aaa09352a6b    40 VRage.Render12         Keen.VRage.Render12.Core.Systems.SettingsManager.SetCameraParameters(ref Keen.VRage.Core.WorldTransform, float, float, float, float, Keen.VRage.Library.Mathematics.Vector2, bool, bool)
+d2e4c3d9a60a07cd    66 VRage.Render12         Keen.VRage.Render12.Resources.Shaders.ShaderFileReaderManager..ctor(Keen.VRage.Core.EngineComponents.ProjectManagerEngineComponent)
+4a3ac4e8385b8026     3 VRage.Voxels.Client    Keen.VRage.Voxels.Client.Components.VoxelRenderComponent.get_Clipmap() : Keen.VRage.Voxels.Client.Clipmap.VoxelClipmap
+ed5e5450745b1786     9 VRage.Voxels.Client    Keen.VRage.Voxels.Client.Components.VoxelRenderComponent.get_LowResClipmap() : Keen.VRage.Voxels.Client.Clipmap.VoxelClipmap
