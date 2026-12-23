@@ -963,11 +963,12 @@ internal sealed class WormholeServer
 
     /// <summary>
     /// Something has broken it: everyone riding is dropped where they had got to, out in open space, and the wormhole (and any
-    /// that shares an opening with it) collapses. If its generator is intact it builds itself again after a short wait.
+    /// that shares an opening with it) collapses. If its generator is intact it builds itself again after a short wait. One that was only
+    /// falling shut collapses too, but stays gone; one that has been shut down already is left alone. Ships half in are not taken (Boarding).
     /// </summary>
     private void Collapse(Wormhole broken, string why)
     {
-        foreach (Wormhole hole in _holes.Where(h => (h == broken || h.Mouths.Any(m => broken.Mouths.Any(o => o.Id == m.Id))) && !h.Closing).Distinct().ToList())
+        foreach (Wormhole hole in _holes.Where(h => (h == broken || h.Mouths.Any(m => broken.Mouths.Any(o => o.Id == m.Id))) && !h.End.Dropped).Distinct().ToList())
         {
             EndStep left = hole.End.Take(EndCause.Collapsed);
             hole.Collapsed = true;

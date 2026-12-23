@@ -39,7 +39,7 @@ internal sealed class Warheads(Session session, Blasts blasts)
     public void Tick(IReadOnlyList<Wormhole> holes, Func<int, Wormhole?> tunnel, double now)
     {
         foreach (Vector3D at in blasts.Great.ToList())
-            if (Opening(holes, at) is { } hit)
+            if (Opening([.. holes.Where(h => !h.Closing)], at) is { } hit) // (a core that burst has closed its own wormhole already: those inside arrive)
                 Collapse?.Invoke(hit, "The wormhole collapsed in the blast.");
         blasts.Great.Clear();
         if (holes.Count == 0)
