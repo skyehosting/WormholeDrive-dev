@@ -39,5 +39,8 @@ internal static class ClientHooks
     public static bool FlownThrough(Keen.VRage.DCS.Accessors.DEntity who) => Client.WhoPasses.FlownThrough.Contains(who);
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    public static void FrameEnds() => Client.DrawnPlaces.FrameEnds();
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public static void Unload(Session session) => Client.WormholeClient.Unload(session);
 }

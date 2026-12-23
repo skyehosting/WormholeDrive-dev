@@ -74,6 +74,8 @@ public sealed class EffectSettings
     public float ExitFade { get; set; } = 0.9f;
     /// <summary>Leaves out the markers on the screen (places, signals, ore) while the player is in a wormhole: they fade out as the player passes through its opening, and back in at the exit.</summary>
     public bool HideMarkers { get; set; } = true;
+    /// <summary>Ships that go through a wormhole just ahead of the player, or just behind, are seen flying on all the way, though the server takes them in one by one.</summary>
+    public bool ShipsFlyOn { get; set; } = true;
     /// <summary>How far round the exit this game loads the world while you are still in the tunnel, in km. 0 turns that off.</summary>
     public float LoadAheadKm { get; set; } = 4f;
     /// <summary>Steps of the march through the clouds, 8 to 64. Lower it if wormholes cost too many frames.</summary>

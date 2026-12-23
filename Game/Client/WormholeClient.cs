@@ -69,14 +69,16 @@ internal sealed class WormholeClient : IDisposable
     private readonly WayMarks _ways;
     private readonly SignatureMarks _signatures;
     private readonly WhoPasses _who;
-    private readonly PassingEffects _passingEffects = new();
+    private readonly PassingEffects _passingEffects;
     private readonly PassingGlass _passingGlass = new();
-    private readonly PassingHull _passingHull = new();
+    private readonly PassingHull _passingHull;
     private readonly PassingLights _passingLights;
     private readonly RockProbe _probe;
     private readonly Rocks _rocks;
     private readonly Solids _solids;
     private readonly Unseen _unseen = new();
+    private readonly DrawnPlaces _places = new();
+    private readonly ShipsFlyOn _fliesOn;
     private readonly FarSide _farSide;
     private readonly Backdrop _backdrop = new();
     /// <summary>The mouth whose tunnel the player's eyes are in this frame, out in the world; null while they aren't.</summary>
@@ -112,14 +114,17 @@ internal sealed class WormholeClient : IDisposable
         _ways = new WayMarks(session);
         _signatures = new SignatureMarks(session);
         _solids = new Solids(session);
-        _who = new WhoPasses(session, _solids, _unseen);
+        _fliesOn = new ShipsFlyOn(session, _solids, _places);
+        _who = new WhoPasses(session, _solids, _unseen, _places);
         _probe = new RockProbe(session, _solids);
         _rocks = new Rocks(_solids, _unseen);
         _farSide = new FarSide(_solids, _unseen);
         _ownPassage = new OwnPassage(session);
-        _laneSight = new LaneSight(session, _unseen);
+        _laneSight = new LaneSight(session, _unseen, _places);
         _shipLights = new ShipLights(session);
-        _passingLights = new PassingLights(_shipLights);
+        _passingEffects = new PassingEffects(_places);
+        _passingHull = new PassingHull(_places);
+        _passingLights = new PassingLights(_shipLights, _places);
         _ownPlace = new OwnPlace(session);
     }
 
@@ -917,11 +922,13 @@ internal sealed class WormholeClient : IDisposable
             _ride.Indoors = _session.GetEntitiesOfType<CubeGridComponent>().Any(g => !g.Gone() && (g.Data.GetWorldTransform().Position - eye).LengthSquared() < 1e6 && Within(g, eye, 0));
             _ride.Masked = TransitLanes.LaneAt(eye) < 0;
             _ride.OutsideOnly = _farSide.AllClear;
+            _ride.Spared = _fliesOn.Spared;
+            _ride.Waits = _fliesOn.Squeezes;
             _ride.Emerging = _ride.ExitMouth is { } way && _passing.TryGetValue(way, out var until1) && now < until1.Until;
             if (_ride.ExitMouth is { } mine)
                 _ownExit = mine;
         }
-        else if (_ownExit >= 0 && !(_passing.TryGetValue(_ownExit, out var still) && now < still.Until))
+        else if (_ownExit >= 0 && !_fliesOn.HoldsExit && !(_passing.TryGetValue(_ownExit, out var still) && now < still.Until))
             _ownExit = -1; // the ride is over and the ship out of it: whoever comes out of it next (a station gate is used again and again) is someone else
         RideFrame frame = default;
         bool riding = _ride != null && _ride.Tick(now, eye, id => _mouths.GetValueOrDefault(id)?.View, out frame, LeadingShip(eye), _ownPlace.Find());
@@ -958,12 +965,14 @@ internal sealed class WormholeClient : IDisposable
             loaded.Place.Dispose();
             _ahead = null;
         }
+        // (Before anything asks where somebody is seen.)
+        _fliesOn.Tick(now, eye, _followed, _ride, _mouths.Select(m => (m.Key, m.Value.View)), _effects.Current.ShipsFlyOn && _benchmark?.Hiding != true);
         _who.Own = Own();
         foreach ((long id, ShownMouth mouth) in _mouths)
         {
             mouth.View.Shown = frame.Hidden != id && _benchmark?.Hiding != true;
             // (The ship may still be coming out when the ride is over for the eyes.)
-            mouth.View.Aboard = _ride?.Uses(id) == true || id == _ownExit && _passing.TryGetValue(id, out var still) && now < still.Until;
+            mouth.View.Aboard = _ride?.Uses(id) == true || id == _ownExit && (_fliesOn.HoldsExit || _passing.TryGetValue(id, out var still) && now < still.Until);
             mouth.View.Passing = mouth.View.Aboard || _passing.TryGetValue(id, out var until) && now < until.Until;
             // Out of a station gate it comes the way others go in, and is hidden before the opening, not behind it.
             bool comesOut = mouth.View.Kind == MouthKind.Gate && (_passing.TryGetValue(id, out var how) && now < how.Until ? how.Out : id == _ride?.ExitMouth);
@@ -998,7 +1007,7 @@ internal sealed class WormholeClient : IDisposable
                 if (frame.Hidden == id && _ride is { InTunnel: true } && _benchmark?.Hiding != true && !FieldMaterial.Plain(_effects.Current))
                 {
                     Vector3D tunnelSide = Vector3D.Dot(eye - mouth.View.Stands, way) >= 0 ? way : -way;
-                    _farSide.Hide(id, mouth.View.Stands, tunnelSide, Math.Max(mouth.View.Radius, _ride.Wide), eye, s => _who.GoesThrough(id, s) || _own.Contains(s.Entity) || _own.Contains(s.Top), now);
+                    _farSide.Hide(id, mouth.View.Stands, tunnelSide, Math.Max(mouth.View.Radius, _ride.Wide), eye, s => _places.Moves(s.Entity) || _who.GoesThrough(id, s) || _own.Contains(s.Entity) || _own.Contains(s.Top), now);
                 }
             }
             else if (mouth.View.Passing && (mouth.View.Backwards ? back : ahead).Closed is { } closed)
@@ -1153,6 +1162,7 @@ internal sealed class WormholeClient : IDisposable
         Back(() => _tone?.Tick(show: false, hold: false));     // the eye: no longer held, nor darkened
         Back(() => _tunnelLight?.Hide());                      // the sun and sky as they were
         Back(() => Markers.Tell(false));                       // the markers back
+        Back(_places.LetGo);                                   // everybody drawn where they are
         Back(() => { _unseen.Settle(); _passingEffects.Settle(_unseen.Out); }); // nothing left out of the picture
         Back(() => _passingHull.Settle(_now));                 // nor any part of a ship
         Back(() => _passingGlass.Settle(default, _now));       // nor any of its glass
@@ -1266,6 +1276,7 @@ internal sealed class WormholeClient : IDisposable
         Release("the flames and smoke of those who pass", _passingEffects);
         Release("the glass of those who pass", _passingGlass);
         Release("the hulls of those who pass", _passingHull);
+        Release("the ships that fly on", _fliesOn);
         Release("what was out of the picture", _unseen);
         Release("the benchmark", _benchmark);
         Release("the ride", _ride);

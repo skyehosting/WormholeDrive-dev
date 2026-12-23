@@ -15,7 +15,7 @@ namespace WormholeDrive.Game.Client;
 /// the edge of the opening, and lit the hull that was still outside. Which of them are out of sight there for this viewer goes by the
 /// rule that hides the flames (<see cref="GoneIn"/>); those are put out on this screen (<see cref="ShipLights.PutOut"/>).
 /// </summary>
-internal sealed class PassingLights(ShipLights lights)
+internal sealed class PassingLights(ShipLights lights, DrawnPlaces places)
 {
     private const double LookEvery = 1; // s between looks for the lamps on somebody
     private const double Slack = 1;     // metres: once out, how far one may be back outside before it is lit again (as the flames: PassingEffects)
@@ -37,7 +37,7 @@ internal sealed class PassingLights(ShipLights lights)
         {
             foreach (Entity who in passers)
                 foreach (LightRenderComponent lamp in On(who, now))
-                    if (!lamp.Entity.Gone() && GoneIn.Hidden(eye - centre, lamp.Entity.Data.GetWorldTransform().Position - centre, way, radius, room.Deep, room.Wide, aboard: false, _were.Contains(lamp) ? Slack : 0))
+                    if (!lamp.Entity.Gone() && GoneIn.Hidden(eye - centre, places.Of(who, lamp.Entity.Data.GetWorldTransform().Position) - centre, way, radius, room.Deep, room.Wide, aboard: false, _were.Contains(lamp) ? Slack : 0))
                         _gone.Add(lamp);
         }
         catch (Exception ex)

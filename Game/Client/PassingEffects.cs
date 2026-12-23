@@ -19,7 +19,7 @@ namespace WormholeDrive.Game.Client;
 /// it. Only the renderer drops what it had drawn of it, so it grows back from where it hangs when shown: a flame within a fifth of a
 /// second, smoke within a few. Its light goes out and comes back with it, and with that its glare.
 /// </summary>
-internal sealed class PassingEffects : IDisposable
+internal sealed class PassingEffects(DrawnPlaces places) : IDisposable
 {
     private const double Slack = 1; // metres: once hidden, how far one may be out again before it is shown (GoneIn.Hidden)
 
@@ -60,7 +60,7 @@ internal sealed class PassingEffects : IDisposable
             {
                 if (!_passers.TryGetValue(who.DEntity, out Passer? on))
                 {
-                    if (who.Gone() || !who.Data.TryGet<WorldTransform>(out WorldTransform at))
+                    if (who.Gone() || !places.Of(who, out WorldTransform at))
                         continue;
                     _passers[who.DEntity] = on = new Passer(who, at, new List<int>());
                 }

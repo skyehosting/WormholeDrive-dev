@@ -61,11 +61,16 @@ public static class TunnelRoute
         age is { } a && a >= 0 && a < Wake.Seconds ? (uint)Math.Round(a * 1024) + 1 : 0;
 
     /// <summary>
-    /// The same on the way out of an exit, with the ship back in the world: the ripple's age, and how far the sky drawn in the opening
-    /// has cleared since (bits 18-31, 0 to 1). The size then says so with "flies" though nothing lies along the way.
+    /// The same on the way out of an exit, with the ship back in the world: the ripple's age, how far the sky drawn in the opening has
+    /// cleared since (bits 18-24, 0 to 1), and how far off that sky begins (bits 25-31, 0 to 1 of the mist's distance): behind those who
+    /// flew out ahead and were in sight all along (<see cref="Spares"/>); 0: at the opening. The size then says so with "flies" though
+    /// nothing lies along the way.
     /// </summary>
-    public static uint PackOut(double? rippleAge, double cleared) =>
-        PackRipple(rippleAge) | (uint)Math.Round(Math.Clamp(Whole(cleared), 0, 1) * ((1 << 14) - 1)) << 18;
+    public static uint PackOut(double? rippleAge, double cleared, double spares = 0) =>
+        PackRipple(rippleAge) | (uint)Math.Round(Math.Clamp(Whole(cleared), 0, 1) * 127) << 18 | (uint)Math.Ceiling(Math.Clamp(Whole(spares), 0, 1) * 127) << 25;
+
+    /// <summary>How far off the sky laid over an exit's hole is to begin so that nobody this far ahead of the eye is behind it, 0 to 1 of the mist's distance.</summary>
+    public static double Spares(double ahead, double radius) => ahead > 0 ? Math.Min(1, Math.Sqrt(ahead * ahead + radius * radius) / Course.Mist(radius)) : 0;
 
     /// <summary>
     /// Added to <see cref="PackRipple"/> on the way in while the opening isn't at rest: its stage (bits 18-25, 0..2) and its seed (26-31). It is

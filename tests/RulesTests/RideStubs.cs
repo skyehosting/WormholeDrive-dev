@@ -66,7 +66,7 @@ namespace WormholeDrive.Game.Effects
         public double? Ripple => Stretches == 0 && (State & 0x3FFFF) != 0 ? ((State & 0x3FFFF) - 1) / 1024.0 : null;
         /// <summary>The ship is back in the world, and the last field says how far the light in the exit has cleared.</summary>
         public bool Landed => (BitConverter.SingleToUInt32Bits(Size) & 0x20FC) == 0x2000;
-        public double? Cleared => Landed ? (State >> 18) / 16383.0 : null;
+        public double? Cleared => Landed ? ((State >> 18) & 127) / 127.0 : null;
         public double Held => Landed ? 0 : (State >> 18) / 160.0 * ((int)Anchor < 2 ? -1 : 1);
         /// <summary>The turn on top of how it faces (a ship held still: the tunnel sways and leans round it).</summary>
         public Quaternion Turned = Quaternion.Identity;

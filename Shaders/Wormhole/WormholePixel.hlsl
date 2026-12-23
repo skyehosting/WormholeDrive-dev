@@ -31,7 +31,9 @@
 //                                reaches, in eighths of a radius, 0 = not told), how much of its mask is drawn while that fades
 //                                in or out (12-13: a quarter for each), its seed (14-19), the bolt's direction (20-25) and life
 //                                (26-31, 0 = none); see Rules/MouthBits.cs and MouthView.cs Pack
-//                                tunnel: how far along the trip (bits 0-17, 1/32 radii) and where the end it shows is (18-31)
+//                                tunnel: how far along the trip (bits 0-17, 1/32 radii) and where the end it shows is (18-31);
+//                                with the ship out in the world again: how far its exit has cleared (18-24), and how far off the
+//                                sky laid over the exit's hole begins (25-31); see Rules/TunnelRoute.cs PackOut
 //   per-object size             a mouth's last 14 bits: whether a ship's ripple runs over it, and where it started (while one
 //                                does, bits 20-31 of the colour are its age instead of a bolt), who passes, whether a station's
 //                                shield is in front of it, and whether it is masked; see Rules/Wake.cs
@@ -664,6 +666,9 @@ void __MaterialPixel(
             bool outsideOnly = (sizeBits & 0x5FCu) == 0x500u;
             float endZ0 = ray.z < 0.0f ? backZ : frontZ;
             float leaves = abs(endZ0) < 900.0f && abs(ray.z) > 1e-5f ? (endZ0 - eye.z) / ray.z : -1.0f;
+            // Where the sky laid over the exit's hole begins once the ship is out: at the exit's plane, or behind those who flew out before it
+            // and were in sight all along (Rules/FlyOn.cs Spared). They stand before it, and nothing is laid over them.
+            float covers = landed ? max(leaves, float(packed >> 25) / 127.0f * Mist(entityInstanceCustomData.Scale)) : leaves;
 #ifdef PASS_UNLIT
             // (Along the end's plane the mask goes on a little way into the tunnel's own side, thinner and thinner, so that where it
             // stops is never a line on the wall: the haze it has there, as far off as the wall is, fades out instead.)
@@ -694,7 +699,7 @@ void __MaterialPixel(
             look.routeSeed = float((sizeBits >> 8) & 15u);
             look.path = float(packed & 0x3FFFFu) / 32.0f;   // (Rules/TunnelRoute.cs PathSteps)
             look.flies = (sizeBits & 0x2000u) != 0u && !landed ? 1.0f : 0.0f;
-            if (landed) look.cleared = float(packed >> 18) / 16383.0f;
+            if (landed) look.cleared = float((packed >> 18) & 127u) / 127.0f;
             look.clearAt = Deep(entityInstanceCustomData.Scale);
             look.farSky = farKnown ? 1.0f : 0.0f;
             // The ripple the ship sent over the entrance as it went in runs on behind it (Wake.Lasting: some 2.7 s old by now, as shown).
@@ -740,7 +745,7 @@ void __MaterialPixel(
             if (landed && farKnown && ray.z > 0.0f && leaves > 0.0f && open1 > 0.01f
                 && look.dither < FarCover(landed, farKnown, look.cleared, frontZ - eye.z, look.clearAt))
             {
-                bool alone = leaves * 1.005f + 0.5f / entityInstanceCustomData.Scale <= min(far1 * 0.99f, Mist(entityInstanceCustomData.Scale))
+                bool alone = covers * 1.005f + 0.5f / entityInstanceCustomData.Scale <= min(far1 * 0.99f, Mist(entityInstanceCustomData.Scale))
                     && length(eye.xy + ray.xy * leaves) < 0.9f;
                 float3 farLight = min(FarSkyLight(FarSkyWay(eyeRay + across * lean.x + upward * lean.y, across, upward, normal, farBy), farDX, farDY) / max(materialInstance.EmissivityStrength, 0.001f), 4.0f);
                 result.rgb = alone ? result.rgb + farLight * open1 : farLight;
@@ -792,7 +797,7 @@ void __MaterialPixel(
             if (result.w <= 0.0f) NOTHING_HERE;
             // A little behind the wall, or where the mist hides everything, if that is nearer: ships in here are nearer still.
             float mask = min(far1 * 1.005f + 0.5f / entityInstanceCustomData.Scale, Mist(entityInstanceCustomData.Scale) * 1.02f);
-            if ((outsideOnly || farMask) && leaves > 0.0f) mask = min(mask, leaves * 1.005f + 0.5f / entityInstanceCustomData.Scale);
+            if ((outsideOnly || farMask) && leaves > 0.0f) mask = min(mask, (farMask ? covers : leaves) * 1.005f + 0.5f / entityInstanceCustomData.Scale);
             further = Further(mask * entityInstanceCustomData.Scale / length(screenRay), input.PositionScreenSpace.w);
         }
         else
@@ -814,9 +819,13 @@ void __MaterialPixel(
             float pocket = Pocket(entityInstanceCustomData.Scale);
             // While a ship passes, just behind it, as deep as it reaches now, where that is told: nothing else is in there.
             if (passing && passingDeep > 0.0f) pocket = min(pocket, passingDeep + 0.1f);
+            // Those aboard see another ship in there, ahead of them or behind (Game/Client/ShipsFlyOn.cs), as far off as they do from within: until the
+            // mist has it. But only where nothing solid stands behind the opening that could be taken for one: there is no mask then. Else no
+            // deeper than the mask leaves room.
+            bool openSky = clear2 > 0.0f && (sizeBits & 0x2000u) == 0u;
             // (Before the opening it is only hidden: there the opening covers it.)
             bool inside = passing && solidAt < NOTHING_THERE * 0.5f
-                && GoneIn(thing, side1, solidAt < surfaceAt ? min(Deep(entityInstanceCustomData.Scale) + 3.5f, HiddenTo) : pocket);
+                && GoneIn(thing, side1, solidAt < surfaceAt ? min(Deep(entityInstanceCustomData.Scale) + 3.5f, HiddenTo) : openSky ? Mist(entityInstanceCustomData.Scale) : pocket);
             if (solidAt < surfaceAt && !inside)
                 NOTHING_HERE;
             // Just behind the opening; while a ship goes through, behind that, and further by as much again as our own mask may be read
@@ -851,7 +860,9 @@ void __MaterialPixel(
             float R = EdgeRadius(at / max(r, 1e-4f), look, moving);
             if (inside && solidAt > surfaceAt && (front > 0.5f) == (side1 > 0.0f))
             {
-                // A ship in there: clear to those aboard, fading into the mist for those who look in.
+                // A ship in there: clear to those aboard, fading into the mist for those who look in. (And for those aboard where they see no further:
+                // it doesn't end at a line.)
+                clear2 *= 1.0f - (openSky ? Veil(solidAt, entityInstanceCustomData.Scale) : smoothstep(0.85f, 1.0f, abs(thing.z) / (Deep(entityInstanceCustomData.Scale) + 3.5f)));
                 float seen1 = max(clear2, 1.0f - smoothstep(0.30f * deep1, deep1, abs(thing.z)));
                 float clear1 = seen1 * smoothstep(R, R - 0.06f, r) * Open(ray.z);
                 result *= 1.0f - clear1;

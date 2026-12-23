@@ -18,7 +18,7 @@ namespace WormholeDrive.Game.Client;
 /// aren't in there. A station never goes through anything: it is left to the rock's rules (<see cref="Rocks"/>, <see cref="RockProbe"/>).
 /// Another ship, or someone else, goes through only if they really fly through the opening (<see cref="Passer"/>).
 /// </summary>
-internal sealed class WhoPasses(Session session, Solids solids, Unseen unseen)
+internal sealed class WhoPasses(Session session, Solids solids, Unseen unseen, DrawnPlaces places)
 {
     private const double Deepest = 8, Widest = 1.2; // radii, as the shroud's box (FieldMesh.Shroud)
 
@@ -87,7 +87,8 @@ internal sealed class WhoPasses(Session session, Solids solids, Unseen unseen)
         // (Ships before people: those who sit in a ship go through with it.)
         foreach (Entity e in session.GetEntitiesOfType<CubeGridComponent>().Concat(session.GetEntitiesOfType<CharacterComponent>()))
         {
-            if (e.Gone() || !e.Data.TryGet<WorldTransform>(out WorldTransform at) || (at.Position - centre).Length() > about)
+            // (All of this by where they are seen: one that the server has taken out of here may be drawn flying on.)
+            if (e.Gone() || !places.Of(e, out WorldTransform at) || (at.Position - centre).Length() > about)
                 continue;
             bool own = Own.Contains(e);
             (double low, double high, double side, Vector3D middle) = Span(e, at, centre, way);
@@ -106,7 +107,7 @@ internal sealed class WhoPasses(Session session, Solids solids, Unseen unseen)
             double? speed = Speed(seen, e, way, enters, along, now);
             if (speed >= Passer.Moving)
                 seen.Moved = true;
-            PassRole role = Passer.Of(false, own, aboard, Carrier(e) is { } carrier && through.Contains(carrier), seen.BehindAtFirst, speed, seen.Moved);
+            PassRole role = places.Moves(e) ? PassRole.Through : Passer.Of(false, own, aboard, Carrier(e) is { } carrier && through.Contains(carrier), seen.BehindAtFirst, speed, seen.Moved);
             if (high > 0.5)
                 behind.Add((e, role == PassRole.Through && side < 1.6 * radius, own, low, high, side, middle));
             if (role == PassRole.Stands)
@@ -124,7 +125,8 @@ internal sealed class WhoPasses(Session session, Solids solids, Unseen unseen)
         bool others = false;
         foreach (var it in behind.OrderBy(i => i.Low))
         {
-            if (!it.Goes || it.Low >= Math.Max(Deepest, deep + 1) * radius)
+            bool flies = places.Moves(it.Who); // (one that flies on may be further in than the shroud reaches)
+            if (!it.Goes || it.Low >= Math.Max(Deepest, deep + 1) * radius && !flies)
             {
                 // (Not for one who is only off to the side. No corner of a box is further from its middle than the root says.)
                 double off = (it.Middle - centre - way * Vector3D.Dot(it.Middle - centre, way)).Length();
@@ -133,8 +135,8 @@ internal sealed class WhoPasses(Session session, Solids solids, Unseen unseen)
             }
             within.Add(it.Who);
             // All of it is in there: nobody outside sees it at all, from either side, but through the opening. (While part of it is
-            // still, or already, out, the shroud hides the rest.)
-            if (!aboard && !it.Own && it.Low > 0 && !Behind.SeenThrough(eye - centre, it.Middle - centre, way, 1.2 * radius + (it.High - it.Low) / 2, false))
+            // still, or already, out, the shroud hides the rest. And one that flies on is never seen past the opening's edge from before it.)
+            if ((!aboard || flies && Vector3D.Dot(eye - centre, way) < 0) && !it.Own && it.Low > 0 && !Behind.SeenThrough(eye - centre, it.Middle - centre, way, 1.2 * radius + (it.High - it.Low) / 2, false))
                 unseen.Hide(it.Who);
             (deep, wide) = (Math.Max(deep, it.High / radius), Math.Max(wide, it.Side / radius));
         }

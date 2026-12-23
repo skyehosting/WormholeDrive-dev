@@ -114,6 +114,27 @@ internal sealed class RideView : IDisposable
     /// Not a station gate it comes out of: there it is put wholly in front, never inside.</summary>
     public bool Uses(long mouth) => _boarding?.Mouth == mouth || _ride is { } ride && (ride.Entrance == mouth || ride.Exit == mouth && ride.Ahead > 0);
 
+    /// <summary>The opening it goes in by, or went in by, as far as the server has said; and the way through it where that is from behind.</summary>
+    public long? WayIn => _boarding?.Mouth ?? _ride?.Entrance;
+    public Vector3D? FromBehind => _boarding?.Behind is { } behind ? (Vector3D)behind : null;
+
+    /// <summary>The trip, once it is told of.</summary>
+    public RideNews? Trip => _ride;
+
+    /// <summary>
+    /// In the lane, what the others are placed by (<see cref="ShipsFlyOn"/>): the tunnel's middle line, as it is drawn but for its sway; how far ahead of
+    /// the ship its two ends are (the entrance: NaN before the trip is told of, and below 0); how long the trip still lasts (NaN likewise); and how the
+    /// tunnel sways round the ship just now, about which spot. Null out of it.
+    /// </summary>
+    public (Way Line, double Entrance, double Exit, double Left, Tilt Sway, Vector3D Pivot)? InLaneNow { get; private set; }
+
+    /// <summary>Set each frame: another ship is beside the player's and has no room there yet, so the tunnel doesn't settle round the player's (<see cref="Settling"/>).</summary>
+    public bool Waits { get; set; }
+    private readonly Settling _settling = new();
+
+    /// <summary>Set each frame: how far ahead of the view those reach who flew out of the exit before it and are in sight: the sky that is laid over the opening as the ship comes out begins behind them. 0: nobody.</summary>
+    public double Spared { get; set; }
+
     /// <summary>The ship's exit it will be, or is, coming out of; not a station gate's.</summary>
     public long? ExitMouth => _ride is { Ahead: > 0 } ride ? ride.Exit : null;
 
@@ -234,6 +255,7 @@ internal sealed class RideView : IDisposable
         (_ship, _own) = (ship, own);
         _tilt = Tilt.None; // (only in the lane, InLane)
         Inside = false; // (each stretch below says whether the player is in)
+        InLaneNow = null;
         _tunnel.Paused = Paused;
         double seconds = double.IsNaN(_lastTime) ? 0 : Math.Clamp(now - _lastTime, 0, 0.5);
         _lastTime = now;
@@ -368,6 +390,7 @@ internal sealed class RideView : IDisposable
             // Just taken in (or straight from one lane into another).
             bool known = _ride?.Lane == lane;
             (_lane, _inLaneSince) = (lane, now);
+            _settling.Forget();
             if (_lane >= 0 && !known)
                 (_ride, _flight) = (null, null);
             _crossedAt = 0;
@@ -418,14 +441,15 @@ internal sealed class RideView : IDisposable
         }
         Flight flight = _flight!;
         // The tunnel drifts from where the ship went in to the middle of it.
-        double settle = Math.Clamp(t / 3, 0, 1);
+        double settled = _settling.At(t, seconds, flight.Seconds, Waits);
         Vector3D centre = Middle(lane);
         eye = Tilting(now, t, centre, eye);
-        Vector3D middle = centre + _aside * (1 - settle * settle * (3 - 2 * settle));
+        Vector3D middle = centre + _aside * (1 - settled);
         double along = Vector3D.Dot(eye - middle, _axis), off = (eye - middle - _axis * along).Length();
         double entrance = flight.Entrance(t), exit = flight.Exit(t);
         double slip = Slip(now, flight, along - entrance);
         entrance -= slip;
+        InLaneNow = _ride == null ? (new Way(middle, _axis), double.NaN, exit, double.NaN, _tilt, _pivot) : (new Way(middle, _axis), entrance, exit, flight.Seconds - t, _tilt, _pivot);
 
         MouthView? way_in = _ride is { } r1 ? mouths(r1.Entrance) : _boarding is { } b1 ? mouths(b1.Mouth) : null;
         double mouthIn = _ride?.Radius ?? way_in?.Radius ?? 60, mouthOut = _ride?.ExitRadius ?? mouthIn;
@@ -577,9 +601,9 @@ internal sealed class RideView : IDisposable
             // The server's ripple when it has reached us, otherwise one timed from the crossing, so the wave is seen from within whatever the netcode's timing.
             double? ripple = double.IsNaN(_wokeExitAt) ? null : Wake.Lasting(now - _wokeExitAt);
             // What lies beyond is really there from now on. The sky drawn in the opening until now lies over it and fades away over
-            // ExitFade, so that stations, rocks and ships come out of it.
+            // ExitFade, so that stations, rocks and ships come out of it. But not over those who flew out ahead, and were in sight all along.
             Show(exit.Stands - exit.Axis * shift, exit.Axis, TunnelRoute.PackSize(_radius, TunnelAnchor.Exit, 0, _route, Indoors, flies: true, masked: Masked, outsideOnly: OutsideOnly),
-                TunnelRoute.PackOut(ripple, TunnelRoute.Cleared(since, _exitFade)));
+                TunnelRoute.PackOut(ripple, TunnelRoute.Cleared(since, _exitFade), TunnelRoute.Spares(Spared, _radius)));
             frame = new RideFrame(_ride.Exit, null, false, false);
             // The view is still in there, and so is the player, unless their own place is out already: the first of the two out counts.
             Inside = _own is not { } own || TransitLanes.LaneAt(own) >= 0

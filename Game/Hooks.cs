@@ -46,6 +46,7 @@ internal static class Hooks
     public static Feature EffectsGoIn = null!;
     public static Feature GlassGoesIn = null!;
     public static Feature HullGoesIn = null!;
+    public static Feature FliesOn = null!;
 
     private static readonly ConditionalWeakTable<Session, StrongBox<bool>> Simulates = new();
 
@@ -205,7 +206,20 @@ internal static class Hooks
             f.NeedField(f.NeedField("Keen.Game2.Client.WorldObjects.CubeGrids.ArmorRenderComponent", "_sectorUpdateRecords")?.FieldType.GetGenericArguments().LastOrDefault(), "RenderSector");
             f.NeedField("Keen.Game2.Client.WorldObjects.CubeBlocks.Render.BlockRenderComponent", "_renderer");
         }, Effects);
+        // Ships that are taken in just ahead of the player, or just behind, are drawn flying on (Game/Client/ShipsFlyOn.cs): their places are told
+        // the renderer last of all, as the game closes a frame. (That method holds a lock, so it is never folded into another, where no hook would
+        // reach it; the game's own telling of places is.)
+        FliesOn = Feature.Define("Ships fly on through wormholes (players)", f =>
+        {
+            const string Frame = "Keen.VRage.Render.FrameData.UpdateData";
+            if (!PluginPaths.DedicatedServer && AccessTools.TypeByName(Frame) == null)
+                System.Reflection.Assembly.Load("VRage.Render"); // (it may not be loaded yet as the hooks are set)
+            f.Prefix(Frame, "CommitUpdateFrame", typeof(Hooks), nameof(BeforeFrameEnds));
+            f.NeedProperty("Keen.VRage.Game.Client.Render.RootEntityRenderComponent", "RenderRootEntity");
+        }, Effects);
     }
+
+    private static void BeforeFrameEnds() => FliesOn.Run(ClientHooks.FrameEnds);
 
     /// <summary>After each world session's update. Only the one that simulates (single player, host, dedicated) runs wormholes.</summary>
     private static void AfterSessionUpdate(Session __instance) => World.Run(() =>

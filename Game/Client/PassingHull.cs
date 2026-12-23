@@ -25,7 +25,7 @@ namespace WormholeDrive.Game.Client;
 /// was a hole that showed the sky. What is only partly in, or partly seen through the opening, is left to the shroud.
 /// Only on this player's screen, and only what is drawn: the renderer leaves it out as it does whatever is out of view.
 /// </summary>
-internal sealed class PassingHull : IDisposable
+internal sealed class PassingHull(DrawnPlaces places) : IDisposable
 {
     private const double LookEvery = 2;          // s between looks for what a ship is made of now; one ship in a frame
     private const double Spare = 1, Back = 0.3;  // metres out of sight it takes to go, and to stay so: it is drawn again before any of it shows
@@ -86,7 +86,7 @@ internal sealed class PassingHull : IDisposable
         {
             foreach (Entity ship in passers)
             {
-                if (ship.TryGet<CubeGridComponent>() is not { } grid || !ship.Data.TryGet<WorldTransform>(out WorldTransform at))
+                if (ship.TryGet<CubeGridComponent>() is not { } grid || !places.Of(ship, out WorldTransform at))
                     continue;
                 if (!_hulls.TryGetValue(ship, out Hull? hull))
                     _hulls[ship] = hull = new Hull();
