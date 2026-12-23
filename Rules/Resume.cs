@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Keen.VRage.Library.Mathematics;
 
 namespace WormholeDrive.Rules;
@@ -13,6 +14,9 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>It was held steady in its lane (the ShipsSway setting off): it neither swayed nor leant, so how it is turned has no lean
     /// in it to take off. A note written before 0.8.23 doesn't say so: then it swayed.</summary>
     public bool Still { get; init; }
+    /// <summary>The bends of its way round planets. Left out for a straight one, as it was before 0.9.2.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Bend[]? Round { get; init; }
     public Course Course => new(Home, Behind, Seconds, Wide, Size, Seed) { SpeedIn = SpeedIn, SpeedOut = SpeedOut };
     /// <summary>Where it is along its lane so long after the tunnel was dug.</summary>
     public double Along(double since) => Cruise * since + Course.Along(since - Entered, free: false);

@@ -72,7 +72,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             return false; // already on its way, or in a lane
         WormholeConfig rules = config();
         Mouth exit = mouth.Hole.OtherEnd(mouth);
-        var path = JumpPath.Between(mouth.Door.Centre, exit.Door.Centre);
+        WayRound path = mouth.Hole.Way(mouth, exit);
         bool dark = mouth.Hole.DarkSeconds != null;
         double grace = dark && !rules.DarkSteering ? double.PositiveInfinity : rules.GraceSeconds;
         // (Not so short that its exit, only now opening, couldn't have formed by the end of it.)
@@ -170,7 +170,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 // (Again, now that its course is known: so that a save made on the way can be flown on from.)
                 TripEnd known = journal.EndOf(lane)!;
                 var note = new TripNote(now - since, voyage.Seconds, cruise, course.Home, course.Behind, course.Wide, course.Size, course.Seed, course.SpeedIn, course.SpeedOut, dark,
-                    mouth.Door.Centre, mouth.Cycle.Radius, speed, path.Distance / 1000, gyros.OffSpots.ToArray(), dampers.Names) { Wreck = wreck, Still = still };
+                    mouth.Door.Centre, mouth.Cycle.Radius, speed, path.Distance / 1000, gyros.OffSpots.ToArray(), dampers.Names) { Wreck = wreck, Still = still, Round = path.Bends is { Count: > 0 } bends ? [.. bends] : null };
                 journal.Record(lane, known with { Notes = [.. shared.Count > 0 ? known.Notes ?? [] : [], note] }, _lanes.Next);
             }
             catch (Exception ex)
@@ -562,7 +562,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 at += new Vector3D(r * Math.Cos(a), r * Math.Sin(a), z) * spread;
             }
             trip.ComeOut = at;
-            trip.OutAxis = trip.Voyage.Path.Direction;
+            trip.OutAxis = trip.Voyage.DirectionAt(now);
             trip.Landing?.Dispose();
             trip.Landing = Prepare(trip, ArrivalCentre(trip, trip.ComeOut, trip.OutAxis), trip.OutAxis, now);
             Log.Write($"Trip {trip.Id}: steered out after {trip.Voyage.MetresTravelled(now) / 1000:0} km.");
@@ -902,7 +902,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                     News = ride with { Age = 0 }, Crew = crew, StartedAt = started, Cruise = note.Cruise, Still = note.Still, TunnelRadius = note.Radius, EntranceId = entrance.Key, Course = note.Course,
                     Bubble = Bubble.Round(group.Hull(size.Centre, way)), TunnelSince = since, Wreck = note.Wreck, Turned = was, Straight = ship1 && !note.Wreck ? Straighten.Target(was, way, ShipOpener.UpAboard(group.Root.Get<CubeGridComponent>())) : was, FromMiddle = Vector3D.Transform(led.Position - size.Centre, back),
                     ExitSpeed = note.ExitSpeed, Gyros = Gyros.LogStranded(group, note.GyrosOff), Dampers = Dampeners.LogStranded(group, note.Dampened),
-                    Voyage = new Voyage(JumpPath.Between(entrance.Door.Centre, exit.Door.Centre), started, double.MaxValue, note.Seconds, note.Dark && !rules.DarkSteering ? double.PositiveInfinity : rules.GraceSeconds, rules.SteerHoldSeconds),
+                    Voyage = new Voyage(exit.Hole.Way(entrance, exit), started, double.MaxValue, note.Seconds, note.Dark && !rules.DarkSteering ? double.PositiveInfinity : rules.GraceSeconds, rules.SteerHoldSeconds),
                     Hole = exit.Hole, ExitMouth = exit, HalfLength = size.HalfLength, Width = size.Width,
                 };
                 // The dark passage goes on where it was: its strikes still to come come, those gone by don't come again (else saving and

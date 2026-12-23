@@ -56,7 +56,7 @@ internal sealed class Wormhole
         return mouth;
     }
 
-    public static Wormhole Restored(long id, double kilometres, double? darkSeconds) => new(id, null, null, kilometres) { DarkSeconds = darkSeconds, Again = true };
+    public static Wormhole Restored(long id, double kilometres, double? darkSeconds, IReadOnlyList<Bend>? round = null) => new(id, null, null, kilometres) { DarkSeconds = darkSeconds, Again = true, Round = round ?? [] };
 
     /// <summary>Digs the dark passage: in by the back of one of another wormhole's mouths, out at an exit of its own.</summary>
     public static Wormhole Beneath(long id, Wormhole above, Mouth back, double kilometres, double seconds)
@@ -68,6 +68,12 @@ internal sealed class Wormhole
 
     /// <summary>How long the dark passage lasts; null for an ordinary wormhole.</summary>
     public double? DarkSeconds { get; private init; }
+
+    /// <summary>The bends of its way round planets, from its entrance to its exit. None: it is straight.</summary>
+    public IReadOnlyList<Bend> Round { get; init; } = [];
+
+    /// <summary>The way from one of its ends to the other. Only a ship's wormhole leads round anything, and only one way.</summary>
+    public WayRound Way(Mouth from, Mouth to) => WayRound.Along(from.Door.Centre, to.Door.Centre, from == _mouths[0] ? Round : null);
 
     /// <summary>Where a ship that went in through <paramref name="entrance"/> comes out.</summary>
     public Mouth OtherEnd(Mouth entrance) => _mouths.First(m => !ReferenceEquals(m, entrance));
