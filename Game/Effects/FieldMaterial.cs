@@ -79,7 +79,6 @@ internal sealed class FieldMaterial : IDisposable
     private static FieldMaterial Create(EffectSettings settings, Surface surface, float flow, int steps, (float Ahead, float Back) rock = default, Quaternion? farSky = null)
     {
         var b = DefinitionHelper.CreateObjectBuilder<SafeZoneFieldMaterialDefinitionObjectBuilder>();
-        bool citizen = surface == Surface.Tunnel && !Plain(settings) && CitizenNow(settings);
         b.AnimationSpeedFar = Vector2.Zero;
         b.UVScaleFar = Vector2.One;
         b.TransitionCloseDistance = 1e6f;
@@ -99,7 +98,7 @@ internal sealed class FieldMaterial : IDisposable
             b.CollisionHighlightDistance = Math.Clamp(steps, 8, 64);
             // The tunnel marches as many steps whatever it is told: there the same number carries how much of the web it is one strand of.
             if (surface == Surface.Tunnel)
-                b.CollisionHighlightDistance = TunnelRoute.Told(WebNow(settings), citizen);
+                b.CollisionHighlightDistance = TunnelRoute.Told(WebNow(settings), CitizenNow(settings));
             b.EmissivityStrength = float.IsFinite(settings.Brightness) ? Math.Clamp(settings.Brightness, 0.01f, 20f) : 1f;
             (b.EdgeSmoothness, b.TransitionCloseDistance) = rock; // where rock begins on either side
             // A tunnel has no rock: there the same numbers, and one more, say how the sky beyond its exit stands to it. Left as they
@@ -125,7 +124,8 @@ internal sealed class FieldMaterial : IDisposable
             b.EdgeSmoothness = 0.05f;
             b.RefractiveIndex = 1.05f;
         }
-        return new FieldMaterial(RuntimeDefinitionHelper.Create<SafeZoneFieldMaterialDefinition>(b, null, keepBuilderGuid: true)) { Citizen = citizen };
+        return new FieldMaterial(RuntimeDefinitionHelper.Create<SafeZoneFieldMaterialDefinition>(b, null, keepBuilderGuid: true))
+            { Citizen = surface == Surface.Tunnel && !Plain(settings) && CitizenNow(settings) };
     }
 
     /// <summary>Always the same id, so every wormhole material shares one shader state instead of each adding its own.</summary>
