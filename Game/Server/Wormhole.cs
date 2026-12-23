@@ -45,8 +45,12 @@ internal sealed class Wormhole
     public bool CloseBehind { get; init; }
     /// <summary>A ship is through it, and its entrance closes as soon as nobody else is on their way in.</summary>
     public bool Through { get; set; }
-    /// <summary>Told to close (or collapsed). Its mouths shrink away; it is no longer what its drives hold.</summary>
-    public bool Closing { get; set; }
+    /// <summary>What has ended it so far, so that nothing ends it twice.</summary>
+    public EndMark End { get; } = new();
+    /// <summary>It was a warhead that ended it.</summary>
+    public bool Collapsed { get; set; }
+    /// <summary>Told to close (or shut down, or collapsed). Its mouths shrink away; it is no longer what its drives hold.</summary>
+    public bool Closing => End.Closing;
     public IReadOnlyList<Mouth> Mouths => _mouths;
 
     public Wormhole(long id, WormholeDriveComponent? drive, WormholeDriveComponent? partner, double kilometres)

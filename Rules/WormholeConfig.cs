@@ -189,6 +189,8 @@ public sealed record WormholeConfig
     public double CriticalBlast { get; init; } = 1.5;
     /// <summary>The core of a drive that is switched off, and holds no wormhole open, cools by itself. Off: it needs coolant all the same.</summary>
     public bool SwitchedOffCools { get; init; } = true;
+    /// <summary>What shuts a tunnel on everybody inside: "switch" = the drive's own switch and the button, "button" = only the button, "off" = nothing does.</summary>
+    public string TunnelShutdown { get; init; } = ShutdownRight.BySwitch;
     /// <summary>Only one drive works on a ship, however many are built into it.</summary>
     public bool OneDrivePerShip { get; init; } = true;
 
@@ -344,6 +346,7 @@ public sealed record WormholeConfig
             RingBlast = In(RingBlast, 0, 3, d.RingBlast),
             TunnelWebDensity = In(TunnelWebDensity, 0, 5, d.TunnelWebDensity),
             TunnelStyle = TunnelRoute.Style(TunnelStyle),
+            TunnelShutdown = ShutdownRight.Setting(TunnelShutdown),
             RebuildSeconds = In(RebuildSeconds, 0, 120, d.RebuildSeconds),
             StationGateMetres = In(StationGateMetres, 5, 1000, d.StationGateMetres),
             StationGateMarginMetres = In(StationGateMarginMetres, 0, 5000, d.StationGateMarginMetres),

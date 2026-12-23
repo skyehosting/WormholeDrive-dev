@@ -103,4 +103,65 @@ public class ResumeTests
         Assert.True(loaded.LoadFrom(saved.Dump()));
         return loaded.EndOf(1)!;
     }
+
+    /// <summary>A save 0.1 s after a tunnel was shut on them: the note has the place where each comes out, and the old exit isn't theirs any more.</summary>
+    [Fact]
+    public void A_save_between_the_press_and_coming_out_keeps_the_place()
+    {
+        TripNote[] notes = [Note(0, 0) with { Way = new Spot(0, 0, 1) }, Note(4, -153, 560) with { Way = new Spot(0, 0, 1) }];
+        var journal = new TripJournal(Path.Combine(Path.GetTempPath(), "never-written.json"), eager: false);
+        journal.Record(3, new TripEnd(new Spot(9, 9, 9), new Spot(0, 1, 0), 80) { Notes = notes }, 4);
+        Assert.Equal(new Spot(9, 9, 9), journal.EndOf(3)!.WayOut().At);
+        TripNote dropped = notes[0] with { DropAt = new Spot(1, 2, 3), DropAxis = new Spot(1, 0, 0), DropWhy = "switch" };
+        journal.Revise(3, notes[0], dropped);
+
+        TripEnd half = Again(journal).EndOf(3)!;
+        Assert.Equal(new Spot(1, 2, 3), half.Notes![0].DropAt);
+        Assert.Equal("switch", half.Notes[0].DropWhy);
+        Assert.Null(half.Notes[1].DropAt);                        // all but at the exit: arrives there
+        Assert.Equal(new Spot(9, 9, 9), half.WayOut().At);
+
+        journal.Revise(3, notes[1], notes[1] with { DropAt = new Spot(4, 5, 6), DropAxis = new Spot(1, 0, 0), DropWhy = "switch" });
+        TripEnd all = Again(journal).EndOf(3)!;
+        Assert.All(all.Notes!, n => Assert.NotNull(n.DropAt));
+        Assert.Equal((new Spot(4, 5, 6), new Spot(1, 0, 0)), all.WayOut());   // whoever is found in there without a trip isn't sent to an exit nobody reached
+        // They still stand where the clock had them, so each is found again.
+        var match = Resume.Match(all.Notes!, [all.Notes![1].Along(9), all.Notes[0].Along(9)]);
+        Assert.Equal(new Spot(4, 5, 6), match![0].Note.DropAt);
+        Assert.Equal(new Spot(1, 2, 3), match[1].Note.DropAt);
+    }
+
+    /// <summary>Ten dropped out, two a tick, and the save falls in between: those already out must not be missed among those still in there.</summary>
+    [Fact]
+    public void Those_already_out_are_not_looked_for()
+    {
+        TripNote[] ten = Enumerable.Range(0, 10).Select(i => Note(i * 0.4, -150 * i) with { DropAt = new Spot(i, 0, 0), DropAxis = new Spot(1, 0, 0) }).ToArray();
+        var journal = new TripJournal(Path.Combine(Path.GetTempPath(), "never-written.json"), eager: false);
+        journal.Record(3, new TripEnd(new Spot(9, 9, 9), new Spot(0, 1, 0), 80) { Notes = ten }, 4);
+        double saved = 10;
+        double[] left = [ten[8].Along(saved), ten[9].Along(saved)];
+        Spot?[] theirs = [new Spot(8, 0, 0), new Spot(9, 0, 0)];
+        Assert.NotEqual(theirs, Resume.Match(journal.EndOf(3)!.Notes!, left)?.Select(m => m.Note.DropAt) ?? []);   // with the others' notes still there, the two are taken for two of those
+        foreach (TripNote gone in ten.Take(8))
+            journal.OutEarly(3, gone);
+        var match = Resume.Match(Again(journal).EndOf(3)!.Notes!, left);
+        Assert.Equal(theirs, match!.Select(m => m.Note.DropAt));
+        journal.OutEarly(3, journal.EndOf(3)!.Notes![0]);
+        journal.OutEarly(3, journal.EndOf(3)!.Notes![0]);
+        Assert.Single(journal.EndOf(3)!.Notes!);                   // the last note stays: it says where the lane comes out
+    }
+
+    private static TripJournal Again(TripJournal journal)
+    {
+        var read = new TripJournal(Path.Combine(Path.GetTempPath(), "never-written.json"), eager: false);
+        Assert.True(read.LoadFrom(journal.Dump()));
+        return read;
+    }
+
+    [Fact]
+    public void A_note_says_nothing_of_a_drop_that_never_was()
+    {
+        string plain = System.Text.Json.JsonSerializer.Serialize(Note(0, 0));
+        Assert.DoesNotContain("Drop", plain);
+    }
 }

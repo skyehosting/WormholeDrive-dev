@@ -77,6 +77,10 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public Vector3D OutAxis { get; set; }
     /// <summary>Came out where it steered (or a stranded ship): wholly in front of the spot, not out of an opening.</summary>
     public bool Early { get; set; }
+    /// <summary>Its tunnel was ended with it inside, and it is let out on the way. Null: it wasn't.</summary>
+    public DropPlan? Drop { get; set; }
+    /// <summary>What the journal has of it, to go on from a save.</summary>
+    public TripNote? Note { get; set; }
     public Landing? Landing { get; set; }
     /// <summary>How often room has been looked for at the far end.</summary>
     public int Looked { get; set; }

@@ -18,6 +18,10 @@ public sealed record TripEnd(Spot Exit, Spot Axis, double ExitSpeed, string[]? G
     /// they are read by the way their exit leads, as they always were (right wherever both ends lead the same way).
     /// </summary>
     public Spot LaneAxis() => Notes?.Select(n => n.Way).FirstOrDefault(w => w != null) ?? Axis;
+
+    /// <summary>Where somebody comes out who is found in the lane without a trip of their own: at the exit, or, if everybody in there has
+    /// been dropped out on the way, where the last of them came out. Else they would be alone at an exit nobody else ever reached.</summary>
+    public (Spot At, Spot Axis) WayOut() => Notes is { Length: > 0 } notes && notes.All(n => n.DropAt != null) && notes[^1] is { DropAt: { } at } last ? (at, last.DropAxis ?? Axis) : (Exit, Axis);
 }
 
 /// <summary>
@@ -117,6 +121,25 @@ public sealed class TripJournal
     {
         _ends[lane] = end;
         NextLane = nextLane;
+        Save();
+    }
+
+    /// <summary>What is noted of one trip changes. Told apart by the note itself: two may read the same.</summary>
+    public void Revise(int lane, TripNote was, TripNote now)
+    {
+        if (_ends.GetValueOrDefault(lane) is not { Notes: { } notes } end)
+            return;
+        _ends[lane] = end with { Notes = notes.Select(n => ReferenceEquals(n, was) ? now : n).ToArray() };
+        Save();
+    }
+
+    /// <summary>A trip came out before its time, while others are still in the lane: its note goes, or whoever reads a save made now would
+    /// look for it among them. The last one stays: it says where the lane comes out.</summary>
+    public void OutEarly(int lane, TripNote note)
+    {
+        if (_ends.GetValueOrDefault(lane) is not { Notes: { Length: > 1 } notes } end)
+            return;
+        _ends[lane] = end with { Notes = notes.Where(n => !ReferenceEquals(n, note)).ToArray() };
         Save();
     }
 
