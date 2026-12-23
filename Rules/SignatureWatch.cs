@@ -120,7 +120,7 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
     /// <summary>Some have been in a tunnel, and are out of it, wherever: they know its two ends.</summary>
     public void Rode(IEnumerable<string> people, params TunnelEnd?[] ends)
     {
-        List<OpeningMark> known = ends.OfType<TunnelEnd>().Select(e => _open.GetValueOrDefault(e.Mouth) ?? Open(e.Mouth, e.End, e.Whose, e.At, e.Metres)).ToList();
+        List<OpeningMark> known = ends.OfType<TunnelEnd>().Select(e => _open.GetValueOrDefault(e.Mouth) ?? Saved(e.End, e.Whose.Drive, e.At) ?? Open(e.Mouth, e.End, e.Whose, e.At, e.Metres)).ToList();
         foreach (string player in people)
             foreach (OpeningMark end in known)
                 Book.Were(end, player, Life);

@@ -432,6 +432,19 @@ public class SignatureWatchTests(ITestOutputHelper say)
         Assert.EndsWith("way out, small", Assert.Single(_world.List("cole")));
     }
 
+    [Fact]
+    public void Whoever_drops_out_after_the_tunnel_itself_has_gone_knows_the_same_two_ends_once()
+    {
+        SignatureWorld.Ship anna = _world.Add("anna", 0);
+        (long way, long exit) = _world.Open(anna, 1000);
+        _world.Run(5);
+        List<string> before = _world.List("anna");
+        _world.Standing.Clear();                                                  // shut, and those inside are handed to openings of their own
+        _world.Run(20);
+        _world.Watch.Rode(["anna"], End(way, SignatureEnd.In, anna, 0), End(exit, SignatureEnd.Out, anna, 1000));
+        Assert.Equal(before.Order(), _world.List("anna").Order());
+    }
+
     /// <summary>The plan's limit for a server: 100 drives, 50 players, an opening every second: 0.2 ms a tick on average, never above 1 ms. (500 grids cost nothing here: only grids with a drive are ever looked at.)</summary>
     [Fact]
     public void It_costs_a_server_next_to_nothing()
