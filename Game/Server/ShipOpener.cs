@@ -18,7 +18,25 @@ namespace WormholeDrive.Game.Server;
 /// <summary>A ship's wormhole being planned: the far end is loading and being checked for room.</summary>
 /// <param name="Forward">The way the wormhole leads.</param>
 /// <param name="Ahead">Where it opens, seen from the ship: the same way, or the opposite when it opens with its back to the ship.</param>
-internal sealed record Plot(WormholeDriveComponent Drive, Travellers Group, Vector3D Forward, Vector3D Ahead, double Radius, JumpQuote Quote, Landing Landing);
+/// <param name="Landing">The far end of one that goes straight ahead. Null for one that goes to a place: that one has a <see cref="Finder"/>.</param>
+internal sealed record Plot(WormholeDriveComponent Drive, Travellers Group, Vector3D Forward, Vector3D Ahead, double Radius, JumpQuote Quote, Landing? Landing)
+{
+    /// <summary>The place it goes to; null: straight ahead.</summary>
+    public FlightGoal? Goal { get; init; }
+    public ExitFinder? Finder { get; init; }
+
+    public void LetGo()
+    {
+        Landing?.Dispose();
+        Finder?.Dispose();
+    }
+}
+
+/// <summary>A wormhole that can open now.</summary>
+/// <param name="Way">From where its entrance stands to where its exit will.</param>
+/// <param name="Into">The way ships fly into it.</param>
+/// <param name="Out">The way they come out: the same, straight ahead.</param>
+internal readonly record struct Opening(Plot Plot, WayRound Way, Vector3D Into, Vector3D Out, JumpQuote Quote);
 
 /// <summary>
 /// Opens wormholes for ships: checks the jump can be made, plans where it comes out, then opens its near end, 100 m in
@@ -34,6 +52,11 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     /// <summary>The openings that stand (or are about to): none may open in another.</summary>
     public Func<IReadOnlyCollection<(Vector3D Centre, double Radius)>> Standing { get; set; } = () => [];
     private const double ExitGoesOn = 20_000; // metres an exit may be put further on to stand clear
+
+    /// <summary>The place a drive's next wormhole goes to; null: straight ahead, as far as its slider says.</summary>
+    public Func<WormholeDriveComponent, FlightGoal?> GoalOf { get; set; } = _ => null;
+    /// <summary>What there is in space now; asked only for jumps to a place.</summary>
+    public Space? Space { get; set; }
 
     public bool Plotting(WormholeDriveComponent drive) => _plots.Any(p => p.Drive == drive);
 
@@ -60,11 +83,14 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         if (width * rules.MouthScale > rules.MaxMouthMetres)
             return Fail($"The ship is too large for this drive: it needs a wormhole {width * rules.MouthScale:0} m wide, and {rules.MaxMouthMetres:0} m is the most it can open.", out why);
         double radius = MouthRadius(ship, rules);
-        double km = Next(drive).Kilometres;
+        FlightGoal? goal = backwards ? null : GoalOf(drive);
+        double km = (goal == null ? NextJump.Ahead(drive.JumpKm, rules) : Next(drive)).Kilometres;
 
         foreach (PlanetReach planet in planets.All(now))
             if ((ship.Centre - planet.Centre).Length() < planet.GravityRadius)
                 return Fail($"Can't open a wormhole inside {planet.Name}'s gravity.", out why);
+        if (goal != null)
+            return TryPlotTo(goal, drive, group, ship, ahead, radius, power, now, lastly, out why);
         var path = new JumpPath(Entrance(ship, ahead, grid, rules), forward, km * 1000);
         if (PlanetBlockade.FindBlocker(path, radius, rules.PlanetMarginKm * 1000, planets.All(now)) is { } blocker)
             return Fail($"{blocker.Name} or its gravity is in the way. Turn the ship or shorten the jump.", out why);
@@ -85,8 +111,69 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         return true;
     }
 
-    /// <summary>How far a drive's next jump goes: price, charging, coolant, panel and the jump itself all ask this.</summary>
-    public NextJump Next(WormholeDriveComponent drive) => NextJump.Ahead(drive.JumpKm, config().For(drive.Size));
+    /// <summary>The same for a jump to a place, wherever the ship points: its way is led round planets, and its exit looked for near that place.</summary>
+    private bool TryPlotTo(FlightGoal goal, WormholeDriveComponent drive, Travellers group, ShipProfile ship, Vector3D ahead, double radius, DrivePower power, double now, Func<string?> lastly, out string why)
+    {
+        WormholeConfig rules = config().For(drive.Size);
+        IReadOnlyList<PlanetReach> all = planets.All(now);
+        double room = Arrival.PullRoom(rules, radius);
+        if (all.FirstOrDefault(p => (ship.Centre - p.Centre).Length() < p.GravityRadius + room) is { Name: not null } near)
+            return Fail($"Too near {near.Name}'s gravity: fly {Math.Ceiling(room / 100) / 10:0.#} km away from it, then open again.", out why);
+        Vector3D entrance = Entrance(ship, ahead, group.Root, rules);
+        if (all.FirstOrDefault(p => (entrance - p.Centre).Length() < p.GravityRadius + room) is { Name: not null } before)
+            return Fail($"{before.Name}'s gravity begins right in front of the ship. Turn away from it, then open again.", out why);
+        if (Arrival.WayTo(entrance, goal.Where.Middle, room, all) is not { } way)
+            return Fail($"No way round the planets to {goal.Name}.", out why);
+        NextJump next = NextJump.To(way.Distance / 1000, rules, goal.Towards);
+        if (next.Reach == InReach.TooFar)
+            return Fail($"{goal.Name} is out of reach: {RoughKm.Text(RoughKm.Up(next.Whole))}, and this drive reaches {rules.ShipMaxKm:N0} km.", out why);
+        if (next.Reach == InReach.TooNear)
+            return Fail($"{goal.Name} is too near for a jump: {RoughKm.Text(next.Whole)}. Fly there.", out why);
+        if (!Apart.Clear(entrance, radius, Standing()))
+            return Fail("Another wormhole stands too near. Move on a little or wait until it has closed.", out why);
+        JumpQuote quote = JumpQuote.For(rules, next.Kilometres, radius * 2, drive.OpenSeconds);
+        if (power.AvailableKwh < quote.TotalKwh)
+            return Fail($"Not enough charge: needs {Energy(quote.TotalKwh)}, has {Energy(power.AvailableKwh)}.", out why);
+        if (lastly() is { } wait)
+            return Fail(wait, out why);
+
+        Goal where = next.Aim == JumpAim.Towards ? new Goal(way.At(next.Along * 1000), GoalKind.Leg, 0, way.DirectionAt(next.Along * 1000)) : goal.Where;
+        var search = new ExitSearch(new Arrival(where, radius, Math.Max(ship.Width, 2) / 2, rules, _chance), now);
+        ExitFinder? finder = null;
+        finder = new ExitFinder(session, search, radius, ship.HalfLength, () => Space!.Now(_polledAt, Kept(but: finder)));
+        _polledAt = now;
+        _plots.Add(new Plot(drive, group, ahead, ahead, radius, quote, null) { Goal = goal, Finder = finder });
+        why = "";
+        return true;
+    }
+
+    private readonly Random _chance = new();
+    private double _polledAt;
+
+    /// <summary>The places kept for exits that are being looked for: no two ships get the same.</summary>
+    private IEnumerable<(Vector3D Centre, double Radius)> Kept(ExitFinder? but) => _plots.Where(p => p.Finder != null && p.Finder != but).Select(p => p.Finder!.Kept).OfType<(Vector3D, double)>().ToList();
+
+    /// <summary>
+    /// How far a drive's next jump goes: price, charging, coolant, panel and the jump itself all ask this. To a place, by the way
+    /// there from where the ship is; where none can be found from here (it is still in a planet's pull), as the crow flies.
+    /// </summary>
+    public NextJump Next(WormholeDriveComponent drive)
+    {
+        WormholeConfig rules = config().For(drive.Size);
+        if (GoalOf(drive) is not { } goal)
+            return NextJump.Ahead(drive.JumpKm, rules);
+        double now = _polledAt;
+        Vector3D at = drive.Entity.Data.GetWorldTransform().Position;
+        if (_ways.TryGetValue(drive, out var last) && last.Goal == goal && now - last.At < 1 && (last.From - at).Length() < 1000)
+            return NextJump.To(last.Km, rules, goal.Towards);
+        // (With the room a middling opening takes: how wide this ship's is, is measured only now and then.)
+        double km = (Arrival.WayTo(at, goal.Where.Middle, Arrival.PullRoom(rules, rules.MinMouthMetres), planets.All(now))?.Distance ?? (goal.Where.Middle - at).Length()) / 1000;
+        _ways[drive] = (goal, at, km, now);
+        return NextJump.To(km, rules, goal.Towards);
+    }
+
+    /// <summary>How far each drive has to its place, as it was worked out a moment ago.</summary>
+    private readonly Dictionary<WormholeDriveComponent, (FlightGoal Goal, Vector3D From, double Km, double At)> _ways = new();
 
     private static double MouthRadius(ShipProfile ship, WormholeConfig rules) => Math.Max(rules.MinMouthMetres, Math.Max(ship.Width, 2) * rules.MouthScale) / 2;
 
@@ -100,17 +187,24 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     }
 
     /// <summary>Plans whose far end is ready. Each is opened by the caller, or dropped if the ship can't pay any more.</summary>
-    public IEnumerable<(Plot Plot, JumpPath Path)> Ready(double now)
+    public IEnumerable<Opening> Ready(double now)
     {
+        _polledAt = now;
         foreach (Plot plot in _plots.ToList())
         {
             if (!plot.Group.Alive || plot.Drive.Grid?.Entity.Gone() != false)
             {
                 _plots.Remove(plot);
-                plot.Landing.Dispose();
+                plot.LetGo();
                 continue;
             }
-            if (!plot.Landing.Poll(now))
+            if (plot is { Goal: { } goal, Finder: { } finder })
+            {
+                if (ReadyTo(plot, goal, finder, now) is { } opening)
+                    yield return opening;
+                continue;
+            }
+            if (!plot.Landing!.Poll(now))
                 continue;
             _plots.Remove(plot);
             if (plot.Landing.NoRoom)
@@ -143,7 +237,48 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
                 Refused?.Invoke(plot.Drive, "Too many wormholes come out there. Change the distance or the heading a little.");
                 continue;
             }
-            yield return (plot, JumpPath.Between(entrance, clear));
+            JumpPath path = JumpPath.Between(entrance, clear);
+            yield return new Opening(plot, path, path.Direction, path.Direction, plot.Quote);
+        }
+    }
+
+    /// <summary>
+    /// The same for a jump to a place. Once a clear one has been found for its exit, everything else is worked out again from one look at
+    /// where the ship is by now: its entrance, the way from there, how far that is and what it costs. The exit stays.
+    /// </summary>
+    private Opening? ReadyTo(Plot plot, FlightGoal goal, ExitFinder finder, double now)
+    {
+        WormholeConfig rules = config().For(plot.Drive.Size);
+        Vector3D Ahead() => Heading(plot.Drive);
+        if (!finder.Poll(now, () => Entrance(plot.Group.Measure(Ahead()), Ahead(), plot.Group.Root, rules)))
+            return null;
+        _plots.Remove(plot);
+        using (finder)
+        {
+            string near = goal.Towards ? $"{NextJump.Slack(rules):0} km of the way to {goal.Name}" : $"{rules.SignatureArrivalMetres / 1000:0.#} km of {goal.Name}";
+            Opening? No(string why)
+            {
+                Refused?.Invoke(plot.Drive, why);
+                return null;
+            }
+            if (finder.Found is not { } exit)
+                return No(goal.Where.Kind == GoalKind.Station && !goal.Towards ? $"No clear place near {goal.Name}. Nothing was used. Try again, or pick another place." : $"No clear place within {near}. Nothing was used. Try again, or pick another place.");
+            Vector3D ahead = Ahead();
+            ShipProfile ship = plot.Group.Measure(ahead);
+            if (!StillFine(plot, ship, now, out string why))
+                return No(why);
+            Vector3D entrance = Entrance(ship, ahead, plot.Group.Root, rules);
+            if (Math.Max(ship.Width, 2) * rules.MouthScale > 2 * plot.Radius * 1.02)
+                return No("The ship has grown while the wormhole was being plotted. Open again."); // (something docked to it)
+            if (!Apart.Clear(entrance, plot.Radius, Standing()))
+                return No("Another wormhole has opened too near. Move on a little or wait until it has closed.");
+            if (finder.Way(entrance) is not { } way)
+                return No("There is no way to it from where the ship is by now: a planet's gravity is too near. Fly away from it, then open again.");
+            if (way.Distance / 1000 > rules.ShipMaxKm + 2 * NextJump.Slack(rules))
+                return No($"{goal.Name} is out of reach by now: {RoughKm.Text(RoughKm.Up(way.Distance / 1000))}.");
+            _ways.Remove(plot.Drive);
+            NextJump next = Next(plot.Drive);
+            return new Opening(plot, way, ahead, exit.Axis, JumpQuote.For(rules, next.Kilometres, plot.Radius * 2, plot.Drive.OpenSeconds));
         }
     }
 
@@ -169,7 +304,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         foreach (Plot plot in _plots.Where(p => p.Drive == drive).ToList())
         {
             _plots.Remove(plot);
-            plot.Landing.Dispose();
+            plot.LetGo();
         }
     }
 

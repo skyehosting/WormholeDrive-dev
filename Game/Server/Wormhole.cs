@@ -72,6 +72,9 @@ internal sealed class Wormhole
     /// <summary>The bends of its way round planets, from its entrance to its exit. None: it is straight.</summary>
     public IReadOnlyList<Bend> Round { get; init; } = [];
 
+    /// <summary>The place it was opened to. Null: straight ahead, a gate, the dark, or one that was saved.</summary>
+    public FlightGoal? Goal { get; init; }
+
     /// <summary>The way from one of its ends to the other. Only a ship's wormhole leads round anything, and only one way.</summary>
     public WayRound Way(Mouth from, Mouth to) => WayRound.Along(from.Door.Centre, to.Door.Centre, from == _mouths[0] ? Round : null);
 
