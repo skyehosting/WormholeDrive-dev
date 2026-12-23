@@ -51,7 +51,7 @@ internal sealed class DriveGoals(GoalBook goals, Aims aims, DriveAccess access, 
     /// use the drive, or it is a stranger's.
     /// </summary>
     public bool TellsOthers(WormholeDriveComponent drive, string id, string picker) => aims.Gates is { } gates && gates.Secret(id) && gates.Friend(picker, id)
-        && (access.OpenToAll(drive) || !gates.Friend(access.OwnerOf(drive), id));
+        && (access.StrangersMayUse(drive) || !gates.Friend(access.OwnerOf(drive), id));
 
     /// <summary>What is picked at a drive, whether it can be flown to or not.</summary>
     public DriveGoal? Picked(WormholeDriveComponent drive) => goals.Picked(drive.GateId);
