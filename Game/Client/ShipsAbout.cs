@@ -62,6 +62,7 @@ internal sealed class ShipsAbout(Session session, Solids solids)
         Dictionary<Entity, Loose> loose = grids.Concat(people).ToDictionary(e => e, Loose.Of);
         grids = grids.OrderByDescending(Volume).ToList();
         Dictionary<Entity, Outline?> shapes = people.Count == 0 ? [] : grids.ToDictionary(g => g, Outline.Of);
+        ILookup<Entity, Entity> locked = grids.SelectMany(g => LockedTo(g).SelectMany(on => new[] { (It: g, On: on), (It: on, On: g) })).ToLookup(l => l.It, l => l.On);
         Dictionary<Entity, Entity?> with = people.ToDictionary(p => p, GoesWith);
 
         var all = new List<Party>();
@@ -108,11 +109,18 @@ internal sealed class ShipsAbout(Session session, Solids solids)
                 if (party.Parts.Contains(on))
                     Take(it, grid: false);
 
+            // (With all that is hinged, docked or locked to it, and to that again: the server takes it all in at once.)
             void Join(Entity grid)
             {
-                Take(grid, grid: true);
-                foreach (Entity joined in grid.Get<CubeGridComponent>().GetAllGridsInShip())
-                    Take(joined, grid: true);
+                var met = new HashSet<Entity> { grid };
+                var next = new Queue<Entity>(met);
+                while (next.TryDequeue(out Entity? it))
+                {
+                    Take(it, grid: true);
+                    foreach (Entity on in it.Get<CubeGridComponent>().GetAllGridsInShip().Concat(locked[it]))
+                        if (loose.ContainsKey(on) && on.TryGet<CubeGridComponent>() != null && met.Add(on)) // (never by way of a station)
+                            next.Enqueue(on);
+                }
             }
             void Take(Entity e, bool grid)
             {
@@ -133,6 +141,25 @@ internal sealed class ShipsAbout(Session session, Solids solids)
                 return target;
             return grids.LastOrDefault(g => shapes[g]?.Holds(loose[person], Room, Person) == true); // (the biggest come first)
         }
+    }
+
+    /// <summary>What a grid holds on to with its magnets: the game doesn't count that as one ship (GetAllGridsInShip), as it does what hangs on a connector or a hinge.</summary>
+    private static List<Entity> LockedTo(Entity grid)
+    {
+        var all = new List<Entity>();
+        foreach (IParkingBrake brake in grid.Get<CubeGridComponent>().ParkingBrakes)
+        {
+            try
+            {
+                if (brake is { IsParked: true, EntityParkedOn: { } on })
+                    all.Add(on);
+            }
+            catch (Exception)
+            {
+                // (what it held on to is just going)
+            }
+        }
+        return all;
     }
 
     private static bool About(Vector3D at, Way entrance, Way? exit) =>
