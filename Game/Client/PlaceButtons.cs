@@ -8,14 +8,15 @@ using WormholeDrive.Rules;
 namespace WormholeDrive.Game.Client;
 
 /// <summary>
-/// What can be done with the place that is marked, under the list. A button that would do nothing for it isn't there. For a name the
-/// buttons make room for a field: Enter keeps it, Escape doesn't.
+/// What can be done with the place that is marked, under the list, and below that what has to do with none. A button that would do
+/// nothing isn't there. For a name the buttons make room for a field: Enter keeps it, Escape doesn't.
 /// </summary>
 internal sealed class PlaceButtons
 {
     private readonly Action<Request> _ask;
     private readonly double _text;
-    private readonly WrapPanel _buttons = new() { Orientation = Orientation.Horizontal };
+    private readonly WrapPanel _ofMarked = new() { Orientation = Orientation.Horizontal }, _always = new() { Orientation = Orientation.Horizontal };
+    private readonly StackPanel _buttons;
     private readonly StackPanel _naming;
     private readonly TextBlock _asks;
     private readonly TextBox _name;
@@ -36,21 +37,24 @@ internal sealed class PlaceButtons
     public PlaceButtons(Action<Request> ask, double text)
     {
         (_ask, _text) = (ask, text);
-        _point = Add("Set a point here", () => Name("point", "", "A point where you are now. Its name:", "", "Or leave it empty"));
-        _star = Add("Star", () => Ask("star"));
-        _rename = Add("Rename", () => Name("name", _row!.Id, $"What you want to call {_row.Name}:", _row.Name, "Its own name again"));
-        _forget = Add("Forget", Forget);
-        _towards = Add("One jump towards it", () => Ask("towards"));
-        _way = Add("Show the way", Way);
-        _help = Add("Call for help", () => _ask(new Request(ServerWords.Help) { Id = _helps == HelpState.Calling ? "back" : null }));
-        _share = Add("Share", () => Ask("share"));
-        _tell = Add("Tell my faction", () => Ask("tell"));
-        _give = Add("Give to a player", () => Name("give", _row!.Id, $"Who is to have {_row.Name}?", "", "Player's name"));
-        _take = Add("Take it", () => Ask("take"));
-        _refuse = Add("No, thanks", () => Ask("refuse"));
-        _keep = Make("Keep", Keep);
-        _gps = Add("", () => Unfold?.Invoke());
+        // (Flying comes first, and what takes the place away last. In this order they need the fewest lines in the terminal's column, and
+        // the one that asks "Sure?" is no wider than before, so it stays under the mouse.)
+        _take = Add(_ofMarked, "Take it", () => Ask("take"));
+        _refuse = Add(_ofMarked, "No, thanks", () => Ask("refuse"));
+        _towards = Add(_ofMarked, "One jump towards it", () => Ask("towards"));
+        _way = Add(_ofMarked, "Show the way", Way);
+        _rename = Add(_ofMarked, "Rename", () => Name("name", _row!.Id, $"What you want to call {_row.Name}:", _row.Name, "Its own name again"));
+        _share = Add(_ofMarked, "Share", () => Ask("share"));
+        _tell = Add(_ofMarked, "Tell my faction", () => Ask("tell"));
+        _star = Add(_ofMarked, "Star", () => Ask("star"));
+        _give = Add(_ofMarked, "Give to a player", () => Name("give", _row!.Id, $"Who is to have {_row.Name}?", "", "Player's name"));
+        _forget = Add(_ofMarked, "Forget", Forget);
+        _point = Add(_always, "Set a point here", () => Name("point", "", "A point where you are now. Its name:", "", "Or leave it empty"));
+        _help = Add(_always, "Call for help", () => _ask(new Request(ServerWords.Help) { Id = _helps == HelpState.Calling ? "back" : null }));
+        _gps = Add(_always, "", () => Unfold?.Invoke());
         _gps.IsVisible = false;
+        _keep = Make("Keep", Keep);
+        _buttons = new StackPanel { Spacing = text * 0.35, Children = { _ofMarked, _always } };
 
         _asks = new TextBlock { FontSize = text, TextWrapping = TextWrapping.Wrap };
         _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, MinHeight = text * 1.7, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
@@ -95,10 +99,11 @@ internal sealed class PlaceButtons
         _share.Content = _row is { Shared: true } ? "Stop sharing" : "Share with my faction";
         _forget.IsVisible = own || _row is { Heard: not null };
         _star.Content = _row is { Star: true } ? "Unstar" : "Star";
-        _forget.Content = _sure != null ? "Delete? Press again." : _row is { Point: true } ? "Delete" : "Forget";
+        _forget.Content = _sure != null ? "Sure?" : _row is { Point: true } ? "Delete" : "Forget";
         _towards.IsVisible = _row is { Towards: true };
         _way.IsVisible = _row is { Km: not null } and ({ Own: true } or { Shows: true });
         _way.Content = Shown ? "Hide the way" : "Show the way";
+        _ofMarked.IsVisible = _ofMarked.Children.Any(b => b.IsVisible);
     }
 
     private bool Shown => _row != null && PlacesKnown.Ways.Contains(_row.Id);
@@ -166,10 +171,10 @@ internal sealed class PlaceButtons
         (_buttons.IsVisible, _naming.IsVisible) = (true, false);
     }
 
-    private Button Add(string says, Action does)
+    private Button Add(Panel to, string says, Action does)
     {
         Button button = Make(says, does);
-        _buttons.Children.Add(button);
+        to.Children.Add(button);
         return button;
     }
 
