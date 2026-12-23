@@ -18,11 +18,12 @@ internal sealed class PlaceRowView(double text)
 
     public Control Make()
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"{Size(1.5)},{Size(1.3)},*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(text * 0.3, text * 0.15), Background = Brushes.Transparent };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"{Size(1.5)},{Size(1.3)},*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(text * 0.3, text * 0.15, text * 0.65, text * 0.15), Background = Brushes.Transparent };
         grid.Bind(Visual.OpacityProperty, new Binding(nameof(PlaceItem.Shade)));
 
         TextBlock name = Words(nameof(PlaceItem.Name), text, 2, 0);
-        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        // (The panel is narrow in the game: a longer name goes on in the next line.)
+        (name.TextWrapping, name.MaxLines, name.TextTrimming) = (TextWrapping.Wrap, 3, TextTrimming.CharacterEllipsis);
         TextBlock far = Words(nameof(PlaceItem.Far), text, 3, 0);
         far.Margin = new Thickness(text * 0.6, 0, 0, 0);
         TextBlock sub = Words(nameof(PlaceItem.Sub), text * 0.8, 2, 1);

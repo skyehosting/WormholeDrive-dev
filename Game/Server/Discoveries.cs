@@ -48,7 +48,7 @@ internal sealed class Discoveries(PlaceBook book, Stations stations, WhoIsWhere 
         List<string> gates = Gates?.Near(at, near).ToList() ?? [];
         if (beside.Count + gates.Count == 0)
             return;
-        // (Most stations have nobody aboard, and looking for an antenna goes through all their blocks.)
+        // (Every station is near its own gate, and most have nobody aboard.)
         List<WhoIsWhere.Player> aboard = people.Aboard(drive.Grid, now);
         if (aboard.Count == 0 || !HasAntenna(drive))
             return;

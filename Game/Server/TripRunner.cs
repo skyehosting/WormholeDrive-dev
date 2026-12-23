@@ -541,6 +541,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 trip.ComeOut = better - Vector3D.Normalize(trip.OutAxis) * Clear(trip.HalfLength);
                 looked.Dispose();
                 trip.Landing = null;
+                trip.Looked = 0; // (there too it is looked for further and further out before it goes into something solid)
                 if (!Dropouts.Enough(drop))
                     LookForRoom(trip, drop, now);
                 return;
@@ -780,7 +781,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             if (Emerges(trip))
             {
                 news.ToAll(new News { Passing = Leaving(mouth) });
-                _emerging.Add(new Emerging(mouth, trip.Group, here.HalfLength, now + 60) { Trip = trip, Adrift = adrift });
+                _emerging.Add(new Emerging(mouth, trip.Group, here.HalfLength, now + Math.Max(60, WayOut(trip) / Math.Max(trip.ExitSpeed, 1) + 10)) { Trip = trip, Adrift = adrift, SaidAt = now });
             }
             else
                 news.ToAll(new News { Touched = new MouthTouched(mouth.Id, centre) });
@@ -843,7 +844,14 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 news.ToAll(new News { Touched = new MouthTouched(e.Mouth.Id, e.Group.Measure(e.Mouth.Door.Axis).Centre) });
             }
             if (depth < e.HalfLength && now < e.Until)
+            {
+                if (now - e.SaidAt > MouthPassing.Again) // (a long ship that comes out very slowly)
+                {
+                    e.SaidAt = now;
+                    news.ToAll(new News { Passing = Leaving(e.Mouth) });
+                }
                 continue;
+            }
             _emerging.Remove(e);
             e.Trip?.Seat.Leave();
             if (!_emerging.Any(o => o.Mouth == e.Mouth))

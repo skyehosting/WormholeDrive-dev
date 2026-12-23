@@ -192,8 +192,9 @@ internal sealed class MouthView : IDisposable
         // Its light goes as the mouth does: a dim blood red as it begins, orange while unsteady, then its own colour.
         float hot = (float)MouthCycle.Unsteady(stage), dark = (float)MouthCycle.Dark(stage);
         float[] c = Blend(Blend(_dark ? Ember : _settings.Colour, Unstable, hot), Blood, dark);
-        // (While a ship passes, the mask stands just behind it: how deep it reaches rides along while the mouth holds open.)
-        double? deep = Passing && Room.Deep > 0 ? Room.Deep : null;
+        // (While a ship passes, the mask stands just behind it: how deep it reaches rides along while the mouth holds open, next to nothing
+        // before its bow is in. Drawn where a trip has it now, nobody knows: the ship was looked for where the mouth stands.)
+        double? deep = Passing && (Room.Deep > 0 || Centre == Stands) ? Room.Deep : null;
         var data = new SafeZoneMeshData(Wake.PackSize(radius, wake, Passing, Aboard, Backwards, Shielded, Masked), Pack(stage, _cycle.Seed, bolt, wake, MaskLevel, deep));
         if (_plain) // (the game's material takes what we send for what it is called: a size and a colour)
             data = new SafeZoneMeshData(radius * (float)_cycle.Aperture(age), new ColorSRGB { PackedValue = Colour(c) });

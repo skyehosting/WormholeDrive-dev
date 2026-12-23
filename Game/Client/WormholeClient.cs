@@ -70,6 +70,9 @@ internal sealed class WormholeClient : IDisposable
     private readonly SignatureMarks _signatures;
     private readonly WhoPasses _who;
     private readonly PassingEffects _passingEffects = new();
+    private readonly PassingGlass _passingGlass = new();
+    private readonly PassingHull _passingHull = new();
+    private readonly PassingLights _passingLights;
     private readonly RockProbe _probe;
     private readonly Rocks _rocks;
     private readonly Solids _solids;
@@ -116,6 +119,7 @@ internal sealed class WormholeClient : IDisposable
         _ownPassage = new OwnPassage(session);
         _laneSight = new LaneSight(session, _unseen);
         _shipLights = new ShipLights(session);
+        _passingLights = new PassingLights(_shipLights);
         _ownPlace = new OwnPlace(session);
     }
 
@@ -392,8 +396,12 @@ internal sealed class WormholeClient : IDisposable
             _tunnelMaterial ??= FieldMaterial.Tunnel(_effects.Current);
             _warm ??= new TunnelView(_tunnelMaterial);
             // And what is drawn behind solid things (lightning, the sparks) has a state of its own, which has to be ready when lightning strikes.
+            // So has the glass of those who go through, and that has to be ready before they do.
             if (!FieldMaterial.Plain(_effects.Current))
+            {
                 _bolts ??= new Bolts(_effects.Current);
+                _passingGlass.Prepare();
+            }
         }
         if (!_answered && _asked < 12 && now - _askedAt > 5)
         {
@@ -590,7 +598,7 @@ internal sealed class WormholeClient : IDisposable
         if (news.Passing is { } passing)
         {
             if (passing.On)
-                _passing[passing.Id] = (_now + 90, passing.Dark, passing.Out);
+                _passing[passing.Id] = (_now + MouthPassing.Lasts, passing.Dark, passing.Out);
             else
                 _passing[passing.Id] = (_now + 0.7, passing.Dark || _passing.TryGetValue(passing.Id, out var from) && from.Dark, passing.Out || _passing.TryGetValue(passing.Id, out var last) && last.Out); // (the ship itself may still be seen there a moment longer)
         }
@@ -658,7 +666,7 @@ internal sealed class WormholeClient : IDisposable
         if (rules.Knows == null || ServerLine.World == _session)
             return;
         ServerLine.World = _session;
-        ServerLine.Say(new Request(Request.Hello) { Name = typeof(WormholeClient).Assembly.GetName().Version?.ToString(3) });
+        ServerLine.Say(new Request(Request.Hello) { Name = PluginVersion.Text });
     }
 
     private void Show(MouthNews news, double? openedAtAlready = null)
@@ -973,7 +981,7 @@ internal sealed class WormholeClient : IDisposable
                 Log.Write(side == null ? $"View: the player's ship is done with wormhole {id}." : $"View: the player's ship goes through wormhole {id}, hidden {(side.Value ? "before" : "behind")} it.");
             }
             Vector3D way = mouth.View.Backwards ? -mouth.View.Inwards : mouth.View.Inwards;
-            (double deep, double wide) = mouth.View.Passing ? _who.Room(id, mouth.View.Stands, way, mouth.View.Radius,
+            (double deep, double wide, double theirs) = mouth.View.Passing ? _who.Room(id, mouth.View.Stands, way, mouth.View.Radius,
                 !comesOut && (mouth.View.Kind != MouthKind.Exit || mouth.View.Backwards), eye, mouth.View.Aboard, now) : default;
             // Rock behind it isn't in there either: the opening shows its tunnel from where the rock begins, and the sky is drawn over a ship
             // only as far as that. For those aboard it is gone altogether once the opening is all they see.
@@ -996,10 +1004,8 @@ internal sealed class WormholeClient : IDisposable
             else if (mouth.View.Passing && (mouth.View.Backwards ? back : ahead).Closed is { } closed)
                 deep = Math.Min(deep, closed);
             mouth.View.Room = (deep, wide);
-            // And what burns on the ship (flames, fire, smoke), which the game draws as see-through things the shroud can't cover, goes
-            // in with it, wherever the shroud is drawn.
-            if (mouth.View.Passing && frame.Hidden != id && _benchmark?.Hiding != true && !FieldMaterial.Plain(_effects.Current))
-                _passingEffects.Passes(mouth.View.Stands, way, mouth.View.Radius, mouth.View.Room, eye, mouth.View.Aboard, _who.Passers(id));
+            if (mouth.View.Passing && _benchmark?.Hiding != true && !FieldMaterial.Plain(_effects.Current))
+                GoesWithShip(id, mouth, way, theirs, eye, frame.Hidden == id, now);
             Trace(now, id, mouth, eye);
             mouth.View.Move(frame.Moved is { } moved && moved.Id == id ? (moved.Centre, moved.Scale) : null);
             // While the player rides, the trip's mouths hum from where their ends are drawn in the lane (RideView.HeardAt), and every hum is
@@ -1014,6 +1020,9 @@ internal sealed class WormholeClient : IDisposable
         _unseen.Settle();
         _farSide.Settle();
         _passingEffects.Settle(_unseen.Out);
+        _passingGlass.Settle(eye, now);
+        _passingLights.Settle(now);
+        _passingHull.Settle(now);
         _ride?.Remask(_farSide.AllClear);
         _inside = TransitLanes.LaneAt(eye) < 0 && frame.Hidden is { } inside && _mouths.ContainsKey(inside) ? inside : null;
         if (TransitLanes.LaneAt(eye) is >= 0 and var viewLane)
@@ -1031,6 +1040,32 @@ internal sealed class WormholeClient : IDisposable
             _screen.Cross(frame.Cut);
             _jolt = !frame.Cut;
         }
+    }
+
+    /// <summary>
+    /// What the shroud can't cover goes in with the ship as well: what burns on it (flames, fire, smoke), which the game draws as
+    /// see-through things, its lamps with their glare, and its windows and the visors of those aboard. And the parts of it that have gone
+    /// in whole aren't drawn at all, so that the shroud has only the rest to cover.
+    /// </summary>
+    /// <param name="way">From the opening to where the ship is hidden.</param>
+    /// <param name="theirs">How far in there all there is belongs to those who go through, in radii (<see cref="WhoPasses.Room"/>).</param>
+    /// <param name="inside">The player's eyes are in its tunnel, where nothing of the ship is hidden.</param>
+    private void GoesWithShip(long id, ShownMouth mouth, Vector3D way, double theirs, Vector3D eye, bool inside, double now)
+    {
+        MouthView view = mouth.View;
+        if (!inside) // (wherever the shroud is drawn)
+        {
+            (double Deep, double Wide) room = view.Room.Deep > 0 ? (theirs, view.Room.Wide) : default;
+            _passingEffects.Passes(view.Stands, way, view.Radius, room, eye, _who.Passers(id)); // (flames reach in before the ship does)
+            if (Hooks.Flicker?.On == true) // (what sends them their light)
+                _passingLights.Passes(view.Stands, way, view.Radius, room, eye, _who.Within(id), now);
+            if (Hooks.HullGoesIn?.On == true)
+                _passingHull.Passes(view.Stands, way, view.Radius, eye, _who.Within(id), now);
+        }
+        // The glass is told of the opening all the while, and whose eyes look at it: then nothing is told anew on the very frame the
+        // player's own view passes the opening, when any hitch would be felt.
+        bool before = Vector3D.Dot(eye - view.Stands, way) <= 0;
+        _passingGlass.Passes(GlassCut.Of(view.Stands, way, view.Radius, mouth.Cycle.Stage(now - mouth.OpenedAt), mouth.Cycle.Seed, theirs, inside || view.Aboard && before), _who.Passers(id), now);
     }
 
     private bool _markersAway;
@@ -1119,6 +1154,8 @@ internal sealed class WormholeClient : IDisposable
         Back(() => _tunnelLight?.Hide());                      // the sun and sky as they were
         Back(() => Markers.Tell(false));                       // the markers back
         Back(() => { _unseen.Settle(); _passingEffects.Settle(_unseen.Out); }); // nothing left out of the picture
+        Back(() => _passingHull.Settle(_now));                 // nor any part of a ship
+        Back(() => _passingGlass.Settle(default, _now));       // nor any of its glass
         Back(_screen.Dispose);                                 // the field of view, if it is still ours
     }
 
@@ -1227,6 +1264,8 @@ internal sealed class WormholeClient : IDisposable
         Release("the ways shown", _ways);
         Release("the signatures shown", _signatures);
         Release("the flames and smoke of those who pass", _passingEffects);
+        Release("the glass of those who pass", _passingGlass);
+        Release("the hulls of those who pass", _passingHull);
         Release("what was out of the picture", _unseen);
         Release("the benchmark", _benchmark);
         Release("the ride", _ride);

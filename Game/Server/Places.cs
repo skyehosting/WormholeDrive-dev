@@ -51,9 +51,7 @@ internal sealed class Places
         Gates = new PlayersGates(_sights, space, access, config);
         _goals = new GoalBook(_file);
         Signatures = new SignatureWatch(_file.Signatures, config, factions.Together);
-        // (No gate goes by a signature's code, nor the other way round.)
-        _sights.Gates.OtherCodes = () => Signatures.Book.All.Select(t => t.Code);
-        Signatures.Book.OtherCodes = () => _sights.Gates.Codes;
+        (_sights.Gates.OtherCodes, Signatures.Book.OtherCodes) = (() => Signatures.Book.Codes, () => _sights.Gates.Codes);
         _shares = new SharedPlaces(_file, _book, config, factions.Together, requests.Players) { MayKnow = (player, id) => !Aims.IsGate(id) || _sights.MayKnow(player, id) };
         _shares.Ended += (player, many) => ToPlayer(player, ShareTexts.OtherFaction(many));
         Stations = new Stations(session, gates, space, _file);
@@ -78,7 +76,15 @@ internal sealed class Places
         owners.Serve(requests);
         owners.Changed += _lists.Changed;
         _lists.Finds = owners.For;
-        var debug = new ListDebug(_book, _sights, people, requests, config, () => _now) { Say = _desk.Say };
+        var debug = new ListDebug(_book, _sights, people, requests, config, () => _now) 
+        {
+            Say = _desk.Say,
+            Forget = player =>
+            {
+                foreach (KnownTrace known in Signatures.Book.KnownBy(player).ToList())
+                    Signatures.Forget(player, known.Trace.Id);
+            },
+        };
         debug.Serve();
         debug.Changed += _lists.Changed;
         _desk.Aimed += drive =>

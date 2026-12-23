@@ -276,4 +276,17 @@ public class GateTroubleTests
         Assert.Null(aim.Goal);
         Assert.Matches("^Gate .* is gone. Pick another place.$", aim.Refusal);
     }
+
+    [Fact]
+    public void A_wormhole_never_goes_by_the_code_of_a_gate()
+    {
+        var signatures = new SignatureBook(_world.File.Signatures) { OtherCodes = () => _world.Gates.Codes };
+        _world.Gates.OtherCodes = () => signatures.Codes;
+        for (int i = 0; i < 300; i++)
+        {
+            Assert.DoesNotContain(signatures.NewCode(), _world.Gates.Codes);
+            _world.See($"drive{i}", at: Harbour + new Vector3D(20_000.0 * i, 0, 0));
+        }
+        Assert.Equal(300, _world.Gates.Codes.Distinct().Count());
+    }
 }

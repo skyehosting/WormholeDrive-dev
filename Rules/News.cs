@@ -70,6 +70,8 @@ public sealed record MouthTouched(long Id, Spot At);
 /// <summary>A ship is passing through a mouth, going in or coming out, or is wholly through (not <paramref name="On"/>). While one does, what is behind the opening is seen only through it.</summary>
 public sealed record MouthPassing(long Id, bool On, bool Dark = false)
 {
+    /// <summary>Seconds until everyone's game takes it to be over, should it never hear so; and after which it is said again while it lasts.</summary>
+    public const double Lasts = 90, Again = 30;
     /// <summary>It comes out of a station gate, the same way others go in there: until then it is hidden on the side they come from.</summary>
     public bool Out { get; init; }
 }

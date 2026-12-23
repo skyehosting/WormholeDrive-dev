@@ -32,7 +32,7 @@ internal sealed class PlaceButtons
     public PlaceButtons(Action<Request> ask, double text)
     {
         (_ask, _text) = (ask, text);
-        _point = Add("Set a point here", () => Name("", "", "Name of this point (or leave it empty)"));
+        _point = Add("Set a point here", () => Name("", "", "Or leave it empty"));
         _star = Add("Star", () => Ask("star"));
         _rename = Add("Rename", () => Name(_row!.Id, _row.Name, "Its own name again"));
         _forget = Add("Forget", Forget);
@@ -79,7 +79,7 @@ internal sealed class PlaceButtons
         _share.Content = _row is { Shared: true } ? "Stop sharing" : "Share with my faction";
         _forget.IsVisible = own || _row is { Heard: not null };
         _star.Content = _row is { Star: true } ? "Unstar" : "Star";
-        _forget.Content = _sure != null ? $"Delete {_row!.Name}? Press again." : _row is { Point: true } ? "Delete" : "Forget";
+        _forget.Content = _sure != null ? "Delete? Press again." : _row is { Point: true } ? "Delete" : "Forget";
         _towards.IsVisible = _row is { Towards: true };
         _way.IsVisible = _row is { Km: not null } and ({ Own: true } or { Shows: true });
         _way.Content = Shown ? "Hide the way" : "Show the way";
@@ -145,6 +145,9 @@ internal sealed class PlaceButtons
     private void Done()
     {
         _names = null;
+        // (While a field has the keyboard the game gets no key at all, and a hidden one keeps it.)
+        if (_name.IsFocused)
+            TopLevel.GetTopLevel(_name)?.FocusManager?.ClearFocus();
         (_buttons.IsVisible, _naming.IsVisible) = (true, false);
     }
 
