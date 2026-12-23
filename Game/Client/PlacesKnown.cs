@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using SE2Core;
 using WormholeDrive.Rules;
 
 namespace WormholeDrive.Game.Client;
@@ -21,21 +22,34 @@ internal static class PlacesKnown
     /// <summary>A panel has been opened: what an earlier one showed doesn't hold for its drive.</summary>
     public static void Begin() => List = new PlaceList();
 
-    public static void Take(PlacesNews news) => Dispatcher.UIThread.Post(() =>
+    public static void Take(PlacesNews news) => OnScreen(() =>
     {
         List.Take(news);
         Changed?.Invoke();
     });
 
-    public static void Take(PlaceChanges changes) => Dispatcher.UIThread.Post(() =>
+    public static void Take(PlaceChanges changes) => OnScreen(() =>
     {
         if (List.Take(changes))
             Changed?.Invoke();
     });
 
-    public static void Shown(IReadOnlySet<string> ways) => Dispatcher.UIThread.Post(() =>
+    public static void Shown(IReadOnlySet<string> ways) => OnScreen(() =>
     {
         Ways = ways;
         Changed?.Invoke();
+    });
+
+    /// <summary>Over to the screen's thread, where a list this version can't read must not take the player's game down.</summary>
+    private static void OnScreen(Action does) => Dispatcher.UIThread.Post(() =>
+    {
+        try
+        {
+            does();
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"What the server sent of the list of places can't be read: {ex.Message}");
+        }
     });
 }
