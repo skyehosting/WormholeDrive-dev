@@ -680,7 +680,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         };
         if (trip.Landing is { } looked)
             _releasing.Add((looked, now + plan.Opens + 10)); // (what is there stays loaded until they are out)
-        trip.Landing = null;
+        (trip.Landing, trip.ComeOut) = (null, at); // (should the handover fail, it is still let out where the room is)
         if (!trip.HandOver(exit.Hole, exit, voyage, plan.Opens, told))
             return false;
         Settle(trip, at, axis, plan.Why);
