@@ -130,6 +130,8 @@
       <li><a href="#panel">The control panel</a></li>
       <li><a href="#power">Power</a></li>
       <li><a href="#cooling">Cooling</a></li>
+      <li><a href="#off">Switching off</a></li>
+      <li><a href="#places">Places and signatures</a></li>
       <li><a href="#gates">Station gates</a></li>
       <li><a href="#dark">The dark passage</a></li>
       <li><a href="#dangers">Dangers</a></li>
@@ -201,6 +203,7 @@
       <li>Press <strong>Open wormhole</strong>. It takes about 10 seconds to form in front of you. Just before it rips open, the sound around you falls quiet for a moment, then it breaks with a crack, and your ship's lights flicker and dim as it tears.</li>
       <li>Fly in. The wormhole pulls you through once your nose is inside.</li>
     </ol>
+    <p>To fly to a station you know, pick it in the list on the right of the panel. Then it doesn't matter where the ship points. See <a href="#places">Places and signatures</a>.</p>
     <p class="note">You can put <strong>Open wormhole</strong> and <strong>Close wormhole</strong> on your cockpit hotbar.</p>
     <p>As it tears open, space around it bends: the stars behind it are pulled and swirled into arcs, until it settles once open. <code>TearBend</code> in <a href="#effects">effects.json</a> sets how strong (0 turns it off). If you like, an open entrance can also draw thin streaks of dark dust out of the space around it, spiralling into its mouth: set <code>Dust</code> to 1 (it is off as it comes).</p>
     <p>As you come near a wormhole's opening, the world around you darkens, as if its light were being drawn in; the wormhole itself keeps its light. It goes by where you are, your seat or your body, not by the camera. <code>DarkenNear</code>, <code>DarkenFrom</code> and <code>DarkenMost</code> in <a href="#effects">effects.json</a> set it.</p>
@@ -235,6 +238,8 @@
     <table class="pair">
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
       <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
+      <tr><td>Open straight ahead</td><td>Goes as far as the slider says, whatever place is picked.</td></tr>
+      <tr><td>Shut down tunnel</td><td>Shuts it at once. Everybody inside <a href="#off">drops out</a>.</td></tr>
       <tr><td>Stays open</td><td>How long it stays open, in seconds. Longer costs more power and coolant.</td></tr>
       <tr><td>Open wormhole backwards</td><td>Opens it with its back to you, so that flying straight on takes you into the <a href="#dark">dark passage</a>. Ships only.</td></tr>
       <tr><td>Lights flicker as it tears open</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
@@ -278,6 +283,95 @@
     <p>Without coolant an alarm sounds. After at least 60 seconds the drive goes critical and explodes. Coolant that arrives in time stops it.</p>
   </section>
 
+  <section id="off">
+    <h2>Switching off and shutting down</h2>
+    <p>Switching a drive off shuts its tunnel, and <strong>everybody in it drops out</strong>. The button <strong>Shut down tunnel</strong> in the panel does the same, and you can put it on a hotbar. A server that doesn't want this sets <code>TunnelShutdown</code> to "button" or "off".</p>
+    <p><strong>A drive that is switched off does not overheat.</strong> With no wormhole of its own standing open it cools down by itself, slowly and without coolant.</p>
+    <h3>Who drops out, and where</h3>
+    <ul class="plain">
+      <li>Everybody in the tunnel, also in the dark passage behind it. Whoever has less than three seconds to go comes out of the exit as planned.</li>
+      <li>You come out at your own share of the way: halfway through the tunnel is halfway there. You are kept clear of planets' pull, safe zones, rock and each other if there is room.</li>
+      <li>You read why you dropped out, and how far you are from both ends.</li>
+      <li>A ship that is only half in stays where it is, and the closing edge can cut it.</li>
+    </ul>
+    <h3>Who can do it</h3>
+    <table class="pair">
+      <tr><th scope="col">The drive is</th><th scope="col">Its switch or a hotbar</th><th scope="col">The button in the panel</th></tr>
+      <tr><td>not shared with everyone</td><td>drops everybody out</td><td>drops everybody out</td></tr>
+      <tr><td>shared with everyone</td><td>closes it, those inside arrive</td><td>the owner and their faction drop everybody out, others only close it</td></tr>
+      <tr><td>in a gate of two factions</td><td>closes it, those inside arrive</td><td>the same</td></tr>
+    </table>
+    <ul class="plain">
+      <li><strong>Gates between stations:</strong> with one of the two drives off, the gate stands on the other. Both off, or the button at either end, and it shuts. The server's own gates can't be shut.</li>
+      <li><strong>What doesn't shut a tunnel:</strong> a drive that is shot, ground down or without power, and the switch for the whole ship. Those inside arrive.</li>
+    </ul>
+  </section>
+
+  <section id="places">
+    <h2>Places and signatures</h2>
+    <p>Your drive's panel has a list, <strong>Where to</strong>. Pick a place in it, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. With nothing picked, the wormhole goes straight ahead as always.</p>
+    <h3>Finding stations</h3>
+    <p>Fly within 10 km of a station with your drive on and a working antenna. Everybody aboard gets it into their own list. You keep it when you die, change ship or leave.</p>
+    <h3>Setting a point</h3>
+    <p>Press <strong>Set a point here</strong> and give it a name. It marks where you are, not where the ship is. You can have 20. None of this ever makes, changes or removes a GPS entry of yours.</p>
+    <h3>Flying there</h3>
+    <ol class="plain">
+      <li>Click the place in the list. The panel says how far it is and what it costs.</li>
+      <li>Point the ship anywhere there is room in front of it.</li>
+      <li>Press <strong>Open wormhole</strong> and fly in.</li>
+      <li>At a station on a planet you come out above it, where gravity ends.</li>
+    </ol>
+    <p>What is picked belongs to the drive: everybody at the panel sees its name and distance, but not where it is. Your list is yours alone. <strong>Back to where I came from</strong> is always the first place.</p>
+    <table class="pair">
+      <tr><th scope="col">It says</th><th scope="col">Do this</th></tr>
+      <tr><td>too far: 2 jumps</td><td>mark it and press <strong>One jump towards it</strong>, then open again</td></tr>
+      <tr><td>too near: fly there</td><td>it is closer than the shortest jump</td></tr>
+      <tr><td>its gates are down</td><td>wait, they open again soon</td></tr>
+      <tr><td>no longer there</td><td>an update took the station away: forget it</td></tr>
+      <tr><td>no way round the planets</td><td>fly further out first</td></tr>
+    </table>
+    <h3>Gates of other players</h3>
+    <p>Fly within 10 km of an open gate, or through it, and it comes into your list too.</p>
+    <table class="pair">
+      <tr><th scope="col">It says</th><th scope="col">It means</th></tr>
+      <tr><td>Gate RT-41, a players' gate</td><td>somebody else's. Its owner lets you find it, but not whose it is</td></tr>
+      <tr><td>Red Harbour Market, a players' gate</td><td>the same, and its owner gives the name away</td></tr>
+      <tr><td>Red Harbour Market, Gate RT-41 to Alpha</td><td>yours or your faction's. Others know it as Gate RT-41</td></tr>
+      <tr><td>no answer</td><td>it wasn't open when you last asked or flew past. After 10 minutes you can ask again</td></tr>
+    </table>
+    <h3>Noticing wormholes</h3>
+    <p>With a wormhole drive that is on and an antenna that works aboard, you notice every wormhole that opens within your drive's reach. It shows on the HUD for a short while and stays in the list for 30 minutes. In a tunnel you notice nothing.</p>
+    <table class="pair">
+      <tr><th scope="col">It says</th><th scope="col">It is</th></tr>
+      <tr><td>KV-12 way in</td><td>where a ship went in</td></tr>
+      <tr><td>KV-12 way out</td><td>where it came out. You learn it 90 seconds after it did</td></tr>
+      <tr><td>MR-07 gate</td><td>one end of a gate that players have linked</td></tr>
+      <tr><td>Help: Gus</td><td>Gus dropped out of a tunnel and calls for help</td></tr>
+      <tr><td>small, medium, huge</td><td>how wide it was: up to 60 m, up to 250 m, more</td></tr>
+    </table>
+    <p>Your own faction reads the ship's name instead of a code. Pick a signature like a place, and you come out within 1 km of it.</p>
+    <p class="note"><strong>You dropped out of a tunnel?</strong> Both its ends are in your list, antenna or not. <strong>Call for help</strong> shows everybody who listens where you are. Who comes is your risk.</p>
+    <h3>Sharing</h3>
+    <ul class="plain">
+      <li><strong>Share with my faction:</strong> the place stands in their lists with your name, until you stop sharing or delete it, or one of you leaves the faction. Without SE2 Online the game puts everybody into one faction: then everybody sees it.</li>
+      <li><strong>Tell my faction:</strong> passes a signature on to those who are in the game, antenna or not.</li>
+      <li><strong>Give to a player:</strong> type the name. They find it under <strong>Offered to you</strong> and take it or don't. What they take is theirs.</li>
+    </ul>
+    <h3>Favourites and your GPS entries</h3>
+    <ul class="plain">
+      <li>Star a place, and put <strong>Next favourite</strong> and <strong>Previous favourite</strong> on your cockpit's hotbar: each press sets the drive to the next one it can fly to.</li>
+      <li><strong>My GPS entries</strong> under the list shows those you made yourself and have switched on. They are only read, and nobody else sees yours.</li>
+    </ul>
+    <h3>How not to be followed home</h3>
+    <ol class="plain">
+      <li>Come out short of your base and fly the rest.</li>
+      <li>Or jump again at once: others learn of an exit only later, and the next one has another code.</li>
+      <li>Steer out early: then there is no exit to notice.</li>
+      <li>Carry coolant for two jumps.</li>
+      <li>Link your gate once and leave it standing. Only linking it is noticed.</li>
+    </ol>
+  </section>
+
   <section id="gates">
     <h2>Station gates</h2>
     <p>Two stations with a station drive each can be linked by a gate that stays open and works both ways.</p>
@@ -288,6 +382,8 @@
     </ol>
     <h3>Who can link</h3>
     <p>You see stations you own, stations of your faction, and stations whose drive is shared with everyone. If two stations stop sharing, their gate closes after 30 seconds.</p>
+    <h3>Who can find this gate</h3>
+    <p>You choose it in the station drive's panel, for each end: <strong>everyone, by a code</strong> (as it comes), <strong>everyone, by name</strong> (for shops and meeting points) or <strong>only my faction</strong>. Only you and your faction can change it. An open gate can still be seen by whoever is near, and linking one can be noticed.</p>
     <h3>Two stations share the load</h3>
     <p>The prices below are for the whole gate. Each station pays half. If one runs short, is switched off or has no coolant left, the other takes over. The gate closes only when both together cannot keep it open, or one of the drives is gone.</p>
     <table class="num"><caption>Power to open a gate, in MWh</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.2</td><td>2.1</td><td>3.5</td></tr><tr><td>1,000 km</td><td>2.3</td><td>3.9</td><td>6.6</td></tr><tr><td>4,000 km</td><td>10.7</td><td>17.9</td><td>30.1</td></tr></table>
@@ -342,8 +438,21 @@
       <li>On a server only the server's <code>config.json</code> counts, not the players'.</li>
       <li>If you make a typing mistake, the server console shows <code>PROBLEM:</code> with the line. All other settings still work.</li>
     </ul>
+    <h3>Three mixes</h3>
+    <p>For a calm server, or one at war. Copy the values you want.</p>
+    <table class="pair">
+      <tr><th scope="col">Setting</th><th scope="col">Peaceful</th><th scope="col">As it comes</th><th scope="col">War</th></tr>
+      <tr><td><code>TunnelShutdown</code></td><td>"button"</td><td>"switch"</td><td>"switch"</td></tr>
+      <tr><td><code>EmitSignal</code></td><td>false</td><td>true</td><td>true</td></tr>
+      <tr><td><code>SignatureExitDelaySeconds</code></td><td>300</td><td>90</td><td>30</td></tr>
+      <tr><td><code>SignatureSize</code></td><td>false</td><td>true</td><td>true</td></tr>
+      <tr><td><code>SignatureMinutes</code></td><td>10</td><td>30</td><td>60</td></tr>
+      <tr><td><code>StationArrivalSpeed</code></td><td>50</td><td>50</td><td>0</td></tr>
+    </table>
+    <p><strong>Everything as it was before 0.9:</strong> <code>SwitchedOffCools</code> false, <code>TunnelShutdown</code> "off", <code>JumpToPlaces</code> false, <code>Signatures</code> false, <code>DiscoverKm</code> 0.</p>
+    <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
     <h3>Updating</h3>
-    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server and all players together.</p>
+    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players. Players with 0.8.20 or newer can stay on a newer server: they see less, but nothing breaks.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that is already in your files, even if the mod's own default has changed. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
   </section>
 
@@ -568,6 +677,14 @@
       <dd>Your version and the server's must match. Update both and restart.</dd>
       <dt>My gate closed while I was away.</dt>
       <dd>Both stations ran out of power or coolant, a drive was removed, or the two stations stopped sharing. Fix it and open the gate again.</dd>
+      <dt>I passed a station and it isn't in my list.</dt>
+      <dd>You must be within 10 km for about five seconds, with your drive on. The antenna must be on the same ship (or docked to it), powered and switched on.</dd>
+      <dt>It says there is no clear place near it.</dt>
+      <dd>Nothing was used. Try again: it looks in other places each time.</dd>
+      <dt>I notice no wormholes.</dt>
+      <dd>The last line of the list says why. If you see one in the list but not on your HUD, its time there is over, nearer ones show, or the server has <code>EmitSignal</code> off.</dd>
+      <dt>I dropped out in the middle of nowhere.</dt>
+      <dd>Somebody shut the tunnel. Both its ends are in your drive's list: pick one and jump again, or press <strong>Call for help</strong>.</dd>
       <dt>My drive exploded.</dt>
       <dd>It ran out of coolant. Keep ice or hydrogen aboard and set a backup coolant. A server can switch explosions off with <code>CriticalExplodes</code>.</dd>
       <dt>My frame rate drops near wormholes.</dt>
