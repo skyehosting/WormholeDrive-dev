@@ -26,7 +26,8 @@ internal sealed class OwnGps(Session session, Func<string, IdentityId?> player)
         var entries = new List<GpsEntry>();
         try
         {
-            if (player(key) is not { } known || !known.IsValid() || session.TryGet<InProcessPerPlayerDataSessionComponent>() is not { } kept)
+            if (player(key) is not { } known || !known.IsValid() || session.TryGet<InProcessPerPlayerDataSessionComponent>() is not { } kept
+                || !kept.GetIdentityIds().Contains(known)) // (the game would put down an empty list for one it has nothing of: it does so itself for whoever joins)
                 return entries;
             GPSMarkerTypeDefinition own = Singleton<DefinitionManager>.Instance.GetConfiguration<GPSMarkersConfiguration>().PlayerMadeMarkerType;
             foreach (GPSMarker entry in kept.GetPerPlayerData<GPSMarkersServerData>(known).GPSMarkers)
