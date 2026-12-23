@@ -25,30 +25,30 @@ struct CutOpening
 {
     double3 Stands;     // where it stands in the world
     float Radius;       // in metres; 0: there is none
-    float Open;         // how far from its middle it is seen through, in metres: its radius; 0 while it closes
+    float Open;         // how far from its middle it is seen through, in metres: its radius, or less while it tears open or shuts
     float3 Way;         // from it to where the ship is hidden
     float Inside;       // 1: the eyes are of that ship. Once past the opening they are in the tunnel, and see all of it.
+    float Deep;         // how far behind it all glass is of those who go through, in metres: further off it may be another's
 };
 
 cbuffer CutOpenings : register(b0, DEFAULT_SPACE)
 {
-    CutOpening Openings[4];     // Rules/GlassCut.cs Most
+    CutOpening Openings[8];     // Rules/GlassCut.cs Most
 }
 
-// Further behind an opening than this, or further from its axis, nothing is taken for a ship that has gone in, in radii (as the
-// shroud has it: SHROUD_LENGTH and SHIP_WIDTH in WormholePixel.hlsl).
-#define CUT_LONG 8.0f
+// Further from an opening's axis than this nothing is taken for a ship that has gone in, in radii (as the shroud has it: SHIP_WIDTH
+// in WormholePixel.hlsl). The shroud has an end as well; a long ship reaches further in than that.
 #define CUT_WIDE 1.2f
 
 // Whether a spot on the glass is out of sight for the eye, both from the middle of the opening, in metres.
 bool OutOfSight(float3 eye, float3 at, CutOpening o)
 {
     float from = dot(eye, o.Way), to = dot(at, o.Way);
-    if (o.Radius <= 0.0f || (o.Inside > 0.5f && from > 0.0f)) return false;
+    if (o.Inside > 0.5f && from > 0.0f) return false;
     bool gone = to > 0.0f;
     bool through = gone != (from > 0.0f) && length(lerp(eye, at, from / (from - to))) < o.Open;
     if (!gone) return through;      // (the opening's back stands before it)
-    return !through && to < CUT_LONG * o.Radius && length(at - o.Way * to) < CUT_WIDE * o.Radius;
+    return !through && to < o.Deep && length(at - o.Way * to) < CUT_WIDE * o.Radius;
 }
 
 void __MaterialPixel(
@@ -62,7 +62,7 @@ void __MaterialPixel(
 #ifdef PASS_TRANSPARENT
     // (The middle of the pixel, as WormholePixel.hlsl has it, so that glass and hull end at the same line.)
     float3 seen = ViewToWorld(ComputeScreenRay(ScreenToUV(input.PositionScreenSpace.xy - 0.5f))) * input.PositionScreenSpace.w;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 8 && Openings[i].Radius > 0.0f; i++) // (those there are come first)
     {
         float3 eye = (float3)(Camera_.InvViewTransform.Position - Openings[i].Stands);
         if (OutOfSight(eye, eye + seen, Openings[i])) discard;

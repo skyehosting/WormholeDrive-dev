@@ -87,6 +87,10 @@ public class GoneInTests
     }
 
     [Fact]
+    public void A_part_of_a_long_ship_is_hidden_however_far_in_it_is() =>
+        Assert.True(GoneIn.Wholly(new Vector3D(300, 0, 60), new Vector3D(0, 0, -12 * Radius), 2, 3, Way, Radius, double.PositiveInfinity, Wide, spare: 1));
+
+    [Fact]
     public void A_part_that_is_hidden_whole_already_stays_so_a_little_longer_than_it_took_to_go()
     {
         var behind = new Vector3D(300, 0, -100);

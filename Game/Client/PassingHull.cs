@@ -27,7 +27,7 @@ namespace WormholeDrive.Game.Client;
 /// </summary>
 internal sealed class PassingHull : IDisposable
 {
-    private const double LookEvery = 2;          // s between looks for what a ship is made of now
+    private const double LookEvery = 2;          // s between looks for what a ship is made of now; one ship in a frame
     private const double Spare = 1, Back = 0.3;  // metres out of sight it takes to go, and to stay so: it is drawn again before any of it shows
     private const double Bends = 0.5;            // metres dented armour may stand out from where it was
     private const double Slides = 2;             // metres a door or the like may move between two looks (however it is turned is allowed for)
@@ -70,13 +70,14 @@ internal sealed class PassingHull : IDisposable
     private readonly Dictionary<Entity, Hull> _hulls = new();
     private readonly HashSet<Entity> _passing = new();
     private readonly Dictionary<ResourceHandle, BoundingBox?> _boxes = new();
+    private bool _looked; // over one of them this frame: a big ship takes a moment, and a convoy as many
     private bool _broken;
     private int _told;
     private double _toldAt = double.NegativeInfinity;
 
     /// <summary>For every mouth a ship goes through, each frame, wherever the shroud is drawn.</summary>
     /// <param name="way">From the opening to where the ship is hidden.</param>
-    /// <param name="passers">Who goes through it (<see cref="WhoPasses.Passers"/>).</param>
+    /// <param name="passers">Who is in there by now (<see cref="WhoPasses.Within"/>).</param>
     public void Passes(Vector3D centre, Vector3D way, double radius, Vector3D eye, IEnumerable<Entity> passers, double now)
     {
         if (_broken)
@@ -90,8 +91,9 @@ internal sealed class PassingHull : IDisposable
                 if (!_hulls.TryGetValue(ship, out Hull? hull))
                     _hulls[ship] = hull = new Hull();
                 _passing.Add(ship);
-                if (now - hull.LookedAt > LookEvery)
+                if (!_looked && now - hull.LookedAt > LookEvery)
                 {
+                    _looked = true;
                     hull.LookedAt = now;
                     Look(ship, hull);
                 }
@@ -99,7 +101,8 @@ internal sealed class PassingHull : IDisposable
                 Quaternion back = Quaternion.Inverse(at.Orientation);
                 Vector3D way1 = Vector3D.Transform(way, back), eye1 = Vector3D.Transform(eye - centre, back), ship1 = Vector3D.Transform(at.Position - centre, back);
                 foreach (Piece piece in hull.Pieces.Values)
-                    piece.Goes |= GoneIn.Wholly(eye1, ship1 + piece.Middle, piece.Along(way1), piece.Reach, way1, radius, RockFace.Long, RockFace.Wide, piece.Out ? Back : Spare);
+                    // (However far in: the shroud has an end, a long ship doesn't stop there, and these are its own.)
+                    piece.Goes |= GoneIn.Wholly(eye1, ship1 + piece.Middle, piece.Along(way1), piece.Reach, way1, radius, double.PositiveInfinity, RockFace.Wide, piece.Out ? Back : Spare);
             }
         }
         catch (Exception ex)
@@ -137,6 +140,7 @@ internal sealed class PassingHull : IDisposable
         finally
         {
             _passing.Clear();
+            _looked = false;
         }
     }
 

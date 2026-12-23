@@ -29,6 +29,8 @@ internal sealed class Boarding(Session session, Func<WormholeConfig> config, Ser
         /// <summary>Who has come aboard since, and when that was last looked for.</summary>
         public HashSet<Entity> Joined { get; } = [];
         public double LookedAt { get; set; }
+        /// <summary>When everyone was last told that it goes in.</summary>
+        public double SaidAt { get; set; } = Since;
         /// <summary>Who was told that they are about to go in, and has to be told if they don't: their character may be dead by then, or off the ship.</summary>
         public List<ClientId> Told { get; init; } = [];
         /// <summary>Every grid there was that isn't its own, just before.</summary>
@@ -97,10 +99,13 @@ internal sealed class Boarding(Session session, Func<WormholeConfig> config, Ser
         _going.Add(boarder);
         Begins?.Invoke(mouth);
         news.ToPlayers(boarder.Told, new News { Boarding = new BoardingNews(mouth.Id, ship.HalfLength, On: true, mouth.Dark ? mouth.Door.Axis : null) });
-        news.ToAll(new News { Passing = new MouthPassing(mouth.Id, On: true, mouth.Dark) });
+        news.ToAll(new News { Passing = Entering(mouth) });
         if (mouth.Dark)
             news.ToPeople(group.People, new News { Notice = new Notice("Wormhole", "This is the wrong side of it. Turn away while you can.", Tone.Refused) });
     }
+
+    /// <summary>For everyone's game: a ship is on its way in through this one.</summary>
+    private static MouthPassing Entering(Mouth mouth) => new(mouth.Id, On: true, mouth.Dark);
 
     private void Remove(Boarder b)
     {
@@ -166,6 +171,11 @@ internal sealed class Boarding(Session session, Func<WormholeConfig> config, Ser
                 Remove(b);
                 b.Dampers?.Release();
                 news.ToPlayers(b.Told, new News { Boarding = new BoardingNews(b.Mouth.Id, b.HalfLength, On: false) });
+            }
+            else if (now - b.SaidAt > MouthPassing.Again) // (a long ship with nothing to pull it in)
+            {
+                b.SaidAt = now;
+                news.ToAll(new News { Passing = Entering(b.Mouth) });
             }
         }
         foreach (var key in _askAgain.Where(p => p.Value < now - 10).Select(p => p.Key).ToList())

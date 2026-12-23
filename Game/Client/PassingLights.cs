@@ -27,8 +27,8 @@ internal sealed class PassingLights(ShipLights lights)
 
     /// <summary>For every mouth a ship goes through, each frame, wherever the shroud is drawn.</summary>
     /// <param name="way">From the opening to where the ship is hidden.</param>
-    /// <param name="room">How deep and how wide the shroud hides it, in radii (<see cref="Effects.MouthView.Room"/>).</param>
-    /// <param name="passers">Who goes through it (<see cref="WhoPasses.Passers"/>).</param>
+    /// <param name="room">How deep and how wide all in there is theirs, in radii (<see cref="WhoPasses.Room"/>); nothing of it while nobody is.</param>
+    /// <param name="passers">Who is in there by now (<see cref="WhoPasses.Within"/>).</param>
     public void Passes(Vector3D centre, Vector3D way, double radius, (double Deep, double Wide) room, Vector3D eye, IEnumerable<Entity> passers, double now)
     {
         if (_broken || room.Deep <= 0)

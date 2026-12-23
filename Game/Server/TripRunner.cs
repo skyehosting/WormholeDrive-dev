@@ -658,7 +658,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             if (Emerges(trip))
             {
                 news.ToAll(new News { Passing = Leaving(mouth) });
-                _emerging.Add(new Emerging(mouth, trip.Group, here.HalfLength, now + 60) { Trip = trip, Adrift = adrift });
+                _emerging.Add(new Emerging(mouth, trip.Group, here.HalfLength, now + Math.Max(60, WayOut(trip) / Math.Max(trip.ExitSpeed, 1) + 10)) { Trip = trip, Adrift = adrift, SaidAt = now });
             }
             else
                 news.ToAll(new News { Touched = new MouthTouched(mouth.Id, centre) });
@@ -712,7 +712,14 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 news.ToAll(new News { Touched = new MouthTouched(e.Mouth.Id, e.Group.Measure(e.Mouth.Door.Axis).Centre) });
             }
             if (depth < e.HalfLength && now < e.Until)
+            {
+                if (now - e.SaidAt > MouthPassing.Again) // (a long ship that comes out very slowly)
+                {
+                    e.SaidAt = now;
+                    news.ToAll(new News { Passing = Leaving(e.Mouth) });
+                }
                 continue;
+            }
             _emerging.Remove(e);
             if (e.Trip?.Hole is { } hole)
                 hole.Riding = Math.Max(0, hole.Riding - 1);

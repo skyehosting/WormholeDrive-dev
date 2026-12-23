@@ -95,16 +95,17 @@ internal sealed class PassingGlass : IDisposable
                 return; // (nobody may wear it yet, and it is as it always was)
             _glass.Tell(GlassCut.Told(_openings, eye));
             int left = AtOnce;
+            // (One of them is looked over in a frame, whoever has waited longest: a big ship takes a moment, and a convoy as many.)
+            Wearer? next = _wearers.Values.Where(w => w.PassedAt == now && now - w.LookedAt > LookEvery).MinBy(w => w.LookedAt);
             foreach ((Entity who, Wearer wearer) in _wearers.ToList())
-                if (who.Gone())
-                    Forget(who, wearer); // (and its models with it)
-                else if (wearer.PassedAt == now)
-                    PutOn(who, wearer, now, ref left);
-                else if (now - wearer.PassedAt > Keep && !InLane(who))
+                if (wearer.PassedAt == now)
+                    PutOn(who, wearer, wearer == next, now, ref left);
+                // (Where somebody is gone, so are their models; but not whoever sat in a ship that is lost and got away.)
+                else if (who.Gone() || now - wearer.PassedAt > Keep && !InLane(who))
                 {
                     TakeOff(wearer, ref left);
                     if (wearer.Worn.Count == 0)
-                        Forget(who, wearer);
+                        _wearers.Remove(who);
                 }
             Say(now);
         }
@@ -120,20 +121,12 @@ internal sealed class PassingGlass : IDisposable
 
     private static bool InLane(Entity who) => who.Data.TryGet<WorldTransform>(out WorldTransform at) && TransitLanes.LaneAt(at.Position) >= 0;
 
-    private void PutOn(Entity who, Wearer wearer, double now, ref int left)
+    private void PutOn(Entity who, Wearer wearer, bool look, double now, ref int left)
     {
-        if (now - wearer.LookedAt > LookEvery)
+        if (look)
         {
             wearer.LookedAt = now;
-            foreach (RenderId old in wearer.Worn.Where(w => !w.Value.Alive).Select(w => w.Key).ToList())
-            {
-                wearer.Worn.Remove(old);
-                _worn.Remove(old);
-            }
-            wearer.Waiting.Clear();
-            foreach (DrawnModels.Drawn model in DrawnModels.On(who, Glazed))
-                if (!_worn.Contains(model.Model.Id))
-                    wearer.Waiting.Enqueue(model);
+            Look(who, wearer);
         }
         while (left > 0 && wearer.Waiting.TryDequeue(out DrawnModels.Drawn? model))
             if (model.Alive && _worn.Add(model.Model.Id))
@@ -144,6 +137,29 @@ internal sealed class PassingGlass : IDisposable
             }
     }
 
+    /// <summary>What glass there is on them now. What wears ours goes on doing so, if it is still there.</summary>
+    private void Look(Entity who, Wearer wearer)
+    {
+        List<DrawnModels.Drawn> found;
+        try
+        {
+            found = DrawnModels.On(who, Glazed, IsGlass);
+        }
+        catch (InvalidOperationException)
+        {
+            return; // (the game was just changing something on them: what was found last holds a while longer)
+        }
+        foreach (RenderId old in wearer.Worn.Where(w => !w.Value.Alive).Select(w => w.Key).ToList())
+        {
+            wearer.Worn.Remove(old);
+            _worn.Remove(old);
+        }
+        wearer.Waiting.Clear();
+        foreach (DrawnModels.Drawn model in found)
+            if (!_worn.Contains(model.Model.Id))
+                wearer.Waiting.Enqueue(model);
+    }
+
     private bool Glazed(ResourceHandle kind)
     {
         if (!_glazed.TryGetValue(kind, out bool has))
@@ -152,26 +168,23 @@ internal sealed class PassingGlass : IDisposable
         return has;
     }
 
-    private bool IsGlass(Guid material) =>
-        Singleton<DefinitionManager>.Instance.TryGetDefinition(material, out Definition? known) && known is MaterialDefinition drawn && _glass!.GamesStates.Contains(drawn.DefaultState.Guid);
+    private bool IsGlass(Guid material) => Singleton<DefinitionManager>.Instance.TryGetDefinition(material, out Definition? known) && known is MaterialDefinition drawn && IsGlass(drawn);
+
+    private bool IsGlass(MaterialDefinition material) => material.DefaultState is { } state && _glass!.GamesStates.Contains(state.Guid);
 
     private void TakeOff(Wearer wearer, ref int left)
     {
-        foreach ((RenderId id, DrawnModels.Drawn model) in wearer.Worn.Take(left).ToList())
+        foreach ((RenderId id, DrawnModels.Drawn model) in wearer.Worn.ToList())
         {
+            if (left <= 0)
+                break;
             wearer.Worn.Remove(id);
             _worn.Remove(id);
-            if (model.Alive)
-                model.Model.UndoMaterialStateChanges(_glass!.Swaps);
+            if (!model.Alive)
+                continue;
+            model.Model.UndoMaterialStateChanges(_glass!.Swaps);
             left--;
         }
-    }
-
-    private void Forget(Entity who, Wearer wearer)
-    {
-        _wearers.Remove(who);
-        foreach (RenderId id in wearer.Worn.Keys)
-            _worn.Remove(id);
     }
 
     /// <summary>A line in the log once all of theirs is changed, and once it is changed back, so it can be told afterwards what was cut off.</summary>

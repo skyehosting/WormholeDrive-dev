@@ -97,6 +97,8 @@ internal sealed record Coasting(Travellers Group, Vector3 Velocity, double Until
 internal sealed record Emerging(Mouth Mouth, Travellers Group, double HalfLength, double Until)
 {
     public bool Touched { get; set; }
+    /// <summary>When everyone was last told that it comes out.</summary>
+    public double SaidAt { get; set; }
     public Trip? Trip { get; init; }
     /// <summary>Pieces of it that came out round it and go their own way.</summary>
     public IReadOnlyCollection<Keen.VRage.DCS.Components.Entity> Adrift { get; init; } = [];

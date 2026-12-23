@@ -46,7 +46,7 @@ internal sealed class PassingEffects : IDisposable
 
     /// <summary>For every mouth a ship goes through, each frame, after <see cref="WhoPasses.Room"/> for it.</summary>
     /// <param name="way">From the opening to where the ship is hidden.</param>
-    /// <param name="room">How deep and how wide the shroud hides it, in radii (<see cref="Effects.MouthView.Room"/>).</param>
+    /// <param name="room">How deep and how wide all in there is theirs, in radii (<see cref="WhoPasses.Room"/>); nothing of it while nobody is.</param>
     /// <param name="passers">Who goes through it (<see cref="WhoPasses.Passers"/>).</param>
     public void Passes(Vector3D centre, Vector3D way, double radius, (double Deep, double Wide) room, Vector3D eye, IEnumerable<Entity> passers)
     {

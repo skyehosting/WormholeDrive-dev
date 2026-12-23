@@ -203,13 +203,13 @@ internal sealed class CutGlass : IDisposable
     /// <summary>What the shader is told, laid out as it reads it (WormholeGlass.hlsl, CutOpenings).</summary>
     private struct Openings : IGlobalGPUData
     {
-        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        [StructLayout(LayoutKind.Sequential, Pack = 4, Size = 64)] // (the shader has each begin on a sixteenth byte)
         private struct Opening
         {
             public double StandsX, StandsY, StandsZ;
             public float Radius, Open;
             public float WayX, WayY, WayZ;
-            public float Inside;
+            public float Inside, Deep;
         }
 
         [InlineArray(GlassCut.Most)]
@@ -229,6 +229,7 @@ internal sealed class CutGlass : IDisposable
                 {
                     StandsX = o.Stands.X, StandsY = o.Stands.Y, StandsZ = o.Stands.Z, Radius = (float)o.Radius, Open = (float)o.Open,
                     WayX = (float)o.Way.X, WayY = (float)o.Way.Y, WayZ = (float)o.Way.Z, Inside = o.Inside ? 1 : 0,
+                    Deep = (float)Math.Min(o.Deep, 1e9), // (a shader's compiler may take it that nothing is without end)
                 };
             }
         }

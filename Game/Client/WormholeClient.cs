@@ -591,7 +591,7 @@ internal sealed class WormholeClient : IDisposable
         if (news.Passing is { } passing)
         {
             if (passing.On)
-                _passing[passing.Id] = (_now + 90, passing.Dark, passing.Out);
+                _passing[passing.Id] = (_now + MouthPassing.Lasts, passing.Dark, passing.Out);
             else
                 _passing[passing.Id] = (_now + 0.7, passing.Dark || _passing.TryGetValue(passing.Id, out var from) && from.Dark, passing.Out || _passing.TryGetValue(passing.Id, out var last) && last.Out); // (the ship itself may still be seen there a moment longer)
         }
@@ -941,7 +941,7 @@ internal sealed class WormholeClient : IDisposable
                 Log.Write(side == null ? $"View: the player's ship is done with wormhole {id}." : $"View: the player's ship goes through wormhole {id}, hidden {(side.Value ? "before" : "behind")} it.");
             }
             Vector3D way = mouth.View.Backwards ? -mouth.View.Inwards : mouth.View.Inwards;
-            (double deep, double wide) = mouth.View.Passing ? _who.Room(id, mouth.View.Stands, way, mouth.View.Radius,
+            (double deep, double wide, double theirs) = mouth.View.Passing ? _who.Room(id, mouth.View.Stands, way, mouth.View.Radius,
                 !comesOut && (mouth.View.Kind != MouthKind.Exit || mouth.View.Backwards), eye, mouth.View.Aboard, now) : default;
             // Rock behind it isn't in there either: the opening shows its tunnel from where the rock begins, and the sky is drawn over a ship
             // only as far as that. For those aboard it is gone altogether once the opening is all they see.
@@ -965,7 +965,7 @@ internal sealed class WormholeClient : IDisposable
                 deep = Math.Min(deep, closed);
             mouth.View.Room = (deep, wide);
             if (mouth.View.Passing && _benchmark?.Hiding != true && !FieldMaterial.Plain(_effects.Current))
-                GoesWithShip(id, mouth, way, eye, frame.Hidden == id, now);
+                GoesWithShip(id, mouth, way, theirs, eye, frame.Hidden == id, now);
             Trace(now, id, mouth, eye);
             mouth.View.Move(frame.Moved is { } moved && moved.Id == id ? (moved.Centre, moved.Scale) : null);
             // While the player rides, the trip's mouths hum from where their ends are drawn in the lane (RideView.HeardAt), and every hum is
@@ -1008,22 +1008,24 @@ internal sealed class WormholeClient : IDisposable
     /// in whole aren't drawn at all, so that the shroud has only the rest to cover.
     /// </summary>
     /// <param name="way">From the opening to where the ship is hidden.</param>
+    /// <param name="theirs">How far in there all there is belongs to those who go through, in radii (<see cref="WhoPasses.Room"/>).</param>
     /// <param name="inside">The player's eyes are in its tunnel, where nothing of the ship is hidden.</param>
-    private void GoesWithShip(long id, ShownMouth mouth, Vector3D way, Vector3D eye, bool inside, double now)
+    private void GoesWithShip(long id, ShownMouth mouth, Vector3D way, double theirs, Vector3D eye, bool inside, double now)
     {
         MouthView view = mouth.View;
         if (!inside) // (wherever the shroud is drawn)
         {
-            _passingEffects.Passes(view.Stands, way, view.Radius, view.Room, eye, _who.Passers(id));
+            (double Deep, double Wide) room = view.Room.Deep > 0 ? (theirs, view.Room.Wide) : default;
+            _passingEffects.Passes(view.Stands, way, view.Radius, room, eye, _who.Passers(id)); // (flames reach in before the ship does)
             if (Hooks.Flicker?.On == true) // (what sends them their light)
-                _passingLights.Passes(view.Stands, way, view.Radius, view.Room, eye, _who.Passers(id), now);
+                _passingLights.Passes(view.Stands, way, view.Radius, room, eye, _who.Within(id), now);
             if (Hooks.HullGoesIn?.On == true)
-                _passingHull.Passes(view.Stands, way, view.Radius, eye, _who.Passers(id), now);
+                _passingHull.Passes(view.Stands, way, view.Radius, eye, _who.Within(id), now);
         }
         // The glass is told of the opening all the while, and whose eyes look at it: then nothing is told anew on the very frame the
         // player's own view passes the opening, when any hitch would be felt.
         bool before = Vector3D.Dot(eye - view.Stands, way) <= 0;
-        _passingGlass.Passes(GlassCut.Of(view.Stands, way, view.Radius, mouth.Cycle.Stage(now - mouth.OpenedAt), mouth.Cycle.Seed, inside || view.Aboard && before), _who.Passers(id), now);
+        _passingGlass.Passes(GlassCut.Of(view.Stands, way, view.Radius, mouth.Cycle.Stage(now - mouth.OpenedAt), mouth.Cycle.Seed, theirs, inside || view.Aboard && before), _who.Passers(id), now);
     }
 
     private bool _markersAway;
