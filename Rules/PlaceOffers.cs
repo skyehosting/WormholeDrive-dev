@@ -84,7 +84,10 @@ public sealed class PlaceOffers(PlacesFile file, PlaceBook book, Func<WormholeCo
                 return Taken.Full;
         }
         else
+        {
+            book.Away(player, offer.Place); // (also one they forgot a moment ago and are still beside: they ask for it)
             book.Discover(player, offer.Place);
+        }
         file.Players[player].Offers.RemoveAll(o => o.Id == id);
         return Taken.Yes;
     }

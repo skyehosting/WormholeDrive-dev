@@ -67,6 +67,17 @@ public class PlaceOffersTests
     }
 
     [Fact]
+    public void A_station_forgotten_while_beside_it_can_be_taken_there_and_then()
+    {
+        _world.Book.Discover(Ann, Vallation);
+        _world.Book.Discover(Dan, Vallation);
+        _world.Book.Forget(Dan, Vallation, near: true);
+        Give(Ann, Dan, Vallation);
+        Assert.Equal(Taken.Yes, Take(Dan));
+        Assert.True(_world.Row(Dan, Vallation)!.Own);
+    }
+
+    [Fact]
     public void That_somebody_knows_a_station_already_is_not_told_to_whoever_offers_it()
     {
         _world.Book.Discover(Ann, Vallation);
