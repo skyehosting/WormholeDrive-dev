@@ -74,6 +74,7 @@ public static class SettingNotes
             ("JumpToPlaces", "true = ships can fly to a place from the list. false = straight ahead only."),
             ("StationArrivalMetres", "How far from the middle of a station ships come out, in metres (300 to 5000). Further where its safe zone or the ship is too big for that."),
             ("SignatureArrivalMetres", "The furthest from a set point that ships come out, in metres (300 to 5000). Never nearer than half of it."),
+            ("StationArrivalSpeed", "Ships that have flown to a station are slowed to this once they are clear of their exit, in m/s (10 to 500). 0 = they go on as fast as they went in. If ShipExitSpeed is set, that counts instead."),
             ("DiscoverKm", "How near a ship with a working drive and a working antenna must come to a station, in km (0 to 100): from then on it is in the list of everybody aboard. 0 = no station is ever found."),
             ("SetPointsPerPlayer", "How many places each player can mark for themselves (0 to 100). 0 = none."),
             ("ForgetPlayersDays", "A player's list is dropped once they have been away for so many days of running time (0 to 3650). 0 = it is kept for ever.")),

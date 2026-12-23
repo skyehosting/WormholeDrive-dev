@@ -515,6 +515,15 @@ internal sealed class Travellers
                 e.Data.TryWrite(new RigidBodyData(body.LinearVelocity + more, body.AngularVelocity));
     }
 
+    /// <summary>Whoever isn't seated aboard is slowed along with the ship: else a wall would do it.</summary>
+    public void Restrain(Vector3D way, double most)
+    {
+        foreach (Entity person in People)
+            if (!person.Gone() && !person.Data.Has<EntityParentData>() && person.Data.TryGet<RigidBodyData>(out RigidBodyData body)
+                && Vector3D.Dot((Vector3D)body.LinearVelocity, way) - most is > 0 and var more)
+                person.Data.TryWrite(new RigidBodyData(body.LinearVelocity - (Vector3)(way * more), body.AngularVelocity));
+    }
+
     public Vector3D Velocity => !Root.Gone() && Root.Data.TryGet<RigidBodyData>(out RigidBodyData body) ? (Vector3D)body.LinearVelocity : Vector3D.Zero;
 
     /// <param name="straight">Keeps it from turning as well.</param>

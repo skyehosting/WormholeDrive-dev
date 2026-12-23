@@ -146,6 +146,8 @@ public sealed record WormholeConfig
     public double StationArrivalMetres { get; init; } = 1000;
     /// <summary>The furthest from a place that somebody marked that ships come out. Never nearer than half of it.</summary>
     public double SignatureArrivalMetres { get; init; } = 1000;
+    /// <summary>Near a station ships are slowed to this once they are clear of their exit, in m/s. 0: they go on as fast as they went in.</summary>
+    public double StationArrivalSpeed { get; init; } = 50;
 
     // The list of places
     /// <summary>How near a ship with a working drive and antenna must come to a station for those aboard to know it from then on. 0: nothing is found.</summary>
@@ -369,6 +371,7 @@ public sealed record WormholeConfig
             StationGateFromCentreMetres = In(StationGateFromCentreMetres, 0, 100_000, d.StationGateFromCentreMetres),
             StationArrivalMetres = In(StationArrivalMetres, 300, 5000, d.StationArrivalMetres),
             SignatureArrivalMetres = In(SignatureArrivalMetres, 300, 5000, d.SignatureArrivalMetres),
+            StationArrivalSpeed = StationArrivalSpeed <= 0 ? 0 : In(StationArrivalSpeed, 10, 500, d.StationArrivalSpeed),
             DiscoverKm = In(DiscoverKm, 0, 100, d.DiscoverKm),
             SetPointsPerPlayer = In(SetPointsPerPlayer, 0, 100, d.SetPointsPerPlayer),
             ForgetPlayersDays = In(ForgetPlayersDays, 0, 3650, d.ForgetPlayersDays),

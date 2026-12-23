@@ -133,6 +133,7 @@ internal sealed class WormholeServer
         _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
         _places.Told += (drive, text) => Tell(drive, text, good: true);
         _opener.GoalOf = _places.Goals.Of;
+        _trips.SlowTo = trip => _places.Goals.SlowTo(trip, _now);
         _trips.CameOut += trip => Guard("an arrival", () => _places.CameOut(trip));
         _requests.On("ahead", (_, drive, _) => drive.Order = DriveOrder.OpenAhead);
         _shutdowns = new Shutdowns(() => Rules, _access, _trips, _opener, _people, _news)
