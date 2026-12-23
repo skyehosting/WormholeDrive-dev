@@ -176,7 +176,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             }
             var initialVelocity = (Vector3)(axis * (cruise + 60 * (course.Along(1 / 60.0, false) - course.Along(0, false))));
             _dockChecks.RemoveAll(c => c.Root == group.Root);
-            var dock = DockedGrids.Capture(session, group.Root, group.Grids);
+            var dock = DockedMove.Possible(session) ? DockedGrids.Capture(session, group.Root, group.Grids) : null;
             WorldTransform led;
             if (dock != null)
             {
@@ -885,7 +885,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         List<Entity> adrift = trip.Group.Members.Skip(own).ToList();
         var from = new WorldTransform(here.Centre, trip.Frame);
         var to = new WorldTransform(centre, outFrame);
-        var dock = DockedGrids.Capture(session, trip.Group.Root, trip.Group.Grids);
+        // (Twice in vain: the simple way, rather than leave them in there.)
+        var dock = trip.ExitFailures < 2 && DockedMove.Possible(session) ? DockedGrids.Capture(session, trip.Group.Root, trip.Group.Grids) : null;
         if (dock == null)
             trip.Group.Move(from, to, velocity, adrift);
         else

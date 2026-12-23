@@ -54,6 +54,33 @@ internal sealed class DockedMove(DockedGrids assembly, double queuedAt, Action<d
              After("ApplySharedMotionImpulses"), After("Step")]);
     }
 
+    private static bool _missing;
+
+    /// <summary>Whether this version of the game has the step such a move waits for. Without it docked ships go through as they did
+    /// before there was one (<see cref="Travellers.Move"/>): perhaps a little shifted, but they go.</summary>
+    internal static bool Possible(Session session)
+    {
+        try
+        {
+            if (Resolve(session.Scene) >= 0)
+                return true;
+        }
+        catch (Exception ex)
+        {
+            Missing(ex.Message);
+            return false;
+        }
+        Missing("not in this scene's order of work");
+        return false;
+    }
+
+    private static void Missing(string why)
+    {
+        if (!_missing)
+            SE2Core.Log.Write($"Docked ships go through the simple way: the physics step that keeps them in place wasn't found ({why}).");
+        _missing = true;
+    }
+
     internal static bool CanWrite(Session session, Scene scene, int slot) =>
         Docking.CanWrite(ReferenceEquals(session.Scene, scene), session.IsUnloading,
             scene.IsCurrentThreadDCS(), slot, Current!.GetValue(scene) is int index ? index : -1);

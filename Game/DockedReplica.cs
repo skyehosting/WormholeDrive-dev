@@ -6,6 +6,7 @@ using Keen.VRage.Core.Game.Data;
 using Keen.VRage.Core.Game.GameSystems.GameTimes;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.DCS.Components;
+using Keen.VRage.Multiplayer.Replications.InProcess;
 using Keen.VRage.Physics;
 using SE2Core;
 using WormholeDrive.Game.Client;
@@ -38,9 +39,15 @@ internal sealed class DockedReplica(Entity shipRoot, double started, long mouth)
     private Action? _restore;
     private double _retry;
 
+    /// <summary>It needs the server's own places, which only a game that runs its server itself can read. On any other server it
+    /// could correct nothing, and would only change how the game moves things: so it stays out of it there.</summary>
+    private static bool Possible(Session client) => client.TryGet<IInProcessReplicationPairingProvider>() != null;
+
     // Boarding precedes the first teleport. A pilot can back out without a Ride.
     public static void Board(Session client, BoardingNews news, Entity? ship)
     {
+        if (!Possible(client))
+            return;
         if (Active.TryGetValue(client, out var old))
         {
             if (old._ride != null && (!news.On || old._check == null))
@@ -57,6 +64,8 @@ internal sealed class DockedReplica(Entity shipRoot, double started, long mouth)
 
     public static void Start(Session client, RideNews news, Entity? ship)
     {
+        if (!Possible(client))
+            return;
         if (Active.TryGetValue(client, out var previous) && previous._ride?.Id == news.Id && !news.Changed)
             return;
         if (news.Alone || client.IsUnloading)
