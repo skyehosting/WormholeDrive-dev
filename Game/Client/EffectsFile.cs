@@ -61,7 +61,14 @@ internal sealed class EffectsFile
         try
         {
             string text = File.Exists(_path) ? File.ReadAllText(_path) : new EffectSettings().ToJson(Format);
-            EffectSettings typed = LenientJson.Read<EffectSettings>(text, Format, out _);
+            EffectSettings typed = LenientJson.Read<EffectSettings>(text, Format, out IReadOnlyList<string> wrong);
+            if (wrong.Count > 0) // (writing now would put a default over the value they mistyped)
+            {
+                Log.Write($"effects.json: {string.Join("; ", wrong)}. Until that is mended, what is changed in the game counts only until it ends.");
+                return;
+            }
+            if (EffectSettings.OwnWebIn(text))
+                typed.WebFromServer = false;
             foreach (Action<EffectSettings> change in changes)
                 change(typed);
             SafeFile.Write(_path, SettingsText.Keep(text, typed.ToJson(Format), SettingsText.Names(new EffectSettings(), Format)));
@@ -105,6 +112,7 @@ internal sealed class EffectsFile
                 // and with whatever the mod doesn't know kept). If the file can't be written, what is in it counts all the same.
                 try
                 {
+                    SafeFile.KeepOld(_path, text); // (their own comments are only in there: the mod writes its own)
                     SafeFile.Write(_path, SettingsText.Keep(text, read.ToJson(Format), SettingsText.Names(new EffectSettings(), Format)));
                     _seen = File.GetLastWriteTimeUtc(_path);
                 }

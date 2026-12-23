@@ -28,6 +28,14 @@ public class GpsGoalsTests
     }
 
     [Fact]
+    public void One_without_a_name_or_with_an_endless_one_spoils_nobodys_list()
+    {
+        _world.Gps[Ben] = [new(null!, new Vector3D(3e6, 0, 0)), new(new string('x', 100_000), new Vector3D(0, 3e6, 0)), Ore];
+        Assert.Equal(3, _world.List(Ben).Count(r => r.Gps == true));
+        Assert.Single(_world.List(Ben), r => r.Name == "GPS");
+    }
+
+    [Fact]
     public void Nothing_can_be_done_with_them_but_fly_there()
     {
         string id = Row("Ore").Id;

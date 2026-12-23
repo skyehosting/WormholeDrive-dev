@@ -20,7 +20,11 @@ internal static class PlacesKnown
     public static event Action? Changed;
 
     /// <summary>A panel has been opened: what an earlier one showed doesn't hold for its drive.</summary>
-    public static void Begin() => List = new PlaceList();
+    public static void Begin()
+    {
+        List = new PlaceList();
+        Changed?.Invoke();
+    }
 
     public static void Take(PlacesNews news) => OnScreen(() =>
     {

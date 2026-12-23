@@ -25,6 +25,9 @@ internal sealed class Dropouts(Planets planets, Space space, ServerNews news, Un
     public Vector3D Place(Trip trip, DropPlan plan, Vector3D at, double now) =>
         _spots.Keep(trip.Id, DropSpots.Outside(at, plan.Radius, Closed(now)), trip.OutAxis, plan.Back, plan.Radius);
 
+    /// <summary>The nearest place to one where somebody may be let out: outside of planets' pull and safe zones.</summary>
+    public Vector3D Outside(Vector3D at, double radius, double now) => DropSpots.Outside(at, radius, Closed(now));
+
     /// <summary>Whether it is this one's turn, to look for room or to come out.</summary>
     public bool Turn(double now)
     {

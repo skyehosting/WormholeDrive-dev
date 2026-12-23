@@ -20,4 +20,16 @@ internal static class SafeFile
                 File.Delete(next);
         }
     }
+
+    /// <summary>Leaves what a file said beside it, before an update writes the file anew. If it can't be, the update goes on all the same: it keeps every value.</summary>
+    public static void KeepOld(string path, string text)
+    {
+        try
+        {
+            File.WriteAllText(path + ".old", text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 }

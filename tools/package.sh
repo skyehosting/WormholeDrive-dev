@@ -26,13 +26,14 @@ tail -1 obj/crossings.txt
 [ "$1" = "--content" ] || [ ! -f WormholeContent/Content/definitionsets.vrb ] && bash tools/content/build_content.sh
 # Built next to the installed copy: a running game may be using release/WormholeDrive.
 STAGE="$ROOT/release/new"; OUT="$STAGE/WormholeDrive"; rm -rf "$STAGE"; mkdir -p "$OUT/WormholeContent/Shaders/Wormhole" "$OUT/Sounds"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_plain.ps1 > obj/plain.txt || { tail -3 obj/plain.txt; echo "NOT RELEASED: no DLL without this PC's folders in it"; exit 1; }
 cp bin/Release/WormholeDrive.dll bin/Release/0Harmony.dll "$OUT/"
 cp Sounds/*.ogg "$OUT/Sounds/"
 # Developer mode is off in what players get: no settings file goes along, and the tests hold its default to false (Debug_is_off_unless_the_server_says_so).
 cp WormholeContent/WormholeDrive.vrgproj "$OUT/WormholeContent/"; cp -r WormholeContent/Content "$OUT/WormholeContent/"
 # Two self-contained shader files: the game compiles them on first use and needs nothing else of ours.
 cp WormholeContent/Shaders/Wormhole/WormholePixel.hlsl WormholeContent/Shaders/Wormhole/WormholeGlass.hlsl "$OUT/WormholeContent/Shaders/Wormhole/"
-cp docs/README.md docs/FIRST-TEST.md docs/INSTALL.txt "$OUT/"; cp docs/0Harmony-LICENSE.txt "$OUT/" 2>/dev/null || true
+cp docs/README.md docs/INSTALL.txt docs/0Harmony-LICENSE.txt LICENSE NOTICE "$OUT/"
 # Nor with a shader the game's own compiler won't take (it would show as a wormhole that isn't there).
 dotnet run -c Release --project tools/shadercheck -- "$(cygpath -w "$OUT/WormholeContent")" > obj/shadercheck.txt || true
 tail -1 obj/shadercheck.txt; grep -qE "^[1-9][0-9]* compiled, 0 failed" obj/shadercheck.txt || { grep -iE "FAIL|error" obj/shadercheck.txt | head; echo "NOT RELEASED: a shader doesn't compile"; exit 1; }

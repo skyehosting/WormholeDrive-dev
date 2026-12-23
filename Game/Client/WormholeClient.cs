@@ -388,7 +388,7 @@ internal sealed class WormholeClient : IDisposable
         {
             _updateShown = true; // once a game: the server's console keeps reminding its admin
             ui.DisplayNotification(new NotificationViewModel("WormholeDrive update",
-                $"{tag} is out (you have {UpdateChecker.Shared.Running?.ToString(3)}). Update in SE2 Plugin Loader or from GitHub; your server needs it too.", TimeSpan.FromSeconds(12)));
+                $"{tag} is out (you have {UpdateChecker.Shared.Running?.ToString(3)}). Update in SE2 Plugin Loader or from GitHub; update your server first.", TimeSpan.FromSeconds(12)));
             Log.Write($"Update available: WormholeDrive {tag}. {UpdateChecker.ReleasePage}");
         }
         if (!_shaderTold && _mouths.Count > 0 && FieldMaterial.Plain(_effects.Current) && _session.Get<InGameUI>() is { } told)
@@ -1118,8 +1118,16 @@ internal sealed class WormholeClient : IDisposable
     private void Warm()
     {
         (WarmMouth? mouth, WarmTunnels? tunnels) = (_warmMouth, _warm);
-        _warmMouth = new WarmMouth(_effects.Current);
-        _warm = new WarmTunnels(_effects.Current);
+        (_warmMouth, _warm) = (null, null);
+        try
+        {
+            _warmMouth = new WarmMouth(_effects.Current);
+            _warm = new WarmTunnels(_effects.Current);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"The wormhole graphics couldn't be made ready ahead of time (the first wormhole may show late): {ex}");
+        }
         mouth?.Dispose(); // (only now: the game lets go of what nothing is made of any more)
         tunnels?.Dispose();
     }

@@ -35,6 +35,7 @@ public static class PlaceTexts
 
     /// <summary>The one line for who can read a list, but not fly by it.</summary>
     public const string StationDrive = "A station drive opens gates. To fly to a place, pick it in your ship's drive.";
+    public const string OneDrive = "Several blocks are selected. Select one drive to pick where it goes.";
     public const string OlderServer = "This server's WormholeDrive is older. It has no list of places yet.";
     /// <summary>The panel can be opened from further away than the server tells anybody a list.</summary>
     public const string NoAnswer = "Your places show here when you are aboard, or within 50 m of the drive.";

@@ -49,6 +49,12 @@ internal sealed class ConfigFile
         WormholeConfig before = Current;
         Live = Current = rules.Sane();
         int generation = ++_generation;
+        if (Wrong != null)
+        {
+            // (Writing now would put a default over the value the admin mistyped.)
+            Log.Write("The change holds only until the world closes: something in config.json has to be mended before it can be written down.");
+            return;
+        }
         // Only what was switched changes in the file: every other value stays as the admin typed it, also one the mod holds in range,
         // and whatever it doesn't know stays too.
         WormholeConfig written = _file is { } file ? SettingsText.Apply(file.Rules, before, rules, WormholeConfig.FileFormat) : Current;
@@ -139,9 +145,10 @@ internal sealed class ConfigFile
                 string again = SettingsText.Keep(text, asWritten.ToJson(), SettingsText.Names(new WormholeConfig(), WormholeConfig.FileFormat));
                 try
                 {
+                    SafeFile.KeepOld(path, text); // (their own comments are only in there: the mod writes its own)
                     SafeFile.Write(path, again);
                     (text, stamp) = (again, File.GetLastWriteTimeUtc(path));
-                    notes.Add("The rules file was from an older version: the new settings were added, and nothing in it was changed.");
+                    notes.Add("The rules file was from an older version: the new settings were added and every value was kept. What was written in it otherwise (comments of your own) is in config.json.old.");
                 }
                 catch (Exception ex)
                 {

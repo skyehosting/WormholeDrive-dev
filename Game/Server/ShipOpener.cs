@@ -170,6 +170,8 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         if (_ways.TryGetValue(drive, out var last) && last.Goal == goal && now - last.At < 1 && (last.From - at).Length() < 1000)
             return NextJump.To(last.Km, rules, goal.Towards);
         double km = (Arrival.WayTo(at, goal.Where.Middle, Arrival.UsualRoom(rules), planets.All(now))?.Distance ?? (goal.Where.Middle - at).Length()) / 1000;
+        foreach (WormholeDriveComponent old in _ways.Where(w => now - w.Value.At >= 1).Select(w => w.Key).ToList())
+            _ways.Remove(old);
         _ways[drive] = (goal, at, km, now);
         return NextJump.To(km, rules, goal.Towards);
     }

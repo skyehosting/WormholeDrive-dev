@@ -106,7 +106,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             gyros = Gyros.Log(group);
             dampers = Dampeners.Log(group);
             if (held != null)
-                dampers.Join(held);
+                dampers.Join(held, group);
             if (shared.Count > 0)
                 lane = shared[0].Lane;
             else
@@ -747,7 +747,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         trip.LeavingSince = now;
         if (early && trip.Voyage != null)
         {
-            trip.ComeOut = WhereItIs(trip, now);
+            // (The dark passage leads straight on, through a planet if one lies there. In solid rock no search for room finds a wall.)
+            trip.ComeOut = drops.Outside(WhereItIs(trip, now), DropSpots.Ball(trip.HalfLength, trip.Width / 2), now);
             trip.OutAxis = trip.Voyage.DirectionAt(now);
             trip.Landing?.Dispose();
             trip.Landing = Prepare(trip, ArrivalCentre(trip, trip.ComeOut, trip.OutAxis), trip.OutAxis, now);

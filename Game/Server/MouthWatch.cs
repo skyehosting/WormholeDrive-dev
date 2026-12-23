@@ -148,6 +148,8 @@ internal sealed class MouthWatch(Session session)
             _rippled.Remove(gone);
         if (_rippled.ContainsKey((mouth.Key, entity.DEntity)) || _touchedAt.TryGetValue(mouth.Key, out double last) && now - last < TouchEvery)
             return;
+        foreach (long over in _touchedAt.Where(t => now - t.Value >= TouchEvery).Select(t => t.Key).ToList())
+            _touchedAt.Remove(over);
         _touchedAt[mouth.Key] = now;
         foreach (Entity grid in Ship(entity))
             _rippled[(mouth.Key, grid.DEntity)] = now + Wake.Seconds;

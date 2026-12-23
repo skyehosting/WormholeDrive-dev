@@ -25,7 +25,7 @@ public class SettingNotesTests
     [Fact]
     public void The_file_explains_itself_and_still_reads_the_same()
     {
-        var own = new WormholeConfig { ShipMaxKm = 1234.5, EscortShip = "Raven's \"ship\" // not a comment, really", Cooling = "ice", Debug = true };
+        var own = new WormholeConfig { ShipMaxKm = 1234.5, EscortShip = "Somebody's \"ship\" // not a comment, really", Cooling = "ice", Debug = true };
         string text = own.ToJson();
         Assert.Equal(own, WormholeConfig.Parse(text, out bool updated));
         Assert.False(updated);

@@ -79,7 +79,8 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
         if (!_limit.Allows(client.Id, now) || Request.Read(text) is not { Do: Request.Hello } hello)
             return;
         _older.SaidHello(client.Id);
-        Log.Write($"{NameOf(client)} plays with WormholeDrive {hello.Name}.");
+        if (_logged.Count < 500 && _logged.Add($"hello {client.Id} {PlaceBook.Clean(hello.Name)}"))
+            Log.Write($"{NameOf(client)} plays with WormholeDrive {PlaceBook.Clean(hello.Name)}.");
     }
 
     /// <summary>A player's game has just been told what this server knows. One that can say hello does so now.</summary>

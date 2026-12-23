@@ -42,6 +42,7 @@
   <ItemGroup>
     <!-- (Include, not Update: .NET leaves files ending in "proj" out of a project by itself, and without this one the game has no blocks.) -->
     <None Include="WormholeContent\WormholeDrive.vrgproj" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="LICENSE;NOTICE;docs\0Harmony-LICENSE.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="WormholeContent\Content\**\*;WormholeContent\Shaders\**\*;Sounds\*.ogg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckContentShips" AfterTargets="Build">

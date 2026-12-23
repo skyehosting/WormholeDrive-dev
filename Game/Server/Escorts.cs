@@ -53,6 +53,7 @@ internal sealed class Escorts(Session session, Func<WormholeConfig> config, Serv
     /// <summary>Copies that wait to be put in a player's way, and those that stand there.</summary>
     private readonly Dictionary<WormholeDriveComponent, EntityBundle> _blocks = new();
     private readonly List<(Entity Ship, double Until)> _standing = new();
+    private readonly Dictionary<Entity, List<Entity>> _made = new(); // every grid of each copy
 
     /// <summary>For testing: a copy of the player's ship will stand right behind their next opening as they go in.</summary>
     public string Block(WormholeDriveComponent drive)
@@ -197,7 +198,11 @@ internal sealed class Escorts(Session session, Func<WormholeConfig> config, Serv
     {
         EntityBundle copy = Shipyard.Ready(ship, at, velocity, Called); // by its name it is known again if the world is saved with it
         OwnershipSessionComponent.ChangeOwnership(copy, session.Get<OwnershipSessionComponent>().GetDefaultOwner());
-        return session.Get<IEntitySpawner>().SpawnBundle(copy)[0];
+        List<Entity> made = [];
+        foreach (Entity part in session.Get<IEntitySpawner>().SpawnBundle(copy))
+            made.Add(part);
+        _made[made[0]] = made;
+        return made[0];
     }
 
     private void Fly(Escort e, Travellers player, ShipProfile size, Vector3D forward, bool playerInside, IReadOnlyCollection<Wormhole> holes, double now, double seconds)
@@ -333,12 +338,14 @@ internal sealed class Escorts(Session session, Func<WormholeConfig> config, Serv
         Close(e.Ship);
     }
 
+    /// <summary>Only what was made with it: a player's own ship may be docked to it by now.</summary>
     private void Close(Entity ship)
     {
+        List<Entity> made = _made.Remove(ship, out List<Entity>? parts) ? parts : [ship];
         if (ship.Gone() || ship.TryGet<CubeGridComponent>() is not { } grid)
             return;
         foreach (Entity part in grid.GetAllGridsInShip().Append(ship).Distinct().ToArray())
-            if (!part.Gone())
+            if (!part.Gone() && made.Contains(part))
                 session.MarkEntityForClose(part);
     }
 

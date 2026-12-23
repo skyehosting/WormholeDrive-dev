@@ -7,6 +7,7 @@ using Keen.VRage.DCS.Components;
 using Keen.VRage.Library.Mathematics;
 using Keen.VRage.Multiplayer;
 using Keen.VRage.Physics.Data;
+using SE2Core;
 using WormholeDrive.Rules;
 
 namespace WormholeDrive.Game.Server;
@@ -166,7 +167,17 @@ internal sealed class Boarding(Session session, Func<WormholeConfig> config, Ser
             if (!gone && depth > 0 && (depth >= b.HalfLength + Doorway.Deep(b.Mouth.Cycle.Radius) || shut))
             {
                 Remove(b);
-                Through?.Invoke(b.Mouth, b.Group, b.Dampers);
+                try
+                {
+                    Through?.Invoke(b.Mouth, b.Group, b.Dampers);
+                }
+                catch (Exception ex)
+                {
+                    // (Those behind it still go in, and this ship isn't left with its dampeners held.)
+                    b.Dampers?.Release();
+                    news.ToPlayers(b.Told, new News { Boarding = new BoardingNews(b.Mouth.Id, b.HalfLength, On: false) });
+                    Log.Write($"A ship couldn't be taken into wormhole {b.Mouth.Hole.Id}: {ex}");
+                }
                 continue;
             }
             if (!gone && !shut && depth + b.HalfLength > -PassSeconds * b.Group.Speed)

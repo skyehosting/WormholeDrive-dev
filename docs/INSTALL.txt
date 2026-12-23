@@ -65,3 +65,6 @@ effects.json (player).
 Trouble? Send the newest log:
   player:  %APPDATA%\SpaceEngineers2\WormholeDrive\
   server:  <server>/profile/WormholeDrive/
+
+WormholeDrive is free software under the GNU GPL v3 (see LICENSE).
+Source code: https://github.com/skyehosting/WormholeDrive

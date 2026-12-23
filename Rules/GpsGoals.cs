@@ -33,12 +33,14 @@ public sealed class GpsGoals(Func<string, IReadOnlyList<GpsEntry>> read, Func<Wo
         foreach (string old in _read.Where(r => now() - r.Value.At is < 0 or >= Fresh).Select(r => r.Key).ToList())
             _read.Remove(old);
         var entries = new Dictionary<string, GpsEntry>();
-        foreach (GpsEntry entry in read(player).Take(Most))
+        foreach (GpsEntry entry in read(player).Take(Most).Select(e => e with { Name = e.Name is not { } name ? "" : name.Length > LongestRead ? name[..LongestRead] : name }))
             if (entry.At.Length() < Furthest && TransitLanes.LaneAt(entry.At) < 0)
                 entries.TryAdd(Id(entry), entry with { Name = PlaceBook.Clean(entry.Name) is { Length: > 0 } name ? name : "GPS" });
         _read[player] = (now(), entries);
         return entries;
     }
+
+    private const int LongestRead = 200;
 
     public static bool Is(string id) => id.StartsWith(Gps, StringComparison.Ordinal);
 

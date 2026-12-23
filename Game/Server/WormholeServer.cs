@@ -281,7 +281,7 @@ internal sealed class WormholeServer
             Guard("station gates", () => _stationGates.Tick(now));
         Guard("escorts", () => _escorts.Tick(now, seconds, _holes));
         Guard("mouths", () => _watch.Tick(_holes.SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting).SelectMany(m => m.Back is { } back ? new[] { m, back } : [m]).ToList(), now));
-        Guard("ring edge", () => _edge.Tick(_holes.Where(h => !h.OutOnly).SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting).ToList(), now));
+        Guard("ring edge", () => _edge.Tick(_holes.Where(h => !h.OutOnly).SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting && !(m.Kind == MouthKind.Gate && m.Hole.Closing && _trips.ComingOut(m, now))).ToList(), now)); // (a gate that shuts spares who is just coming out of it)
         Guard("boarding", () => _boarding.Tick(now, seconds));
         if (Rules.WarheadsCollapse)
             Guard("warheads", () => _warheads.Tick(_holes, _trips.HoleOf, now));
@@ -486,7 +486,7 @@ internal sealed class WormholeServer
                 Close(dying, $"{drive.Name} ran out of coolant and shut itself down.");
             else
                 Tell(drive, "Out of coolant: the core has shut itself down.");
-            Log.Write($"{drive.Name} on {drive.Grid.DisplayName.EvaluateText()} ran out of coolant and shut itself down.");
+            Log.Write($"{drive.Name} on {OneLine.Of(drive.Grid.DisplayName.EvaluateText())} ran out of coolant and shut itself down.");
         }
         var state = _cooling.GetValueOrDefault(drive);
         state.With = with;
@@ -497,17 +497,19 @@ internal sealed class WormholeServer
         if (drive.Heat.Overloading && _now - state.SaidAt > 0.5)
         {
             (state.SaidAt, state.Warned) = (_now, true);
-            _news.ToAll(new News { Alarm = new AlarmNews(drive.GateId, drive.Entity.Data.GetWorldTransform().Position, core.Left(drive.Heat)) { Sound = drive.Alarm } });
+            // (Only to those near enough to hear it: it says where the drive is.)
+            Vector3D rings = drive.Entity.Data.GetWorldTransform().Position;
+            _news.ToNear(rings, AlarmReach, new News { Alarm = new AlarmNews(drive.GateId, rings, core.Left(drive.Heat)) { Sound = drive.Alarm } });
         }
         else if (state.Warned && !drive.Heat.Overloading)
         {
             state.Warned = false;
-            _news.ToAll(new News { Alarm = new AlarmNews(drive.GateId, drive.Entity.Data.GetWorldTransform().Position, null) });
+            _news.ToAll(new News { Alarm = new AlarmNews(drive.GateId, default, null) });
         }
         _cooling[drive] = state;
         if (!critical)
             return;
-        Log.Write($"The core of {drive.Name} on {drive.Grid.DisplayName.EvaluateText()} went critical{(Rules.CriticalExplodes ? " and blew up" : " and shut down")}.");
+        Log.Write($"The core of {drive.Name} on {OneLine.Of(drive.Grid.DisplayName.EvaluateText())} went critical{(Rules.CriticalExplodes ? " and blew up" : " and shut down")}.");
         if (Holding(drive) is { } falling)
             Close(falling, "The core of its drive went critical: the wormhole falls shut.");
         if (Rules.CriticalExplodes)
@@ -531,7 +533,7 @@ internal sealed class WormholeServer
     private void Silence(WormholeDriveComponent drive)
     {
         if (_cooling.Remove(drive, out var last) && last.Warned)
-            _news.ToAll(new News { Alarm = new AlarmNews(drive.GateId, drive.Entity.Data.GetWorldTransform().Position, null) });
+            _news.ToAll(new News { Alarm = new AlarmNews(drive.GateId, default, null) });
     }
 
     /// <summary>The other way to save a core that isn't cooled.</summary>
@@ -1115,6 +1117,7 @@ internal sealed class WormholeServer
             if (Beyond(mouth) is not { } into)
             {
                 dampers?.Release();
+                _news.ToPeople(boarded.People, new News { Boarding = new BoardingNews(mouth.Id, 0, On: false) });
                 return; // nowhere to send them: it stays a hole in space that does nothing from behind
             }
             mouth = into.Mouths[0];
@@ -1143,7 +1146,10 @@ internal sealed class WormholeServer
         if (mouth.Dark)
         {
             if (Beyond(mouth) is not { } into)
+            {
+                _news.ToPeople(rest.People, new News { Boarding = new BoardingNews(mouth.Id, 0, On: false) });
                 return;
+            }
             mouth = into.Mouths[0];
         }
         if (_trips.Start(rest, mouth, rest.Measure(mouth.Door.Axis), null, _now, out string why, wreck: true))
@@ -1211,9 +1217,18 @@ internal sealed class WormholeServer
     private void TurnAway(Travellers group, string why) =>
         _news.ToPeople(group.People, new News { Notice = new Notice("Wormhole", why, Tone.Refused) });
 
+    /// <summary>How far away the players are who are told that a core overheats, in metres: the alarm is heard at 260.</summary>
+    private const double AlarmReach = 1000;
+
+    /// <summary>What a player's game asks for without a drive, held to a few times a second: each answer is a good deal of work.</summary>
+    private readonly RequestLimit _greetings = new(3), _rideAsks = new(5);
+    private readonly HashSet<long> _otherVersion = [];
+
     /// <summary>A player's game finds itself in a lane without knowing why (it rejoined, or came back to life aboard): tells it of the trip there.</summary>
     public void TellRide(ClientId client, int lane)
     {
+        if (!_rideAsks.Allows(client.Id, _now))
+            return;
         if (_trips.RideIn(lane, _now, group => _news.Aboard(client, group.People)) is { } ride)
             _news.To(client, new News { Ride = ride });
     }
@@ -1221,7 +1236,9 @@ internal sealed class WormholeServer
     /// <summary>A player's game started: it gets every open mouth, and its own trip if it is on one.</summary>
     public void Greet(ClientId client, int newsVersion)
     {
-        if (newsVersion != News.Version)
+        if (!_greetings.Allows(client.Id, _now))
+            return;
+        if (newsVersion != News.Version && _otherVersion.Add(client.Id))
             Log.Write($"Player {client.Id} runs a different version of WormholeDrive (news {newsVersion}, server {News.Version}): wormholes may look wrong for them.");
         _news.To(client, new News { Rules = RulesToTell() });
         _requests.Greeted(client, _now);
@@ -1451,5 +1468,5 @@ internal sealed class WormholeServer
         return $"Needed for this jump ({quote.Kilometres:N0} km, {quote.Metres:0} m wide, {quote.OpenSeconds:0} s open)";
     }
 
-    internal static string Label(WormholeDriveComponent drive, double km) => $"{drive.Name} on {drive.Grid.DisplayName.EvaluateText()} ({km:N0} km)";
+    internal static string Label(WormholeDriveComponent drive, double km) => $"{drive.Name} on {OneLine.Of(drive.Grid.DisplayName.EvaluateText())} ({km:N0} km)";
 }

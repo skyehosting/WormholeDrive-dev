@@ -82,7 +82,7 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
     public PowerableBlockComponent Block => _block;
     public CubeGridComponent Grid => _block.Grid;
     public bool Working => _block.Working;
-    public string Name => string.IsNullOrEmpty(_block.DisplayName.RawText) ? _block.Definition.LocalizableBlockTypeDisplayName.EvaluateText() : _block.DisplayName.EvaluateText();
+    public string Name => Rules.OneLine.Of(string.IsNullOrEmpty(_block.DisplayName.RawText) ? _block.Definition.LocalizableBlockTypeDisplayName.EvaluateText() : _block.DisplayName.EvaluateText());
     /// <summary>It holds more than it has room for, and asks for nothing until that is used up.</summary>
     public bool Brimful { get; set; }
     /// <summary>Something it goes by was changed in its panel, or its charge all at once: what the panel says is worked out again at once.</summary>

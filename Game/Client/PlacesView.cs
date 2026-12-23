@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -7,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Keen.Game2.Client.UI.TerminalScreen.ControlPanel;
 using SE2Core;
 using WormholeDrive.Rules;
 
@@ -19,7 +21,7 @@ namespace WormholeDrive.Game.Client;
 internal sealed class PlacesView
 {
     private const double NarrowBelow = 17.5, LeastList = 12, ShareOfPanel = 0.4; // in heights of the text: 420 units as the game writes today, and five rows
-    private const double Asks = 4; // seconds: how often it says that somebody still looks
+    private const double Asks = 4, Waits = 0.5; // seconds: how often it says that somebody still looks; how often it looks whether it is its turn
     private static readonly IBrush Edge = new SolidColorBrush(Color.FromArgb(90, 160, 200, 220)), Ground = new SolidColorBrush(Color.FromArgb(70, 0, 0, 0));
     private static PlacesView? _holder; // the panel that has the list: two drives shown together would take it from each other
 
@@ -33,6 +35,7 @@ internal sealed class PlacesView
     private readonly Border _box;
     private readonly TextBlock _only, _empty, _more;
     private readonly StackPanel _view;
+    private ControlPanelViewModel? _page; // the game's, with what is selected in it
     private ScrollViewer? _panel; // what the game scrolls the whole page in
     private readonly DispatcherTimer _timer;
     private string? _marked;
@@ -54,7 +57,7 @@ internal sealed class PlacesView
         _list = MakeList();
         _box = new Border { BorderThickness = new Thickness(1), BorderBrush = Edge, Background = Ground, Child = _list };
         _view = new StackPanel { Spacing = text * 0.35, Margin = new Thickness(0, text * 0.2), Children = { _choice.View, _only, _box, _empty, _more, _buttons.View } };
-        _timer = new DispatcherTimer(TimeSpan.FromSeconds(Asks), DispatcherPriority.Background, (_, _) => Watch());
+        _timer = new DispatcherTimer(TimeSpan.FromSeconds(Waits), DispatcherPriority.Background, (_, _) => Watch());
         _timer.Stop();
         _view.AttachedToVisualTree += (_, _) => Begin();
         _view.DetachedFromVisualTree += (_, _) => End();
@@ -94,8 +97,18 @@ internal sealed class PlacesView
         _panel = _view.FindAncestorOfType<ScrollViewer>();
         if (_panel != null)
             _panel.SizeChanged += Resized;
+        _page = _view.GetVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<ControlPanelViewModel>().FirstOrDefault();
+        if (_page != null)
+            _page.PropertyChanged += Selected;
         Refit();
         Take();
+    }
+
+    /// <summary>One drive is shown, or several at once: the list steers one, so with several it only says so.</summary>
+    private void Selected(object? sender, PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName == nameof(ControlPanelViewModel.HasMultipleBlocksSelected))
+            Refresh();
     }
 
     private void End()
@@ -104,6 +117,10 @@ internal sealed class PlacesView
         if (_panel != null)
             _panel.SizeChanged -= Resized;
         _timer.Stop();
+        _timer.Interval = TimeSpan.FromSeconds(Waits);
+        if (_page != null)
+            _page.PropertyChanged -= Selected;
+        _page = null;
         if (_holder == this)
             _holder = null;
     }
@@ -128,6 +145,7 @@ internal sealed class PlacesView
         {
             _holder = this;
             _waited = 0;
+            _timer.Interval = TimeSpan.FromSeconds(Asks);
             PlacesKnown.Begin();
             Watch();
         }
@@ -180,12 +198,14 @@ internal sealed class PlacesView
     {
         bool mine = _holder == this, known = ServerRules.Knows.Contains(ServerWords.Places);
         PlaceList list = PlacesKnown.List;
-        bool there = mine && known && list.Round > 0;
+        bool several = _page is { HasMultipleBlocksSelected: true };
+        bool there = mine && known && !several && list.Round > 0;
         PlacesHead head = there ? list.Head : new PlacesHead((string?)null);
         _view.IsVisible = mine;
         _box.IsVisible = there && (head.Only == null || list.Rows.Count > 0);
         _choice.Show(head.Finds);
-        Say(_only, !known ? PlaceTexts.OlderServer : there ? head.Only : _waited > 1.5 * Asks ? PlaceTexts.NoAnswer : null);
+        _buttons.View.IsVisible = !several;
+        Say(_only, several ? PlaceTexts.OneDrive : !known ? PlaceTexts.OlderServer : there ? head.Only : _waited > 1.5 * Asks ? PlaceTexts.NoAnswer : null);
         Say(_empty, there ? head.Empty : null);
         Say(_more, there && head.More > 0 ? $"And {PlaceTexts.Count(head.More, "place")} more." : null);
 

@@ -4,14 +4,14 @@ Three new blocks that open wormholes:
 
 | | Size | Reach | Built from |
 |---|---|---|---|
-| **Wormhole Jump Drive** | 7.5 m (the jump drive Keen modelled and never used) | 2,000 km, ships up to 400 m wide | 116 parts |
-| **Wormhole Jump Drive (small)** | 2.5 m | 500 km, ships up to 40 m wide | 28 parts |
-| **Wormhole Station Drive** | 5 m | 4,000 km, station to station | 190 parts |
+| **Wormhole Jump Drive** | 7.5 m | 2,000 km, ships up to 400 m wide | 116 parts |
+| **Wormhole Jump Drive (small)** | 2.5 m | 500 km, ships up to 40 m wide | 23 parts |
+| **Wormhole Station Drive** | 5 m | 4,000 km, station to station | 166 parts |
 
-Most parts need a fabricator. `wormhole-drive-recipes.html` lists them all, with icons, for handing out.
+Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeDrive/wiki.html#parts) lists them all.
 
 - **On a ship** it tears a wormhole open 100 m ahead of the ship, sized to fit the ship. Fly through it, and the ship and
-  everyone aboard ride a tunnel to a point up to 2,000 km away (the server's limit), at 2 minutes per 1,000 km.
+  everyone aboard ride a tunnel to a point up to 2,000 km away (the server's limit), at 10 seconds per 1,000 km.
 - **On a station** a station drive holds a gate open to another station's drive, up to 4,000 km away, for as long as both stations
   can pay for it.
 - It replaces the game's station-to-station fast travel, which it turns off.
@@ -72,18 +72,22 @@ Open the block's control panel (K):
 
 | On a ship | On a station |
 |---|---|
-| **Jump distance**: how far the wormhole reaches | **Gate size**: how wide the gate is |
+| **Jump distance**: how far the wormhole reaches | **Size**: how wide the gate is |
 | **Stays open**: for how many seconds, 5 to 120 | |
-| **Close behind the first ship**: it starts to close as soon as a ship is through | |
-| **Cool with** / **If that runs out**: ice or hydrogen, and whether the other takes over | (the same, on servers that have station drives cooled) |
+| **Close after one ship**: it starts to close as soon as a ship is through | |
+| **Cool with** / **Backup coolant**: ice or hydrogen, and whether the other takes over | (the same, on servers that have station drives cooled) |
 | **Open wormhole**: opens it 100 m ahead | **Link to station**: other station drives you share, with the distance |
 | | **Open wormhole** / **Close wormhole**: holds the gate open, or closes it |
-| | **Gate right / up / ahead** (100 m each way from the drive) and **turned**: where the gate stands. While you move them an outline shows the ring, the room it takes and the way in. **Show where the gate opens** shows it again |
+| | **Right / left**, **Up / down**, **Ahead / behind** (100 m each way from the drive) and **Turned**: where the gate stands. While you move them an outline shows the ring, the room it takes and the way in. **Show where the gate opens** shows it again |
+| **Known Signatures**: where the wormhole leads. **Blind**, at the top, goes straight ahead as far as the slider says | **Known Signatures**: the places you know, to read |
+| **Open wormhole backwards**: opens it with its back to you, the way into the dark passage | |
+| **Lights flicker**: ship lights near it flicker as it tears open | |
+| **Shut down tunnel**: everybody inside comes out where they are | (the same) |
 
-**Alarm of the core** picks what a drive sounds when it overheats: seven alarms of ours and six from the game's sound block. **Try the
+**Overheat sound** picks what a drive sounds when it overheats: seven alarms of ours and six from the game's sound block. **Try the
 alarm** plays it.
 
-Both buttons also go on the cockpit hotbar. The panel shows the drive's charge, what the jump costs and why it can't
+The buttons also go on the cockpit hotbar, with **Open blind**, **Back to where I came from**, **Next favourite** and **Previous favourite**. The panel shows the drive's charge, what the jump costs and why it can't
 open, if it can't.
 
 **The details beside the panel** say what the jump, as you have set it, needs and what there is: power in the drive and the batteries, the
@@ -106,15 +110,16 @@ never opens. (`ExitOpensLate`)
 
 - Fly in. The ship is taken in once its stern is through, so others see it sink into the wormhole from nose to tail. Everyone
   aboard goes with it: seated, standing, in mid-jump, floating in a corridor, flying alongside with dampeners locked to the
-  ship; docked craft too, and a rover parked loose in the hangar.
+  ship; docked craft too, and a rover parked loose in the hangar. (Not loose items on
+  the floor, or the backpack of somebody who dies inside: put them into a container first.)
 - **You can let go of the controls, get up and walk about.** The tunnel is round you, not round your seat. The ship is held
   where it is in the tunnel, whatever the throttle does. Whoever stands aboard comes out exactly where they stood on the
   deck, to the centimetre, however the exit faces; whoever walks keeps their walk.
 - Keeping the throttle open all the way through is fine. **To leave early**, let go of it and then hold it for a second and a
   half: you come out where you had got to. In the last 3 seconds it does nothing. A notification counts the distance down.
 - **The wormhole flies the ship.** As a ship goes in, every gyro on it, its subgrids and anything docked is noted and
-  switched off; switching one on again inside doesn't last. Instead the tunnel carries the ship along at `CruiseSpeed`, swaying
-  and leaning gently, the crew with it. Coming out (at the exit, early, or rescued after a restart) puts each gyro back exactly
+  switched off; switching one on again inside doesn't last. Instead the tunnel carries the ship along at `CruiseSpeed`, straight
+  and steady; the tunnel sways round it instead (`ShipsSway` makes the ships really sway). Coming out (at the exit, early, or rescued after a restart) puts each gyro back exactly
   as it was.
 - **Ships share the tunnel.** Whoever goes in through the same opening flies in the same tunnel: a newcomer comes up out of the
   mist behind and settles in its place in the line, far enough back for its size and shape that no two ever touch. They leave one
@@ -126,13 +131,13 @@ never opens. (`ExitOpensLate`)
 - **Your camera stays yours.** Its angle and distance are kept as you go in and come out, in first and third person.
 - **Never go in from behind.** The back of a ship's wormhole, entrance or exit, burns orange, and it lets you in. That tunnel is
   dark, thick with cloud, and lightning never rests in it: for as long as the way through the front takes, bolts and blasts
-  tear at the ship, about half of which is gone at the end. More and stronger ones for a bigger ship; on one longer than 25 m they
+  tear at the ship, and it costs between a tenth and six tenths of the ship (`DarkDamageLeast`, `DarkDamageMost`). More and stronger ones for a bigger ship; on one longer than 25 m they
   keep away from the people aboard. You can steer out early as in any tunnel (`DarkSteering`), but not where you aim: it
   throws you out somewhere near. Else it ends somewhere at random within 10,000 km, clear of every
   planet, the wreckage drifting out with you. Station gates have no back.
 - Any number of ships can go through the same wormhole while it is open. The exit can't be entered.
 
-A wormhole can't be opened inside a planet's gravity, or if a planet or its gravity lies anywhere along the way.
+A wormhole can't be opened inside a planet's gravity, or if a planet or its gravity lies anywhere along the way. On the way to a place from the list the wormhole leads round planets by itself.
 
 **A station gate** opens in front of each of the two drives, past the edge of each station. Ships go in from their own
 station's side and come out on the far side of the other gate, so arrivals never meet ships going in. A gate takes power
@@ -191,13 +196,13 @@ for a ship 10 m wide, takes one small tank.)
   touches it. It needs no tank and no generator, and is worth a little less than the hydrogen made from it.
 - **Hydrogen** from the tanks of the ship. Tanks on stockpile are left alone.
 
-**Cool with** and **If that runs out** in the panel say which is used, and whether the other one takes over or nothing does. A new drive
+**Cool with** and **Backup coolant** in the panel say which is used, and whether the other one takes over or nothing does. A new drive
 picks for itself: ice if there is any in a container joined to it, else hydrogen if there is any aboard. Where a server allows only one
 of them (`Cooling`), that is used and the two choices aren't shown.
 
 **Not enough coolant aboard?** The drive says so instead of opening, and by how much. Told to open again within 15 seconds it goes ahead.
 
-Without either the core runs away: an alarm sounds from the drive, and after 60 s at the least it blows up like a large warhead.
+Without either the core runs away: an alarm sounds from the drive, and after 60 s at the least it blows up, half as strong again as the game's largest warhead.
 Coolant that arrives in time stops it. A wormhole whose drive goes critical falls shut. Only one drive works on a ship; any other stands by while that one charges, has a
 wormhole open or cools. Station drives
 need cooling too (see below).
@@ -207,7 +212,7 @@ need cooling too (see below).
 - The edge of a wormhole sets off a small warhead's blast where it touches a ship, **while it opens and while it closes**, and a wormhole that shuts on a
   ship half way through **cuts it in two**: one part stays outside, the other goes through the tunnel as a wreck.
 - A **warhead** that is armed goes off just after the horizon has taken it in, and one that is counting down travels along until
-  its time is up. Either way the wormhole collapses. Ships already inside still come out.
+  its time is up. Either way the wormhole collapses: everybody inside drops out where they had got to, and if the drive is intact it opens again after 6 seconds.
 - Whoever waits **behind** an opening stays in sight and is safe: those who go through touch nothing there, no ship, no station, no rock and
   nobody.
 
@@ -260,7 +265,7 @@ where you can search them. (`"Comments": false` leaves the comments out.)
 
 With `"Debug": true` the panel of every drive also has:
 
-- **Charge now**, **Open backwards**, **Escort ships**, **Block my way** (a copy of your ship waits behind the next opening).
+- **Charge now**, **Show my list**, **Clear my list**, **Escort ships**, **Block my way** (a copy of your ship waits behind the next opening).
 - **Heat the core**, **Put ice in the container**, **Fill the hydrogen tanks**, **Empty ice and hydrogen**.
 - Switches for the rules: critical explosions, cooling, station cooling, the ring's blasts and cuts, warheads,
   waiting for ships, the dark passage, one drive per ship, and quick trips (12 s per 1,000 km). A switch takes effect at
@@ -304,10 +309,6 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 - The fast travel button on the map stays visible; it just won't start a trip.
 - People seated in a ship that is ground down mid-trip are left in the empty lane; the server brings them out at the
   exit on its next check.
-
-## First test
-
-See [FIRST-TEST.md](FIRST-TEST.md).
 
 ## Build from source
 
@@ -354,6 +355,7 @@ and the wheel moves the chase camera in and out. Export video records the trip w
 subscribed workshop ship, converted on this machine by `tools\ship`, and the sky is the game's own Starfield skybox, copied
 from your game by `b.sh`. Neither is part of the release.
 
-Licences: `0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). The block's models, icon and textures
-are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
+Licences: `0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). WormholeDrive itself is under the GNU GPL v3 (see
+LICENSE); its source is at https://github.com/skyehosting/WormholeDrive. The large drive's model and icon are our own. The
+materials and the other models it uses are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
 `tools\sounds\make_sounds.py`.
