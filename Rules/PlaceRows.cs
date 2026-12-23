@@ -27,6 +27,15 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         string? goal = fly ? goals.Picked(drive)?.Goal : null;
         if (fly && (goal == PlaceBook.Back ? set!.At : set?.Back) is { } back)
             rows.Add(Judged(new PlaceRow(PlaceBook.Back, "Back to where I came from", ""), "", new Goal(back, GoalKind.Point), from, rules, planets));
+        PlaceRow? picked = null;
+        if (goal != null && aims.Gates is { } gates && Aims.IsGate(goal) && !book.Knows(player, goal))
+        {
+            rows.Add(picked = GateRows.Others(goals.Picked(drive)!, gates, player, nameOf, from, rules, planets));
+            goal = null; // (it has its row)
+        }
+        foreach (string id in aims.Gates?.GivenTo(player).Except(book.Known(player)).ToList() ?? [])
+            if (aims.Find(player, id) is { } own)
+                rows.Add(Row(player, id, own, from, fly, rules, planets));
         foreach (string id in book.Known(player).Concat(book.Points(player).Select(p => p.Id)))
             if (aims.Find(player, id) is { } place)
                 rows.Add(Row(player, id, place, from, fly, rules, planets));
@@ -36,11 +45,13 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         if (goal != null && goal != PlaceBook.Back && !book.Knows(player, goal) && signatures?.Book.Known(player, goal) == null)
             rows.Add(Others(goals.Picked(drive)!, from, rules, planets, antenna));
         more = Math.Max(0, rows.Count - Most);
-        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
+        return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || ReferenceEquals(r, picked)).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
     }
 
     private PlaceRow Row(string player, string id, FoundPlace place, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
     {
+        if (aims.Gates is { } sights && Aims.IsGate(id))
+            return GateRows.Of(player, id, place, sights, book, from, fly, rules, planets);
         bool point = id.StartsWith(PlaceBook.Point, StringComparison.Ordinal);
         StationPlace? station = stations().GetValueOrDefault(id);
         string own = station?.Name ?? Aims.OwnName(id), what = point ? "set point" : own == place.Name ? "station" : own; // (renamed: which one it is)
@@ -76,7 +87,7 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
 
     /// <summary>Whether it can be flown to from here, how far that is, and what is to be known about it.</summary>
     /// <param name="else">Said of it if there is nothing more important.</param>
-    private static PlaceRow Judged(PlaceRow row, string? @else, Goal where, Vector3D? from, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    internal static PlaceRow Judged(PlaceRow row, string? @else, Goal where, Vector3D? from, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
     {
         double? km = Far(from, where, rules, planets, out WayRound? way);
         if (from == null)
@@ -96,7 +107,7 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         return row with { Km = km, Sub = Joined(row.Sub, note ?? @else) };
     }
 
-    private static double? Far(Vector3D? from, Goal where, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out WayRound? way)
+    internal static double? Far(Vector3D? from, Goal where, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out WayRound? way)
     {
         way = from is { } here ? Arrival.WayTo(here, where.Middle, Arrival.UsualRoom(rules), planets) : null;
         return way == null ? null : RoughKm.Of(way.Distance / 1000);
@@ -108,5 +119,5 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         return $"the way leads round {string.Join(" and ", names)}";
     }
 
-    private static string Joined(string what, string? more) => string.Join(", ", new[] { what, more }.Where(t => !string.IsNullOrEmpty(t)));
+    internal static string Joined(string what, string? more) => string.Join(", ", new[] { what, more }.Where(t => !string.IsNullOrEmpty(t)));
 }
