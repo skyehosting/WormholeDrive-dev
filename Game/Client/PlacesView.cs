@@ -216,7 +216,7 @@ internal sealed class PlacesView
         return item;
     }
 
-    private void Tell() => _buttons.For(_items.FirstOrDefault(i => i.Row != null && i.Row.Id == _marked)?.Row, _holder == this && PlacesKnown.List.Head.Marks);
+    private void Tell() => _buttons.For(_items.FirstOrDefault(i => i.Row != null && i.Row.Id == _marked)?.Row, _holder == this && PlacesKnown.List.Head.Marks, _holder == this ? PlacesKnown.List.Head.Help : HelpState.None);
 
     /// <summary>What stands beside each other in a wide panel stands below each other in a narrow one; and the list takes its share of a high one.</summary>
     private void Fit()

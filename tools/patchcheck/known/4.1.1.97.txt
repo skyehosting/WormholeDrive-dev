@@ -48,6 +48,7 @@ b4195da7ffd9e938    31 Game2.Simulation       Keen.Game2.Simulation.WorldObjects
 ae60326cd73d66b2     5 VRage.Core.Game        Keen.VRage.Core.Game.GameSystems.SpaceProbe.SpaceProbeSessionComponent.PreloadAsync(Keen.VRage.Library.Mathematics.BoundingBoxD, Keen.VRage.Core.Game.GameSystems.SpaceProbe.Precision) : Keen.VRage.Library.Threading.Task<Keen.VRage.Core.Game.GameSystems.SpaceProbe.IPreloadedSpace>
 34d6b3f6492707d6   291 VRage.Core.Game        Keen.VRage.Core.Game.Systems.Session.Update(bool)
 5543014817534c9e   225 VRage.Game.Client      Keen.VRage.Game.Client.Effects.Components.ParticleEffectsSessionComponent.SpawnEffectWithBudget(Keen.VRage.Library.Mathematics.Vector3D, Keen.VRage.Core.RelativeTransform, Keen.VRage.Render.Data.ParticleEffectDefinition, Keen.VRage.Render.Data.ParticleEffectUserParameters, bool, Keen.VRage.Render.Data.IRenderParent, Keen.VRage.Render.Contracts.RootEntity, bool, int, Keen.VRage.Render.Data.EntityType, string, System.Nullable<Keen.VRage.Game.Client.Effects.Components.ParticleEffectsSessionComponent.EffectPoolManager.EffectPoolHandle>) : Keen.VRage.Game.Client.Effects.Components.ParticleEffectHandle
+e9368d5282db9c22     4 VRage.Game.Client      Keen.VRage.Game.Client.Render.ModelRenderBaseComponent.get_ModelHandle() : Keen.VRage.Library.Utils.ResourceHandle
 8874a74183472230   139 VRage.Physics          Keen.VRage.Physics.Havok.Layers.LayerInteractionHandler..ctor(Keen.VRage.Physics.Havok.HavokSessionComponent, Keen.VRage.Core.Game.Definitions.EntityLayerConfiguration)
 3e672cbe9207054a    17 VRage.Render           Keen.VRage.Render.Contracts.AreaLightEntity.SetParameters(Keen.VRage.Library.Mathematics.ColorLinear, Keen.VRage.Library.Mathematics.Vector2, float, float, Keen.VRage.Library.Utils.ResourceHandle)
 f8f5f4ccaa91444b    12 VRage.Render           Keen.VRage.Render.Contracts.CapsuleLightEntity.SetParameters(Keen.VRage.Library.Mathematics.ColorLinear, float, float)
@@ -55,5 +56,10 @@ f8f5f4ccaa91444b    12 VRage.Render           Keen.VRage.Render.Contracts.Capsul
 a6bf3cd8e1ce9690    10 VRage.Render           Keen.VRage.Render.Contracts.SpotLightEntity.SetParameters(Keen.VRage.Library.Mathematics.ColorLinear, float, Keen.VRage.Library.Utils.ResourceHandle, Keen.VRage.Render.Data.FlareDefinition)
 f1988aaa09352a6b    40 VRage.Render12         Keen.VRage.Render12.Core.Systems.SettingsManager.SetCameraParameters(ref Keen.VRage.Core.WorldTransform, float, float, float, float, Keen.VRage.Library.Mathematics.Vector2, bool, bool)
 d2e4c3d9a60a07cd    66 VRage.Render12         Keen.VRage.Render12.Resources.Shaders.ShaderFileReaderManager..ctor(Keen.VRage.Core.EngineComponents.ProjectManagerEngineComponent)
+b3cb06613c7cdbc8     3 VRage.Render12         Keen.VRage.Render12.SceneSystem.Materials.MaterialStateHandle.get_IsCompiled() : bool
+e5fafa6f7ae56a2c     3 VRage.Render12         Keen.VRage.Render12.SceneSystem.Materials.MaterialStateHandle.get_IsValid() : bool
+3043e98f02ff2a79     4 VRage.Render12         Keen.VRage.Render12.SceneSystem.Materials.MaterialStateHandle.set_IsCompiled(bool)
+be2a673f610ca838     4 VRage.Render12         Keen.VRage.Render12.SceneSystem.Materials.MaterialStateHandle.set_IsValid(bool)
+9e4e0fd80b950795    13 VRage.Render12         Keen.VRage.Render12.SceneSystem.Materials.MaterialsManager.GetMaterialStateHandle(System.Guid) : Keen.VRage.Render12.SceneSystem.Materials.MaterialStateHandle
 4a3ac4e8385b8026     3 VRage.Voxels.Client    Keen.VRage.Voxels.Client.Components.VoxelRenderComponent.get_Clipmap() : Keen.VRage.Voxels.Client.Clipmap.VoxelClipmap
 ed5e5450745b1786     9 VRage.Voxels.Client    Keen.VRage.Voxels.Client.Components.VoxelRenderComponent.get_LowResClipmap() : Keen.VRage.Voxels.Client.Clipmap.VoxelClipmap

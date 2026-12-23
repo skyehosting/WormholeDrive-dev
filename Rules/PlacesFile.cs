@@ -77,6 +77,7 @@ public sealed class PlacesFile
     public Dictionary<string, GateMark> Gates { get; set; } = [];
     public Dictionary<string, DriveGoal> Drives { get; set; } = [];
     public Dictionary<string, StationMark> Stations { get; set; } = [];
+    public SignatureShelf Signatures { get; set; } = new();
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
 
     public string Write() => JsonSerializer.Serialize(this, Format);
@@ -113,6 +114,7 @@ public sealed class PlacesFile
         Players = Some(Players);
         Drives = Some(Drives);
         Stations = Some(Stations);
+        Signatures = (Signatures ?? new SignatureShelf()).Whole();
         foreach (PlayerPlaces player in Players.Values)
         {
             player.Known = Ids(player.Known);

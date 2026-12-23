@@ -9,7 +9,7 @@ namespace WormholeDrive.Game.Server;
 /// Does what players ask for in the list of places: picks a goal for a drive, sets points, names, stars and forgets. The requests have
 /// been checked already (<see cref="Requests"/>: they may use the drive and are there); here it is asked whether they know the place.
 /// </summary>
-internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Stations stations, WhoIsWhere people, ServerNews news, Func<WormholeConfig> config, Func<double> now)
+internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, SignatureWatch signatures, Stations stations, WhoIsWhere people, ServerNews news, Func<WormholeConfig> config, Func<double> now)
 {
     /// <summary>What a player's list holds, or how it reads, has changed.</summary>
     public event Action<Asker>? Changed;
@@ -27,7 +27,7 @@ internal sealed class PlaceDesk(PlaceBook book, GoalBook goals, Aims aims, Stati
         requests.On("point", (asker, drive, request) => ForPlayer(asker, who => SetPoint(who, drive, request.Name)));
         requests.On("name", (asker, _, request) => ForPlayer(asker, who => book.Rename(who.Key, request.Id ?? "", request.Name)));
         requests.On("star", (asker, _, request) => ForPlayer(asker, who => book.Star(who.Key, request.Id ?? "")));
-        requests.On("forget", (asker, _, request) => ForPlayer(asker, who => book.Forget(who.Key, request.Id ?? "", Beside(who, request.Id ?? ""))));
+        requests.On("forget", (asker, _, request) => ForPlayer(asker, who => signatures.Forget(who.Key, request.Id ?? "") || book.Forget(who.Key, request.Id ?? "", Beside(who, request.Id ?? ""))));
     }
 
     /// <summary>Back to straight ahead: the slider has been moved.</summary>

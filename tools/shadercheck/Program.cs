@@ -8,6 +8,7 @@ using Vortice.Dxc;
 // Offline: compiles Project/Shaders/Wormhole/WormholePixel.hlsl with the game's own dxcompiler.dll, with the options of
 // ShaderManager.Compile, for every define set the game's shader cache holds for the safe-zone pixel shader, and for the same sets
 // with the macros of our own material (Game/Effects/FieldMaterial.cs), there with the game's vertex shader that goes before it.
+// And WormholeGlass.hlsl for every one it holds for the game's glass, as Game/Effects/CutGlass.cs has it drawn.
 const string Game = @"C:\Program Files (x86)\Steam\steamapps\common\SpaceEngineers2\Game2";
 AssemblyLoadContext.Default.Resolving += (c, n) => { var p = Path.Combine(Game, n.Name + ".dll"); return File.Exists(p) ? c.LoadFromAssemblyPath(p) : null; };
 return Proof.Run(Game, args[0]);
@@ -23,6 +24,7 @@ static class Proof
         if (source.Contains("#include <Wormhole/")) { Console.WriteLine("FAIL the shader still includes a file of ours; package it with tools/inline_shader.js"); return 1; }
         int ok = 0, bad = 0;
         string vertex = File.ReadAllText(Path.Combine(engine, @"Shaders\Geometry\Materials\SafeZoneVertex.hlsl"));
+        string glass = File.ReadAllText(Path.Combine(project, @"Shaders\Wormhole\WormholeGlass.hlsl")), glassVertex = File.ReadAllText(Path.Combine(engine, @"Shaders\Geometry\Materials\PBRTransparentVertex.hlsl"));
         void Try(DxcShaderStage stage, string code, string entry, DxcDefine[] defs, string pass)
         {
             using var include = DxcCompiler.Utils.CreateDefaultIncludeHandler();
@@ -48,13 +50,21 @@ static class Proof
             using var s = File.OpenRead(file); var head = new byte[4]; s.ReadExactly(head);
             var json = new byte[BitConverter.ToInt32(head)]; s.ReadExactly(json);
             var text = Encoding.UTF8.GetString(json).TrimEnd('\0');
-            if (!text.Contains(@"geometry\\materials\\safezonepixel.hlsl")) continue;
+            bool pane = text.Contains(@"geometry\\materials\\pbrtransparentpixel.hlsl"), paneVertex = text.Contains(@"geometry\\materials\\pbrtransparentvertex.hlsl");
+            if (!pane && !paneVertex && !text.Contains(@"geometry\\materials\\safezonepixel.hlsl")) continue;
             using var doc = JsonDocument.Parse(text.TrimStart('\uFEFF')); var v = doc.RootElement.GetProperty("$Value");
             var defs = v.GetProperty("Description").GetProperty("Defines").EnumerateArray()
                 .Select(d => new DxcDefine { Name = d.GetProperty("Name").GetString()!, Value = d.GetProperty("Value").GetString()! })
                 .ToArray();
             DxcDefine[] With(params string[] more) => [.. defs, .. more.Where(m => defs.All(d => d.Name != m)).Select(m => new DxcDefine { Name = m, Value = "" })];
             string pass = string.Join(' ', defs.Select(d => d.Name).Where(n => n.StartsWith("PASS") || n.StartsWith("DEBUG_MAT") || n.StartsWith("NO_")));
+            if (pane || paneVertex)
+            {
+                // (Not as a hologram, which is a state of its own, nor for the engine's debug views, which ours doesn't have.)
+                if (defs.Any(d => d.Name.StartsWith("DEBUG") || d.Name.Contains("HOLOGRAM"))) continue;
+                Try(pane ? DxcShaderStage.Pixel : DxcShaderStage.Vertex, pane ? glass : glassVertex, pane ? "__PixelShader" : "__VertexShader", With(pane ? "STAGE_PIXEL" : "STAGE_VERTEX", "USES_CUSTOM_GLOBAL_DATA"), pass + " glass");
+                continue;
+            }
             Try(DxcShaderStage.Pixel, source, "__PixelShader", With("STAGE_PIXEL"), pass);
             if (!defs.Any(d => d.Name == "PASS_TRANSPARENT")) continue;
             Try(DxcShaderStage.Pixel, source, "__PixelShader", With("STAGE_PIXEL", "FLAT_SHADING", "FSR_MASKS", "WRITE_MOTION_VECTOR"), pass + " as ours");

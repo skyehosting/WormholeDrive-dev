@@ -7,7 +7,8 @@ namespace WormholeDrive.Rules;
 /// same questions as a jump there does, so what the list offers is what the drive will do.
 /// </summary>
 /// <param name="nameOf">What a player is called, by the id they are kept under; null if nobody knows.</param>
-public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IReadOnlyDictionary<string, StationPlace>> stations, Func<string, string?> nameOf)
+/// <param name="signatures">The wormholes players have noticed; null: none.</param>
+public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IReadOnlyDictionary<string, StationPlace>> stations, Func<string, string?> nameOf, SignatureWatch? signatures = null)
 {
     /// <summary>No panel is sent more than this.</summary>
     public const int Most = 500;
@@ -17,8 +18,9 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
 
     /// <param name="from">Where the ship is; null: in a tunnel, where no distance means anything.</param>
     /// <param name="fly">Whether the drive takes ships to places at all.</param>
+    /// <param name="antenna">Whether an antenna works aboard: without one nobody flies to a wormhole they have only overheard.</param>
     /// <param name="more">So many were left out: favourites and what is picked never are, then the nearest are kept.</param>
-    public IReadOnlyList<PlaceRow> For(string player, string drive, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out int more)
+    public IReadOnlyList<PlaceRow> For(string player, string drive, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out int more, bool antenna = true)
     {
         var rows = new List<PlaceRow>();
         DriveGoal? set = goals.Of(drive);
@@ -37,9 +39,11 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         foreach (string id in book.Known(player).Concat(book.Points(player).Select(p => p.Id)))
             if (aims.Find(player, id) is { } place)
                 rows.Add(Row(player, id, place, from, fly, rules, planets));
+        foreach (KnownTrace known in signatures?.Book.KnownBy(player) ?? [])
+            rows.Add(Signature(known, signatures!.NameFor(known, player), from, fly, rules, planets, antenna));
         // Somebody else picked a place that this player doesn't know: they see that it is set, by the name it was picked by.
-        if (goal != null && goal != PlaceBook.Back && !book.Knows(player, goal))
-            rows.Add(Others(goals.Picked(drive)!, from, rules, planets));
+        if (goal != null && goal != PlaceBook.Back && !book.Knows(player, goal) && signatures?.Book.Known(player, goal) == null)
+            rows.Add(Others(goals.Picked(drive)!, from, rules, planets, antenna));
         more = Math.Max(0, rows.Count - Most);
         return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || ReferenceEquals(r, picked)).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();
     }
@@ -60,12 +64,22 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         return fly ? Judged(row, gates, place.Where, from, rules, planets) : row with { Km = Far(from, place.Where, rules, planets, out _), Sub = Joined(what, gates) };
     }
 
-    private PlaceRow Others(DriveGoal picked, Vector3D? from, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets)
+    private static PlaceRow Signature(KnownTrace known, string name, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, bool antenna)
+    {
+        var row = new PlaceRow(known.Trace.Id, name, SignatureTexts.Left(known.Hearing.Left)) { Heard = known.Hearing.Opening, Shows = rules.EmitSignal };
+        var where = new Goal(known.Hearing.At, GoalKind.Point);
+        if (fly && (known.Hearing.Was || antenna))
+            return Judged(row, null, where, from, rules, planets);
+        return row with { Km = Far(from, where, rules, planets, out _), Why = fly ? SignatureTexts.NeedsAntenna : null };
+    }
+
+    private PlaceRow Others(DriveGoal picked, Vector3D? from, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, bool antenna)
     {
         var row = new PlaceRow(picked.Goal!, picked.Name, $"picked by {nameOf(picked.By) ?? "somebody else"}");
         return aims.Find(picked.By, picked.Goal!) switch
         {
             null or { State: PlaceState.Gone } => row with { Why = "no longer there" },
+            { Overheard: true } when !antenna => row with { Why = SignatureTexts.NeedsAntenna },
             { State: PlaceState.Down } => row with { Why = "its gates are down, they open again soon" },
             { } place => Judged(row, null, place.Where, from, rules, planets),
         };

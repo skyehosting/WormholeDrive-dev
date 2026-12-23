@@ -7,7 +7,13 @@ public enum PlaceState { Fine, Gone, Down, Shut, Silent }
 
 /// <summary>A place as it was found.</summary>
 /// <param name="Name">What the player who asked calls it; else its own name.</param>
-public readonly record struct FoundPlace(PlaceState State, string Name, Goal Where);
+public readonly record struct FoundPlace(PlaceState State, string Name, Goal Where)
+{
+    /// <summary>For so many seconds more it is known at all. Null: for good.</summary>
+    public double? Left { get; init; }
+    /// <summary>A signature that was only overheard: flying there takes a working antenna.</summary>
+    public bool Overheard { get; init; }
+}
 
 /// <summary>What a drive is set to: a place, or straight ahead (null), or a place that can't be flown to any more, and why.</summary>
 public readonly record struct Aim(FlightGoal? Goal, string? Refusal);
@@ -17,7 +23,8 @@ public readonly record struct Aim(FlightGoal? Goal, string? Refusal);
 /// game, its gates collapsed. What can't be found is never flown to, and never quietly turned into a jump straight ahead.
 /// </summary>
 /// <param name="stations">The game's stations by their ids, as they are now.</param>
-public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionary<string, StationPlace>> stations)
+/// <param name="signatures">The wormholes players have noticed; null: none.</param>
+public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionary<string, StationPlace>> stations, SignatureWatch? signatures = null)
 {
     public const string BackName = "where you came from";
 
@@ -27,6 +34,9 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
     /// <summary>A place out of a player's list; null if it isn't in there.</summary>
     public FoundPlace? Find(string player, string id)
     {
+        if (signatures?.Book.Known(player, id) is { } known)
+            return new FoundPlace(PlaceState.Fine, SignatureTexts.Name(known.Trace, signatures.Own(known.Trace, player)), new Goal(known.Hearing.At, GoalKind.Point))
+                { Left = known.Hearing.Left, Overheard = !known.Hearing.Was };
         if (!book.Knows(player, id))
             return null;
         if (IsGate(id))
@@ -40,7 +50,8 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
     }
 
     /// <summary>What a drive's next wormhole goes to.</summary>
-    public Aim Of(string drive)
+    /// <param name="antenna">Whether an antenna works aboard; asked only if it matters.</param>
+    public Aim Of(string drive, Func<bool>? antenna = null)
     {
         if (goals.Picked(drive) is not { Goal: { } id } picked)
             return default;
@@ -57,6 +68,7 @@ public sealed class Aims(GoalBook goals, PlaceBook book, Func<IReadOnlyDictionar
             };
         return Find(picked.By, id) switch
         {
+            { Overheard: true } when antenna?.Invoke() == false => new Aim(null, $"To fly to {picked.Name} this ship {SignatureTexts.NeedsAntenna}."),
             { State: PlaceState.Fine } place => new Aim(To(picked, place.Name, place.Where, drive), null),
             { State: PlaceState.Down } down => new Aim(null, $"The gates of {down.Name} are down. They open again soon."),
             _ => new Aim(null, $"{picked.Name} is gone. Pick another place."),

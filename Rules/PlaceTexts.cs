@@ -52,11 +52,19 @@ public static class PlaceTexts
     public const string OnlyAhead = "This server lets ships fly straight ahead only.";
     public const string NeverLeft = "This ship hasn't been through a wormhole yet.";
 
-    /// <summary>The list's last line: whether this ship finds stations it flies past. Null: on this server none does.</summary>
-    public static string? Antenna(double discoverKm, bool drive, bool antenna) => discoverKm <= 0 ? null
-        : !drive ? "The drive isn't running: this ship finds no new stations."
-        : !antenna ? "Antenna: none works. This ship finds no new stations."
-        : $"Antenna: working. Stations you pass within {discoverKm:0.#} km come into this list.";
+    /// <summary>The list's last line: whether this ship finds stations it flies past and notices wormholes that open. Null: on this server none does.</summary>
+    /// <param name="hearsKm">How far away it notices them; 0: not at all.</param>
+    public static string? Antenna(double discoverKm, bool drive, bool antenna, double hearsKm = 0)
+    {
+        bool finds = discoverKm > 0, hears = hearsKm > 0;
+        if (!finds && !hears)
+            return null;
+        if (!drive || !antenna)
+            return $"{(drive ? "Antenna: none works. Nobody here" : "The drive isn't running: nobody here")} {Both("finds new stations", "notices wormholes", " or ")}.";
+        return $"Antenna: working. {(finds ? $"Stations you pass within {discoverKm:0.#} km come into this list" : "")}{(finds && hears ? ", and so do wormholes" : hears ? "Wormholes" : "")}{(hears ? $" that open within {hearsKm:N0} km{(finds ? "" : " come into this list")}" : "")}.";
+
+        string Both(string one, string other, string between) => string.Join(between, new[] { finds ? one : null, hears ? other : null }.OfType<string>());
+    }
 
     /// <summary>A gate that isn't there, or isn't open, or isn't to be found any more: never which of them.</summary>
     public static string NoReply(string name) => Capital($"{name} does not answer. Nothing was used.");

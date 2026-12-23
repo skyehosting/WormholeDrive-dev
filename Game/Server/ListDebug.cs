@@ -14,6 +14,9 @@ internal sealed class ListDebug(PlaceBook book, GateSights sights, WhoIsWhere pe
     public event Action<Asker>? Changed;
     public required Action<Asker, WormholeDriveComponent, string> Say { get; init; }
 
+    /// <summary>What else a player's list is made of goes with it.</summary>
+    public Action<string> Forget { get; init; } = _ => { };
+
     public void Serve()
     {
         requests.On("showlist", (asker, drive, _) => Do(asker, drive, Show));
@@ -38,6 +41,7 @@ internal sealed class ListDebug(PlaceBook book, GateSights sights, WhoIsWhere pe
     private string Clear(Asker who)
     {
         book.Clear(who.Key);
+        Forget(who.Key);
         Changed?.Invoke(who);
         return "Your list is empty. Gates of your own and of your faction stay in it.";
     }

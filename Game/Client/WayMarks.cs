@@ -1,8 +1,4 @@
 using System.Collections.Concurrent;
-using Keen.Game2.Client.GameSystems.GPS;
-using Keen.Game2.Simulation.GameSystems.GPS;
-using Keen.VRage.DCS.Definitions;
-using Keen.VRage.Library.Definitions;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
 using Keen.VRage.Core.Game.Data;
@@ -16,8 +12,7 @@ namespace WormholeDrive.Game.Client;
 
 /// <summary>
 /// Marks on this player's own screen: the way to places they asked for, and for a minute where the gates of a station lead that they
-/// have come out at. They stand in the list the game keeps for blocks shown on the HUD, which is never saved. The player's own GPS
-/// entries are not touched, and none is made.
+/// have come out at. The player's own GPS entries are not touched, and none is made.
 /// </summary>
 internal sealed class WayMarks(Session session) : IDisposable
 {
@@ -25,20 +20,15 @@ internal sealed class WayMarks(Session session) : IDisposable
     private static readonly ColorSRGB Violet = new(178, 128, 255, 255);
     /// <summary>Ways a panel says are no longer wanted.</summary>
     private static readonly ConcurrentQueue<string> Dropped = new();
-    private readonly Dictionary<string, (GPSMarker Mark, double Until)> _marks = new();
+    private readonly Dictionary<string, (OwnMark Mark, double Until)> _marks = new();
 
     public static void Drop(string id) => Dropped.Enqueue(id);
 
     public void Take(WayNews way, double now)
     {
         Remove(way.Id);
-        if (way.At is { } at && session.TryGet<BlockMarkersClientSessionComponent>() is { } hud)
-        {
-            var look = Singleton<DefinitionManager>.Instance.GetConfiguration<GPSMarkersConfiguration>();
-            var mark = new GPSMarker(look.PlayerMadeMarkerType, way.Name, "", at, look.PlayerCreatedMarkerIcon, Violet, alwaysShow: false, hidden: false, showOnMap: false);
-            hud.Markers.Add(mark);
+        if (way.At is { } at && OwnMark.Put(session, way.Name, at, Violet) is { } mark)
             _marks[way.Id] = (mark, way.Seconds is { } seconds ? now + seconds : double.PositiveInfinity);
-        }
         Tell();
     }
 
@@ -49,8 +39,8 @@ internal sealed class WayMarks(Session session) : IDisposable
         while (Dropped.TryDequeue(out string? id))
             changed |= Remove(id);
         if (_marks.Count > 0)
-            foreach ((string id, (GPSMarker mark, double until)) in _marks.ToList())
-                if (now > until || double.IsPositiveInfinity(until) && (mark.Position - eye).LengthSquared() < There * There)
+            foreach ((string id, (OwnMark mark, double until)) in _marks.ToList())
+                if (now > until || double.IsPositiveInfinity(until) && (mark.At - eye).LengthSquared() < There * There)
                     changed |= Remove(id);
         if (changed)
             Tell();
@@ -68,7 +58,7 @@ internal sealed class WayMarks(Session session) : IDisposable
     {
         if (!_marks.Remove(id, out var old))
             return false;
-        session.TryGet<BlockMarkersClientSessionComponent>()?.Markers.Remove(old.Mark);
+        old.Mark.Dispose();
         return true;
     }
 
