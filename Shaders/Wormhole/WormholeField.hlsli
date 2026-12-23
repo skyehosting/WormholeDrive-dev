@@ -1301,7 +1301,7 @@ int CbKindOf(int i, int k, int n, float L, int kind0, float h)
     {
         int a;
         if (even1) a = L > 25.0 ? (h < 0.60 ? CB_CAVERN : CB_CANYON) : (h < 0.60 || L < 15.0 ? CB_SQUEEZE : CB_CANYON);
-        else a = L > 25.0 ? (h < 0.42 ? CB_HALL : (h < 0.80 ? CB_FOREST : CB_SHAFT)) : (h < 0.5 || L < 15.0 ? CB_CELLS : CB_SHAFT);
+        else a = L > 25.0 ? (h < 0.42 ? CB_HALL : (h < 0.80 ? CB_FOREST : CB_SHAFT)) : (L > 17.0 ? CB_FOREST : (h < 0.5 || L < 15.0 ? CB_CELLS : CB_SHAFT));
         if (k == 1 && a == kind0) a = even1 ? (a == CB_CANYON ? (L > 25.0 ? CB_CAVERN : CB_SQUEEZE) : CB_CANYON) : (a == CB_SHAFT ? (L > 25.0 ? CB_FOREST : CB_CELLS) : CB_SHAFT);
         return a;
     }
@@ -1876,10 +1876,11 @@ float CbOtherWay(float2 q, float w, out float out2)
 {
     float x = w - CbForked.x - CB_FORKAT, wave, open1 = smoothstep(2.0, 16.0, x);
     float2 up, v = q - CbOtherAt(w, up, wave);
-    v -= up * clamp(dot(v, up), -(0.8 + 1.4 * open1), 0.8 + 1.4 * open1);
-    float room = 2.3 + 0.9 * open1 - 0.9 * wave + 3.6 * smoothstep(22.0, 40.0, x) - length(v);
+    float al = dot(v, up);
+    v -= up * clamp(al, -(0.8 + 1.4 * open1), 0.8 + 1.4 * open1);
+    float room = 2.3 + 0.7 * sin(1.1 * al + 0.35 * x + CbForked.x) + 0.9 * open1 - 0.9 * wave + 3.6 * smoothstep(22.0, 40.0, x) - length(v);
     out2 = -room;
-    return SmoothMin3(SmoothMin3(room * 0.85, x + 12.0, 2.0), 56.0 - x, 5.0);
+    return SmoothMin3(SmoothMin3(room * 0.75, x + 12.0, 2.0), 56.0 - x, 5.0);
 }
 // The beams across a place: a stem, a bridge: a limb of membrane past the way at off to one side (nrm), running across it there (run: nrm turned by
 // a right angle; both are given, for one compiler gets the turn of a turn wrong) and leaning along the trip by lean, its middle at wm; rb: how thick,
@@ -2462,6 +2463,9 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
     float endZ = ray.z < 0.0 ? backZ : frontZ;
     float tEnd = abs(endZ) < 900.0 && abs(ray.z) > 1e-4 ? (endZ - origin.z) / ray.z + lip / abs(ray.z) : 1e6;
     if (tEnd <= 0.0) tEnd = 1e6;
+    // (the walls draw together towards an end over its last 55 u: one that is told only now, from 102 u, brings that along from beyond its place, or every wall far ahead
+    // moved in that very frame)
+    float backR = backZ - 55.0 * smoothstep(60.0, 102.0, -backZ), frontR = frontZ + 55.0 * smoothstep(60.0, 102.0, frontZ);
     // One loop: the march, then (once it meets the wall) seven taps there: 4 for the normal (and, their mean, what the point is), 3 for
     // the occlusion along the normal (and before them, on a sheet of the sponge that may be all but open, one on along the ray). So the
     // room is inlined once (and [loop] in the game keeps it so).
@@ -2499,7 +2503,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         if (tap > 6) break;
         float4 i1;
         CbFar = t;
-        float d = CbRoom(pos, pl, arc, look, backZ, frontZ, i1), dRoom = d;
+        float d = CbRoom(pos, pl, arc, look, backR, frontR, i1), dRoom = d;
         // (all hangs on the way, which slants: how fast a point of this line of sight moves in the way's own measure, and so how fast its room may fall)
         if (tap < 0) { float2 v = ray.xy - CbLead * ray.z; d /= max(sqrt(dot(v, v) + ray.z * ray.z), 0.9); d = min(d, 0.7 * d + 0.6); }   // (and a long step a little shorter: the walls' swells add up over it)
         float eps = (0.002 + 0.0016 * t + 0.00004 * t * t) * (1.0 + CB_RELAX * float(steps)) * coarse;   // (a grazing ray, many steps on, takes a coarser hit)
@@ -2726,7 +2730,7 @@ float3 CitizenTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         float3 hq = float3(0.0, 0.0, CbForked.x + CB_FORKAT + 36.0);
         bool aside = false;
         float pw = 0.0, lamp = 0.0;
-        if (fork) { float zo = hq.z - we; pw = 1.4 * smoothstep(2.0, 14.0, zo) * smoothstep(95.0, 70.0, zo); }
+        if (fork) { float zo = hq.z - we; pw = 0.35 * smoothstep(2.0, 14.0, zo) * smoothstep(95.0, 70.0, zo); }
         else pw = CbHeartAt(i, seed, we, hq, aside);
         float zl = hq.z - look.path;
         // (those the other way: hidden behind the walls, but for one just passed, going over within a dozen u: else its glow would go out at once)

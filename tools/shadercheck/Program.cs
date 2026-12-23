@@ -25,6 +25,8 @@ static class Proof
         string engine = Path.GetFullPath(Path.Combine(game, @"..\VRage\GameData\Engine"));
         string source = File.ReadAllText(Path.Combine(project, @"Shaders\Wormhole\WormholePixel.hlsl"));
         if (source.Contains("#include <Wormhole/")) { Console.WriteLine("FAIL the shader still includes a file of ours; package it with tools/inline_shader.js"); return 1; }
+        // (The game's vertex shader adds AnimationFrameTime * AnimationSpeedFar to TexCoordFar, from which ours works out where the eye is: that number has to stay 0.)
+        if (source.Contains("materialInstance.AnimationSpeedFar")) { Console.WriteLine("FAIL the shader is told something in AnimationSpeedFar, which moves TexCoordFar"); return 1; }
         int ok = 0, bad = 0;
         string vertex = File.ReadAllText(Path.Combine(engine, @"Shaders\Geometry\Materials\SafeZoneVertex.hlsl"));
         string glass = File.ReadAllText(Path.Combine(project, @"Shaders\Wormhole\WormholeGlass.hlsl")), glassVertex = File.ReadAllText(Path.Combine(engine, @"Shaders\Geometry\Materials\PBRTransparentVertex.hlsl"));

@@ -13,6 +13,13 @@ public sealed class RunOn
     /// <summary>It is told anew once it is off by more than this, in radii.</summary>
     private const double Off = 1 / 32.0;
 
+    /// <summary>The material's number it is told in says something small where it isn't told: what is told stands this much higher, clear of that, and is still fine to a 500th of a radius.</summary>
+    public const float Above = 16384;
+
+    /// <summary>What stands in the material for it (RefractiveIndex, WormholePixel.hlsl).</summary>
+    /// <param name="otherwise">What stands there while the walls go by the world's steps.</param>
+    public static float InMaterial(float? told, float otherwise) => told is { } on ? Above + on : otherwise;
+
     /// <summary>As told last; null while the walls go by the world's steps.</summary>
     public float? Told { get; private set; }
 

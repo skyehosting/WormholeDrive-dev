@@ -69,7 +69,7 @@ internal sealed class FieldMaterial : IDisposable
         if (told == _runsOn || !Citizen)
             return;
         _runsOn = told;
-        TellAnew(b => b.AnimationSpeedFar = told is { } on ? new Vector2(on, 1f) : Vector2.Zero);
+        TellAnew(b => b.RefractiveIndex = Rules.RunOn.InMaterial(told, (float)Surface.Tunnel));
     }
 
     private void TellAnew(Action<SafeZoneFieldMaterialDefinitionObjectBuilder> tell)
@@ -139,7 +139,7 @@ internal sealed class FieldMaterial : IDisposable
     private static SafeZoneFieldMaterialDefinitionObjectBuilder Numbers(EffectSettings settings, Surface surface, float flow, int steps, (float Ahead, float Back) rock, Quaternion? farSky, TunnelPart part)
     {
         var b = DefinitionHelper.CreateObjectBuilder<SafeZoneFieldMaterialDefinitionObjectBuilder>();
-        b.AnimationSpeedFar = Vector2.Zero; // (a tunnel's: RunOn)
+        b.AnimationSpeedFar = Vector2.Zero; // (never anything else: the game's vertex shader moves TexCoordFar by it, by which ours knows where the eye is)
         b.UVScaleFar = Vector2.One;
         b.TransitionCloseDistance = 1e6f;
         b.TransitionFarDistance = 2e6f;
@@ -153,7 +153,7 @@ internal sealed class FieldMaterial : IDisposable
             float[] tint = settings.Colour;
             b.UVScale = new Vector2(tint[0] * tint[0], tint[1] * tint[1]);
             b.HighlightStrength = tint[2] * tint[2];
-            b.RefractiveIndex = (float)surface;
+            b.RefractiveIndex = (float)surface; // (a Citizen tunnel's shader knows what it is without, and is told something else in it: RunOn)
             b.HighlightFalloffPower = flow;
             b.CollisionHighlightDistance = Math.Clamp(steps, 8, 64);
             // The tunnel marches as many steps whatever it is told: there the same number carries how much of the web it is one strand of.
