@@ -155,6 +155,12 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction, SelectedItemOf(nameof(StyleList))]
     public PanelChoice? StylePicked { get => PanelChoice.Named(StyleList, Client.VisualChoices.Style); set { if (value != null) { Client.VisualChoices.Style = value.Name; WebShownChanged(); } } }
 
+    [NoSerialize, NoReplicate, NoCopyPaste, ForceShowInInspector, Group(Visuals), Label("Citizen tunnel detail"), CollectionConfig("", CollectionDisplayMode.NameOnly, CollectionAccessOptions.None, CollectionLayoutMode.Dropdown, enableEmptyItem: false)]
+    public ObservableCollection<PanelChoice> DetailList { get; } = [new(Rules.TunnelDetail.Auto), new(Rules.TunnelDetail.High), new(Rules.TunnelDetail.Low)];
+
+    [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction, SelectedItemOf(nameof(DetailList))]
+    public PanelChoice? DetailPicked { get => PanelChoice.Named(DetailList, Client.VisualChoices.Detail); set { if (value != null) Client.VisualChoices.Detail = value.Name; } }
+
     [NoSerialize, NoReplicate, NoCopyPaste, ForceShowInInspector, NoToolbarAction, Group(Visuals), Label("Tunnel web as the server sets it")]
     public bool WebFromServerShown { get => Client.VisualChoices.FromServer; set { Client.VisualChoices.FromServer = value; WebShownChanged(); } }
 

@@ -95,7 +95,8 @@ internal sealed class WormholeClient : IDisposable
     private TunnelLight? _tunnelLight;
     private ScreenTone? _tone;
     /// <summary>Never shown: it has the game compile the shader as the world loads.</summary>
-    private TunnelView? _warm;
+    private WarmTunnels? _warm;
+    private readonly DetailChoice _detail = new();
     /// <summary>The exit's surroundings, loading in this player's game while they are still on the way.</summary>
     private (Landing Place, double Until)? _ahead;
     private RideView? _ride;
@@ -400,7 +401,7 @@ internal sealed class WormholeClient : IDisposable
             // something is made of the material, seen or not.
             _mouthMaterials ??= MouthMaterials.Create(_effects.Current);
             _tunnelMaterial ??= FieldMaterial.Tunnel(_effects.Current);
-            _warm ??= new TunnelView(_tunnelMaterial);
+            _warm ??= new WarmTunnels(_effects.Current);
             // And what is drawn behind solid things (lightning, the sparks) has a state of its own, which has to be ready when lightning strikes.
             // So has the glass of those who go through, and that has to be ready before they do.
             if (!FieldMaterial.Plain(_effects.Current))
@@ -427,6 +428,7 @@ internal sealed class WormholeClient : IDisposable
             if (ReferenceEquals(item.Session, _session))
                 Receive(item.News);
         Measure(camera);
+        TunnelView.LeftOut = _detail.LeftOut(now, _effects.Current, _ride is { InTunnel: true }, _benchmark != null);
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);
@@ -1288,6 +1290,7 @@ internal sealed class WormholeClient : IDisposable
         Release("the ships that fly on", _fliesOn);
         Release("what was out of the picture", _unseen);
         Release("the benchmark", _benchmark);
+        Release("the tunnel's detail", _detail);
         Release("the ride", _ride);
         Release("the tunnel kept ready", _warm);
         Release("the far end", _ahead?.Place);

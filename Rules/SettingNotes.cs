@@ -164,6 +164,7 @@ public static class SettingNotes
             ("LightStrength", "Light that wormholes cast around them (0 to 10). 0 = off."),
             ("Streamers", "Faint trails behind your ship in the tunnel (0 to 3). 0 = off."),
             ("TunnelStyle", "Server = as the server sets it; Classic = the glowing cloud tube; Citizen = a vast cavern of great chambers with glowing openings. Also in the drive panel."),
+            ("TunnelDetail", "How finely the Citizen tunnel is drawn. Auto = all of it, less while your graphics card can't keep up; High = always all; Low = faster. Also in the drive panel."),
             ("TunnelBranches", "true = the tunnel is one strand of a web: side branches and hard turns (Classic), more openings, lamps and bridges (Citizen)."),
             ("TunnelWeb", "How much of that web you see: how many branches or funnels (0 to 5). 1 = as made, 0 = none."),
             ("WebFromServer", "true = the web as the server sets it, not the two above. Also in the drive panel, under Visuals."),

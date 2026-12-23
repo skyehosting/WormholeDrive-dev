@@ -21,6 +21,8 @@ public sealed class EffectSettings
     public float TunnelWeb { get; set; } = 1f;
     /// <summary>How the tunnel looks on this PC: Server (as the server sets it), Classic or Citizen. Set in the drive panel's Visuals too.</summary>
     public string TunnelStyle { get; set; } = "Server";
+    /// <summary>How finely the Citizen tunnel is drawn: Auto (all of it, less while the graphics card can't keep up), High or Low. Set in the drive panel's Visuals too.</summary>
+    public string TunnelDetail { get; set; } = "Auto";
     /// <summary>
     /// The web as the server sets it (its TunnelWeb and TunnelWebDensity) rather than TunnelBranches and TunnelWeb above. Where a server
     /// doesn't say (one older than 0.8.27), those above count. Set in the drive panel's Visuals too.
@@ -143,6 +145,7 @@ public sealed class EffectSettings
         TunnelWeb = In(TunnelWeb, 0, Rules.TunnelRoute.MostWeb, d.TunnelWeb);
         TunnelStyle = string.Equals(TunnelStyle?.Trim(), Rules.TunnelRoute.AsServer, StringComparison.OrdinalIgnoreCase) || TunnelStyle == null
             ? Rules.TunnelRoute.AsServer : Rules.TunnelRoute.Style(TunnelStyle);
+        TunnelDetail = Rules.TunnelDetail.Named(TunnelDetail);
         TearBend = In(TearBend, 0, 2, d.TearBend);
         Dust = In(Dust, 0, 2, d.Dust);
         LightStrength = In(LightStrength, 0, 10, d.LightStrength);

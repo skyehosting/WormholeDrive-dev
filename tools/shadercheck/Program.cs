@@ -15,6 +15,9 @@ return Proof.Run(Game, args[0]);
 
 static class Proof
 {
+    /// <summary>What each of our states can draw (Only in Game/Effects/FieldMaterial.cs); the first: all there is.</summary>
+    static readonly string[][] Only = [[], ["TUNNEL_OPENING"], ["TUNNEL_CLASSIC"], ["TUNNEL_CITIZEN"], ["TUNNEL_CITIZEN", "TUNNEL_DEEP"], ["TUNNEL_CITIZEN", "TUNNEL_DEEP", "TUNNEL_FAR"]];
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static int Run(string game, string project)
     {
@@ -67,11 +70,13 @@ static class Proof
             }
             Try(DxcShaderStage.Pixel, source, "__PixelShader", With("STAGE_PIXEL"), pass);
             if (!defs.Any(d => d.Name == "PASS_TRANSPARENT")) continue;
-            Try(DxcShaderStage.Pixel, source, "__PixelShader", With("STAGE_PIXEL", "FLAT_SHADING", "FSR_MASKS", "WRITE_MOTION_VECTOR"), pass + " as ours");
+            foreach (string[] only in Only)
+                Try(DxcShaderStage.Pixel, source, "__PixelShader", With(["STAGE_PIXEL", "FLAT_SHADING", "FSR_MASKS", "WRITE_MOTION_VECTOR", .. only]), $"{pass} as ours {only.LastOrDefault()}");
             Try(DxcShaderStage.Vertex, vertex, "__VertexShader", With("STAGE_VERTEX", "FLAT_SHADING", "FSR_MASKS", "WRITE_MOTION_VECTOR"), pass + " as ours");
             // The mask: the same surface drawn into the scene.
-            DxcDefine[] Mask(string at) => [.. With(at, "PASS_UNLIT", "FLAT_SHADING", "FSR_MASKS", "WRITE_MOTION_VECTOR", "PIXEL_SHADER_DEPTH_OFFSET").Where(d => d.Name is not ("PASS_TRANSPARENT" or "PRECOMPUTED_LIGHT_SHADOW_TRANSFORMS"))];
-            Try(DxcShaderStage.Pixel, source, "__PixelShader", Mask("STAGE_PIXEL"), pass + " as the mask");
+            DxcDefine[] Mask(params string[] at) => [.. With(["PASS_UNLIT", "FLAT_SHADING", "FSR_MASKS", "WRITE_MOTION_VECTOR", "PIXEL_SHADER_DEPTH_OFFSET", .. at]).Where(d => d.Name is not ("PASS_TRANSPARENT" or "PRECOMPUTED_LIGHT_SHADOW_TRANSFORMS"))];
+            foreach (string[] only in Only)
+                Try(DxcShaderStage.Pixel, source, "__PixelShader", Mask(["STAGE_PIXEL", .. only]), $"{pass} {only.LastOrDefault()} as the mask");
             Try(DxcShaderStage.Vertex, vertex, "__VertexShader", Mask("STAGE_VERTEX"), pass + " as the mask");
         }
         Console.WriteLine($"{ok} compiled, {bad} failed"); return bad;
