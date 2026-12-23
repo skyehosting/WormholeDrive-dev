@@ -87,9 +87,8 @@ sealed class Client
         _wideAt = now;
         Way line = leg == Leg.Before ? _world.Entrance : leg == Leg.Lane ? new Way(TransitLanes.PositionOf(self.Lane), _world.Entrance.Axis) : _world.Exit;
         double settle = leg == Leg.Lane ? _settling.At(t, dt, told ? Me.Seconds : 3600, _fly && Fly.Squeezes) : 1;
-        // (RideView.InLane: the tunnel drifts from where the ship went in to the middle of it. And, with a server that keeps a ship's own place, in the last
-        // seconds to where it comes out.)
-        Way drawn = leg == Leg.Lane ? line with { Middle = line.Place(0, Me.WentIn * -(1 - settle) - _world.OutAside(Me) * Smooth(3, 0, Me.Seconds - t)) } : line;
+        // (RideView.InLane: the tunnel drifts from where the ship went in to the middle of it, and in the last seconds to where it comes out.)
+        Way drawn = leg == Leg.Lane ? line with { Middle = line.Place(0, PlaceAcross.TunnelFrom(Me.WentIn, _world.OutAside(Me), settle, Me.Seconds - t)) } : line;
         _self = line.Along(self.At);
         double eye = _self + FromMiddle;
         Opens = leg == Leg.Before && _eye < 0 && eye >= 0;
@@ -99,7 +98,7 @@ sealed class Client
             Entrance = _world.Entrance, Radius = r, Wide = _wide, Aboard = Me.BegunAt + _late <= now, EyesIn = leg == Leg.Lane || leg == Leg.Before && eye > 0 && Me.BegunAt + _late <= now || leg == Leg.After && eye < 0 && told,
             // (Which opening is the exit they only know from the news of their own trip.)
             Exit = told && (_world.Ships.Any(s => !double.IsNaN(s.OutAt)) || leg == Leg.After) ? _world.Exit : null, ExitRadius = r2,
-            Seconds = told ? Me.Seconds : double.NaN, Left = told ? Me.Seconds - t : double.NaN, SpeedOut = told ? Me.ExitSpeed : 100, Ahead = told ? _world.AheadOf(Me) : 0,
+            Seconds = told ? Me.Seconds : double.NaN, Left = told ? Me.Seconds - t : double.NaN, SpeedOut = told ? Me.ExitSpeed : 100, Ahead = told ? _world.AheadOf(Me) : 0, Place = told && _world.KeepsPlaces ? _world.OutAside(Me) : null,
             ExitDrawn = leg == Leg.Lane && Me.Flight is { } f ? f.Exit(t) : double.PositiveInfinity, EntranceDrawn = leg == Leg.Lane && told ? Me.Flight!.Entrance(t) : double.NaN, Gate = _world.Gate,
         };
         _exitOwn = told && (!_over || _own || Fly.HoldsExit);

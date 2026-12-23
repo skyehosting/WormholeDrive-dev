@@ -50,6 +50,8 @@ public sealed class Trail(Leg leg)
     /// <summary>When it was taken into its lane through this opening, and how fast it flew then; when it was let out. NaN where this game wasn't there to see it.</summary>
     public double TakenAt { get; private set; } = double.NaN;
     public double SpeedIn { get; private set; } = double.NaN;
+    /// <summary>Where across that opening it was then, and up from its middle (<see cref="PlaceAcross"/>). Good where <see cref="TakenAt"/> is.</summary>
+    public Vector3D WentInAt { get; private set; }
     public double OutAt { get; private set; } = double.NaN;
     public double SpeedOut { get; private set; } = double.NaN;
 
@@ -67,7 +69,7 @@ public sealed class Trail(Leg leg)
         else if (Moved && lane >= 0)
         {
             (TakenAt, SpeedIn) = Leg == Leg.Before && (radius is not { } r || WentIn(Was, entrance, r)) ? (now, Math.Max(1, Vector3D.Dot(Was.Speed, entrance.Axis))) : (double.NaN, double.NaN);
-            (Leg, OutAt) = (Leg.Lane, double.NaN);
+            (Leg, OutAt, WentInAt) = (Leg.Lane, double.NaN, entrance.Aside(Was.At));
         }
         else if (Moved)
             (Leg, OutAt, SpeedOut) = (Leg.Elsewhere, now, double.NaN);

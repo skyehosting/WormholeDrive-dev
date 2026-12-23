@@ -3,6 +3,7 @@ using System.Globalization;
 using Eyes;
 using WormholeDrive.Rules;
 
+bool middle = args.Contains("middle"); // with a server from before 0.9.6: all come out through the middle
 string Arg(string name, string other) => args.FirstOrDefault(a => a.StartsWith(name + "="))?[(name.Length + 1)..] ?? other;
 switch (args.FirstOrDefault() ?? "all")
 {
@@ -11,9 +12,9 @@ switch (args.FirstOrDefault() ?? "all")
     default: All(int.Parse(Arg("count", "100")), Arg("family", ""), int.Parse(Arg("start", "0"))); break;
 }
 
-static void One(string family, int n, bool fly)
+void One(string family, int n, bool fly)
 {
-    Play p = new Play(Cases.Make(family, n), fly).Run();
+    Play p = new Play(Cases.Make(family, n, middle), fly).Run();
     Console.WriteLine(p.Case.Told + (p.Touched ? $"  [SHIPS IN EACH OTHER IN TRUTH from {p.TouchedAt:0.0}]" : ""));
     foreach ((Game g, Watcher w) in p.Pairs)
         foreach ((string kind, Fault f) in w.Faults)
@@ -22,9 +23,9 @@ static void One(string family, int n, bool fly)
     foreach (Game g in p.Games) foreach (string s in g.Log) Console.WriteLine("  " + s);
 }
 
-static void Trace(string family, int n, string eye, string of, double from, double to, double step, bool fly)
+void Trace(string family, int n, string eye, string of, double from, double to, double step, bool fly)
 {
-    var p = new Play(Cases.Make(family, n), fly);
+    var p = new Play(Cases.Make(family, n, middle), fly);
     double next = from;
     p.Each = (g, now) =>
     {
@@ -50,7 +51,7 @@ void All(int count, string only, int start)
             foreach (bool fly in new[] { true, false })
             {
                 Play p;
-                try { p = new Play(Cases.Make(family, n), fly).Run(); }
+                try { p = new Play(Cases.Make(family, n, middle), fly).Run(); }
                 catch (Exception ex) { Interlocked.Increment(ref failed); found.Add(("THREW", fly, 1, n, "", ex.ToString().Split('\n')[0] + ex.StackTrace?.Split('\n')[0], 0)); continue; }
                 if (p.Touched) { Interlocked.Increment(ref touched); break; }
                 foreach ((Game g, Watcher w) in p.Pairs)
@@ -75,7 +76,7 @@ void All(int count, string only, int start)
         if (args.Contains("list"))
         {
             foreach (var f in found.Where(f => f.Fly && f.Kind == Arg("kind", "")).OrderByDescending(f => f.Worst).Take(int.Parse(Arg("top", "20"))))
-                Console.WriteLine($"   {f.Number} {f.Who} {f.Worst:0.0} {f.When}\n        {Cases.Make(family, f.Number).Told}");
+                Console.WriteLine($"   {f.Number} {f.Who} {f.Worst:0.0} {f.When}\n        {Cases.Make(family, f.Number, middle).Told}");
             continue;
         }
         foreach (var kind in found.GroupBy(f => f.Kind).OrderBy(g => g.Key))

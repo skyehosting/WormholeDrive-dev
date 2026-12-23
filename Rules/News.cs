@@ -60,8 +60,20 @@ public sealed record MouthNews(long Id, Spot Centre, Spot Axis, double Radius, M
     public bool Dark { get; init; }
     /// <summary>The lights of ships near it flicker and dim as it tears open (its drive's panel allows it).</summary>
     public bool Flicker { get; init; }
+    /// <summary>
+    /// How many seconds it takes to form. Null: as long as every other. A game older than 0.9.6 knows nothing of this, so <see cref="Age"/> and
+    /// <see cref="ClosesAt"/> are told so much higher (<see cref="Ahead"/>) that there too it stands open at the right moment.
+    /// </summary>
+    public double? Opening { get; init; }
+
+    /// <summary>By how many seconds the ages told of one that takes so long to form are ahead of its own.</summary>
+    public static double Ahead(double? opening) => opening is { } takes ? MouthCycle.ShipOpeningSeconds - takes : 0;
+
+    /// <summary>With its own ages, for a game that knows how long it takes.</summary>
+    public MouthNews AsItIs() => this with { Age = Age - Ahead(Opening), ClosesAt = ClosesAt - Ahead(Opening) };
 }
 
+/// <param name="ClosesAt">Told ahead like the opening's own (<see cref="MouthNews.Opening"/>).</param>
 public sealed record MouthClosing(long Id, double ClosesAt);
 
 /// <summary>A ship's nose has just broken a mouth's surface, going in or coming out. At: the middle of the ship.</summary>
@@ -104,12 +116,18 @@ public sealed record RideNews(long Id, int Lane, Spot Axis, long Entrance, long 
     public double Start { get; init; }
     /// <summary>The player has crossed over to this ship inside the tunnel: their trip goes on, only its end is another.</summary>
     public bool Changed { get; init; }
+    /// <summary>Its tunnel has been shut, and an opening forms for it alone, through which it comes out on the way (told with <see cref="Changed"/>).</summary>
+    public bool Shut { get; init; }
+    /// <summary>The number of a trip once it is bound for another end: another one, so that the players' games ease over to it, and the same way through the tunnel (<see cref="TunnelRoute"/>), which goes by its last four bits.</summary>
+    public static long Again(long id) => id | 1L << 40;
     /// <summary>Someone on their own, without a ship.</summary>
     public bool Alone { get; init; }
     /// <summary>The server flies the ship through the tunnel itself (<see cref="TunnelFlight"/>): the view isn't turned as well.</summary>
     public bool Flies { get; init; }
     /// <summary>Where it will come out. The exit itself may not be open yet.</summary>
     public Spot? ExitAt { get; init; }
+    /// <summary>Where across that exit (X) and up (Y) from its middle the ship comes out (<see cref="PlaceAcross"/>). Null: through the middle, as from a server older than 0.9.6.</summary>
+    public Spot? Place { get; init; }
     /// <summary>Whether the pilot can leave early by holding the throttle.</summary>
     public bool Steers { get; init; } = true;
     /// <summary>The ship is too wide to pass a bridge: there are none in its tunnel.</summary>

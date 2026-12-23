@@ -44,6 +44,8 @@ public sealed class FlownShip(Leg leg)
     public bool Shown { get; set; }
     /// <summary>It is within sight in the lane, or was as the player was let out.</summary>
     public bool InSight { get; set; }
+    /// <summary>Its place across the exit, as far as anybody knows it (<see cref="PlaceAcross"/>).</summary>
+    public Vector3D? Place { get; set; }
     /// <summary>Nobody was in its lane as it was taken in.</summary>
     public bool Led { get; set; }
 
@@ -98,6 +100,7 @@ public sealed class FlownShip(Leg leg)
     {
         Way? line = m.LineOf(Trail);
         double own = line?.Along(At(m)) ?? 0, speed = SpeedOf(m);
+        Vector3D? place = null;
         bool lands = false, there = false, stays = m.Mine.Leg == Leg.Lane && Trail.Leg == Leg.Before && !Comes(m);
         switch (m.Mine.Leg, Trail.Leg)
         {
@@ -109,7 +112,10 @@ public sealed class FlownShip(Leg leg)
             case (Leg.Lane, Leg.Before) when Comes(m):
             case (Leg.Lane, Leg.Lane) when m.Together(Trail):
                 if (Parts(m, _along, outAt))
+                {
                     DrawsApart(m, outAt);
+                    place = Trail.Leg == Leg.Lane ? Place : null;
+                }
                 else if (Trail.Leg == Leg.Lane)
                     lands = InLane(m, own, speed, outAt, out there);
                 else
@@ -158,7 +164,7 @@ public sealed class FlownShip(Leg leg)
         // (The server may let them out the other way round than they went in. Then the picture gets to its ship round the player's own, not through it.)
         double truly = own - m.Self;
         bool round = late && truly * _along.At < 0 && Math.Abs(truly) > others[^1].Clear(Trail.Seen);
-        bool aside = _aside.Step(m, _was.At, _along.At, Trail.Seen, line, At(m), lands && !double.IsNaN(_landsAt) ? Math.Max(_landsAt - m.Now, 0) : null, late, round, late ? others : [.. others.Take(others.Count - 1), .. later, others[^1]]);
+        bool aside = _aside.Step(m, _was.At, _along.At, Trail.Seen, line, At(m), place, lands && !double.IsNaN(_landsAt) ? Math.Max(_landsAt - m.Now, 0) : null, late, round, late ? others : [.. others.Take(others.Count - 1), .. later, others[^1]]);
         Swings(m, lands);
         _facing.Step(m.Dt, m.Me.Drawn, line, Trail.Seen.Turn, Trail.Moved || m.Mine.Moved);
         double apart = Math.Abs(m.Line.Along(Trail.Seen.At) - m.Self - _along.At);

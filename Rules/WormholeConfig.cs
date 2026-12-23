@@ -8,7 +8,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 23;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing
+    private const int Newest = 24;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -229,6 +229,8 @@ public sealed record WormholeConfig
     public bool SwitchedOffCools { get; init; } = true;
     /// <summary>What shuts a tunnel on everybody inside: "switch" = the drive's own switch and the button, "button" = only the button, "off" = nothing does.</summary>
     public string TunnelShutdown { get; init; } = ShutdownRight.BySwitch;
+    /// <summary>How long the openings take to form through which everybody comes out whose tunnel is shut. 0: they are out at once, in a flash.</summary>
+    public double ShutdownExitSeconds { get; init; } = 3;
     /// <summary>Only one drive works on a ship, however many are built into it.</summary>
     public bool OneDrivePerShip { get; init; } = true;
 
@@ -385,6 +387,7 @@ public sealed record WormholeConfig
             TunnelWebDensity = In(TunnelWebDensity, 0, 5, d.TunnelWebDensity),
             TunnelStyle = TunnelRoute.Style(TunnelStyle),
             TunnelShutdown = ShutdownRight.Setting(TunnelShutdown),
+            ShutdownExitSeconds = ShutdownExitSeconds <= 0 ? 0 : In(ShutdownExitSeconds, 1, 10, d.ShutdownExitSeconds),
             RebuildSeconds = In(RebuildSeconds, 0, 120, d.RebuildSeconds),
             StationGateMetres = In(StationGateMetres, 5, 1000, d.StationGateMetres),
             StationGateMarginMetres = In(StationGateMarginMetres, 0, 5000, d.StationGateMarginMetres),

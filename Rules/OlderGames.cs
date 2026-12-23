@@ -17,6 +17,9 @@ public sealed class OlderGames(double wait = 30)
 
     public void SaidHello(long player) => _greeted.Remove(player);
 
+    /// <summary>Whether a player is known to play with an older one.</summary>
+    public bool Has(long player) => _told.Contains(player);
+
     /// <summary>Those whose time is up now, each once.</summary>
     public IReadOnlyList<long> Due(double now)
     {

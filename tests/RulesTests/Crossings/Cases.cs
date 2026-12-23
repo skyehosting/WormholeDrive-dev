@@ -207,6 +207,15 @@ static class Cases
                 w.JoinsAt = joins;
                 return w;
             });
+        // A big ship in the middle, with others below it, beside it and behind it: each comes out where it went in.
+        foreach ((string to, double out1, bool gate) in new[] { ("a ship's exit", 120.0, false), ("a gate", 120, true), ("a smaller gate", 80, true) })
+            foreach (double v in new[] { 55.0, 120 })
+                yield return ($"with a big ship, to {to}, {v} m/s", () =>
+                {
+                    var w = new Crossing(120, 20, gate, turnedBy: gate ? 95 : 0, exitRadius: out1);
+                    w.Ships.AddRange([Ship("A", "carrier", v, -4 * v), Ship("B", "fighter", v, -4 * v - 200, 0, -72), Ship("C", "fighter", v, -4 * v - 260, 80, 10), Ship("D", "hauler", v, -4 * v - 600 - 60, -20, 0)]);
+                    return w;
+                });
         // The escorts of the drive's panel (Escorts.cs): the leader beside the player with its stern at the player's bow, the follower 40 m behind; both go in at 55 m/s, and fly straight on for 8 s behind the exit.
         yield return ("escorts, a ship's wormhole", () => World(30, 20, false, Server.Today, Ship("A", "fighter", 55, -200, 3, 0), Ship("B", "fighter", 55, -200 - 15 - 15), Ship("C", "fighter", 55, -200 - 30 - 15 - 40, -2, 1)));
         yield return ("escorts, a gate of 6 s", () => World(50, 6, true, Server.Today, Ship("A", "fighter", 55, -200, 3, 0), Ship("B", "hauler", 55, -200 - 15 - 15), Ship("C", "fighter", 55, -200 - 30 - 90 - 40, -2, 1)));

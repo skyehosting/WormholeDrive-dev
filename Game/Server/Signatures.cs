@@ -86,7 +86,7 @@ internal sealed class Signatures
     /// <summary>Somebody is out of a tunnel: at its exit, or before it.</summary>
     public void Out(Trip trip, Vector3D at) => Safely("a trip's end", () =>
     {
-        if (!trip.Early && trip.ExitMouth is { } exit)
+        if (!trip.Early && trip.Before == null && trip.ExitMouth is { } exit)
             _watch.CameOut(exit.Id, exit.Door.Centre);
         List<(string Key, string Name)> party = trip.Group.People.Where(p => !p.Gone() && KeyOf(p) != null).DistinctBy(KeyOf).Select(p => (KeyOf(p)!, NameOf(p))).ToList();
         Wormhole? tunnel = trip.Before ?? trip.Hole;

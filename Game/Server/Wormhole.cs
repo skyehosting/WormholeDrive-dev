@@ -83,6 +83,17 @@ internal sealed class Wormhole
         return hole;
     }
 
+    /// <summary>An exit alone, for one party whose tunnel has been shut. It is nobody's, and nothing can end it any more.</summary>
+    public static Wormhole Out(long id, Wormhole shut)
+    {
+        var hole = new Wormhole(id, null, null, 0) { DarkSeconds = shut.DarkSeconds, OutOnly = true };
+        hole.End.Take(EndCause.Shut);
+        return hole;
+    }
+
+    /// <summary>It is no more than an exit (<see cref="Out"/>).</summary>
+    public bool OutOnly { get; private init; }
+
     /// <summary>How long the dark passage lasts; null for an ordinary wormhole.</summary>
     public double? DarkSeconds { get; private init; }
 

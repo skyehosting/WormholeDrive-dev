@@ -99,6 +99,7 @@ internal sealed class WormholeServer
         _space = new Space(session, _planets, Standing, GateFaces, ExitWays);
         _trips = new TripRunner(session, () => Rules, _news, _watch, journal, _untouched, new Dropouts(_planets, _space, _news, _untold = journal.Untold));
         _trips.Reopen = Reopen;
+        _trips.OpenOut = OpenOut;
         _opener = new ShipOpener(session, () => Rules, _planets) { Standing = Standing, Space = _space };
         _exits = new ExitWatch(session, () => Rules, _space);
         _gates = new GateLinks(session, () => Rules, _planets) { Standing = Standing };
@@ -131,6 +132,7 @@ internal sealed class WormholeServer
         _people = new WhoIsWhere(session);
         _access = new DriveAccess(session);
         _requests = new Requests(session, _people, _access, _news);
+        _trips.OlderAboard = group => _news.Players(group.People).Any(_requests.Older);
         _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
         _places.Told += (drive, text) => Tell(drive, text, good: true);
         (_places.Gates.Holding, _places.Gates.ComesBack) = (Holding, name => _gatesAgain.Left(name, _now));
@@ -279,7 +281,7 @@ internal sealed class WormholeServer
             Guard("station gates", () => _stationGates.Tick(now));
         Guard("escorts", () => _escorts.Tick(now, seconds, _holes));
         Guard("mouths", () => _watch.Tick(_holes.SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting).SelectMany(m => m.Back is { } back ? new[] { m, back } : [m]).ToList(), now));
-        Guard("ring edge", () => _edge.Tick(_holes.SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting).ToList(), now));
+        Guard("ring edge", () => _edge.Tick(_holes.Where(h => !h.OutOnly).SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting).ToList(), now));
         Guard("boarding", () => _boarding.Tick(now, seconds));
         if (Rules.WarheadsCollapse)
             Guard("warheads", () => _warheads.Tick(_holes, _trips.HoleOf, now));
@@ -856,7 +858,7 @@ internal sealed class WormholeServer
             drive.Changed = true;
         }
         mouth.Cycle.CloseAt(age);
-        _news.ToAll(new News { Closing = new MouthClosing(mouth.Id, mouth.Cycle.ClosesAt) });
+        _news.ToAll(new News { Closing = mouth.Closes });
     }
 
     /// <summary>What opening a gate does to the cores of its two drives: half of this to each.</summary>
@@ -1087,16 +1089,16 @@ internal sealed class WormholeServer
             // A dark way is its own party's alone: its exit shuts once they are out, though the back they went in by stays (a
             // station gate's never closes), so it goes by its exit alone.
             bool dark = hole.DarkSeconds != null && hole.Mouths.Count == 2;
-            if (!hole.IsGate && hole.Mouths.Count == 2 && hole.Riding == 0)
+            if ((!hole.IsGate && hole.Mouths.Count == 2 || hole.OutOnly) && hole.Riding == 0)
             {
-                Mouth entrance = hole.Mouths[0], exit = hole.Mouths[1];
-                bool done = dark || entrance.Cycle.PhaseAt(entrance.Age(now)) == MouthPhase.Closed;
+                Mouth entrance = hole.Mouths[0], exit = hole.Mouths[^1];
+                bool done = dark || hole.OutOnly || entrance.Cycle.PhaseAt(entrance.Age(now)) == MouthPhase.Closed;
                 if (done && exit.Waiting)
                     exit.CallOff();
                 else if (done && double.IsPositiveInfinity(exit.Cycle.ClosesAt))
                 {
                     exit.Cycle.CloseAt(exit.Age(now) + ShipExitLinger);
-                    _news.ToAll(new News { Closing = new MouthClosing(exit.Id, exit.Cycle.ClosesAt) });
+                    _news.ToAll(new News { Closing = exit.Closes });
                 }
             }
             bool gone = dark ? hole.Mouths[1].Cycle.PhaseAt(hole.Mouths[1].Age(now)) == MouthPhase.Closed : hole.Closed(now);
@@ -1189,6 +1191,21 @@ internal sealed class WormholeServer
         ShowOrWait(exit);
         _holes.Add(hole);
         return (entrance, exit);
+    }
+
+    /// <summary>
+    /// An opening forms for one party alone, whose tunnel has been shut: they come out of it, nobody goes in, and it closes behind them.
+    /// Null if another stands too near; those of others who drop out beside them don't count, for their places are kept apart (<see cref="DropSpots"/>).
+    /// </summary>
+    private Mouth? OpenOut(Wormhole shut, Vector3D centre, Vector3D axis, double radius, double opens)
+    {
+        if (!Apart.Clear(centre, radius, _holes.Where(h => !h.OutOnly).SelectMany(h => h.Mouths).Where(m => !m.Dark && m.Cycle.PhaseAt(m.Age(_now)) != MouthPhase.Closed).Select(m => (m.Door.Centre, m.Cycle.Radius))))
+            return null;
+        Wormhole hole = Wormhole.Out(_nextId++, shut);
+        Mouth exit = hole.Add(_nextId++, centre, axis, new MouthCycle(radius, opens, double.PositiveInfinity, MouthCycle.ShipClosingSeconds, Seeds.Next(64)), MouthKind.Exit, _now);
+        _holes.Add(hole);
+        Broadcast(exit);
+        return exit;
     }
 
     private void TurnAway(Travellers group, string why) =>

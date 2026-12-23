@@ -106,6 +106,7 @@ internal sealed class ShipsFlyOn : IDisposable
             Left = ride?.InLaneNow?.Left ?? double.NaN,
             SpeedOut = trip?.SpeedOut ?? 100,
             Ahead = trip?.Ahead ?? 0,
+            Place = trip?.Place,
             Tunnel = trip?.Still is { } course ? trip.SpeedIn - course.SpeedIn : null,
         }, others);
 
