@@ -298,9 +298,9 @@ internal sealed class WormholeServer
         Guard("one drive", OneEach);
         Guard("shared gates", CloseUnshared);
         foreach (WormholeDriveComponent drive in _drives)
-            if (!_priced.TryGetValue(drive, out var last) || last.Km != drive.JumpKm || last.Open != drive.OpenSeconds || GateLinks.OnStation(drive) || now - last.At > PriceEvery)
+            if (_opener.Next(drive).Kilometres is var next && (!_priced.TryGetValue(drive, out var last) || last.Km != next || last.Open != drive.OpenSeconds || GateLinks.OnStation(drive) || now - last.At > PriceEvery))
             {
-                _priced[drive] = (drive.JumpKm, drive.OpenSeconds, now - PriceEvery * 0.5 * Seeds.NextDouble()); // (not all of them in the same frame)
+                _priced[drive] = (next, drive.OpenSeconds, now - PriceEvery * 0.5 * Seeds.NextDouble()); // (not all of them in the same frame)
                 Guard("price", () => drive.NeededKwh = Needed(drive));
             }
         // A gate whose drive was unloaded, ground down or replaced is closed; ships already inside still come out.
@@ -325,7 +325,7 @@ internal sealed class WormholeServer
     }
 
     /// <summary>When each drive's jump was last priced, and for how far. Measuring a ship goes through all that is docked to it.</summary>
-    private readonly Dictionary<WormholeDriveComponent, (float Km, float Open, double At)> _priced = new();
+    private readonly Dictionary<WormholeDriveComponent, (double Km, float Open, double At)> _priced = new();
     /// <summary>What the wormhole each ship's drive is set to costs.</summary>
     private readonly Dictionary<WormholeDriveComponent, JumpQuote> _quotes = new();
     private const double PriceEvery = 5;
@@ -1139,7 +1139,7 @@ internal sealed class WormholeServer
         }
         else
         {
-            double km = Math.Clamp(drive.JumpKm, rules.ShipMinKm, rules.ShipMaxKm);
+            double km = _opener.Next(drive).Kilometres;
             text.AppendLine($"Jump {km:N0} km, about {Rules.TripSeconds(km):0} s inside.");
             if (_quotes.GetValueOrDefault(drive) is { } quote)
             {

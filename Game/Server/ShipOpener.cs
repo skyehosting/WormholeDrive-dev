@@ -60,7 +60,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         if (width * rules.MouthScale > rules.MaxMouthMetres)
             return Fail($"The ship is too large for this drive: it needs a wormhole {width * rules.MouthScale:0} m wide, and {rules.MaxMouthMetres:0} m is the most it can open.", out why);
         double radius = MouthRadius(ship, rules);
-        double km = Kilometres(drive, rules);
+        double km = Next(drive).Kilometres;
 
         foreach (PlanetReach planet in planets.All(now))
             if ((ship.Centre - planet.Centre).Length() < planet.GravityRadius)
@@ -85,8 +85,8 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         return true;
     }
 
-    private static double Kilometres(WormholeDriveComponent drive, WormholeConfig rules) =>
-        double.IsFinite(drive.JumpKm) ? Math.Clamp(drive.JumpKm, rules.ShipMinKm, rules.ShipMaxKm) : rules.ShipMinKm;
+    /// <summary>How far a drive's next jump goes: price, charging, coolant, panel and the jump itself all ask this.</summary>
+    public NextJump Next(WormholeDriveComponent drive) => NextJump.Ahead(drive.JumpKm, config().For(drive.Size));
 
     private static double MouthRadius(ShipProfile ship, WormholeConfig rules) => Math.Max(rules.MinMouthMetres, Math.Max(ship.Width, 2) * rules.MouthScale) / 2;
 
@@ -96,7 +96,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         WormholeConfig rules = config().For(drive.Size);
         // (The ship and what is joined to it: looking for whoever floats about aboard means going through every grid in the world.)
         ShipProfile ship = Travellers.Joined(session, drive.Grid.Entity).Measure(Heading(drive));
-        return JumpQuote.For(rules, Kilometres(drive, rules), Math.Min(rules.MaxMouthMetres, 2 * MouthRadius(ship, rules)), drive.OpenSeconds);
+        return JumpQuote.For(rules, Next(drive).Kilometres, Math.Min(rules.MaxMouthMetres, 2 * MouthRadius(ship, rules)), drive.OpenSeconds);
     }
 
     /// <summary>Plans whose far end is ready. Each is opened by the caller, or dropped if the ship can't pay any more.</summary>
