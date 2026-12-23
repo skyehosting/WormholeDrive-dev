@@ -1,4 +1,5 @@
 using System.Reflection;
+using Keen.Game2.Simulation.GameSystems.FastTravel;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Data;
 using Keen.VRage.Core.Game.Systems;
@@ -11,11 +12,15 @@ using WormholeDrive.Rules;
 
 namespace WormholeDrive.Game.Server;
 
-/// <summary>Queue exactly one crossing for a docked assembly. Only pose and motion writes
-/// run inside the physics sequence. Trip bookkeeping remains in Session.Update.</summary>
-internal sealed class DockedMove(DockedGrids assembly, double queuedAt, Action<double>? landed)
+/// <summary>
+/// Moves a ship with all that is docked, hinged or locked to it as one, the way the game's own fast travel does
+/// (FastTravelServerSessionComponent.Teleport): everybody's place is known against one point, and all are put there in the same step
+/// of the world, the one the game made for this, before its grids, characters and physics have their turn. What sits rigidly on the
+/// ship gets the place it had as they went in. The trip's own books are kept in Session.Update.
+/// </summary>
+internal sealed class DockedMove(DockedGrids? assembly, double queuedAt, Action<double>? landed)
 {
-    public DockedGrids Assembly => assembly;
+    public DockedGrids? Assembly => assembly;
     public Action<double>? Landed => landed;
     public bool Done { get; private set; }
     public Exception? Failure { get; private set; }
@@ -29,88 +34,89 @@ internal sealed class DockedMove(DockedGrids assembly, double queuedAt, Action<d
         if (now - queuedAt is >= 0 and < 1)
             return true;
         Cancel();
-        Failure = new TimeoutException("The shared-motion phase did not run in time.");
+        Failure = new TimeoutException("The game's step for moving ships did not come in time.");
         return false;
     }
 
     private const BindingFlags InstanceField = BindingFlags.NonPublic | BindingFlags.Instance;
     private static readonly FieldInfo? Current = typeof(Scene).GetField("_currentJobGroupIndex", InstanceField);
 
-    // Resolve the group from this scene's actual job order. Never assume that an index
-    // from another world, a client scene or a previous version is still correct.
-    internal static int Resolve(Scene scene)
-    {
-        Type Phase(string name) => typeof(IPhysics).Assembly.GetType("Keen.VRage.Physics.Havok." + name, true)!;
-        int Before(string name) => scene.GetSequenceIndicesOf(Phase(name)).End;
-        int After(string name) => scene.GetSequenceIndicesOf(Phase("PhysicsUpdate+On" + name)).Begin;
-        if (Current?.FieldType != typeof(int) ||
-            typeof(Scene).GetField("_jobGroupNames", InstanceField)?.GetValue(scene) is not string[] names)
-            return -1;
-        return Docking.Slot(Before("PhysicsUpdate+OnProcessSharedMotionChanges"), names.Length,
-            [Before("PhysicsUpdate+OnProcessMotionTypeChanges"), Before("Constraints.HavokConstraintManager+OnUpdateSharedMotionConstraints")],
-            [After("CollectMutatedBodies"), After("UpdateStaticBodyClusters"), After("UpdateBodyClusters"),
-             After("CollectDataForBodies"), After("CollectMassProperties"), After("CollectChangesForDynamicBodies"),
-             After("CollectDataForDynamicBodies"), After("ApplyDataForSharedMotionDynamicBodies"),
-             After("ApplySharedMotionImpulses"), After("Step")]);
-    }
-
     private static bool _missing;
 
-    /// <summary>Whether this version of the game has the step such a move waits for. Without it docked ships go through as they did
-    /// before there was one (<see cref="Travellers.Move"/>): perhaps a little shifted, but they go.</summary>
+    /// <summary>Whether this world has the step fast travel uses. Without it ships go through as they did before
+    /// (<see cref="Travellers.Move"/>): perhaps a little shifted, but they go.</summary>
     internal static bool Possible(Session session)
     {
         try
         {
-            if (Resolve(session.Scene) >= 0)
+            if (session.Scene.GetSequenceIndicesOf(typeof(FastTravelUpdate.Teleport)).Begin >= 0)
                 return true;
+            Missing("not in this world's order of work");
         }
         catch (Exception ex)
         {
             Missing(ex.Message);
-            return false;
         }
-        Missing("not in this scene's order of work");
         return false;
     }
 
     private static void Missing(string why)
     {
         if (!_missing)
-            SE2Core.Log.Write($"Docked ships go through the simple way: the physics step that keeps them in place wasn't found ({why}).");
+            SE2Core.Log.Write($"Docked ships go through the simple way: the game's step for moving ships wasn't found ({why}).");
         _missing = true;
     }
 
+    /// <summary>For the repair in the player's game (<see cref="Client.DockRepair"/>): whether this is the very moment it asked for.</summary>
     internal static bool CanWrite(Session session, Scene scene, int slot) =>
         Docking.CanWrite(ReferenceEquals(session.Scene, scene), session.IsUnloading,
-            scene.IsCurrentThreadDCS(), slot, Current!.GetValue(scene) is int index ? index : -1);
+            scene.IsCurrentThreadDCS(), slot, Current?.GetValue(scene) is int index ? index : -1);
 
     public WorldTransform Queue(Session session, Travellers group, WorldTransform from, WorldTransform to,
         Vector3 velocity, IReadOnlyCollection<Entity>? adrift)
     {
-        var scene = session.Scene;
-        int slot = Resolve(scene);
-        if (slot < 0)
-            throw new InvalidOperationException("Cannot identify the shared-motion phase of this scene.");
         var target = (RelativeTransform)WorldTransform.GetRelativeTransform(group.Root.Data.GetWorldTransform(), from) * to;
         var members = group.Members.Where(e => !e.Gone() && e.Data.Has<WorldTransform>()).ToArray();
-        new Scene.DCSToken(scene, slot).OnCompleted(() =>
+        InItsStep(session, group, members, () => Apply(group, members, target, velocity, adrift));
+        return target;
+    }
+
+    /// <summary>
+    /// Puts what sits rigidly on the ship back where it sat. The ship itself isn't moved, nothing is pushed, and all go on exactly as
+    /// fast as the ship does where they are: so this can't set anything drifting.
+    /// </summary>
+    public void PutBack(Session session, Travellers group)
+    {
+        if (assembly == null)
+            return;
+        InItsStep(session, group, assembly.Members.ToArray(), () =>
+        {
+            var root = group.Root.Data.GetWorldTransform();
+            foreach (Entity e in assembly.Members)
+                if (e != group.Root)
+                    e.Data.Teleport(assembly.Destination(e, root, e.Data.GetWorldTransform()));
+        });
+    }
+
+    private void InItsStep(Session session, Travellers group, Entity[] members, Action move)
+    {
+        var scene = session.Scene;
+        scene.MoveToDCS<FastTravelUpdate.Teleport>().OnCompleted(() =>
         {
             if (_cancelled || Done)
                 return;
             try
             {
-                if (!CanWrite(session, scene, slot))
-                    throw new InvalidOperationException("Stale or out-of-phase docked crossing.");
+                if (!ReferenceEquals(session.Scene, scene) || session.IsUnloading || !scene.IsCurrentThreadDCS())
+                    throw new InvalidOperationException("The world is closing.");
                 if (!members.All(e => !e.Gone() && session.IsEntityInScene(e)) ||
-                    DockedGrids.Capture(session, group.Root, group.Grids) is not { } live || !assembly.SameMembers(live))
-                    throw new InvalidOperationException("Dock or passenger changed before crossing.");
-                Apply(group, members, target, velocity, adrift);
+                    assembly != null && (DockedGrids.Capture(session, group.Root, group.Grids) is not { } live || !assembly.SameMembers(live)))
+                    throw new InvalidOperationException("Something undocked, or somebody left, in that very moment.");
+                move();
             }
             catch (Exception ex) { Failure = ex; }
             finally { Done = true; }
         });
-        return target;
     }
 
     private readonly record struct Pose(Entity Entity, WorldTransform Before, WorldTransform After,
@@ -128,7 +134,7 @@ internal sealed class DockedMove(DockedGrids assembly, double queuedAt, Action<d
         {
             var at = e.Data.GetWorldTransform();
             var relative = (RelativeTransform)WorldTransform.GetRelativeTransform(at, root);
-            var destination = e == group.Root ? target : assembly.Destination(e, target, relative * target);
+            var destination = e == group.Root ? target : assembly?.Destination(e, target, relative * target) ?? relative * target;
             bool dynamic = e.Data.TryGet<RigidBodyData>(out var body);
             var motion = dynamic && adrift?.Contains(e) == true
                 ? new RigidBodyData(velocity + Vector3.Transform(body.LinearVelocity - led, turn), Vector3.Transform(body.AngularVelocity, turn))

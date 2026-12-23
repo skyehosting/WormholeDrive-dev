@@ -633,6 +633,7 @@ internal sealed class WormholeClient : IDisposable
         {
             if (boarding.On || _ride != null)
                 Riding().Board(boarding);
+            if (_effects.Current.DockedShipRepair)
             try { DockedReplica.Board(_session, boarding, boarding.On ? PilotedGrid() : null); }
             catch (Exception ex) { Log.Write($"Dock approach unavailable: {ex.Message}"); }
         }
@@ -640,6 +641,7 @@ internal sealed class WormholeClient : IDisposable
         {
             ServerRules.ShipSways = ride is { Still: null, Alone: false }; // (the tunnel is made again with it: Tick)
             Riding().Begin(ride);
+            if (_effects.Current.DockedShipRepair)
             try
             {
                 DockedReplica.Start(_session, ride, PilotedGrid());

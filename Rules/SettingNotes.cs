@@ -192,6 +192,7 @@ public static class SettingNotes
             ("HullStrain", "true = now and then, as the view bumps in the tunnel, the hull groans and scrapes, quietly. Never more than every 12 seconds."),
             ("Volume", "Volume of wormhole sounds (0 to 2).")),
         Group("Other", "Loading, updates and testing.",
+            ("DockedShipRepair", "true = after a trip, ships docked to yours are also put back in place in your own game. Only for testing, and only where your game runs its own server. false = off."),
             ("LoadAheadKm", "How much of the world around the exit is loaded while you are still in the tunnel, in km (0 to 20). 0 = off."),
             ("CheckForUpdates", "Show a message in the game when a new version is out."),
             ("EntryNotes", "true = as you fly up to a wormhole, a line says how far it leads and whether somebody can shut it while you are inside."),

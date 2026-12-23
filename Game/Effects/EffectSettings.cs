@@ -21,6 +21,8 @@ public sealed class EffectSettings
     public float TunnelWeb { get; set; } = 1f;
     /// <summary>How the tunnel looks on this PC: Server (as the server sets it), Classic or Citizen. Set in the drive panel's Visuals too.</summary>
     public string TunnelStyle { get; set; } = "Server";
+    /// <summary>After a trip, puts what is docked to your ship back in its place in this player's own game (by LordXaosa). Only in a game that runs its server itself.</summary>
+    public bool DockedShipRepair { get; set; }
     /// <summary>How finely the Citizen tunnel is drawn: Auto (all of it, less while the graphics card can't keep up), High or Low. Set in the drive panel's Visuals too.</summary>
     public string TunnelDetail { get; set; } = "Auto";
     /// <summary>How often the graphics card works out the Citizen tunnel's picture: Auto (Full, and Half once the graphics card can't keep up; always Half with TunnelDetail Low), Full (for every pixel) or Half (for every two side by side).</summary>

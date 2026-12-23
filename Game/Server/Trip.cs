@@ -1,5 +1,6 @@
 using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
 using Keen.VRage.Core;
+using Keen.VRage.DCS.Components;
 using Keen.VRage.Library.Mathematics;
 using WormholeDrive.Rules;
 
@@ -15,6 +16,11 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public DockedGrids? Dock { get; init; }
     public DockedMove? Crossing { get; set; }
     public int ExitFailures { get; set; }
+    /// <summary>With ships docked to it: it stands still until then, so that all of them are in their places everywhere before it moves on.</summary>
+    public double StillUntil { get; init; }
+    /// <summary>Watches that what is docked keeps its place on the way.</summary>
+    public DockGuard Guard { get; } = new();
+    public DockedMove? PuttingBack { get; set; }
     /// <summary>Not someone travelling on their own.</summary>
     public bool IsShip => Group.Root.TryGet<Keen.Game2.Simulation.WorldObjects.CubeGrids.CubeGridComponent>() != null;
     public int Lane { get; } = lane;
@@ -139,6 +145,14 @@ internal sealed record Coasting(Travellers Group, Vector3 Velocity, double Until
     /// <summary>Those on their feet aboard, whose places are taken anew as it begins to slow.</summary>
     public Crew? Crew { get; init; }
     public bool Slowing { get; set; }
+    /// <summary>With ships docked to it: it stands still in the opening until then, and only then sets off (<see cref="Rules.Docking.Settle"/>).</summary>
+    public double SetsOff { get; init; }
+    public bool HasSetOff { get; set; }
+    /// <summary>What was docked to it as it went in, for the log.</summary>
+    public DockedGrids? Dock { get; init; }
+    public long TripId { get; init; }
+    /// <summary>Pieces that come out with it, each at a speed of its own.</summary>
+    public IReadOnlyCollection<Entity> Adrift { get; init; } = [];
 }
 
 /// <summary>A ship on its way out of an opening.</summary>

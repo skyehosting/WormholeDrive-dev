@@ -1,3 +1,5 @@
+using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
+using Keen.Game2.Simulation.WorldObjects.CubeBlocks.MechanicalBlocks;
 using Keen.Game2.Simulation.WorldObjects.CubeGrids;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
@@ -12,7 +14,11 @@ using WormholeDrive.Rules;
 
 namespace WormholeDrive.Game;
 
-/// <summary>The rigid component of the pilot's grid. No rotor tops, passengers or loose craft.</summary>
+/// <summary>
+/// The rigid component of the pilot's grid: what hangs on it by connectors, and on that again. No passengers or loose craft. Nor what
+/// is on a rotor, hinge or piston, although the game moves those as one with the ship too while they are locked: their place may
+/// change on the way, and putting them back where they were would wrench them.
+/// </summary>
 internal sealed class DockedGrids
 {
     private readonly Entity _root;
@@ -30,7 +36,7 @@ internal sealed class DockedGrids
         var candidates = grids.Where(g => !g.Gone()).ToDictionary(g => g.DEntity);
         if (candidates.Count < 2 || !candidates.ContainsKey(root.DEntity))
             return null;
-        var result = new DockedGrids(root, Linked(session.Get<IPhysics>(), root.DEntity));
+        var result = new DockedGrids(root, Linked(session.Get<IPhysics>(), root, candidates));
         var origin = root.Data.GetWorldTransform();
         foreach (var id in result._linked)
             if (id != root.DEntity && candidates.TryGetValue(id, out var grid))
@@ -38,32 +44,66 @@ internal sealed class DockedGrids
         return result._offsets.Count == 0 ? null : result;
     }
 
-    private static HashSet<DEntity> Linked(IPhysics physics, DEntity root)
+    private static HashSet<DEntity> Linked(IPhysics physics, Entity root, IReadOnlyDictionary<DEntity, Entity> candidates)
     {
-        var found = new HashSet<DEntity> { root };
-        var pending = new Queue<DEntity>();
+        var found = new HashSet<DEntity> { root.DEntity };
+        var pending = new Queue<Entity>();
+        var docks = new Dictionary<DEntity, HashSet<DEntity>>();
+        HashSet<DEntity> DocksOf(Entity grid) => docks.TryGetValue(grid.DEntity, out var known) ? known : docks[grid.DEntity] = OnConnectors(grid);
         pending.Enqueue(root);
-        while (pending.TryDequeue(out var id))
+        while (pending.TryDequeue(out var grid))
         {
-            if (!physics.HasBody(id))
+            if (!physics.HasBody(grid.DEntity))
                 continue;
             using Buffer<DEntity> neighbors = default;
-            physics.GetDirectlyConnectedBodies<ISharedMotionConstraint>(id, neighbors);
+            physics.GetDirectlyConnectedBodies<ISharedMotionConstraint>(grid.DEntity, neighbors);
             foreach (var other in neighbors)
-                if (found.Add(other))
-                    pending.Enqueue(other);
+                if (!found.Contains(other) && candidates.TryGetValue(other, out var next) && !next.Gone() &&
+                    (DocksOf(grid).Contains(other) || DocksOf(next).Contains(grid.DEntity)))
+                {
+                    found.Add(other);
+                    pending.Enqueue(next);
+                }
         }
         return found;
+    }
+
+    /// <summary>The grids that hang on this one's connectors.</summary>
+    private static HashSet<DEntity> OnConnectors(Entity grid)
+    {
+        var on = new HashSet<DEntity>();
+        foreach (CubeBlockComponent? block in grid.Get<CubeGridComponent>().CubeBlockStorage.GetAllCubeBlocks())
+            if (block?.Entity is { } entity && !entity.Gone() && entity.TryGet<ConnectorComponent>() is { ConnectedEntity: { } far } dock && !far.Gone())
+                on.Add(dock.GetConnectedRoot().DEntity);
+        return on;
     }
 
     public bool Connected(Session session, bool exact = false)
     {
         if (_root.Gone() || !session.IsEntityInScene(_root))
             return false;
-        var current = Linked(session.Get<IPhysics>(), _root.DEntity);
+        var current = Linked(session.Get<IPhysics>(), _root, Members.Where(g => !g.Gone()).ToDictionary(g => g.DEntity));
         if (exact && !current.SetEquals(_linked))
             return false;
         return _offsets.Keys.All(g => !g.Gone() && session.IsEntityInScene(g) && current.Contains(g.DEntity));
+    }
+
+    /// <summary>How far the one that is furthest off is from the place it had, against the ship: in metres, and in degrees.</summary>
+    public (double Metres, double Degrees) Off()
+    {
+        (double Metres, double Degrees) most = default;
+        if (_root.Gone())
+            return most;
+        var root = _root.Data.GetWorldTransform();
+        foreach (var (grid, sat) in _offsets)
+        {
+            if (grid.Gone())
+                continue;
+            var sits = (RelativeTransform)WorldTransform.GetRelativeTransform(grid.Data.GetWorldTransform(), root);
+            var off = DockShift.Between(sat.Position, sat.Orientation, sits.Position, sits.Orientation);
+            most = (Math.Max(most.Metres, off.Metres), Math.Max(most.Degrees, off.Degrees));
+        }
+        return most;
     }
 
     public bool SameMembers(DockedGrids other) => _root == other._root && Count == other.Count &&
