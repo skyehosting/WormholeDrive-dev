@@ -38,14 +38,19 @@ cp WormholeContent/WormholeDrive.vrgproj "$OUT/WormholeContent/"; cp -r Wormhole
 # Two self-contained shader files: the game compiles them on first use and needs nothing else of ours.
 cp WormholeContent/Shaders/Wormhole/WormholePixel.hlsl WormholeContent/Shaders/Wormhole/WormholeGlass.hlsl "$OUT/WormholeContent/Shaders/Wormhole/"
 cp docs/README.md docs/INSTALL.txt docs/0Harmony-LICENSE.txt LICENSE NOTICE "$OUT/"
+# These three only read what is laid out and each write a report of their own, so they run side by side. Each is judged further down.
+dotnet build tools/shadercheck -c Release --nologo -v q > obj/build-shadercheck.txt || { cat obj/build-shadercheck.txt; exit 1; }
+for part in 0 1 2 3 4 5; do dotnet run -c Release --no-build --project tools/shadercheck -- "$(cygpath -w "$OUT/WormholeContent")" $part/6 > obj/shadercheck-$part.txt & SHADERS="$SHADERS $!"; done
+dotnet run -c Release --project tools/patchcheck -- "$GAME" "$(cygpath -w "$OUT/WormholeDrive.dll")" > obj/patchcheck.txt & PATCHES=$!
+bash tools/contentcheck/run.sh > obj/contentcheck-shown.txt & CONTENT=$!
+for one in $SHADERS; do wait $one || true; done; wait $PATCHES || true; wait $CONTENT
 # Nor with a shader the game's own compiler won't take (it would show as a wormhole that isn't there).
-dotnet run -c Release --project tools/shadercheck -- "$(cygpath -w "$OUT/WormholeContent")" > obj/shadercheck.txt || true
-tail -1 obj/shadercheck.txt; grep -qE "^[1-9][0-9]* compiled, 0 failed" obj/shadercheck.txt || { grep -iE "FAIL|error" obj/shadercheck.txt | head; echo "NOT RELEASED: a shader doesn't compile"; exit 1; }
+cat obj/shadercheck-[0-5].txt > obj/shadercheck.txt
+# (All six have to have come to their end without a failure, and together to have compiled every one there is.)
+awk '/ compiled, 0 failed/ {good++; done += $1} /^part .* out of / {all = $NF} END {print done " of " all " compiled, " good " of 6 parts without a failure"; exit !(good == 6 && all > 0 && done == all)}' obj/shadercheck.txt || { grep -iE "FAIL|error" obj/shadercheck.txt | head; echo "NOT RELEASED: a shader doesn't compile"; exit 1; }
 # Nothing is released with a hook that doesn't fit the game.
-dotnet run -c Release --project tools/patchcheck -- "$GAME" "$(cygpath -w "$OUT/WormholeDrive.dll")" > obj/patchcheck.txt || true
 sed -n 's/^INSIDE|//p' obj/patchcheck.txt   # (what Keen changed inside the methods we use: to be looked at, it stops nothing)
 tail -1 obj/patchcheck.txt; grep -q "ALL CHECKS PASSED" obj/patchcheck.txt || { grep -E "OFF|FAIL|on=False" obj/patchcheck.txt | head; echo "NOT RELEASED"; exit 1; }
-bash tools/contentcheck/run.sh > obj/contentcheck-shown.txt
 grep -E "G MENU|BLASTS|DRIVE OK|BLOCK SAFE|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
 # Nor with a drive that has another shape, weight or mount face than the ones on players' ships: they would fall apart on loading.
 [ "$(grep -c "BLOCK SAFE" obj/contentcheck-shown.txt)" = 3 ] || { echo "NOT RELEASED: a drive block is no longer the one players have (tools/contentcheck/BlockSheet.cs)"; exit 1; }
