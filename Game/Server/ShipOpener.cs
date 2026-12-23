@@ -158,11 +158,13 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     /// How far a drive's next jump goes: price, charging, coolant, panel and the jump itself all ask this. To a place, by the way
     /// there from where the ship is; where none can be found from here (it is still in a planet's pull), as the crow flies.
     /// </summary>
-    public NextJump Next(WormholeDriveComponent drive)
+    public NextJump Next(WormholeDriveComponent drive) =>
+        GoalOf(drive) is { } goal ? Next(drive, goal) : NextJump.Ahead(drive.JumpKm, config().For(drive.Size));
+
+    /// <summary>The same to a given place, whatever is picked by now.</summary>
+    private NextJump Next(WormholeDriveComponent drive, FlightGoal goal)
     {
         WormholeConfig rules = config().For(drive.Size);
-        if (GoalOf(drive) is not { } goal)
-            return NextJump.Ahead(drive.JumpKm, rules);
         double now = _polledAt;
         Vector3D at = drive.Entity.Data.GetWorldTransform().Position;
         if (_ways.TryGetValue(drive, out var last) && last.Goal == goal && now - last.At < 1 && (last.From - at).Length() < 1000)
@@ -278,7 +280,8 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             if (way.Distance / 1000 > rules.ShipMaxKm + 2 * NextJump.Slack(rules))
                 return No($"{goal.Name} is out of reach by now: {RoughKm.Text(RoughKm.Up(way.Distance / 1000))}.");
             _ways.Remove(plot.Drive);
-            NextJump next = Next(plot.Drive);
+            // (By the place it was opened for: someone may have picked another, or pulled the slider, while the exit was looked for.)
+            NextJump next = Next(plot.Drive, goal);
             return new Opening(plot, way, ahead, exit.Axis, JumpQuote.For(rules, next.Kilometres, plot.Radius * 2, plot.Drive.OpenSeconds));
         }
     }
