@@ -148,7 +148,8 @@ public sealed class SignatureBook(SignatureShelf shelf, Random? chance = null)
 
     /// <summary>So many seconds have gone by.</summary>
     /// <param name="here">The players who are in the game.</param>
-    public List<Faded> Pass(double seconds, IReadOnlySet<string> here)
+    /// <param name="kept">Signatures that stay though nobody knows them: what left them still stands, or is yet to be told. Null: none.</param>
+    public List<Faded> Pass(double seconds, IReadOnlySet<string> here, IReadOnlySet<string>? kept = null)
     {
         var faded = new List<Faded>();
         List<string>? over = null;
@@ -173,7 +174,7 @@ public sealed class SignatureBook(SignatureShelf shelf, Random? chance = null)
             }
             over.Clear();
         }
-        shelf.Traces.RemoveAll(t => t is { Left: <= 0, Heard.Count: 0 } && _byId.Remove(t.Id));
+        shelf.Traces.RemoveAll(t => t is { Left: <= 0, Heard.Count: 0 } && kept?.Contains(t.Id) != true && _byId.Remove(t.Id));
         return faded;
     }
 

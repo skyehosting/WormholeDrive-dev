@@ -282,7 +282,9 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
                     shelf.Stranded.Remove(player);
                 else
                     shelf.Stranded[player] = left - seconds;
-        foreach (Faded faded in Book.Pass(seconds, here))
+        // (A gate may stand for days, and an exit is told of long after its entrance opened: whoever comes then is to learn of it all the same.)
+        HashSet<string> kept = [.. _open.Values.Select(o => o.Trace), .. shelf.Untold.Select(u => u.Opening!.Trace)];
+        foreach (Faded faded in Book.Pass(seconds, here, kept))
             Faded?.Invoke(faded);
     }
 

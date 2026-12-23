@@ -398,6 +398,40 @@ public class SignatureWatchTests(ITestOutputHelper say)
         Assert.Single(last.Instead!);
     }
 
+    [Fact]
+    public void Whoever_flies_through_a_gate_that_has_stood_for_hours_knows_its_two_ends()
+    {
+        _world.Here.Add("rita");
+        Whose alpha = new("a", "x", "Alpha"), beta = new("b", "y", "Beta");
+        _world.Standing.UnionWith([1, 2]);
+        _world.Watch.Gate(1, alpha, Km(0), 100, []);
+        _world.Watch.Gate(2, beta, Km(3100), 100, []);
+        _world.Run(3 * 3600);
+        _world.Watch.Rode(["rita"], new TunnelEnd(1, SignatureEnd.Gate, alpha, Km(0), 100), new TunnelEnd(2, SignatureEnd.Gate, beta, Km(3100), 100));
+        Assert.Equal(2, _world.List("rita").Count);
+        _world.Standing.Clear();
+        _world.Run(31 * 60);
+        Assert.Empty(_world.Shelf.Traces);
+    }
+
+    [Fact]
+    public void An_exit_is_told_of_also_where_signatures_live_shorter_than_the_wait()
+    {
+        _world.Rules = _world.Rules with { SignatureMinutes = 1, SignatureExitDelaySeconds = 300 };
+        SignatureWorld.Ship anna = _world.Add("anna", 0);
+        _world.Add("cole", 900);
+        (_, long exit) = _world.Open(anna, 1000);
+        _world.Run(120);
+        _world.Watch.Exit(exit, anna.Whose, Km(1000), 50);
+        _world.Run(10);
+        _world.Watch.CameOut(exit, Km(1000));
+        _world.Standing.Clear();
+        _world.Run(295);
+        Assert.Empty(_world.List("cole"));
+        _world.Run(10);
+        Assert.EndsWith("way out, small", Assert.Single(_world.List("cole")));
+    }
+
     /// <summary>The plan's limit for a server: 100 drives, 50 players, an opening every second: 0.2 ms a tick on average, never above 1 ms. (500 grids cost nothing here: only grids with a drive are ever looked at.)</summary>
     [Fact]
     public void It_costs_a_server_next_to_nothing()
