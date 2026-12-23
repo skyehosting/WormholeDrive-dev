@@ -118,7 +118,16 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
     private string NameOf(ClientId client) => WhoIs(client)?.Name ?? $"Player {client.Id}";
 
     /// <summary>The player kept under an id in files (<see cref="Asker.Key"/>), also one who is away; null: this world has none such.</summary>
-    public IdentityId? Player(string key) => Identities.GetPlayerIdentityIds().Where(i => ((long)i).ToString(System.Globalization.CultureInfo.InvariantCulture) == key).Select(i => (IdentityId?)i).FirstOrDefault();
+    public IdentityId? Player(string key)
+    {
+        // (Numbers are compared, not texts: one list of places can ask for the names of hundreds.)
+        if (!long.TryParse(key, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out long wanted))
+            return null;
+        foreach (IdentityId known in Identities.GetPlayerIdentityIds())
+            if (known == wanted)
+                return known;
+        return null;
+    }
 
     /// <summary>Everybody this world knows, also those who are away, by the ids they are kept under.</summary>
     public IEnumerable<string> Players() => Identities.GetPlayerIdentityIds().Select(i => ((long)i).ToString(System.Globalization.CultureInfo.InvariantCulture));
