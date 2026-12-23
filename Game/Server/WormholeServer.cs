@@ -47,6 +47,9 @@ internal sealed class WormholeServer
     private readonly Blasts _blasts;
     private readonly RingEdge _edge;
     private readonly Warheads _warheads;
+    private readonly WhoIsWhere _people;
+    private readonly DriveAccess _access;
+    private readonly Requests _requests;
     private readonly List<Wormhole> _holes = new();
     private readonly Dictionary<WormholeDriveComponent, PanelView> _panels = new();
     private readonly Dictionary<WormholeDriveComponent, string> _lastWord = new();
@@ -113,6 +116,9 @@ internal sealed class WormholeServer
         _opener.Refused += Tell;
         _config.Problem += Complain;
         _upkeep = new GateUpkeep(() => Rules);
+        _people = new WhoIsWhere(session);
+        _access = new DriveAccess(session);
+        _requests = new Requests(session, _people, _access, _news);
     }
 
     /// <summary>
@@ -209,7 +215,7 @@ internal sealed class WormholeServer
             BlockCosts.Apply(Rules.Recipes);
             foreach (Wormhole gate in _holes.Where(h => h is { IsGate: true, Drive: not null, Partner: not null }))
                 gate.HoldKw = HoldOf(gate.Kilometres, gate.Drive!, gate.Partner!);
-            _news.ToAll(new News { Rules = new RulesNews(Rules.ReplaceFastTravel) { Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle } });
+            _news.ToAll(new News { Rules = RulesToTell() });
         });
         if (now - _drivesAt > 1)
             Guard("drives", () => FindDrives(now));
@@ -220,6 +226,7 @@ internal sealed class WormholeServer
             foreach ((Plot plot, JumpPath path) in _opener.Ready(now)) // (one by one: each keeps clear of the one before)
                 Guard("opening", () => OpenShipWormhole(plot, path));
         });
+        Guard("requests", () => _requests.Tick(now));
         Guard("gates", () => _restore.Tick(_drives, now, this));
         if (WormholeDrive.Game.Hooks.StationNetwork.On)
             Guard("station gates", () => _stationGates.Tick(now));
@@ -1095,7 +1102,8 @@ internal sealed class WormholeServer
     {
         if (newsVersion != News.Version)
             Log.Write($"Player {client.Id} runs a different version of WormholeDrive (news {newsVersion}, server {News.Version}): wormholes may look wrong for them.");
-        _news.To(client, new News { Rules = new RulesNews(Rules.ReplaceFastTravel) { Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle } });
+        _news.To(client, new News { Rules = RulesToTell() });
+        _requests.Greeted(client, _now);
         if (!PluginPaths.DedicatedServer && _config.Wrong is { } problem)
             _news.To(client, new News { Notice = new Notice("WormholeDrive", problem, Tone.Refused) });
         foreach (Mouth mouth in _holes.SelectMany(h => h.Mouths).Where(m => !m.Dark && !m.Waiting && m.Cycle.PhaseAt(m.Age(_now)) != MouthPhase.Closed))
@@ -1104,6 +1112,27 @@ internal sealed class WormholeServer
         if (_trips.RideFor(_now, group => _news.Aboard(client, group.People)) is { } ride)
             _news.To(client, new News { Ride = ride });
     }
+
+    /// <summary>The rules the players' games need, and what they may ask for.</summary>
+    private RulesNews RulesToTell() => new(Rules.ReplaceFastTravel)
+    {
+        Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle, Knows = Knows().ToArray(),
+    };
+
+    /// <summary>What this server can be asked for, by the rules as they are now.</summary>
+    private IEnumerable<string> Knows()
+    {
+        yield break;
+    }
+
+    /// <summary>A player asks something in a drive's panel.</summary>
+    public void Asked(ClientId client, WormholeDriveComponent drive, string request) => Guard("a request", () => _requests.Asked(client, drive, request, _now));
+
+    /// <summary>A hotbar, somebody's, asks something of a drive.</summary>
+    public void Pressed(WormholeDriveComponent drive, Request request) => Guard("a hotbar's request", () => _requests.Pressed(drive, request));
+
+    /// <summary>A player's game says something that isn't about a drive.</summary>
+    public void Said(ClientId client, string request) => Guard("a greeting", () => _requests.Said(client, request, _now));
 
     private void Broadcast(Mouth mouth) => _news.ToAll(new News { Mouth = mouth.News(_now) });
 

@@ -320,6 +320,7 @@ internal sealed class WormholeClient : IDisposable
             Running.Remove(session);
             GateOutline.Clear();
             ServerRules.Forget();
+            ServerLine.World = null;
             if (VisualChoices.File == leaving._effects)
                 VisualChoices.File = null;
             leaving.Dispose();
@@ -612,6 +613,7 @@ internal sealed class WormholeClient : IDisposable
             if (!_answered)
                 Log.Write("The server has answered: its wormholes are shown in this game.");
             _answered = true;
+            Listen(rules);
         }
         if (news.Notice is { } notice)
         {
@@ -619,6 +621,16 @@ internal sealed class WormholeClient : IDisposable
             if (notice.Tone == Tone.Refused)
                 _sounds.Play("refuse", null, 0.7f * _effects.Current.Volume);
         }
+    }
+
+    /// <summary>What the server can be asked for from now on. The first time it says so, this game says which version it is.</summary>
+    private void Listen(RulesNews rules)
+    {
+        ServerRules.Knows = rules.Knows ?? [];
+        if (rules.Knows == null || ServerLine.World == _session)
+            return;
+        ServerLine.World = _session;
+        ServerLine.Say(new Request(Request.Hello) { Name = typeof(WormholeClient).Assembly.GetName().Version?.ToString(3) });
     }
 
     private void Show(MouthNews news, double? openedAtAlready = null)
