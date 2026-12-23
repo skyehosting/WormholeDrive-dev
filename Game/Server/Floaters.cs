@@ -61,8 +61,8 @@ internal sealed class Floaters(ServerNews news)
             return;
         }
         // Theirs is leaving and they aren't by it: they stay, with the next that is still some way from the exit.
-        if (trip.IsShip && trip.Voyage!.Remaining(now) < Math.Max(3, trip.Course.Running) && trip.Group.Distance(at.Position) > Drift.Near
-            && ships.Where(s => s != trip && s.Voyage!.Remaining(now) > trip.Voyage.Remaining(now) + 0.2).OrderBy(s => s.Group.Distance(at.Position)).FirstOrDefault() is { } next)
+        if (trip.IsShip && Drift.LeftBehind(trip.Voyage!.Remaining(now), trip.Course.Running, trip.Group.Distance(at.Position), shut: trip.Drop != null)
+            && ships.Where(s => s != trip && s.Drop == null && s.Voyage!.Remaining(now) > trip.Voyage.Remaining(now) + 0.2).OrderBy(s => s.Group.Distance(at.Position)).FirstOrDefault() is { } next)
         {
             trip.Group.Afloat.Remove(person);
             Join(person, trip, next, now);
