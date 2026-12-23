@@ -156,14 +156,13 @@ public class GateSightsTests
     }
 
     [Fact]
-    public void A_star_a_name_and_the_search_work_for_gates_as_for_any_place()
+    public void A_star_and_a_name_work_for_gates_as_for_any_place()
     {
         string id = _world.FoundByBen(), code = _world.Row(Ben, id)!.Name;
         _world.Book.Rename(Ben, id, "Red's shop");
         _world.Book.Star(Ben, id);
         PlaceRow row = _world.Row(Ben, id)!;
         Assert.Equal(("Red's shop", $"{code}, a players' gate", true), (row.Name, row.Sub, row.Star));
-        Assert.True(PlaceOrder.Matches(row, "red gate") && PlaceOrder.Matches(row, code[5..]));
         Assert.True(_world.Book.Rename(Ann, id, "Home") && _world.Book.Star(Ann, id));
         Assert.Equal(("Home", $"{Base}, {code}"), (_world.Row(Ann, id)!.Name, _world.Row(Ann, id)!.Sub));
     }

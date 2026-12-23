@@ -78,7 +78,7 @@ public class PriceTests
     [Theory]
     [InlineData("""{}""", false)]
     [InlineData("""{"Debug": true}""", true)]
-    [InlineData("""{"FileVersion": 6, "InstantCharge": true}""", true)]
+    [InlineData("""{"FileVersion": 6, "InstantCharge": true}""", false)]
     [InlineData("""{"FileVersion": 6, "InstantCharge": null}""", false)]
     public void Debug_is_off_unless_the_server_says_so(string json, bool on) => Assert.Equal(on, WormholeConfig.Parse(json).Debug);
 

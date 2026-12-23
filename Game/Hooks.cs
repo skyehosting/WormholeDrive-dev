@@ -37,6 +37,7 @@ internal static class Hooks
     public static Feature Flicker = null!;
     public static Feature MarkerFade = null!;
     public static Feature Details = null!;
+    public static Feature Signatures = null!;
     public static Feature Hotbar = null!;
     public static Feature Dangers = null!;
     public static Feature PassThrough = null!;
@@ -144,6 +145,8 @@ internal static class Hooks
             f.Postfix(Views + "BlockDetailViewLocator", "Build", typeof(Hooks), nameof(AfterDetailsBuilt));
             f.NeedType(Views + "BlockStatusViewLocator");
         });
+        Signatures = Feature.Define("Known signatures, in a drive's panel (players)", f =>
+            f.Postfix("Keen.Game2.Client.UI.TerminalScreen.ControlPanel.PropertyElements.TerminalPropertyElementSelector", "Build", typeof(Hooks), nameof(AfterRowBuilt)));
         // Nothing is patched for these: they only say in the log if the game no longer has what they need.
         StationNetwork = Feature.Define("Prebuilt station gates (server)", f =>
         {
@@ -253,6 +256,13 @@ internal static class Hooks
         if (made == null)
             Details.Run(() => made = ClientHooks.Details(__instance, data));
         __result = made;
+    }
+
+    private static void AfterRowBuilt(object? param, ref object __result)
+    {
+        object? made = null;
+        Signatures.Run(() => made = ClientHooks.Row(param));
+        __result = made ?? __result;
     }
 
     /// <summary>Before the game draws the markers on the screen: they are left out while the player is in a wormhole.</summary>

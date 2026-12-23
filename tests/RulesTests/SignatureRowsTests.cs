@@ -133,7 +133,7 @@ public class SignatureRowsTests
         Heard();
         PlaceRow row = Rows("cole", antenna: false, fly: false)[0];
         Assert.Equal((null, 700.0, "28 min left"), (row.Why, row.Km, row.Sub));
-        Assert.Equal(["SIGNATURES", row.Name], PlaceOrder.Lines([row], picks: false, null).Select(l => l.Row?.Name ?? l.Heading.ToUpperInvariant()));
+        Assert.Equal(["OPEN WORMHOLES", row.Name], PlaceOrder.Lines([row], picks: false).Select(l => l.Row?.Name ?? l.Heading.ToUpperInvariant()));
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class SignatureRowsTests
     {
         PlaceRow old = new("t:1", "KV-12 way in", "2 min left") { Km = 10, Heard = 4 }, late = new("t:2", "MR-07 way in", "29 min left") { Km = 900, Heard = 9, Why = "too far: 2 jumps" };
         PlaceRow near = new("p:1", "Near", "set point") { Km = 80, Own = true }, far = new("p:2", "Far", "set point") { Km = 8000, Own = true, Why = "too far: 5 jumps" };
-        Assert.Equal(["#In reach", "Near", "#Signatures", "MR-07 way in", "KV-12 way in", "#Out of reach", "Far"], PlaceOrder.Lines([old, far, late, near], true, null).Skip(1).Select(l => l.Row?.Name ?? $"#{l.Heading}"));
+        Assert.Equal(["#In reach", "Near", "#Open wormholes", "MR-07 way in", "KV-12 way in", "#Out of reach", "Far"], PlaceOrder.Lines([old, far, late, near], true).Skip(1).Select(l => l.Row?.Name ?? $"#{l.Heading}"));
     }
 
     [Theory]

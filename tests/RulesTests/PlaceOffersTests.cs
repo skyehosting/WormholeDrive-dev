@@ -237,8 +237,8 @@ public class PlaceOffersTests
     {
         Give(Ann, Dan, _world.Point());
         _world.Book.Star(Dan, _world.Point(Dan, "Own"));
-        Assert.Equal(["Straight ahead, as far as the slider says", PlaceOrder.Offers, "Home", PlaceOrder.Favourites, "Own"],
-            PlaceOrder.Lines(_world.List(Dan), true, "").Select(l => l.Row?.Name ?? l.Heading));
+        Assert.Equal(["Blind", PlaceOrder.Offers, "Home", PlaceOrder.Favourites, "Own"],
+            PlaceOrder.Lines(_world.List(Dan), true).Select(l => l.Row?.Name ?? l.Heading));
     }
 
     [Theory]

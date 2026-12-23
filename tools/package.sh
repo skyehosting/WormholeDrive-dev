@@ -28,6 +28,7 @@ tail -1 obj/crossings.txt
 STAGE="$ROOT/release/new"; OUT="$STAGE/WormholeDrive"; rm -rf "$STAGE"; mkdir -p "$OUT/WormholeContent/Shaders/Wormhole" "$OUT/Sounds"
 cp bin/Release/WormholeDrive.dll bin/Release/0Harmony.dll "$OUT/"
 cp Sounds/*.ogg "$OUT/Sounds/"
+# Developer mode is off in what players get: no settings file goes along, and the tests hold its default to false (Debug_is_off_unless_the_server_says_so).
 cp WormholeContent/WormholeDrive.vrgproj "$OUT/WormholeContent/"; cp -r WormholeContent/Content "$OUT/WormholeContent/"
 # Two self-contained shader files: the game compiles them on first use and needs nothing else of ours.
 cp WormholeContent/Shaders/Wormhole/WormholePixel.hlsl WormholeContent/Shaders/Wormhole/WormholeGlass.hlsl "$OUT/WormholeContent/Shaders/Wormhole/"
@@ -46,6 +47,7 @@ grep -E "G MENU|BLASTS|DRIVE OK|BLOCK SAFE|ESCORT OK 3664853177|FAIL|drive compo
 # The server's start command: the game's own plugin loader must find us through it.
 dotnet build tools/startcheck -c Release --nologo -v q >/dev/null
 DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null | tail -1
+[ -z "$(find "$OUT" -name "config.json" -o -name "effects.json")" ] || { echo "NOT RELEASED: somebody's settings are in the package"; exit 1; }
 VERSION=$(grep -oE "<Version>[^<]+" WormholeDrive.csproj | cut -c10-)
 # Not PowerShell's Compress-Archive: it writes backslashes, which a Linux server unpacks into wrongly named files.
 (cd release && rm -f WormholeDrive-*.zip && python -c "import shutil; shutil.make_archive('WormholeDrive-$VERSION', 'zip', 'new', 'WormholeDrive')")

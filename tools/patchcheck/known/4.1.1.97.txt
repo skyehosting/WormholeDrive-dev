@@ -15,6 +15,7 @@ df5541da4dbf18ac   129 Game2.Client           Keen.Game2.Client.GameSystems.GPS.
 cc98c5fd7560715e   282 Game2.Client           Keen.Game2.Client.GameSystems.UI3D.UI3DDefaultRendering.DrawSensorField(Keen.Game2.Client.GameSystems.UI3D.UI3DSessionComponent, Keen.VRage.Library.Mathematics.OrientedBoundingBoxD, Keen.VRage.Library.Mathematics.ColorSRGB, float, float, float, float)
 0d336c32f99f2677    49 Game2.Client           Keen.Game2.Client.GameSystems.UI3D.UI3DSessionComponent.UpdateTransform()
 4932c7d7e38c8e7e    37 Game2.Client           Keen.Game2.Client.UI.TerminalScreen.ControlPanel.BlockDetails.BlockDetailViewLocator.Build(object) : Avalonia.Controls.Control
+d04d04dc5b5bc3b6    54 Game2.Client           Keen.Game2.Client.UI.TerminalScreen.ControlPanel.PropertyElements.TerminalPropertyElementSelector.Build(object) : Avalonia.Controls.Control
 3fd9aa3d9733921c    32 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.AreaLightRenderComponent.UpdateLight()
 78d7a62c2d5de5c5     4 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.AreaLightRenderComponent.get_HasLight() : bool
 ef1fc6ea07f0e2cf    19 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.CapsuleLightRenderComponent.UpdateLight()

@@ -337,9 +337,6 @@ public sealed record WormholeConfig
                     from = version;
         // (Also whenever a setting is missing: a version that added one and forgot to say so still has it written in.)
         updated = text.RootElement.ValueKind == JsonValueKind.Object && (from < Newest || NewSettings.MissingFrom(json, SettingNotes.Config));
-        // (What the test buttons used to go by.)
-        if (updated && from < 7 && text.RootElement.TryGetProperty("InstantCharge", out JsonElement instant) && instant.ValueKind == JsonValueKind.True)
-            read = read with { Debug = true };
         // (A world whose gates stand already isn't made to cool them from one day to the next: that is for its admin to switch on.)
         if (updated && from < 15 && !text.RootElement.EnumerateObject().Any(p => p.Name.Equals(nameof(StationCooling), StringComparison.OrdinalIgnoreCase)) && text.RootElement.EnumerateObject().Any(p => p.Name.Equals(nameof(FileVersion), StringComparison.OrdinalIgnoreCase)))
             read = read with { StationCooling = false };

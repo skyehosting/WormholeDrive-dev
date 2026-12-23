@@ -111,10 +111,9 @@ public class GpsGoalsTests
         _world.Point(Ann, "Home");
         string id = Row("Ore").Id;
         IReadOnlyList<PlaceRow> rows = _world.List(Ann);
-        List<string> Seen(bool gps, string? search, string? goal) => PlaceOrder.Lines(PlaceOrder.Folded(rows, gps, search, goal), true, search).Select(l => l.Row?.Name ?? l.Heading).ToList();
-        Assert.DoesNotContain(PlaceOrder.Gps, Seen(false, "", null));
-        Assert.Equal([PlaceOrder.Gps, "Ore", "Cave"], Seen(true, "", null)[^3..]);
-        Assert.Equal([PlaceOrder.Gps, "Cave"], Seen(false, "cav", null));   // looked for, it is found
-        Assert.Equal([PlaceOrder.Gps, "Ore"], Seen(false, " ", id)[^2..]);  // and what is picked is seen
+        List<string> Seen(bool gps, string? goal) => PlaceOrder.Lines(PlaceOrder.Folded(rows, gps, goal), true).Select(l => l.Row?.Name ?? l.Heading).ToList();
+        Assert.DoesNotContain(PlaceOrder.Gps, Seen(false, null));
+        Assert.Equal([PlaceOrder.Gps, "Ore", "Cave"], Seen(true, null)[^3..]);
+        Assert.Equal([PlaceOrder.Gps, "Ore"], Seen(false, id)[^2..]);  // and what is picked is seen
     }
 }

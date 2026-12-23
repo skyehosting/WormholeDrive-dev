@@ -10,6 +10,10 @@ internal static class ClientHooks
     public static object? Details(object locator, object? about) =>
         about is Drive.WormholeDriveDetailModel && locator is Keen.Game2.Client.UI.TerminalScreen.ControlPanel.BlockDetails.BlockStatusViewLocator ? Client.DriveStatusView.Create(about) : null;
 
+    /// <summary>Our own row in the middle of a drive's panel, where one of the game's would stand.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    public static object? Row(object? row) => Client.PlacesRow.Create(row);
+
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public static void Frame(object camera) => Client.WormholeClient.Frame((Keen.Game2.Client.GameSystems.CameraSystems.CameraComponent)camera);
 

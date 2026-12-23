@@ -234,16 +234,16 @@
 
   <section id="panel">
     <h2>The control panel</h2>
-    <p>The settings are in groups: <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong> and <strong>Alarm</strong>. Click a group's title to fold it.</p>
+    <p>The middle of the panel is where you set things; the right side only tells you how the drive is doing. The settings are in groups: <strong>Known Signatures</strong> (where to go), <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong>, <strong>Alarm</strong> and <strong>Visuals</strong> (your screen only). Click a group's title to fold it.</p>
     <table class="pair">
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
       <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
-      <tr><td>Open straight ahead</td><td>Goes as far as the slider says, whatever place is picked.</td></tr>
+      <tr><td>Known Signatures</td><td>Where the wormhole leads. <strong>Blind</strong>, at the top, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
       <tr><td>Shut down tunnel</td><td>Shuts it. Everybody inside <a href="#off">comes out where they are</a>.</td></tr>
       <tr><td>Stays open</td><td>How long it stays open, in seconds. Longer costs more power and coolant.</td></tr>
       <tr><td>Open wormhole backwards</td><td>Opens it with its back to you, so that flying straight on takes you into the <a href="#dark">dark passage</a>. Ships only.</td></tr>
-      <tr><td>Lights flicker as it tears open</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
-      <tr><td>Close behind the first ship</td><td>It starts to close when a ship is through. Unused power comes back.</td></tr>
+      <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
+      <tr><td>Close after one ship</td><td>It starts to close when a ship is through. Unused power comes back.</td></tr>
       <tr><td>Cool with</td><td>Ice or hydrogen. A new drive picks what it finds first, ice before hydrogen.</td></tr>
       <tr><td>If that runs out</td><td>Use the other one, or nothing.</td></tr>
       <tr><td>Sound when the core overheats</td><td>The alarm you hear. <strong>Try the alarm</strong> plays it.</td></tr>
@@ -311,7 +311,7 @@
 
   <section id="places">
     <h2>Places and signatures</h2>
-    <p>Your drive's panel has a list, <strong>Where to</strong>. Pick a place in it, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. With nothing picked, the wormhole goes straight ahead as always.</p>
+    <p>Your drive's panel has a list in the middle, <strong>Known Signatures</strong>. Pick a place in it, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. <strong>Blind</strong> stands first and is picked until you choose something else: the wormhole then goes straight ahead, as far as the slider says.</p>
     <h3>Finding stations</h3>
     <p>Fly within {{DiscoverKm}} km of a station with your drive on and a working antenna. Everybody aboard gets it into their own list. You keep it when you die, change ship or leave.</p>
     <h3>Setting a point</h3>

@@ -13,13 +13,14 @@ using WormholeDrive.Rules;
 namespace WormholeDrive.Game.Client;
 
 /// <summary>
-/// The list of places in a drive's panel: where to, and what can be done with each. The server words every line; here they are put in
-/// order and drawn. (Put together from the game's own controls and no control itself, as <see cref="DriveStatusView"/>.)
+/// The known signatures in a drive's panel: a box to pick from where to go, and what can be done with each. The server words every line;
+/// here they are put in order and drawn. (Put together from the game's own controls and no control itself, as <see cref="DriveStatusView"/>.)
 /// </summary>
 internal sealed class PlacesView
 {
-    private const double NarrowBelow = 17.5, Widest = 32, LeastList = 15; // in heights of the text: 420 and 760 units as the game writes today, and six rows
+    private const double NarrowBelow = 17.5, LeastList = 12, ShareOfPanel = 0.4; // in heights of the text: 420 units as the game writes today, and five rows
     private const double Asks = 4; // seconds: how often it says that somebody still looks
+    private static readonly IBrush Edge = new SolidColorBrush(Color.FromArgb(90, 160, 200, 220)), Ground = new SolidColorBrush(Color.FromArgb(70, 0, 0, 0));
     private static PlacesView? _holder; // the panel that has the list: two drives shown together would take it from each other
 
     private readonly Action<Request> _ask;
@@ -28,10 +29,10 @@ internal sealed class PlacesView
     private readonly Dictionary<string, PlaceItem> _byId = new();
     private readonly PlaceButtons _buttons;
     private readonly GateChoiceView _choice;
-    private readonly TextBox _search;
     private readonly ListBox _list;
-    private readonly TextBlock _title, _only, _empty, _more, _antenna;
-    private readonly Grid _view;
+    private readonly Border _box;
+    private readonly TextBlock _only, _empty, _more;
+    private readonly StackPanel _view;
     private ScrollViewer? _panel; // what the game scrolls the whole page in
     private readonly DispatcherTimer _timer;
     private string? _marked;
@@ -49,24 +50,10 @@ internal sealed class PlacesView
         _buttons = new PlaceButtons(ask, text);
         _buttons.Unfold += Unfold;
         _choice = new GateChoiceView(ask, text);
-        _title = Words(FontWeight.Bold);
-        _title.VerticalAlignment = VerticalAlignment.Center;
-        (_only, _empty, _more, _antenna) = (Words(), Words(), Words(), Words());
-        _search = new TextBox { Watermark = "Search", FontSize = text, MaxLength = PlaceBook.LongestName, MinWidth = text * 6, MinHeight = text * 1.7, VerticalContentAlignment = VerticalAlignment.Center };
-        _search.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == TextBox.TextProperty)
-                Fill(keep: false);
-        };
+        (_only, _empty, _more) = (Words(), Words(), Words());
         _list = MakeList();
-        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,2*"), RowDefinitions = new RowDefinitions("Auto,Auto"), Children = { _title, _search } };
-        Grid.SetColumn(_search, 1);
-        // (In a column that grows no wider than can be read, and what is left over beside it: so it begins where the lines above begin.)
-        _view = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(1000, GridUnitType.Star) { MaxWidth = text * Widest }, new ColumnDefinition(1, GridUnitType.Star) },
-            Children = { new StackPanel { Spacing = text * 0.35, Margin = new Thickness(0, text * 0.6, 0, 0), Children = { _choice.View, top, _only, _list, _empty, _more, _buttons.View, _antenna } } },
-        };
+        _box = new Border { BorderThickness = new Thickness(1), BorderBrush = Edge, Background = Ground, Child = _list };
+        _view = new StackPanel { Spacing = text * 0.35, Margin = new Thickness(0, text * 0.2), Children = { _choice.View, _only, _box, _empty, _more, _buttons.View } };
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(Asks), DispatcherPriority.Background, (_, _) => Watch());
         _timer.Stop();
         _view.AttachedToVisualTree += (_, _) => Begin();
@@ -122,12 +109,22 @@ internal sealed class PlacesView
     }
 
     /// <summary>No panel has the list, or one that is no longer on the screen.</summary>
-    private static bool Free => _holder == null || _holder._view.GetVisualRoot() == null;
+    private static bool Free => _holder is not { InSight: true };
+
+    /// <summary>It is on the screen: a ship's panel has the one for ships in it, a station's the one for gates, and the other isn't shown.</summary>
+    private bool InSight => _view.GetVisualRoot() != null && (_view.GetVisualParent() as Visual)?.IsEffectivelyVisible != false;
+
+    /// <summary>What it stands in is shown now, or not any more.</summary>
+    public void Look()
+    {
+        if (_view.GetVisualRoot() != null)
+            Take();
+    }
 
     /// <summary>The list is this panel's from now on, if no other one has it.</summary>
     private void Take()
     {
-        if (Free)
+        if (Free && InSight)
         {
             _holder = this;
             _waited = 0;
@@ -142,7 +139,8 @@ internal sealed class PlacesView
     {
         if (Free)
         {
-            Take();
+            if (InSight)
+                Take();
             return;
         }
         if (_holder != this || !ServerRules.Knows.Contains(ServerWords.Places))
@@ -185,16 +183,14 @@ internal sealed class PlacesView
         bool there = mine && known && list.Round > 0;
         PlacesHead head = there ? list.Head : new PlacesHead((string?)null);
         _view.IsVisible = mine;
-        _title.Text = head.Only == null ? "Where to" : "Known places";
-        _search.IsVisible = _list.IsVisible = there;
+        _box.IsVisible = there && (head.Only == null || list.Rows.Count > 0);
         _choice.Show(head.Finds);
         Say(_only, !known ? PlaceTexts.OlderServer : there ? head.Only : _waited > 1.5 * Asks ? PlaceTexts.NoAnswer : null);
         Say(_empty, there ? head.Empty : null);
         Say(_more, there && head.More > 0 ? $"And {PlaceTexts.Count(head.More, "place")} more." : null);
-        Say(_antenna, there ? head.Antenna : null);
 
         List<PlaceLine> before = _items.Select(i => i.Line).ToList();
-        List<PlaceLine> lines = !there ? [] : keep && before.Count > 0 ? PlaceOrder.Held(before, list.Rows) : PlaceOrder.Lines(PlaceOrder.Folded(list.Rows, _gps, _search.Text, head.Goal), head.Only == null, _search.Text);
+        List<PlaceLine> lines = !there ? [] : keep && before.Count > 0 ? PlaceOrder.Held(before, list.Rows) : PlaceOrder.Lines(PlaceOrder.Folded(list.Rows, _gps, head.Goal), head.Only == null);
         _buttons.Gps(there ? list.Rows.Count(r => r.Gps == true) : 0, _gps);
         bool first = _items.Count == 0 && lines.Count > 0;
         _filling = true;
@@ -230,22 +226,18 @@ internal sealed class PlacesView
 
     private void Tell() => _buttons.For(_items.FirstOrDefault(i => i.Row != null && i.Row.Id == _marked)?.Row, _holder == this && PlacesKnown.List.Head.Marks, _holder == this ? PlacesKnown.List.Head.Help : HelpState.None);
 
-    /// <summary>What stands beside each other in a wide panel stands below each other in a narrow one; and the list takes its share of a high one.</summary>
+    /// <summary>In a narrow panel the distance stands under the name; and the list takes its share of a high one.</summary>
     private void Fit()
     {
-        _list.MaxHeight = Math.Max(_text * LeastList, 0.55 * (_panel?.Bounds.Height ?? 0));
+        _list.MaxHeight = Math.Max(_text * LeastList, ShareOfPanel * (_panel?.Bounds.Height ?? 0));
         bool narrow = _view.Bounds.Width < _text * NarrowBelow;
         if (narrow == _narrow)
             return;
         _narrow = narrow;
-        Grid.SetRow(_search, narrow ? 1 : 0);
-        Grid.SetColumn(_search, narrow ? 0 : 1);
-        Grid.SetColumnSpan(_search, narrow ? 2 : 1);
-        Grid.SetColumnSpan(_title, narrow ? 2 : 1);
         Fill(keep: true);
     }
 
     private static void Say(TextBlock line, string? text) => (line.Text, line.IsVisible) = (text, !string.IsNullOrEmpty(text));
 
-    private TextBlock Words(FontWeight weight = FontWeight.Normal) => new() { FontSize = _text, FontWeight = weight, TextWrapping = TextWrapping.Wrap };
+    private TextBlock Words() => new() { FontSize = _text, TextWrapping = TextWrapping.Wrap };
 }
