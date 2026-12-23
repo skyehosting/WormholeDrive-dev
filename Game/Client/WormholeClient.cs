@@ -88,6 +88,7 @@ internal sealed class WormholeClient : IDisposable
     private readonly LaneSight _laneSight;
     private readonly ShipLights _shipLights;
     private readonly List<(Vector3D Centre, double Radius, double Tear)> _tearing = new();
+    private readonly DockWatch _dockWatch = new(); // (pull request 3: whether what was docked still sits where it sat, for the log)
     private readonly BodyWatch _bodyWatch = new(); // (#86: how the player's body is drawn after a trip, for the log)
     private readonly OwnPlace _ownPlace;
     private FieldMaterial? _darkMaterial;
@@ -1061,6 +1062,7 @@ internal sealed class WormholeClient : IDisposable
         else
             _ownPassage.Tick(null, 0, _followed, now);
         _bodyWatch.Tick(_followed, now);
+        _dockWatch.Tick(_followed, _ride != null, now);
         if (frame.Crossed || frame.Cut)
         {
             _sounds.Play("pass", null, 0.9f * _effects.Current.Volume);

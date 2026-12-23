@@ -144,7 +144,7 @@ internal sealed class ShipsAbout(Session session, Solids solids)
     }
 
     /// <summary>What a grid holds on to with its magnets: the game doesn't count that as one ship (GetAllGridsInShip), as it does what hangs on a connector or a hinge.</summary>
-    private static List<Entity> LockedTo(Entity grid)
+    internal static List<Entity> LockedTo(Entity grid)
     {
         var all = new List<Entity>();
         foreach (IParkingBrake brake in grid.Get<CubeGridComponent>().ParkingBrakes)
