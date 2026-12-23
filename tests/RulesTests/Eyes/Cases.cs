@@ -11,7 +11,8 @@ static class Cases
     private static readonly (string Name, double X, double Y, double Z)[] Hulls =
         [("tiny", 5, 5, 10), ("narrow", 5, 5, 40), ("fighter", 10, 5, 15), ("corvette", 15, 7.5, 40), ("hauler", 20, 12.5, 90), ("freighter", 30, 20, 150), ("carrier", 75, 50, 300), ("titan", 150, 80, 500), ("person", 1, 1, 2)];
 
-    public static Case Make(string family, int number)
+    /// <param name="middle">With a server from before 0.9.6, which lets all out through the middle.</param>
+    public static Case Make(string family, int number, bool middle = false)
     {
         var r = new Random(number * 100 + Array.IndexOf(Families, family));
         double Between(double a, double b) => a + (b - a) * r.NextDouble();
@@ -21,7 +22,7 @@ static class Cases
         double radius2 = gate && r.NextDouble() < 0.3 ? Of(10.0, 15, 30, 50, 120) : radius;
         double least = Math.Min(radius, radius2);
         double trip = family == "short" ? Of(1.0, 2, 3, 4, 5) : Of(6.0, 6, 8, 12, 20, 20, 40);
-        var rules = new Settings { MinTrip = trip };
+        var rules = new Settings { MinTrip = trip, KeepsPlaces = !middle };
         if (family == "rules")
             rules = rules with { Pull = Of(0.0, 10, 50, 150, 300), MinExit = Of(0.0, 10, 50, 150, 300), ExitSpeed = r.NextDouble() < 0.5 ? Of(5.0, 20, 50, 100, 300) : 0, Spare = Of(0.0, 2, 10), Cruise = Of(0.0, 15, 50, 100, 110), TellsCourse = r.NextDouble() < 0.7 };
         if (family == "lanes") rules = rules with { OwnLanes = true };

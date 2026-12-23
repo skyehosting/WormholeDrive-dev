@@ -10,6 +10,8 @@ sealed record Settings
 {
     public double Pull = 50, MinExit = 50, ExitSpeed = 0, Spare = 2, Cruise = 100, MinTrip = 6;
     public bool OwnLanes, TellsCourse = true;
+    /// <summary>Ships come out where they went in; not: through the middle, as with a server from before 0.9.6.</summary>
+    public bool KeepsPlaces = true;
 }
 
 /// <summary>One ship, or somebody on foot. Told in metres along and aside of the line it is on.</summary>
@@ -73,7 +75,7 @@ sealed class Server(double radius, double radiusOut, double trip, bool gate, dou
     public Way Out { get; } = new(new Vector3D(-2_300_400.9, -650_000.4, -3_120_300.2), Spin(Vector3D.Normalize(new Vector3D(-0.3, 0.2, 0.93)), turned));
     public double ExitOpensAt = gate ? -1e4 : double.PositiveInfinity;
     public double ShutAt = double.PositiveInfinity, GateBusyUntil = double.NegativeInfinity;
-    private double _clearAt = double.NegativeInfinity;
+    private readonly List<(Craft Who, Vector3D Off, double ClearAt)> _out = [];
     private int _lane = 40;
     public List<(double At, Craft Who, string What)> Words { get; } = [];
     public List<(double At, bool On)> ExitPassing { get; } = [];
@@ -164,6 +166,16 @@ sealed class Server(double radius, double radiusOut, double trip, bool gate, dou
         Words.Add((Now, s, "ride"));
     }
 
+    /// <summary>Across and up from the exit's middle as it is let out: as far as at the entrance, in a smaller one nearer, and its hull stays a tenth of the radius off the edge.</summary>
+    public Vector3D OutOff(Craft s)
+    {
+        double off = s.WentIn.Length();
+        return !rules.KeepsPlaces || off < 1e-6 ? default : s.WentIn / off * Math.Max(0, Math.Min(off * Math.Min(1, radiusOut / radius), 0.9 * radiusOut - s.Wide));
+    }
+
+    // (ExitQueue: whoever has ten metres to spare beside one that is still in the ring needn't wait for it, but stays as far behind it as it went in.)
+    private bool Clear(Craft s) => _out.All(o => Now >= o.ClearAt || (o.Off - OutOff(s)).Length() >= o.Who.Wide + s.Wide + 10 && Now - o.Who.OutAt >= s.TakenAt - o.Who.TakenAt);
+
     // TripRunner.Advance :433, Fly, Arrive
     private void Ride(Craft s, double dt)
     {
@@ -178,11 +190,11 @@ sealed class Server(double radius, double radiusOut, double trip, bool gate, dou
         if (left < 1.2 && !s.Announced) { s.Announced = true; ExitPassing.Add((Now, true)); }
         if (left <= s.Course.Running)
             s.Runs ??= !Ships.Any(o => o != s && o.Stage == Stage.Lane && o.Lane == s.Lane && o.Course.Home > s.Course.Home) && Ships.Any(o => o != s && o.Stage == Stage.Lane && o.Lane == s.Lane);
-        if (left <= 1e-6 && Now - ExitOpensAt >= Opening && Now >= _clearAt && Now >= GateBusyUntil && -left >= s.HoldsOutFor)
+        if (left <= 1e-6 && Now - ExitOpensAt >= Opening && Now >= GateBusyUntil && -left >= s.HoldsOutFor && Clear(s) && !Ships.Any(o => o.Stage == Stage.Lane && o.TakenAt < s.TakenAt && Now - o.TakenAt - o.Seconds >= Math.Max(0, o.HoldsOutFor) && !Clear(o)))
         {
-            (s.Stage, s.OutAt, s.Z, s.Speed) = (Stage.Out, Now, -(s.Half + DeepOut), s.SpeedOut);
+            (s.Stage, s.OutAt, s.Z, s.Speed, s.Off) = (Stage.Out, Now, -(s.Half + DeepOut), s.SpeedOut, OutOff(s));
             ExitPassing.Add((Now, true));
-            _clearAt = Now + Math.Min(15, (2 * s.Half + DeepOut) / Math.Max(1, s.SpeedOut) + 1);
+            _out.Add((s, s.Off, Now + Math.Min(15, (2 * s.Half + DeepOut) / Math.Max(1, s.SpeedOut) + 1)));
             Words.Add((Now, s, "out"));
             return;
         }

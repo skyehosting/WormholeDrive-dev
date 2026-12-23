@@ -26,17 +26,18 @@ public sealed class Sideways
     /// <param name="was">How far ahead of the player's own ship its picture was a frame ago; <paramref name="along"/>: is by now.</param>
     /// <param name="line">The line its ship flies along; null: none that leads anywhere here.</param>
     /// <param name="truly">Where its ship is.</param>
+    /// <param name="place">Both are about to come out: its place across the exit, for the tunnel comes to the player's own just then. Null: not now, or not known.</param>
     /// <param name="lands">In how many seconds the picture is brought to its ship; null: not now.</param>
     /// <param name="late">Both are long out: it goes to its ship, whatever is in the way.</param>
     /// <param name="round">It has to get past the player's own ship: it goes well aside of that first.</param>
     /// <returns>It is where its ship is.</returns>
-    public bool Step(in Moment m, double was, double along, in Sighted seen, Way? line, Vector3D truly, double? lands, bool late, bool round, IReadOnlyList<Next> others)
+    public bool Step(in Moment m, double was, double along, in Sighted seen, Way? line, Vector3D truly, Vector3D? place, double? lands, bool late, bool round, IReadOnlyList<Next> others)
     {
         Vector3D bound = At, drift = Vector3D.Zero;
         double by = 1;
         // (The player's own ship is the last of them, and counts most.)
-        bool beside = false, nearest = false, free = m.Mine.Leg == Leg.After && line != null;
-        Vector3D its = line?.Aside(truly) ?? At;
+        bool beside = false, nearest = false, free = (m.Mine.Leg == Leg.After || place != null) && line != null;
+        Vector3D its = place ?? line?.Aside(truly) ?? At;
         foreach (Next it in others)
         {
             if (Math.Abs(along - it.Now.At) > it.Clear(seen) || it.InLine(At, was, seen))
@@ -55,7 +56,7 @@ public sealed class Sideways
         {
             beside = false;
             bound = its;
-            by = lands ?? Math.Max(1, Math.Sqrt(6 * (bound - At).Length() / Usual));
+            by = lands ?? (place != null ? Math.Max(m.OutAt - m.Now, 0.1) : (double?)null) ?? Math.Max(1, Math.Sqrt(6 * (bound - At).Length() / Usual));
             drift = own.Across(seen.Speed) * Math.Clamp(1.5 - by, 0, 1);
         }
         if (round)

@@ -24,7 +24,8 @@ public sealed class FlyOn<T> where T : notnull
     private Cruise _cruise = new();
     private Trail _mine = new(Leg.Before);
     private T? _own;
-    private double _last = double.NaN, _clear = double.NegativeInfinity, _onTime, _open = double.PositiveInfinity; // (_open: when the first of all was let out)
+    private readonly List<InTurn> _out = []; // those who may still be in the exit
+    private double _last = double.NaN, _onTime, _open = double.PositiveInfinity; // (_open: when the first of all was let out)
     private Heading _on;
     private bool _led, _aboard, _leave, _keeps;
     private bool _still = true;
@@ -62,7 +63,8 @@ public sealed class FlyOn<T> where T : notnull
     public void Forget()
     {
         _ships.Clear();
-        (_mine, _own, _cruise, _last, _clear, _led, _leave) = (new Trail(Leg.Before), default, new Cruise(), double.NaN, double.NegativeInfinity, false, false);
+        _out.Clear();
+        (_mine, _own, _cruise, _last, _led, _leave) = (new Trail(Leg.Before), default, new Cruise(), double.NaN, false, false);
         (_ring, _open) = (double.NaN, double.PositiveInfinity);
     }
 
@@ -117,7 +119,7 @@ public sealed class FlyOn<T> where T : notnull
             _led = !_ships.Values.Any(s => s.Trail.Leg == Leg.Lane && s.Trail.Lane == _mine.Lane);
         }
         else if (_mine.Moved && _mine.Leg == Leg.After)
-            _clear = Math.Max(_clear, now + LetOut.Clears(me.Self.Half, Deep(me), me.SpeedOut));
+            IsOut(now, InLine(now, me.SpeedOut, _mine.TakenAt, _mine, me), me);
         if (me.Tunnel is { } told)
             _cruise.Told(told);
         else if (_led && _mine.Leg == Leg.Lane)
@@ -176,9 +178,27 @@ public sealed class FlyOn<T> where T : notnull
         if (its.Moved && its.Leg == Leg.Lane && !its.Lost)
             flown.Led = !_ships.Values.Any(s => s != flown && s.Trail.Leg == Leg.Lane && s.Trail.Lane == its.Lane) && !(_mine.Leg == Leg.Lane && _mine.Lane == its.Lane);
         if (was != Leg.After && its.Leg == Leg.After && OnWay(its))
-            (_clear, _open) = (Math.Max(_clear, its.OutAt + LetOut.Clears(seen.Half, Deep(me), its.SpeedOut)), Math.Min(_open, its.OutAt));
+        {
+            IsOut(now, InLine(its.OutAt, its.SpeedOut, its.TakenAt, its, me), me);
+            _open = Math.Min(_open, its.OutAt);
+        }
         if (flown.Led && its.Leg == Leg.Lane)
             _cruise.Read(Vector3D.Dot(seen.Speed, me.Entrance.Axis), its.Age(now), 20, its.SpeedIn);
+    }
+
+    /// <summary>One in the line at the exit. Its place there goes by where it was seen to go in, or is about to; where that isn't known, all wait for it.</summary>
+    private static InTurn InLine(double ready, double speed, double taken, Trail its, Onlooker me)
+    {
+        Sighted seen = its.Seen;
+        if (me.Place == null || double.IsNaN(taken))
+            return new InTurn(ready, seen.Half, speed);
+        return new InTurn(ready, seen.Half, speed, PlaceAcross.AtExit(its.Leg == Leg.Before ? me.Entrance.Aside(seen.At) : its.WentInAt, me.Radius, me.ExitRadius, 2 * seen.Wide), seen.Wide) { TakenIn = taken };
+    }
+
+    private void IsOut(double now, in InTurn ship, Onlooker me)
+    {
+        _out.RemoveAll(s => s.Ready + LetOut.Clears(s.Half, Deep(me), s.Speed) < now);
+        _out.Add(ship);
     }
 
     /// <summary>Whether a ship is, or was, in a lane of this way: seen going in here, or in the player's own lane. (Other wormholes' ships are about as well, in lanes of theirs.)</summary>
@@ -234,24 +254,26 @@ public sealed class FlyOn<T> where T : notnull
             .OrderByDescending(s => s.Trail.Leg).ThenByDescending(s => _moment.LineOf(s.Trail)!.Value.Along(s.Trail.Seen.At)).ToList();
         int ahead = _mine.Leg == Leg.Lane ? line.Count(s => s.Trail.Leg == Leg.Lane && _moment.Line.Along(s.Trail.Seen.At) > _moment.Self) : 0;
         double mine = double.IsNaN(me.Left) ? now + 60 : now + me.Left;
-        var all = new List<(double Ready, double Half, double Speed)>();
+        var all = new List<InTurn>();
+        InTurn own = InLine(mine, me.SpeedOut, _mine.TakenAt, _mine, me);
         for (int i = line.Count - 1; i >= 0; i--)
         {
             FlownShip s = line[i];
             double taken = s.Trail.Leg == Leg.Lane ? s.Trail.TakenAt : now + s.TakenIn(_moment), half = s.Trail.Seen.Half, speed = s.SpeedOut(_moment);
             if (i == ahead - 1)
-                all.Insert(0, (mine, me.Self.Half, me.SpeedOut));
+                all.Insert(0, own);
             // (One this game hasn't seen go in: those ahead of the player come out just before them, those behind as soon as it is their turn.)
             double ready = !double.IsNaN(taken) && !double.IsNaN(me.Seconds) ? taken + LetOut.Seconds(me.Seconds, taken - _mine.TakenAt, me.Gate) : i < ahead ? all[0].Ready - LetOut.Clears(half, Deep(me), speed) : now;
-            all.Insert(0, (ready, half, speed));
+            all.Insert(0, InLine(ready, speed, taken, s.Trail, me));
+            s.Place = double.IsFinite(all[0].Wide) ? all[0].Aside : null;
         }
         if (_mine.Leg == Leg.Lane && ahead == line.Count)
-            all.Add((mine, me.Self.Half, me.SpeedOut));
+            all.Add(own);
         else if (_mine.Leg == Leg.Lane && ahead == 0)
-            all.Insert(0, (mine, me.Self.Half, me.SpeedOut));
-        double[] turns = LetOut.Turns(now, _clear, Deep(me), all);
+            all.Insert(0, own);
+        double[] turns = LetOut.Turns(now, Deep(me), _out, all);
         // (Nobody was let out though it was their turn, and the way was free.)
-        double late = all.Count > 0 && (_mine.Leg == Leg.Lane || line[0].Trail.Leg == Leg.Lane) ? Math.Max(0, now - Math.Max(all[0].Ready, _clear)) : 0;
+        double late = all.Count > 0 && (_mine.Leg == Leg.Lane || line[0].Trail.Leg == Leg.Lane) ? Math.Max(0, now - Math.Max(all[0].Ready, LetOut.Free(all[0], Deep(me), _out))) : 0;
         _moment = _moment with { OutAt = _mine.Leg == Leg.Lane ? turns[ahead] : _mine.OutAt, Late = late };
         return line.Select((s, i) => (s, At: turns[_mine.Leg == Leg.Lane && i >= ahead ? i + 1 : i])).ToDictionary(s => s.s, s => s.At);
     }

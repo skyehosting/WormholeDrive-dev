@@ -110,6 +110,8 @@ public sealed record RideNews(long Id, int Lane, Spot Axis, long Entrance, long 
     public bool Flies { get; init; }
     /// <summary>Where it will come out. The exit itself may not be open yet.</summary>
     public Spot? ExitAt { get; init; }
+    /// <summary>Where across that exit (X) and up (Y) from its middle the ship comes out (<see cref="PlaceAcross"/>). Null: through the middle, as from a server older than 0.9.6.</summary>
+    public Spot? Place { get; init; }
     /// <summary>Whether the pilot can leave early by holding the throttle.</summary>
     public bool Steers { get; init; } = true;
     /// <summary>The ship is too wide to pass a bridge: there are none in its tunnel.</summary>

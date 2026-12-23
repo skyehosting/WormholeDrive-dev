@@ -32,8 +32,8 @@ public class CrossingTests
     public void Seen_from_behind_the_ship() => Kept(Cases.Follow(all: false).Concat(Cases.Odd()).Where((_, i) => i % 9 == 0), "here", 60, behind: true);
 
     [Fact]
-    public void With_a_server_that_puts_ships_out_before_the_ring_or_where_they_went_in_or_starts_them_at_their_real_gap() =>
-        Kept(new[] { Server.InFront, Server.OwnPlace, Server.RealGap }.SelectMany(s => Cases.Follow(s, false)).Where((_, i) => i % 13 == 0), "50 ms", 60);
+    public void With_a_server_that_puts_ships_out_before_the_ring_or_through_its_middle_or_starts_them_at_their_real_gap() =>
+        Kept(new[] { Server.InFront, Server.Middle, Server.RealGap }.SelectMany(s => Cases.Follow(s, false)).Where((_, i) => i % 13 == 0), "50 ms", 60);
 
     [Fact]
     public void With_a_server_that_takes_far_ships_out_of_a_players_game_all_is_as_it_was()

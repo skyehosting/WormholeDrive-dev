@@ -50,6 +50,8 @@ public sealed record Onlooker(Sighted Self, Way Drawn)
     public double SpeedOut { get; init; } = 100;
     /// <summary>How far ahead of their ship's middle the exit is as they are let out (RideNews.Ahead); below 0 where they are put before it.</summary>
     public double Ahead { get; init; }
+    /// <summary>Where across the exit they are let out (RideNews.Place). Null: through its middle, and with this server all the others too.</summary>
+    public Vector3D? Place { get; init; }
     /// <summary>How far ahead of their ship's middle the exit is drawn now, in the lane.</summary>
     public double ExitDrawn { get; init; } = double.PositiveInfinity;
     /// <summary>The same of the entrance, below 0: it falls away behind. NaN where that isn't known.</summary>

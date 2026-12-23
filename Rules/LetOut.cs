@@ -1,8 +1,25 @@
+using Keen.VRage.Library.Mathematics;
+
 namespace WormholeDrive.Rules;
 
+/// <summary>One that is let out of an exit.</summary>
+/// <param name="Ready">When its own trip is over; or, for one that is out, when it was let out.</param>
+/// <param name="Half">Half its length.</param>
+/// <param name="Speed">How fast it comes out.</param>
+/// <param name="Aside">Its place across the exit (<see cref="PlaceAcross"/>).</param>
+/// <param name="Wide">How far it reaches to the side. Infinite where nobody knows its place: then all wait for it.</param>
+public readonly record struct InTurn(double Ready, double Half, double Speed, Vector3D Aside = default, double Wide = double.PositiveInfinity)
+{
+    /// <summary>When it went in.</summary>
+    public double TakenIn { get; init; }
+
+    /// <summary>The two don't fit beside each other, so one has to wait for the other.</summary>
+    public bool Waits(in InTurn other) => !((Aside - other.Aside).Length() >= Wide + other.Wide + ExitQueue.Spare);
+}
+
 /// <summary>
-/// When those in a tunnel are let out of it: one after another, each once its own trip is over and the one before is clear of the exit.
-/// The server's own sums (Game/Server/TripRunner.cs, Fly and WayOut), so that a player's game knows when its ship's turn is.
+/// When those in a tunnel are let out of it: one after another where they would touch, each once its own trip is over and those before are clear
+/// of the exit. The server's own sums (Game/Server/TripRunner.cs, Fly and WayOut; <see cref="ExitQueue"/>), so that a player's game knows when its ship's turn is.
 /// </summary>
 public static class LetOut
 {
@@ -27,17 +44,26 @@ public static class LetOut
     /// <summary>For so long before one is let out it runs on ahead of the others, if there are any behind to see it go (Course.Running).</summary>
     public static double Parting(double seconds) => Math.Min(4, 0.5 * seconds);
 
-    /// <summary>When each of those in a lane is let out: in the order they fly in, one at a time.</summary>
-    /// <param name="clear">Until when the exit is in use by those let out before.</param>
-    /// <param name="line">The first of them first: when its own trip is over, half its length, and how fast it comes out.</param>
-    public static double[] Turns(double now, double clear, double? deep, IReadOnlyList<(double Ready, double Half, double Speed)> line)
+    /// <summary>From when on nobody who was let out before is in a ship's way.</summary>
+    public static double Free(in InTurn ship, double? deep, IReadOnlyList<InTurn> before)
     {
-        var turns = new double[line.Count];
-        for (int i = 0; i < line.Count; i++)
+        double free = double.NegativeInfinity;
+        foreach (InTurn last in before)
         {
-            turns[i] = Math.Max(now, Math.Max(line[i].Ready, clear));
-            clear = turns[i] + Clears(line[i].Half, deep, line[i].Speed);
+            double clears = Clears(last.Half, deep, last.Speed);
+            free = Math.Max(free, last.Ready + (ship.Waits(last) ? clears : Math.Min(ship.TakenIn - last.TakenIn, clears)));
         }
-        return turns;
+        return free;
+    }
+
+    /// <summary>When each of those in a lane is let out: in the order they fly in, one at a time but for those who fit beside each other.</summary>
+    /// <param name="before">Those let out already.</param>
+    /// <param name="line">The first of them first.</param>
+    public static double[] Turns(double now, double? deep, IReadOnlyList<InTurn> before, IReadOnlyList<InTurn> line)
+    {
+        List<InTurn> out1 = [.. before];
+        foreach (InTurn ship in line)
+            out1.Add(ship with { Ready = Math.Max(now, Math.Max(ship.Ready, Free(ship, deep, out1))) });
+        return [.. out1.Skip(before.Count).Select(s => s.Ready)];
     }
 }

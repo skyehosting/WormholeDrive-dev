@@ -131,6 +131,7 @@ internal sealed class WormholeServer
         _people = new WhoIsWhere(session);
         _access = new DriveAccess(session);
         _requests = new Requests(session, _people, _access, _news);
+        _trips.OlderAboard = group => _news.Players(group.People).Any(_requests.Older);
         _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
         _places.Told += (drive, text) => Tell(drive, text, good: true);
         (_places.Gates.Holding, _places.Gates.ComesBack) = (Holding, name => _gatesAgain.Left(name, _now));

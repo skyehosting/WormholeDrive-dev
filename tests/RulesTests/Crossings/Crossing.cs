@@ -16,8 +16,8 @@ enum Server
     InFront = 4,
     /// <summary>Everybody gets a lane of their own.</summary>
     Alone = 8,
-    /// <summary>Planned beside this: a ship comes out of the exit where it went in, across and up from the middle, and not through the middle.</summary>
-    OwnPlace = 32,
+    /// <summary>A server from before 0.9.6: every ship comes out through the middle of the exit, not where it went in.</summary>
+    Middle = 32,
 }
 
 /// <summary>
@@ -31,7 +31,7 @@ sealed class Crossing(double radius, double tripSeconds, bool gate, Server kind 
     private double Step = Usual;
     private const double Pull = 50, PullHarder = 15, Notice = 1, NoticeMetres = 25, TellFirst = 1.2; // WormholeConfig.PullSpeed, Boarding.cs :38-41, TripRunner.cs :39
     private int _next = 21;
-    private double _clearAt = double.NegativeInfinity;
+    private readonly ExitQueue _exits = new();
 
     public Server Kind => kind;
     public bool Gate => gate;
@@ -163,13 +163,13 @@ sealed class Crossing(double radius, double tripSeconds, bool gate, Server kind 
             s.Announced = true;
             ExitPassing.Add((Now, true));
         }
-        if (left + s.HeldFor <= 1e-6 && Now - ExitOpensAt >= MouthCycle.ShipOpeningSeconds && Now >= _clearAt && Now >= BlockedUntil)
+        if (left + s.HeldFor <= 1e-6 && Now - ExitOpensAt >= MouthCycle.ShipOpeningSeconds && Now >= BlockedUntil && _exits.Turn(0, Ships.IndexOf(s), Outward(s), Now))
         {
             (s.Where, s.OutAt, s.Speed) = (Stretch.Exit, Now, s.ExitSpeed);
             s.Z = -AheadOf(s);
             s.Aside = OutAside(s);
             ExitPassing.Add((Now, true));
-            _clearAt = Now + Math.Min(15, (kind.HasFlag(Server.InFront) ? 0 : 2 * half + DeepOut) / Math.Max(s.ExitSpeed, 1) + 1);
+            _exits.Leaves(0, Ships.IndexOf(s), Outward(s), Now);
             return;
         }
         double z = cruise * (Now - s.Since) + s.Course.Along(t, s.Runs == true);
@@ -183,8 +183,13 @@ sealed class Crossing(double radius, double tripSeconds, bool gate, Server kind 
         }
     }
 
-    /// <summary>Where a ship comes out, across and up from the middle of the exit: nearer to it where the exit is smaller, and never so far out that it would touch the edge.</summary>
-    public Vector3D OutAside(Traveller s) => kind.HasFlag(Server.OwnPlace) ? s.WentIn * Math.Min(Math.Min(1, RadiusOut / radius), Math.Max(0, 0.9 * RadiusOut - s.Hull.Width / 2) / Math.Max(s.WentIn.Length(), 1e-6)) : Vector3D.Zero;
+    /// <summary>Ships come out where they went in, not through the middle.</summary>
+    public bool KeepsPlaces => (kind & (Server.Middle | Server.InFront)) == 0;
+
+    /// <summary>Where a ship comes out, across and up from the middle of the exit (RideNews.Place).</summary>
+    public Vector3D OutAside(Traveller s) => KeepsPlaces ? PlaceAcross.AtExit(s.WentIn, radius, RadiusOut, s.Hull.Width) : Vector3D.Zero;
+
+    private Outbound Outward(Traveller s) => new(OutAside(s), s.Hull.Width / 2, 2 * s.Hull.HalfLength, kind.HasFlag(Server.InFront) ? 0 : 2 * s.Hull.HalfLength + DeepOut, s.ExitSpeed, 0) { TakenIn = s.TakenAt };
 
     public Way LineOf(Traveller s) => s.Where switch
     {

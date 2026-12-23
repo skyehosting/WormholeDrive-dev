@@ -174,8 +174,10 @@ sealed class Game
             if (_ride) _flight ??= new Flight(trip.Seconds, _s.R, trip.DepthIn, trip.Half + _s.DeepOut, trip.SpeedIn, trip.SpeedOut);
             Flight flight = _flight ?? new Flight(3600, Math.Max(_s.R, 30), trip.Half + Doorway.Deep(_s.R), 0, Math.Max(trip.SpeedIn, 5), 10);
             double settle = _settling.At(t, dt, _ride ? trip.Seconds : 3600, _fly && Fly.Squeezes);
-            Vector3D aside = _ride ? new Way(default, axis).Place(0, trip.WentIn) * -1 : default;
-            Vector3D middle = centre + aside * (1 - settle);
+            // (From where it went in to the middle; and over the last three seconds to where it comes out.)
+            double ends = _ride ? Smooth(0, 3, 3 - (flight.Seconds - t)) : 0;
+            Vector3D aside = _ride ? new Way(default, axis).Place(0, trip.WentIn * (1 - settle) * (1 - ends) + _s.OutOff(trip) * ends) * -1 : default;
+            Vector3D middle = centre + aside;
             Drawn = new Way(middle, axis);
             laneLine = Drawn;
             Pivot = centre;
@@ -237,7 +239,7 @@ sealed class Game
         {
             Entrance = _s.In, Radius = _s.R, Wide = Leg == Leg.Lane ? Wide : Fly.Mine == Leg.After && _passageTrip ? _s.R2 : _s.R, Gate = _s.Gate,
             Aboard = Aboard, EyesIn = EyesIn, Exit = exit, ExitRadius = _passageTrip ? _s.R2 : _s.R, ExitDrawn = exitDrawn, EntranceDrawn = Leg == Leg.Lane && _ride ? EntranceZ : double.NaN, Sway = Tilt, Pivot = Pivot,
-            Seconds = _passageTrip ? mine2.Seconds : double.NaN, Left = left, SpeedOut = _passageTrip ? mine2.SpeedOut : 100, Ahead = _passageTrip ? mine2.Half + _s.DeepOut : 0,
+            Seconds = _passageTrip ? mine2.Seconds : double.NaN, Left = left, SpeedOut = _passageTrip ? mine2.SpeedOut : 100, Ahead = _passageTrip ? mine2.Half + _s.DeepOut : 0, Place = _passageTrip && _s.Rules.KeepsPlaces ? _s.OutOff(mine2) : null,
             Tunnel = _passageTrip && _s.Rules.TellsCourse ? mine2.SpeedIn - mine2.Course.SpeedIn : null,
         };
         var others = new List<(Craft, Sighted)>();

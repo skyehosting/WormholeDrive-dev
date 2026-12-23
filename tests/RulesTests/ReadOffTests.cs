@@ -42,10 +42,10 @@ public class ReadOffTests
     {
         const double deep = 120;
         // (90 m long at 50 m/s: its stern is out after 210 / 50 seconds, and one more.)
-        double[] turns = LetOut.Turns(10, double.NegativeInfinity, deep, [(12, 45, 50), (13, 8, 50), (30, 8, 100)]);
+        double[] turns = LetOut.Turns(10, deep, [], [new(12, 45, 50), new(13, 8, 50), new(30, 8, 100)]);
         Assert.Equal([12, 12 + (90 + deep) / 50 + 1, 30], turns);
-        Assert.Equal([15.0], LetOut.Turns(10, 15, deep, [(12, 45, 50)])); // (the exit is still in use)
-        Assert.Equal([10.0], LetOut.Turns(10, 3, deep, [(4, 45, 50)]));   // (long due: at any moment)
+        Assert.Equal([15.0], LetOut.Turns(10, deep, [new(10, 40, 50)], [new(12, 45, 50)])); // (the exit is still in use)
+        Assert.Equal([10.0], LetOut.Turns(10, deep, [new(-2, 40, 50)], [new(4, 45, 50)])); // (long due: at any moment)
         Assert.Equal(15, LetOut.Clears(1000, deep, 50));                   // (the server never waits longer)
         Assert.Equal(1, LetOut.Clears(45, null, 50));                      // (put out before the exit: one second)
     }

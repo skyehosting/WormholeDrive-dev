@@ -23,7 +23,7 @@ static IEnumerable<(string Group, string Name, Func<Crossing> World)> Everything
     Cases.Follow().Select(c => ("follow", c.Name, c.World)).Concat(Cases.Lines().Select(c => ("line", c.Name, c.World))).Concat(Cases.Odd().Select(c => ("odd", c.Name, c.World)))
         .Concat(Cases.Spaced().Select(c => ("spaced", c.Name, c.World)))
         .Concat(Cases.Follow(Server.RealGap, false).Select(c => ("real gap", "real gap: " + c.Name, c.World))).Concat(Cases.Follow(Server.InFront, false).Select(c => ("in front", "in front: " + c.Name, c.World)))
-        .Concat(Cases.Follow(Server.OwnPlace, false).Concat(Cases.Lines(Server.OwnPlace)).Select(c => ("own place", "own place: " + c.Name, c.World)));
+        .Concat(Cases.Follow(Server.Middle, false).Concat(Cases.Lines(Server.Middle)).Select(c => ("middle", "through the middle: " + c.Name, c.World)));
 
 static void One(string part, bool today, Net net, double fps, string? eye, string? from)
 {

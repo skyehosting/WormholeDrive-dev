@@ -91,6 +91,69 @@ public class ExitQueueTests
     }
 
     [Fact]
+    public void Who_followed_another_doesnt_come_out_abreast_of_it_though_there_is_room()
+    {
+        // (All who go in while the exit is still forming arrive at once.)
+        var queue = new ExitQueue();
+        Outbound first = Ship(20, aside: -20, width: 10) with { TakenIn = 100 }, next = Ship(20, aside: 20, width: 10) with { TakenIn = 101.5 };
+        queue.Leaves(1, 1, first, 200);
+        Assert.False(queue.Turn(1, 2, next, 201.4));
+        Assert.True(queue.Turn(1, 2, next, 201.5));
+        // Never later than one behind the other in the same place, however long ago the first went in.
+        Assert.True(queue.Turn(1, 2, next with { TakenIn = 190 }, 200 + first.Seconds + 1));
+    }
+
+    [Fact]
+    public void Nobody_slips_out_past_one_that_went_in_before_and_waits_for_its_turn()
+    {
+        var queue = new ExitQueue();
+        Outbound big = Ship(200, width: 60, slowTo: 0), next = big with { TakenIn = 1 }, small = Ship(20, aside: 45, width: 10, slowTo: 0) with { TakenIn = 2 };
+        queue.Leaves(1, 1, big, 100);
+        Assert.False(queue.Turn(1, 2, next, 102.5));
+        Assert.True(queue.Free(1, small, 102.5));
+        Assert.False(queue.Turn(1, 3, small, 102.5));
+        Assert.True(queue.Turn(9, 3, small, 102.5));                    // (at another opening nobody waits)
+        double clear = 100 + big.Seconds + 1;
+        Assert.True(queue.Turn(1, 2, next, clear));
+        queue.Leaves(1, 2, next, clear);
+        Assert.False(queue.Turn(1, 3, small, clear + 0.9));
+        Assert.True(queue.Turn(1, 3, small, clear + 1));               // as far behind it as it went in
+        // One that waits no longer, whatever has become of it, holds nobody up.
+        queue = new ExitQueue();
+        queue.Leaves(1, 1, big, 100);
+        Assert.False(queue.Turn(1, 2, next, 102.5));
+        Assert.True(queue.Turn(1, 3, small, 104));
+    }
+
+    /// <summary>What the players' games reckon with is what the server does.</summary>
+    [Fact]
+    public void The_games_know_when_each_is_let_out()
+    {
+        var chance = new Random(4);
+        for (int i = 0; i < 300; i++)
+        {
+            var ships = new List<(double Ready, Outbound Ship)>();
+            for (int k = 0; k < 2 + i % 5; k++)
+            {
+                double half = 5 + 20 * chance.NextDouble(), length = 10 + 200 * chance.NextDouble(), taken = k * 3 * chance.NextDouble();
+                ships.Add((Math.Max(12, ships.Count > 0 ? ships[^1].Ready : 0) + (i % 2) * k, new Outbound(new Vector3D(100 * chance.NextDouble() - 50, 100 * chance.NextDouble() - 50, 0), half, length, length + 120, 50 + 100 * chance.NextDouble(), 0) { TakenIn = Math.Max(taken, ships.Count > 0 ? ships[^1].Ship.TakenIn : 0) }));
+            }
+            var queue = new ExitQueue();
+            var left = new double?[ships.Count];
+            for (double now = 0; left.Any(l => l == null); now += 0.01)
+                for (int k = 0; k < ships.Count; k++)
+                    if (left[k] == null && now >= ships[k].Ready && queue.Turn(1, k, ships[k].Ship, now))
+                    {
+                        queue.Leaves(1, k, ships[k].Ship, now);
+                        left[k] = now;
+                    }
+            double[] told = LetOut.Turns(0, 120, [], [.. ships.Select(s => new InTurn(s.Ready, s.Ship.Length / 2, s.Ship.Speed, s.Ship.Aside, s.Ship.Half) { TakenIn = s.Ship.TakenIn })]);
+            for (int k = 0; k < ships.Count; k++)
+                Assert.InRange(told[k] - left[k]!.Value, -0.1, 0.1);
+        }
+    }
+
+    [Fact]
     public void Only_the_first_in_line_with_the_way_free_is_in_a_jam()
     {
         var queue = new ExitQueue();

@@ -34,7 +34,7 @@ internal sealed class RideView : IDisposable
     private Flight? _flight;
     private double _inLaneSince = double.NaN, _leftLaneAt = double.NaN, _crossedAt, _radius, _lastAlong, _speed, _lastTime = double.NaN;
     private int _lane = -1;
-    private Vector3D _axis, _aside;
+    private Vector3D _axis, _aside, _place; // (_aside: of the entrance's middle, from the ship; _place: of the ship, from the exit's)
     private bool _through, _over, _awoke;
     private double _toldAt = double.NaN, _awaySince = double.NaN;
     private SoundBoard.Voice? _drone;
@@ -426,6 +426,7 @@ internal sealed class RideView : IDisposable
             }
             _axis = Vector3D.Normalize(told.Axis);
             _aside = (Vector3D)told.From - _axis * Vector3D.Dot(told.From, _axis);
+            _place = told.Place is { } place ? Vector3D.Transform((Vector3D)place, Flying.Frame(_axis)) : Vector3D.Zero;
         }
         else
         {
@@ -440,11 +441,11 @@ internal sealed class RideView : IDisposable
             _flight ??= new Flight(3600, Math.Max(_radius, 30), _boarding is { } b ? b.HalfLength + Doorway.Deep(mouths(b.Mouth)?.Radius ?? _radius) : 0, 0, Math.Max(_speed, 5), 10);
         }
         Flight flight = _flight!;
-        // The tunnel drifts from where the ship went in to the middle of it.
+        // The tunnel drifts from where the ship went in to the middle of it, and in the last seconds to where it comes out.
         double settled = _settling.At(t, seconds, flight.Seconds, Waits);
         Vector3D centre = Middle(lane);
         eye = Tilting(now, t, centre, eye);
-        Vector3D middle = centre + _aside * (1 - settled);
+        Vector3D middle = centre + PlaceAcross.TunnelFrom(-_aside, _place, settled, flight.Seconds - t);
         double along = Vector3D.Dot(eye - middle, _axis), off = (eye - middle - _axis * along).Length();
         double entrance = flight.Entrance(t), exit = flight.Exit(t);
         double slip = Slip(now, flight, along - entrance);

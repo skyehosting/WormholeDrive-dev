@@ -8,7 +8,7 @@ namespace WormholeDrive.Tests;
 /// <summary>
 /// The cases that two attackers of the design broke it with, each with a server, a network and an eye of their own (Eyes/): what they found is held
 /// to what the rules do now. A case is made from its family and its number alone. Told are the worst of each kind of fault there may still be;
-/// a kind that isn't told must not come up at all. In brackets: as it was before.
+/// a kind that isn't told must not come up at all; the second list only where ships come out where they went in. In brackets: as it was before.
 /// </summary>
 public class AttackTests
 {
@@ -35,7 +35,7 @@ public class AttackTests
     [InlineData("early", 135, "")]
     [InlineData("early", 79, "IN EACH OTHER 6.3")]
     // eyes-4: past the edge of the ring, for the tunnel sways and the picture didn't. (RING'S EDGE 11.2, 14.0, 4.8, 8.3, 4.3)
-    [InlineData("base", 96, "")]
+    [InlineData("base", 96, "", "RING'S EDGE 0.8")] // (far ahead, in an opening of 10 m)
     [InlineData("base", 185, "")]
     [InlineData("base", 16, "")]
     [InlineData("base", 80, "")]
@@ -51,16 +51,23 @@ public class AttackTests
     [InlineData("people", 76, "THERE, NOT SEEN 3.7; BACKWARDS 0.4")]
     // eyes-8: two others in each other. eyes-9 and 10: a jump of half a hundred metres where the word of the trip comes late, or a frame hangs. (JUMP 53.9)
     [InlineData("early", 1, "IN EACH OTHER 5.1")]
-    [InlineData("short", 32, "JUMP 0.9")]
+    [InlineData("short", 32, "JUMP 0.9", "RING'S EDGE 4.1")] // (a trip of one second from an opening of 80 m into one of 30: no time to come in from the edge)
     [InlineData("split", 46, "")]
     [InlineData("split", 10, "")]
     // Found with the first repair of that: in a wide opening the tunnel's own drift was taken for such a jump, and the others stood still sideways in one frame. (JUMP 4.2)
-    [InlineData("sizes", 187, "")]
+    [InlineData("sizes", 187, "", "JUMP 0.4")] // (an opening of 500 m, and places 300 m from its middle: all is moved across by that in the last three seconds)
     [InlineData("base", 1, "")]
     [InlineData("base", 9, "")]
-    public void What_the_attackers_found(string family, int number, string allowed)
+    public void What_the_attackers_found(string family, int number, string allowed, string atPlaces = "")
     {
-        Play play = new Play(Eyes.Cases.Make(family, number), fly: true).Run();
+        Holds(family, number, allowed + ";" + atPlaces, middle: false);
+        Holds(family, number, allowed, middle: true);
+    }
+
+    /// <param name="middle">With a server from before 0.9.6, which lets all out through the middle of the exit.</param>
+    private static void Holds(string family, int number, string allowed, bool middle)
+    {
+        Play play = new Play(Eyes.Cases.Make(family, number, middle), fly: true).Run();
         Dictionary<string, double> may = allowed.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(a => a.Trim())
             .ToDictionary(a => a[..a.LastIndexOf(' ')], a => double.Parse(a[(a.LastIndexOf(' ') + 1)..], CultureInfo.InvariantCulture));
         double mist = Course.Mist(play.Case.Server.R);
@@ -69,7 +76,7 @@ public class AttackTests
             // (A picture: what is simply out there may be hidden by the opening's own dark, as ever. And one that dies is gone.)
             .Concat(play.Pairs.SelectMany(p => p.Watcher.Changes.Where(c => c.Kind == "VANISH" && c.Off < 0.6 * mist && c.Px > 25 && !c.Why.Contains("dead")).Select(c => ("GONE NEAR BY", c.Px, $"{p.Game.Me.Name} of {p.Watcher.Other.Name}: {c.Why} at {c.At:0.00}"))));
         List<string> broken = all.Where(f => Kinds.Contains(f.Kind) && f.Worst > may.GetValueOrDefault(f.Kind)).Select(f => $"{f.Kind} {f.Worst:0.0}: {f.What}").ToList();
-        Assert.True(broken.Count == 0, play.Case.Told + "\n" + string.Join("\n", broken));
+        Assert.True(broken.Count == 0, (middle ? "through the middle: " : "") + play.Case.Told + "\n" + string.Join("\n", broken));
         Assert.Contains(play.Pairs, p => p.Watcher.Ever);
     }
 }

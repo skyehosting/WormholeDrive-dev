@@ -11,12 +11,16 @@ namespace WormholeDrive.Rules;
 /// <param name="SlowTo">What it is slowed to after that (<see cref="ArrivalSpeed"/>); 0: it isn't.</param>
 public readonly record struct Outbound(Vector3D Aside, double Half, double Length, double WayOut, double Speed, double SlowTo)
 {
+    /// <summary>When it went in: those who came one behind the other come out so, also where they fit beside each other.</summary>
+    public double TakenIn { get; init; }
+
     /// <summary>Seconds until its stern is out.</summary>
     public double Seconds => WayOut / Math.Max(Speed, 1);
 }
 
 /// <summary>
-/// Who may come out of an opening when. One after another where they would touch; those that fit beside each other, side by side. And it
+/// Who may come out of an opening when. One after another where they would touch; those that fit beside each other, side by side, as far
+/// behind each other as they went in (all who went in while the exit was still forming arrive at once). And it
 /// knows how long the first in line has been waiting with the way free: only that is a jam, waiting behind others is none.
 /// </summary>
 public sealed class ExitQueue
@@ -33,6 +37,8 @@ public sealed class ExitQueue
 
     private readonly Dictionary<long, List<Left>> _out = new();
     private readonly Dictionary<long, List<long>> _line = new();
+    private readonly Dictionary<long, (long Mouth, double TakenIn, double At)> _held = new(); // those somebody was in the way of when they were last asked for
+    private const double Asks = 0.5; // seconds: whoever hasn't been asked for since isn't waiting any more
     private readonly Dictionary<long, double> _turnSince = new(); // of the first in each line: since when nothing has been before it
 
     /// <summary>Whether nobody who came out before is in a ship's way.</summary>
@@ -40,9 +46,26 @@ public sealed class ExitQueue
     {
         if (_out.TryGetValue(mouth, out List<Left>? before))
             foreach (Left last in before)
-                if ((last.Ship.Aside - ship.Aside).Length() < last.Ship.Half + ship.Half + Spare && (now < last.Clear || RunsInto(ship, last, now)))
+                if ((last.Ship.Aside - ship.Aside).Length() < last.Ship.Half + ship.Half + Spare
+                        ? now < last.Clear || RunsInto(ship, last, now)
+                        : now < Math.Min(last.Clear, last.At + ship.TakenIn - last.Ship.TakenIn))
                     return false;
         return true;
+    }
+
+    /// <summary>
+    /// Asked every moment for a ship whose trip is over: whether it is its turn. Nobody is in its way, nor is there one waiting for its own turn that
+    /// went in before it: a small one beside a big one doesn't slip out past it.
+    /// </summary>
+    public bool Turn(long mouth, long id, in Outbound ship, double now)
+    {
+        if (!Free(mouth, ship, now))
+        {
+            _held[id] = (mouth, ship.TakenIn, now);
+            return false;
+        }
+        var mine = (ship.TakenIn, id);
+        return !_held.Any(h => h.Key != id && h.Value.Mouth == mouth && (h.Value.TakenIn, h.Key).CompareTo(mine) < 0 && now - h.Value.At < Asks);
     }
 
     /// <summary>
@@ -83,6 +106,7 @@ public sealed class ExitQueue
     /// <summary>A ship waits no longer: it is out, or somewhere else, or no more.</summary>
     public void Gone(long id)
     {
+        _held.Remove(id);
         foreach ((long mouth, List<long> line) in _line.ToList())
         {
             if (line.FirstOrDefault() == id)

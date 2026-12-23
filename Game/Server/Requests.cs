@@ -85,6 +85,9 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
     /// <summary>A player's game has just been told what this server knows. One that can say hello does so now.</summary>
     public void Greeted(ClientId client, double now) => _older.Greeted(client.Id, now);
 
+    /// <summary>Whether a player's game is known to be older than 0.9.0.</summary>
+    public bool Older(ClientId client) => _older.Has(client.Id);
+
     /// <summary>Every second: tells whoever plays with an older version, once.</summary>
     public void Tick(double now)
     {

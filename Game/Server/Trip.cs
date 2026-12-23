@@ -71,6 +71,8 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public Seat Seat { get; } = new();
     public double HalfLength { get; init; }
     public double Width { get; init; }
+    /// <summary>Where across its exit and up from its middle it comes out (<see cref="PlaceAcross"/>); 0: through the middle.</summary>
+    public Vector3D Place { get; init; }
 
     /// <summary>It is out: what still holds it (its speed, its dampeners) is let go a little later.</summary>
     public bool Arrived { get; set; }
