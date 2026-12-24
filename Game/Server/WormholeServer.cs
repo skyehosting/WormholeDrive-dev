@@ -127,6 +127,7 @@ internal sealed class WormholeServer
         _warheads.Collapse += Collapse;
         _watch.Touched += (mouth, at) => _news.ToAll(new News { Touched = new MouthTouched(mouth.Id, at) });
         _opener.Refused += (drive, why) => Tell(drive, why);
+        _lights = new LightsTold(_news, Stands, drive => _priced.GetValueOrDefault(drive).Km, drive => new DrivePower(drive, Rules.For(drive.Size)).BatteryKwh);
         _config.Problem += Complain;
         _upkeep = new GateUpkeep(() => Rules);
         _people = new WhoIsWhere(session);
@@ -270,6 +271,7 @@ internal sealed class WormholeServer
             foreach (Opening opening in _opener.Ready(now)) // (one by one: each keeps clear of the one before)
                 Guard("opening", () => OpenShipWormhole(opening));
         });
+        Timed("drive lights", () => _lights.Tick(_drives, now));
         Timed("requests", () => _requests.Tick(now));
         Timed("entry notes", () => _entryNotes.Tick(_holes, _drives, ShutdownRight.Allowed(Rules.TunnelShutdown, Press.Button), now));
         Timed("places", () => _places.Tick(now, _drives));
@@ -381,6 +383,7 @@ internal sealed class WormholeServer
             _opener.Cancel(gone);
             _coolant.Forget(gone);
             _priced.Remove(gone);
+            _lights.Forget(gone);
             _quotes.Remove(gone);
             _warned.Forget(gone);
             _lookedFor.Remove(gone);
@@ -601,6 +604,12 @@ internal sealed class WormholeServer
     }
 
     private string With(WormholeDriveComponent drive) => _cooling.GetValueOrDefault(drive).With is { Length: > 0 } with ? with : "coolant";
+
+    private readonly LightsTold _lights;
+
+    /// <summary>How a drive stands, for its lights. (Its heat and its charge they reckon themselves.)</summary>
+    private DriveStands Stands(WormholeDriveComponent drive) => new(drive.Working && _otherDrive.GetValueOrDefault(drive) == null,
+        Holding(drive) != null || _opener.Plotting(drive), 1, Rules.CooldownSeconds > 0 ? 1 - drive.CooldownLeft / Rules.CooldownSeconds : 1, 1);
 
     private void UpdateDrive(WormholeDriveComponent drive, double seconds)
     {

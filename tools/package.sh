@@ -4,7 +4,7 @@ set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 GAME="C:/Program Files (x86)/Steam/steamapps/common/SpaceEngineers2/Game2"
 # The self-contained shaders are kept in the repo (the catalog builds from source without node): made fresh here.
-for shader in WormholePixel WormholeGlass; do node tools/inline_shader.js Shaders/Wormhole/$shader.hlsl WormholeContent/Shaders/Wormhole/$shader.hlsl; done
+for shader in WormholePixel WormholeGlass DriveLight; do node tools/inline_shader.js Shaders/Wormhole/$shader.hlsl WormholeContent/Shaders/Wormhole/$shader.hlsl; done
 # The site's wiki says what this version's settings and prices are.
 dotnet run -c Release --project tools/wiki -- . | tail -1
 dotnet build -c Release --nologo -v q
@@ -36,7 +36,7 @@ cp Sounds/*.ogg "$OUT/Sounds/"
 # Developer mode is off in what players get: no settings file goes along, and the tests hold its default to false (Debug_is_off_unless_the_server_says_so).
 cp WormholeContent/WormholeDrive.vrgproj "$OUT/WormholeContent/"; cp -r WormholeContent/Content "$OUT/WormholeContent/"
 # Two self-contained shader files: the game compiles them on first use and needs nothing else of ours.
-cp WormholeContent/Shaders/Wormhole/WormholePixel.hlsl WormholeContent/Shaders/Wormhole/WormholeGlass.hlsl "$OUT/WormholeContent/Shaders/Wormhole/"
+cp WormholeContent/Shaders/Wormhole/WormholePixel.hlsl WormholeContent/Shaders/Wormhole/WormholeGlass.hlsl WormholeContent/Shaders/Wormhole/DriveLight.hlsl "$OUT/WormholeContent/Shaders/Wormhole/"
 cp docs/README.md docs/INSTALL.txt docs/0Harmony-LICENSE.txt LICENSE NOTICE "$OUT/"
 # These three only read what is laid out and each write a report of their own, so they run side by side. Each is judged further down.
 dotnet build tools/shadercheck -c Release --nologo -v q > obj/build-shadercheck.txt || { cat obj/build-shadercheck.txt; exit 1; }

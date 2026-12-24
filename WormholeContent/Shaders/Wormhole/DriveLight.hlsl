@@ -1,0 +1,201 @@
+// Everything on a drive that glows in the colour of its state: the mirror, the ring round it, the lamps along it, the displays.
+//
+// The mirror is an infinity mirror: one ring of lights that is seen again and again, each deeper, smaller and darker, until it fades to
+// black just before the other end of the machine. Nothing is there but a flat glass. Which light a pixel shows is worked out from the way
+// it is looked through, seen by the glass itself: along its own two sides and into it (LensLean). So it is right however the drive is
+// mounted, wherever the ship turns to and whatever camera looks.
+//
+// A drive that wears this has a material of its own (Game/Client/DriveLights.cs), as the game's own LCD panels have, and is told by it
+// what it shows. The sheet the surface takes its picture from is the one the drive has without us (tools/content/drives/light_sheet.py):
+// where this can't be compiled, that is what is seen.
+
+// The game's shader for such panels, all of it but its last line, which hands __MaterialPixel to the pass: that comes at the end.
+#define PASS_PIXEL_H__
+#define __MaterialPixel PanelAsItIs
+#include <Geometry/Materials/LCDPixel.hlsl>
+#undef __MaterialPixel
+#undef PASS_PIXEL_H__
+
+#include <Common/TimeSpan.hlsli>
+
+// The sheet, in pixels: left, top, side (tools/content/drives/light_places.py has the same numbers).
+#define SHEET 1024.0f
+static const float3 PANEL = float3(0, 0, 768), SMALL = float3(768, 0, 256), LENS = float3(768, 256, 256), RING = float3(768, 512, 256), WAVE = float3(768, 768, 256);
+static const float2 FIGURE = float2(64, 112);   // 0 to 9 from (0, 768), and under them KM, 144 wide
+#define LEDS 40.0f
+#define GAP 0.26f
+#define EDGE 0.93f
+
+// How strongly 1 glows.
+#define GLOW 25.0f
+
+#define OFF 0
+#define READY 1
+#define ACTIVE 2
+#define RECHARGING 3
+
+// What the drive shows. Told in the number that turns the picture on a panel of the game's (Rules/DriveLight.cs, Told).
+struct Told
+{
+    uint Lamp;
+    float Full;         // 0 to 1: how much of the gauge is lit
+    uint Km;            // how far its next jump goes
+    bool OnGlass;       // the range stands in the mirror; else on the round panel
+};
+
+Told Read(uint n)
+{
+    Told t;
+    t.Lamp = n & 3u; t.Full = ((n >> 2) & 63u) / 40.0f; t.Km = (n >> 8) & 16383u; t.OnGlass = ((n >> 22) & 1u) != 0u;
+    return t;
+}
+
+float3 ColourOf(uint lamp)
+{
+    if (lamp == READY) return float3(0.05f, 0.36f, 1.0f);
+    if (lamp == ACTIVE) return float3(1.0f, 0.26f, 0.02f);
+    if (lamp == RECHARGING) return float3(1.0f, 0.03f, 0.015f);
+    return 0;
+}
+
+// An angle that goes round once in 6.283 s, for whatever runs a whole number of times in that. (By the game's own clock in whole
+// milliseconds: it stays smooth however long the world has been open.)
+float Clock() { return GetPeriodicTimeInSeconds(Engine_.AnimationFrameTimeSpan, 6.2831f) * (6.2831853f / 6.283f); }
+
+// How bright the light so many places further on is while they run: calm while it is ready, chasing one another while it holds a wormhole open.
+// They run to where the places count up to: into the depth, away from whoever looks.
+float Running(uint lamp, float at)
+{
+    float wave = 0.5f + 0.5f * sin(at - Clock() * (lamp == ACTIVE ? 9.0f : 2.0f));
+    return lamp == ACTIVE ? 0.62f + 0.55f * wave * wave : 0.90f + 0.10f * wave;
+}
+
+// Where a gauge is, 0 to 1: from the top, clockwise for whoever stands before it. p: right and up.
+float Round(float2 p) { return frac(atan2(p.x, p.y) / 6.2831853f + 1.0f); }
+
+float Gauge(Told told, float at)
+{
+    if (told.Lamp != RECHARGING) return 1.0f;
+    float ahead = (told.Full - at) * LEDS;
+    return at < told.Full ? 1.0f + 0.7f * exp(-ahead * ahead * 0.5f) : 0.07f;
+}
+
+// [lean] How far a spot in the depth is moved against the glass, for each radius that it lies behind it. look: from the eye to the glass.
+// Rules/InfinityMirror.cs has the same lines, and a test holds them against real rings of lights behind the glass.
+float2 LensLean(float3 look, float3 normal, float4 tangent)
+{
+    float3 along = tangent.xyz;
+    float3 down = cross(normal, along) * tangent.w;
+    float deep = max(abs(dot(look, normal)), 0.05f);
+    return float2(dot(look, along), dot(look, down)) / deep;
+}
+// [/lean]
+
+// How bright the range is written here. p: from the middle of the line, right and up, in pixels of the sheet.
+float Letters(LCDMaterial material, uint km, float2 p, float lod)
+{
+    uint count = km > 9999u ? 5u : km > 999u ? 4u : km > 99u ? 3u : km > 9u ? 2u : 1u;
+    const float step = 52.0f, unit = 144.0f;
+    float wide = count * step + unit, x = p.x + wide * 0.5f, y = FIGURE.y * 0.5f - p.y;
+    if (x < 0.0f || x >= wide || y < 1.0f || y >= FIGURE.y - 1.0f) return 0.0f;
+    float2 at;
+    if (x < count * step)
+    {
+        uint i = (uint)(x / step), n = km;
+        for (uint k = i + 1u; k < count; k++) n /= 10u;
+        at = float2((n % 10u) * FIGURE.x + (FIGURE.x - step) * 0.5f + (x - i * step), 768.0f + y);
+    }
+    else at = float2(x - count * step, 880.0f + y);
+    return SampleLOD(material.ExtensionsTexture, LinearSampler, at / SHEET, lod).y;
+}
+
+// The mirror. p: where on the glass, right and up, 1 at its rim; lean: the way it is looked through, by the same two; blur: a pixel's size.
+float3 Mirror(LCDMaterial material, Told told, float2 p, float2 lean, float blur)
+{
+    float3 colour = ColourOf(told.Lamp);
+    float length_ = material.EmissivityMultiplier * 0.86f;      // black before the machine ends (told in radii of the glass)
+    float light = 0.0f, floor_ = 0.00024f + 0.15f * blur * blur, cut = 1.0f / (1.0f / 1150.0f + blur * blur), dim = cut / 1150.0f;
+    lean += p * 0.30f;                                          // rows run together into the depth, from afar too
+    for (int k = 0; k < 40; k++)
+    {
+        float deep = k * GAP / length_;
+        float2 q = p + lean * (GAP * k);
+        float far = length(q);
+        if (deep >= 1.0f || far > 1.0f) break;                  // (once past the wall of the tube, nothing deeper is seen there)
+        float keep = (1.0f - deep) * exp(-3.4f * deep);
+        float across = (frac(Round(q) * LEDS) - 0.5f) * 6.2831853f * EDGE / LEDS, out_ = far - EDGE, g = across * across + out_ * out_;
+        light += 0.0010f / (g + floor_) * max(1.0f - g * cut, 0.0f) * dim * keep * Running(told.Lamp, k * 0.75f) * Gauge(told, Round(q));
+    }
+    float3 seen = (light * colour + max(light - 1.6f, 0.0f) * 0.22f) * 1.35f;
+    if (told.OnGlass)
+    {
+        // The range, as light that floats just before the glass; what is behind it is dimmed a little.
+        float s = Letters(material, told.Km, (p - lean * 0.10f) * 300.0f, log2(max(blur * 300.0f, 1.0f)));
+        seen = seen * (1.0f - 0.8f * s) + (s * colour + max(s - 0.5f, 0.0f) * 0.7f) * 1.6f;
+    }
+    return seen;
+}
+
+float3 Display(LCDMaterial material, Told told, float2 at, float lod, bool round_)
+{
+    float light = SampleLOD(material.ExtensionsTexture, LinearSampler, at / SHEET, lod).y;
+    if (round_)
+    {
+        float2 p = (at - PANEL.xy - PANEL.z * 0.5f) / PANEL.z * float2(1, -1);
+        float far = length(p);
+        if (far > 0.405f) light *= Gauge(told, Round(p));                                       // the marks round it
+        else if (p.y < -0.30f && p.y > -0.36f) light *= Gauge(told, (p.x * 640.0f + 99.0f) / 198.0f);   // and the bar
+        else if (!told.OnGlass) light = max(light, Letters(material, told.Km, (p + float2(0, 0.165f)) * PANEL.z, lod));
+    }
+    return (light * ColourOf(told.Lamp) + max(light - 0.6f, 0.0f) * 0.55f) * 2.3f;
+}
+
+bool In(float3 box, float2 at) { return all(at >= box.xy) && all(at < box.xy + box.z); }
+
+void __MaterialPixel(
+    const in StageTransfer input,
+    const in LCDMaterial materialInstance,
+    const in EmptyCustomData entityInstanceCustomData,
+    const in EmptyCustomData instanceCustomData,
+    const in EmptyCustomData globalCustomData,
+    inout MaterialOutputInterface output)
+{
+    PanelAsItIs(input, materialInstance, entityInstanceCustomData, instanceCustomData, globalCustomData, output);
+#if !defined(PASS_DEPTH) && !defined(PASS_DEPTH_CASCADE) && !defined(PASS_DEPTH_HOLOGRAM)
+    Told told = Read(materialInstance.Orientation);
+    float2 at = input.Custom.TexCoord0 * SHEET, step_ = fwidth(at);
+    float pixel = max(step_.x, step_.y);                        // one on the screen, in pixels of the sheet
+    float3 light = 0;
+    if (told.Lamp != OFF)
+    {
+        if (In(LENS, at))
+        {
+            float3 look = normalize(ComputeScreenRay(ScreenToUV(input.PositionScreenSpace.xy)));
+            float2 p = (at - LENS.xy) / LENS.z * 2.0f - 1.0f, lean = LensLean(look, normalize(input.Custom.NormalView), input.Custom.TangentView);
+            light = Mirror(materialInstance, told, p * float2(1, -1), lean * float2(1, -1), pixel * 2.0f / LENS.z);
+        }
+        else if (In(RING, at))
+        {
+            float2 p = ((at - RING.xy) / RING.z * 2.0f - 1.0f) * float2(1, -1);
+            light = ColourOf(told.Lamp) * 3.2f * Gauge(told, Round(p));
+        }
+        else if (In(WAVE, at))
+        {
+            float along = (at.x - WAVE.x) / WAVE.z;             // 0 at the mirror, 1 at the other end
+            light = ColourOf(told.Lamp) * 3.2f * Running(told.Lamp, along * 9.0f) * Gauge(told, along);
+        }
+        else light = Display(materialInstance, told, at, log2(max(pixel, 1.0f)), In(PANEL, at));
+    }
+    // The renderer keeps a colour up to 1 and how strongly it glows. What glows faintly is nearly black glass, not faintly lit paint.
+    float most = max(light.r, max(light.g, light.b)), strength = max(most, 0.05f);
+    output.Color = (ColorLinearPremultiplied)float4(light / strength + 0.002f, 1);
+    output.SpecularColor = (ColorLinear)float4(0.04f, 0.04f, 0.04f, 1);
+    output.ColorOpacity = 1;
+    output.Metalness = 0;
+    output.Emissivity = strength * GLOW;
+    output.AO = 1;
+    output.Roughness = 0.12f;
+#endif
+}
+
+#include <Geometry/Passes/Pass_Pixel.hlsli>

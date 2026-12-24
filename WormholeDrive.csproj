@@ -76,5 +76,6 @@
     <!-- The shaders the renderer uses (WormholeShaders.cs). In the DLL, so they can't be missing or of another version. -->
     <EmbeddedResource Include="WormholeContent\Shaders\Wormhole\WormholePixel.hlsl" LogicalName="WormholePixel.hlsl" />
     <EmbeddedResource Include="WormholeContent\Shaders\Wormhole\WormholeGlass.hlsl" LogicalName="WormholeGlass.hlsl" />
+    <EmbeddedResource Include="WormholeContent\Shaders\Wormhole\DriveLight.hlsl" LogicalName="DriveLight.hlsl" />
   </ItemGroup>
 </Project>

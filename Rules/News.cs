@@ -36,6 +36,7 @@ public sealed record News
     public PlaceChanges? PlaceChanges { get; init; }
     public WayNews? Way { get; init; }
     public SignatureNews? Signature { get; init; }
+    public DriveLightNews? Light { get; init; }
 
     public string ToJson() => JsonSerializer.Serialize(this, Compact);
     public static News? Parse(string json) => JsonSerializer.Deserialize<News>(json, Compact);
@@ -137,6 +138,14 @@ public sealed record RideNews(long Id, int Lane, Spot Axis, long Entrance, long 
     /// round it by the same sums the server once flew it by (<see cref="Tilt"/>). Null where the ship sways itself, and from a server older than 0.8.23.
     /// </summary>
     public Course? Still { get; init; }
+}
+
+/// <summary>What the lights of a drive with a model of our own show. Sent when that changes, and again and again for whoever comes near.</summary>
+/// <param name="At">Where it is, and <paramref name="InGrid"/> its place in the grid it is built into: by that its own is told from any other in every game.</param>
+public sealed record DriveLightNews(string Drive, Spot At, Spot InGrid, Lamp Lamp, int Full, int Km)
+{
+    /// <summary>Seconds after which it is said again, and after which a game that hears nothing more turns the lights off.</summary>
+    public const double Again = 5, Lasts = 16;
 }
 
 /// <summary>A drive's core is running away, and where it is. Sent again and again while it does; <paramref name="Left"/> null: it is over.</summary>

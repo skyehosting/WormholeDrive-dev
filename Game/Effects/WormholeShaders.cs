@@ -19,9 +19,11 @@ internal static class WormholeShaders
     public const string Pixel = @"wormhole\wormholepixel.hlsl";
     /// <summary>The glass of those who go through an opening (<see cref="CutGlass"/>).</summary>
     public const string Glass = @"wormhole\wormholeglass.hlsl";
+    /// <summary>The lights of the drives with models of our own (<see cref="LightShader"/>).</summary>
+    public const string Light = @"wormhole\drivelight.hlsl";
 
     /// <summary>What each of them is called in the DLL.</summary>
-    private static readonly Dictionary<string, string> Files = new(StringComparer.OrdinalIgnoreCase) { [Pixel] = "WormholePixel.hlsl", [Glass] = "WormholeGlass.hlsl" };
+    private static readonly Dictionary<string, string> Files = new(StringComparer.OrdinalIgnoreCase) { [Pixel] = "WormholePixel.hlsl", [Glass] = "WormholeGlass.hlsl", [Light] = "DriveLight.hlsl" };
     private static readonly IFileReader Reader = new Inside();
     private static bool _added;
     private static int _tries;
@@ -86,7 +88,7 @@ internal static class WormholeShaders
         (_added, Why) = (true, null);
     }
 
-    /// <summary>A folder with our two shaders in it, as far as the renderer can tell; what those include is the engine's own.</summary>
+    /// <summary>A folder with our shaders in it, as far as the renderer can tell; what those include is the engine's own.</summary>
     private sealed class Inside : IFileReader
     {
         public bool FileExists(string path) => Files.ContainsKey(path.Replace('/', '\\'));

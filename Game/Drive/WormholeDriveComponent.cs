@@ -2,7 +2,9 @@ using Keen.Game2.Simulation.GameSystems.EntityConfigurators;
 using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
 using Keen.Game2.Simulation.WorldObjects.CubeGrids;
 using Keen.Game2.Simulation.WorldObjects.CubeGrids.ResourceDistribution.Resources;
+using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
+using Keen.VRage.Core.Game.Data;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.DCS.Accessors;
 using Keen.VRage.Library.Reflection.DependencyInjections;
@@ -81,6 +83,19 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
     public static Guid BlockOf(Rules.DriveSize size) => Blocks[size];
 
     public Rules.DriveSize Size => Sizes.GetValueOrDefault(_block.Definition.Guid, Rules.DriveSize.Large);
+
+    /// <summary>What is seen of it, if its model is one of our own with lights.</summary>
+    public Rules.DriveLook? Look => Rules.DriveLook.Of(Size);
+
+    /// <summary>Where it is in the grid it is built into: the same in every game.</summary>
+    public Vector3D InGrid
+    {
+        get
+        {
+            WorldTransform grid = Grid.Entity.Data.GetWorldTransform();
+            return Vector3D.Transform(Entity.Data.GetWorldTransform().Position - grid.Position, Quaternion.Inverse(grid.Orientation));
+        }
+    }
 
     public bool IsServerCopy => _server.IsServer;
     public Session World => Session;

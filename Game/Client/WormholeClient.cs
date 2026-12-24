@@ -68,6 +68,7 @@ internal sealed class WormholeClient : IDisposable
     private Bolts? _bolts;
     private Streamers? _streamers;
     private readonly Alarms _alarms;
+    private readonly DriveLights _driveLights;
     private readonly WayMarks _ways;
     private readonly SignatureMarks _signatures;
     private readonly WhoPasses _who;
@@ -119,6 +120,7 @@ internal sealed class WormholeClient : IDisposable
         FirstRun.Prepare("WormholeDrive.Rules", "WormholeDrive.Game.Client", "WormholeDrive.Game.Effects");
         _session = session;
         _alarms = new Alarms(session, _sounds);
+        _driveLights = new DriveLights(session, _sounds);
         _ways = new WayMarks(session);
         _signatures = new SignatureMarks(session);
         _solids = new Solids(session);
@@ -407,6 +409,7 @@ internal sealed class WormholeClient : IDisposable
             _mouthMaterials ??= MouthMaterials.Create(_effects.Current);
             _tunnelMaterial ??= FieldMaterial.Tunnel(_effects.Current);
             Warm();
+            _driveLights.Prepare(!FieldMaterial.Plain(_effects.Current));
             // And what is drawn behind solid things (lightning, the sparks) has a state of its own, which has to be ready when lightning strikes.
             // So has the glass of those who go through, and that has to be ready before they do.
             if (!FieldMaterial.Plain(_effects.Current))
@@ -439,6 +442,7 @@ internal sealed class WormholeClient : IDisposable
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);
+        _driveLights.Tick(now, _effects.Current.Volume);
         _ways.Tick(camera.Entity.Data.GetWorldTransform().Position, now);
         _signatures.Tick(camera.Entity.Data.GetWorldTransform().Position, _effects.Current.SignatureMarks, now);
         if (_jolt)
@@ -625,6 +629,8 @@ internal sealed class WormholeClient : IDisposable
             GateOutline.Show(gate);
         if (news.Alarm is { } alarm)
             _alarms.Hear(alarm, _now);
+        if (news.Light is { } light)
+            _driveLights.Hear(light, _now);
         if (news.Strike is { } strike)
             _strikes.Add(strike);
         Entity? PilotedGrid() => _session.Get<ClientPlayersSessionComponent>()?.LocalPlayerController
@@ -1328,6 +1334,7 @@ internal sealed class WormholeClient : IDisposable
         Release("the exposure", _tone);
         Release("the view", _screen);
         Release("the ship lights", _shipLights);
+        Release("the lights of the drives", _driveLights);
         Release("the ways shown", _ways);
         Release("the signatures shown", _signatures);
         Release("the flames and smoke of those who pass", _passingEffects);

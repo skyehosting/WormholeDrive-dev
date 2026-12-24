@@ -1,8 +1,6 @@
 using System.Collections.Immutable;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using HarmonyLib;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Render;
 using Keen.VRage.Core.Render.Materials;
@@ -34,19 +32,12 @@ internal sealed class CutGlass : IDisposable
         (new("5c12f1bd-f4c8-4626-86b5-0778e0613762"), new("9a3c6f1e-2b4d-4e8a-a1c7-5d0e9f3b7a66"), false),
         (new("86c393cf-5cc6-47f4-9203-b6dbfc9bbad7"), new("9a3c6f1e-2b4d-4e8a-a1c7-5d0e9f3b7a67"), true),
     ];
-    private const double AskEvery = 0.5; // s between looks whether it is compiled
-
-    /// <summary>What the renderer has of a state, as far as we ask (its own type, which a plugin can't name): whether it is compiled, and whether that went well.</summary>
-    private sealed record Kept(object State, PropertyInfo IsCompiled, PropertyInfo IsValid);
-
     private readonly List<PBRTransparentMaterialDefinition> _materials = new();
     // Never shown: they have the game compile our shader as the world loads.
     private readonly RootEntity _root;
     private readonly List<(IRuntimeMeshData Mesh, RuntimeModel Model, ModelEntity Drawn)> _unseen = new();
-    private readonly List<Guid> _asked = new();
-    private readonly Dictionary<Guid, Kept> _kept = new();
+    private readonly StateWatch _compiled;
     private GlassCut[]? _told;
-    private double _askedAt = double.NegativeInfinity;
 
     /// <summary>Which of the game's states is to be exchanged for which of ours.</summary>
     public ImmutableArray<(MaterialStateDefinition From, MaterialStateDefinition To)> Swaps { get; }
@@ -55,7 +46,7 @@ internal sealed class CutGlass : IDisposable
     public IReadOnlySet<Guid> GamesStates { get; }
 
     /// <summary>Whether it may be worn: it is compiled. (A state whose shader can't be compiled shows as the game's error material, on every window.)</summary>
-    public bool Ready { get; private set; }
+    public bool Ready => _compiled.Ready;
 
     public CutGlass()
     {
@@ -63,7 +54,7 @@ internal sealed class CutGlass : IDisposable
         _root = render.CreateRootEntity("WormholeGlass", WorldTransform.Identity);
         try
         {
-            Swaps = Make(render);
+            (Swaps, _compiled) = Make(render);
         }
         catch (Exception)
         {
@@ -76,8 +67,9 @@ internal sealed class CutGlass : IDisposable
 
     /// <summary>Ours for each of the game's, and what is never shown but has them compiled.</summary>
     /// <exception cref="NotSupportedException">The game has none of its three any more, as we know them.</exception>
-    private ImmutableArray<(MaterialStateDefinition From, MaterialStateDefinition To)> Make(RenderContracts render)
+    private (ImmutableArray<(MaterialStateDefinition From, MaterialStateDefinition To)> Swaps, StateWatch Compiled) Make(RenderContracts render)
     {
+        var shown = new List<Guid>();
         var swaps = ImmutableArray.CreateBuilder<(MaterialStateDefinition, MaterialStateDefinition)>();
         foreach ((Guid games, Guid ours, bool moves) in Kinds)
         {
@@ -85,7 +77,7 @@ internal sealed class CutGlass : IDisposable
             if (!Singleton<DefinitionManager>.Instance.TryGetDefinition<MaterialStateDefinition>(games, out MaterialStateDefinition? glass) || glass.PixelShader is not { } shader
                 || !shader.Equals(GamesShader) || (Type)glass.GlobalDataType != typeof(GlobalCustomData) || (Type)glass.MaterialDataType != typeof(PBRTransparentMaterialDefinition))
                 continue;
-            MaterialStateDefinition cut = Same(glass, ours);
+            MaterialStateDefinition cut = glass.WithShader("WormholeGlass", ours, new ShaderFileHandle(WormholeShaders.Project, WormholeShaders.Glass), typeof(Openings));
             // The renderer takes a state in with the first material that is drawn with it, and has it for as long as the world is shown.
             var b = DefinitionHelper.CreateObjectBuilder<PBRTransparentMaterialDefinitionObjectBuilder>();
             b.DefaultState = cut;
@@ -98,81 +90,16 @@ internal sealed class CutGlass : IDisposable
             IRuntimeMeshData mesh = FieldMesh.Bolt(material);
             RuntimeModel model = render.CreateRuntimeModel(mesh, RenderRuntimeDataType.Unknown);
             _unseen.Add((mesh, model, render.CreateModelEntity("WormholeGlass", model, RelativeTransform.Identity, _root, 0)));
-            _asked.Add(material.Guid);
+            shown.Add(material.Guid);
         }
-        if (_asked.Count == 0)
+        if (shown.Count == 0)
             throw new NotSupportedException("the game draws its windows another way now");
-        return swaps.ToImmutable();
-    }
-
-    /// <summary>The game's state in every way but the shader that colours it, and what that is told.</summary>
-    private static MaterialStateDefinition Same(MaterialStateDefinition glass, Guid id)
-    {
-        var s = DefinitionHelper.CreateObjectBuilder<MaterialStateDefinitionObjectBuilder>();
-        s.Guid = id;
-        s.Name = "WormholeGlass";
-        s.VertexShader = glass.VertexShader;
-        s.PixelShader = new ShaderFileHandle(WormholeShaders.Project, WormholeShaders.Glass);
-        foreach (string macro in glass.Macros)
-            s.Macros.Add(macro);
-        s.EntityDataType = glass.EntityDataType;
-        s.InstanceDataType = glass.InstanceDataType;
-        s.GlobalDataType = typeof(Openings);
-        s.MaterialDataType = glass.MaterialDataType;
-        s.TopologyType = glass.TopologyType;
-        s.VertexStream0Type = glass.VertexStream0Type;
-        s.VertexStream1Type = glass.VertexStream1Type;
-        s.VertexStream2Type = glass.VertexStream2Type;
-        s.OrderLayer = glass.OrderLayer;
-        s.OrderLayerOffset = glass.OrderLayerOffset;
-        s.Blend = glass.Blend;
-        s.Flags = glass.Flags;
-        // (What the player has chosen for these goes by the option itself, so ours follows it as the game's own does.)
-        foreach (MaterialStateOptionsDefinition option in glass.Options)
-            s.Options.Add(option);
-        return RuntimeDefinitionHelper.Create<MaterialStateDefinition>(s, null, keepBuilderGuid: true);
+        return (swaps.ToImmutable(), new StateWatch(shown));
     }
 
     /// <summary>Looks whether it has been compiled, until it has.</summary>
     /// <exception cref="NotSupportedException">It can't be, in this game.</exception>
-    public void Ask(double now)
-    {
-        if (Ready || now - _askedAt < AskEvery)
-            return;
-        _askedAt = now;
-        foreach (Guid material in _asked)
-        {
-            if (!_kept.TryGetValue(material, out Kept? kept))
-            {
-                if (Find(material) is not { } found)
-                    return; // (not taken in yet)
-                _kept[material] = kept = found;
-            }
-            if (kept.IsCompiled.GetValue(kept.State) is not true)
-                return;
-            if (kept.IsValid.GetValue(kept.State) is not true)
-                throw new NotSupportedException("the shader for it doesn't compile in this game");
-        }
-        Ready = true;
-    }
-
-    /// <summary>The renderer's own record of the state a material is drawn with; null while it has none.</summary>
-    private static Kept? Find(Guid material)
-    {
-        object? all = Type.GetType("Keen.VRage.Render12.Core.CoreSystems, VRage.Render12") is { } core ? AccessTools.Field(core, "Materials")?.GetValue(null) : null;
-        if (all == null)
-            return null;
-        object? state;
-        try
-        {
-            state = AccessTools.Method(all.GetType(), "GetMaterialStateHandle", [typeof(Guid)])?.Invoke(all, [material]);
-        }
-        catch (TargetInvocationException)
-        {
-            return null; // (the renderer was just taking something else in, on its own thread: asked again)
-        }
-        return state == null ? null : new Kept(state, AccessTools.Property(state.GetType(), "IsCompiled"), AccessTools.Property(state.GetType(), "IsValid"));
-    }
+    public void Ask(double now) => _compiled.Ask(now);
 
     /// <summary>
     /// Tells it of the openings somebody goes through now, no more than <see cref="GlassCut.Most"/>. The renderer keeps this once for
