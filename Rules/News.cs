@@ -199,4 +199,6 @@ public sealed record RulesNews(bool ReplaceFastTravel)
     public string? Style { get; init; }
     /// <summary>What this server can be asked for (<see cref="ServerWords"/>). One older than 0.9.0 doesn't say so, and can't be asked for anything.</summary>
     public string[]? Knows { get; init; }
+    /// <summary>The stations that have a gate of the server's own between them (<see cref="FastTravelRule"/>). Null: it stands none, or is older than 0.9.10.</summary>
+    public GateLink[]? Gated { get; init; }
 }

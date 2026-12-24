@@ -129,9 +129,12 @@ public sealed record WormholeConfig
     /// <summary>Not used any more: whoever goes through an opening touches nothing that stands behind it. It stays in the file because an update takes nothing out.</summary>
     public bool PassThroughBystanders { get; init; } = true;
 
-    // Prebuilt station gates: on world start, stand gates between stations by the game's own fast-travel links
-    /// <summary>On a server, stand wormhole gates between stations that the game's fast travel already links, at world start. Only stations in neighbouring sectors are joined.</summary>
-    public bool StationGateNetwork { get; init; }
+    // Prebuilt station gates: gates between stations, by the game's own fast-travel links
+    /// <summary>
+    /// Stands wormhole gates between NPC stations that the game's fast travel already links, in every world this game runs. Only stations in
+    /// neighbouring sectors are joined. On as it comes. It used to be off: a config.json from then says false, and keeps it.
+    /// </summary>
+    public bool StationGateNetwork { get; init; } = true;
     /// <summary>How wide those gates are.</summary>
     public double StationGateMetres { get; init; } = 50;
     /// <summary>How far past the station's force field each gate stands.</summary>

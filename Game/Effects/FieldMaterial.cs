@@ -101,13 +101,12 @@ internal sealed class FieldMaterial : IDisposable
     /// <summary>Whether wormholes have to do with the game's own shield material: a plain disc in their colour, and no more.</summary>
     public static bool Plain(EffectSettings settings) => settings.SimpleMaterial || !WormholeShaders.Available;
 
-    /// <summary>How much of the web the tunnel shows, 0 to 2: as the server sets it, or as the player does (EffectSettings.WebFromServer).</summary>
+    /// <summary>How much of the web the tunnel shows, 0 to 5: as the server sets it, or as the player does (EffectSettings.WebFromServer).</summary>
     public static float WebNow(EffectSettings settings) =>
         settings.WebFromServer && ServerRules.Web is { } server ? server : TunnelRoute.Web(settings.TunnelBranches, settings.TunnelWeb);
 
-    /// <summary>Whether the tunnel is drawn in the Citizen style: as the player chose, or as the server sets it.</summary>
-    public static bool CitizenNow(EffectSettings settings) =>
-        (settings.TunnelStyle == TunnelRoute.AsServer ? ServerRules.Style : settings.TunnelStyle) == TunnelRoute.Citizen;
+    /// <summary>Whether the tunnel is drawn in the Citizen style: as the player chose, or as the server sets it. Never while it is held back.</summary>
+    public static bool CitizenNow(EffectSettings settings) => TunnelRoute.Shown(settings.TunnelStyle, ServerRules.Style) == TunnelRoute.Citizen;
 
     /// <summary>What a tunnel made now is told of all that (<see cref="TunnelRoute.Told"/>).</summary>
     public static float ToldNow(EffectSettings settings) => TunnelRoute.Told(WebNow(settings), CitizenNow(settings), sways: ServerRules.ShipSways);

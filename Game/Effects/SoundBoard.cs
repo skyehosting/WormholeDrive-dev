@@ -99,12 +99,13 @@ internal sealed class SoundBoard : IDisposable
     /// <summary>A sound the game brings along, the way its sound block plays it.</summary>
     private Voice? PlayEvent(string path, Vector3D? place, float volume, bool loop, float reach)
     {
+        FMOD.Studio.EventInstance sound = default;
         try
         {
             Connect();
             Check(_studio.getEvent(path, out FMOD.Studio.EventDescription described));
             Check(described.is3D(out bool placed));
-            Check(described.createInstance(out FMOD.Studio.EventInstance sound));
+            Check(described.createInstance(out sound));
             var voice = new Voice { Event = sound, Place = place, Target = volume, Volume = volume, Placed = placed, Again = loop, Reach = reach };
             Put(voice);
             Check(sound.start());
@@ -113,7 +114,9 @@ internal sealed class SoundBoard : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Write($"The game's sound '{path}' not played: {ex.Message}");
+            Complain(path, ex.Message);
+            if (sound.hasHandle())
+                sound.release(); // made, but never started: nobody else would let go of it
             return null;
         }
     }

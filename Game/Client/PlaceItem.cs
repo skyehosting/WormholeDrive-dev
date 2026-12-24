@@ -7,7 +7,7 @@ namespace WormholeDrive.Game.Client;
 internal sealed class PlaceItem : INotifyPropertyChanged
 {
     private static readonly PropertyChangedEventArgs Everything = new("");
-    private (PlaceLine Line, bool Picks, bool Chosen, bool Narrow) _now;
+    private (PlaceLine Line, bool Picks, bool Chosen) _now;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -21,23 +21,19 @@ internal sealed class PlaceItem : INotifyPropertyChanged
     /// <summary>What the drive is set to.</summary>
     public bool Chosen => _now.Chosen;
     public bool CanPick => _now.Picks && Row is { Why: null };
-    public bool CanNotPick => _now.Picks && Row is { Why: not null };
-    public bool Star => Row?.Star == true;
-    /// <summary>How far, at the end of the first line; in a narrow panel it stands in the second.</summary>
-    public string Far => _now.Narrow ? "" : Kilometres;
-    public string Sub => string.Join(", ", new[] { _now.Narrow ? Kilometres : "", Row?.Sub ?? "", Row?.Why ?? "" }.Where(t => t.Length > 0));
-    public bool HasSub => Sub.Length > 0;
+    /// <summary>How far, at the end of the line.</summary>
+    public string Far => Row?.Km is { } km ? RoughKm.Text(km) : "";
+    /// <summary>What it is, what is to be known before flying there, and why it can't be picked.</summary>
+    public string Sub => string.Join(", ", new[] { Row?.Sub ?? "", Row?.Why ?? "" }.Where(t => t.Length > 0));
     public double Shade => Row is { Why: not null } ? 0.55 : 1;
-
-    private string Kilometres => Row?.Km is { } km ? RoughKm.Text(km) : "";
 
     /// <param name="picks">Whether this list is one to pick from; else it is only read.</param>
     /// <param name="chosen">The drive is set to it.</param>
-    public void Say(PlaceLine line, bool picks, bool chosen, bool narrow)
+    public void Say(PlaceLine line, bool picks, bool chosen)
     {
-        if (_now == (line, picks, chosen, narrow))
+        if (_now == (line, picks, chosen))
             return;
-        _now = (line, picks, chosen, narrow);
+        _now = (line, picks, chosen);
         PropertyChanged?.Invoke(this, Everything);
     }
 }

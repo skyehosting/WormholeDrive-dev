@@ -6,17 +6,27 @@ using WormholeDrive.Rules;
 
 namespace WormholeDrive.Game.Server;
 
-/// <summary>A drive's energy: its own charge first, then, if the server allows, the batteries of the grids it is on.</summary>
+/// <summary>
+/// A drive's energy: its own charge first, then, if the server allows, the batteries of the grids it is on. One that costs nothing
+/// (<see cref="FreeOfCost"/>) is always full, and stays so: that is what it goes on with once the world is switched to survival.
+/// </summary>
 internal sealed class DrivePower(WormholeDriveComponent drive, WormholeConfig config)
 {
+    private readonly bool _free = FreeOfCost.For(drive.World, drive.Entity);
+
+    /// <summary>Whether what it does costs nothing.</summary>
+    public bool Free => _free;
+
     public double CapacityKj => new PowerPrice(config).Capacity(drive.NeededKwh) * PowerPrice.KilojoulesPerKwh;
     public double OwnKwh => drive.StoredKj / PowerPrice.KilojoulesPerKwh;
     public double BatteryKwh => config.DrainBatteries ? Batteries().Sum(b => (double)b.CurrentChargeValue) / PowerPrice.KilojoulesPerKwh : 0;
-    public double AvailableKwh => OwnKwh + BatteryKwh;
+    public double AvailableKwh => _free ? double.PositiveInfinity : OwnKwh + BatteryKwh;
 
     /// <summary>Takes it all at once, or nothing if there isn't enough.</summary>
     public bool TryTake(double kwh)
     {
+        if (_free)
+            return true;
         if (AvailableKwh < kwh)
             return false;
         double kj = kwh * PowerPrice.KilojoulesPerKwh;
@@ -37,6 +47,13 @@ internal sealed class DrivePower(WormholeDriveComponent drive, WormholeConfig co
     /// <summary>Asks the grid for what it takes to fill up and to keep a gate open.</summary>
     public void Charge(double holdKw)
     {
+        if (_free)
+        {
+            FillUp();
+            drive.Brimful = false;
+            drive.SetChargeRate(0);
+            return;
+        }
         drive.StoredKj = Math.Max(drive.StoredKj, 0); // what it holds for a longer jump isn't lost when a shorter one is set
         double capacity = CapacityKj;
         bool full = drive.StoredKj >= capacity - 1;
@@ -48,5 +65,5 @@ internal sealed class DrivePower(WormholeDriveComponent drive, WormholeConfig co
     private List<ResourceContainerComponent>? _batteries;
 
     /// <summary>Those that give anything away. (Looked for once: that goes through every block of the ship.)</summary>
-    private List<ResourceContainerComponent> Batteries() => _batteries ??= Stores.Aboard(drive.Grid, WormholeDriveComponent.Electricity).Where(Stores.Open).ToList();
+    private List<ResourceContainerComponent> Batteries() => _batteries ??= Stores.Aboard(drive, WormholeDriveComponent.Electricity).Where(Stores.Open).ToList();
 }

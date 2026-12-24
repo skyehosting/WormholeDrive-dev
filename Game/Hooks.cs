@@ -178,7 +178,7 @@ internal static class Hooks
         Hotbar = Feature.Define("Wormhole drive hotbar actions", f =>
             f.Postfix("Keen.Game2.Simulation.WorldObjects.CubeBlocks.Toolbar.BlockToolbarServerComponent", "TryGetDetailModelType", typeof(Hooks), nameof(FindPanel)));
         NoFastTravel = Feature.Define("Station fast travel off (server)", f =>
-            f.Postfix(typeof(FastTravelServerSessionComponent), "ValidateOperation", typeof(Hooks), nameof(RefuseFastTravel)));
+            f.Postfix(typeof(FastTravelServerSessionComponent), "IsValidDestination", typeof(Hooks), nameof(RefuseFastTravel)));
         NoFastTravelMap = Feature.Define("Station fast travel off (map)", f =>
             f.Prefix("Keen.Game2.Client.GameSystems.FastTravel.FastTravelClientSessionComponent", "IsValidDestination", typeof(Hooks), nameof(NoDestination)));
         // Where on a ship the game hangs a flame or a fire it tells only its renderer: it is noted here as the game starts one (every
@@ -356,15 +356,20 @@ internal static class Hooks
             __result = found;
     }
 
-    private static void RefuseFastTravel(FastTravelOperation operation)
+    /// <summary>The server's own answer to whether a ship may travel somewhere: not between two stations that have a gate for it (<see cref="Rules.FastTravelRule"/>).</summary>
+    private static void RefuseFastTravel(FastTravelSessionComponent __instance, Keen.VRage.Library.Mathematics.OrientedBoundingBoxD box, FastTravelFieldComponent destination, ref bool __result)
     {
-        if (ConfigFile.Live.ReplaceFastTravel && operation.Result == FastTravelResult.Validated)
-            operation.Result = FastTravelResult.InvalidDestination;
+        if (!__result || !ConfigFile.Live.ReplaceFastTravel)
+            return;
+        __result = false;
+        foreach (FastTravelFieldComponent field in __instance.Fields)
+            if (field.Destinations.Contains(destination.Name) && field.Contains(in box))
+                __result |= !Rules.FastTravelRule.Refused(true, ServerRules.Gated, field.Name, destination.Name);
     }
 
-    private static bool NoDestination(ref bool __result)
+    private static bool NoDestination(FastTravelFieldComponent destination, FastTravelFieldComponent? ____containingField, ref bool __result)
     {
-        if (!ServerRules.ReplaceFastTravel)
+        if (!ServerRules.NoFastTravel(____containingField?.Name, destination?.Name))
             return true;
         __result = false;
         return false;

@@ -1,6 +1,6 @@
 # The methods of the game, version 4.1.1.97, that this plugin hooks or counts on: a fingerprint of the inside, how many instructions
 # that is, the program file, the method. None of the game's code. Written by tools\patchcheck with --write once we have looked at
-# what changed in them (docs/README.md, "After a game update").
+# what changed in them (docs/DEVELOPING.md, "After a game update").
 # read by: 1
 3dfeb96cd4dbe15d    19 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.CanObstructView(Keen.VRage.DCS.Accessors.DEntity) : bool
 eb6b26af1f658d61    24 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.get_EnableTargetBased() : bool
@@ -30,7 +30,7 @@ ba9c2d4ce9de35ed     3 Game2.Simulation       Keen.Game2.Simulation.GameSystems.
 5f2609680336cafd     3 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.get_Name() : string
 b296ed4fc1329117     4 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.set_Destinations(System.Collections.Immutable.ImmutableArray<string>)
 87a2db25cd7a4f5e     4 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.set_Name(string)
-9ee49f843b092e6a    86 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelServerSessionComponent.ValidateOperation(Keen.VRage.Multiplayer.ClientId, Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelServerSessionComponent.FastTravelServerOperation)
+25af3ed93ad4c10b    62 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelServerSessionComponent.IsValidDestination(Keen.Game2.Simulation.GameSystems.Ownership.IdentityId, Keen.VRage.Library.Mathematics.OrientedBoundingBoxD, Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent) : bool
 970b214bb562b0d3     4 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelSessionComponent.get_Fields() : Keen.VRage.Library.Collections.Readers.HashSetReader<Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent>
 e3cfc0ed97cca731   498 Game2.Simulation       Keen.Game2.Simulation.GameSystems.Physicss.ConnectedEntitySearchSessionComponent.FindConnectedEntities(Keen.VRage.DCS.Components.Entity, Keen.VRage.Library.Memory.BufferReference<Keen.VRage.DCS.Components.Entity>, Keen.Game2.Simulation.GameSystems.Physicss.IFindConnectedEntities.SearchArguments)
 94f9ac0ecd77ee3a   597 Game2.Simulation       Keen.Game2.Simulation.GameSystems.Physicss.UnobstructedSpaceSearchSessionComponent.TryProbeLargeScaleFreeSpace(Keen.VRage.Library.Mathematics.Vector3D, Keen.Game2.Simulation.GameSystems.Physicss.FreeSpaceLargeScaleSearchInfo) : Keen.VRage.Library.Threading.Task<System.Nullable<Keen.VRage.Core.WorldTransform>>

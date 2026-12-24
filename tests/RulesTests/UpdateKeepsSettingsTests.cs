@@ -24,6 +24,14 @@ public class UpdateKeepsSettingsTests
             "Station": { "Needed": { "Ultra-Resistant Plate": 50, "Gravity Core": 12 }, "Finishing": { "Ultra-Resistant Plate": 30 } } } }
         """;
 
+    /// <summary>The gates between NPC stations stand as the mod comes. A file that has them off keeps them off.</summary>
+    [Theory]
+    [InlineData("{}", true)]
+    [InlineData("""{ "FileVersion": 19, "StationGateNetwork": false }""", false)]
+    [InlineData("""{ "FileVersion": 19, "StationGateNetwork": true }""", true)]
+    public void Gates_between_NPC_stations_stand_unless_the_file_says_not(string file, bool stand) =>
+        Assert.Equal(stand, WormholeConfig.Parse(WormholeConfig.Parse(file).ToJson()).StationGateNetwork);
+
     [Fact]
     public void Nothing_in_an_older_file_is_changed_whichever_version_wrote_it()
     {

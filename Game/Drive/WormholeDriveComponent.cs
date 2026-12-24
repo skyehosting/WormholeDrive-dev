@@ -63,6 +63,9 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
     public System.Collections.Concurrent.ConcurrentQueue<(string Rule, bool On)> Switched { get; } = new();
     /// <summary>The player wants to see where the gate would stand. The server shows it and sets this back.</summary>
     public bool ShowGate { get; set; }
+    /// <summary>How often the players near are told so, and how often its buttons are answered: ten times a second each, as often as the requests by name (<see cref="Rules.RequestLimit"/>).</summary>
+    public Rules.Pace GatePace { get; } = new(0.1);
+    public Rules.Pace OrderPace { get; } = new(0.1);
 
     /// <summary>What the drive was last asked to do from its panel or a hotbar. The server takes it on its next update.</summary>
     public DriveOrder Order { get; set; }

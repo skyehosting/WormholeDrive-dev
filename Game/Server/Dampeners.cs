@@ -28,6 +28,9 @@ internal sealed class Dampeners
     public List<HeldOff> HeldNow() => _released ? [] : _on.Where(g => !g.Gone() && g.Data.TryGet<WorldTransform>(out _))
         .Select(g => new HeldOff(Name(g), g.Data.GetWorldTransform().Position)).ToList();
 
+    /// <summary>Whether it holds those of this grid off.</summary>
+    public bool Holds(Entity grid) => !_released && _on.Contains(grid);
+
     public static Dampeners Log(Travellers group) => new(group.Grids.Where(g => g.Data.Has<DampeningData>()).ToList());
 
     public static Dampeners LogStranded(Travellers group, IReadOnlyCollection<string> names) => new(group.Grids.Where(g => names.Contains(Name(g))).ToList());

@@ -200,7 +200,7 @@
       <li>Press <strong>Open wormhole</strong>. It takes about 10 seconds to form in front of you. Just before it rips open, the sound around you falls quiet for a moment, then it breaks with a crack, and your ship's lights flicker and dim as it tears.</li>
       <li>Fly in. The wormhole pulls you through once your nose is inside.</li>
     </ol>
-    <p>To fly to a station you know, pick it in the list <strong>Known Signatures</strong> in the middle of the panel. Then it doesn't matter where the ship points. See <a href="#places">Places and signatures</a>.</p>
+    <p>To fly to a station you know, click the field <strong>Known Signatures</strong> in the middle of the panel and pick it in the list. Then it doesn't matter where the ship points. See <a href="#places">Places and signatures</a>.</p>
     <p class="note">You can put <strong>Open wormhole</strong> and <strong>Close wormhole</strong> on your cockpit hotbar.</p>
     <p>As it tears open, space around it bends: the stars behind it are pulled and swirled into arcs, until it settles once open. <code>TearBend</code> in <a href="#effects">effects.json</a> sets how strong (0 turns it off). If you like, an open entrance can also draw thin streaks of dark dust out of the space around it, spiralling into its mouth: set <code>Dust</code> to 1 (it is off as it comes).</p>
     <p>As you come near a wormhole's opening, the world around you darkens, as if its light were being drawn in; the wormhole itself keeps its light. It goes by where you are, your seat or your body, not by the camera. <code>DarkenNear</code>, <code>DarkenFrom</code> and <code>DarkenMost</code> in <a href="#effects">effects.json</a> set it.</p>
@@ -212,7 +212,7 @@
     <p>Everything joined to your ship comes along, and so do people and craft inside it. Loose items on the floor don't, nor the backpack of somebody who dies inside: put them into a container.</p>
     <ul class="plain">
       <li>You can leave your seat and walk around the ship. The wormhole flies it for you.</li>
-      <li>The ship glides straight and steady through the tunnel: it does not really sway or lean, so walking about aboard, or flying around it on your jetpack, is easy. The turning is all in the picture you see around you: Classic's tunnel sways and leans round your ship, Citizen's way winds past it. Everyone flies in the same straight line, whichever style they see. A server that wants ships to sway and lean for real sets <code>ShipsSway</code> to true (it is off as it comes).</li>
+      <li>The ship glides straight and steady through the tunnel: it does not really sway or lean, so walking about aboard, or flying around it on your jetpack, is easy. The turning is all in the picture you see around you: the tunnel sways and leans round your ship. Everyone flies in the same straight line. A server that wants ships to sway and lean for real sets <code>ShipsSway</code> to true (it is off as it comes).</li>
       <li>Standing aboard, you come out exactly where you stood on the deck, whichever way the exit faces. If you are walking, you keep walking.</li>
       <li>Your gyros and dampeners are off during the trip and come back as they were.</li>
       <li><strong>To leave early,</strong> let go of the throttle, then hold it for {{SteerHoldSeconds}} seconds. You come out where you had got to.</li>
@@ -226,8 +226,7 @@
       <li>From the moment the exit comes into view you see the sky on the other side through it, with a ripple across the opening. Once your ship is back in normal space, that sky fades away and the stations, asteroids and ships there fade in. <code>ExitFade</code> in <a href="#effects">effects.json</a> sets how fast.</li>
       <li>While you are in the tunnel, nobody outside sees your ship, your crew or any marker of yours: no GPS, signal or name goes by on their screens. They see you go in at the entrance and come out at the exit. Whatever has gone through an opening is gone for those outside: hull, windows and what they mirror, lamps and flames. They still see it through the opening itself, for as long as they look in from the front.</li>
       <li>You come out as fast as you went in, and never slower than {{MinExitSpeed}} m/s.</li>
-      <li>There are two tunnel styles. <b>Classic</b> is the glowing cloud tube: it is one strand of a much bigger web, side branches open in its walls and curve away, and now and then the way ahead banks hard into a branch while the old way peels off behind. <b>Citizen</b> is a winding way through a hidden world. It takes you round one soft turn after another, some 30 degrees at a time and leaning gently into each, and always on to something ahead: a great cavern, a tall canyon, a tight squeeze, a shaft, a hall where the ways part, each opening into the next. Further caverns lie beside the way, behind openings as big as your own. The walls are a sponge of openings of every size into further caverns, some merged into long pill-shaped mouths, most dark and some glowing from deep inside; mega bridges span the chambers and run on through the openings. The place is alive: the walls carry the sky's own texture under a deep blue filter with a soft gloss, it flows and warps along them, the walls swell and sway, and here and there openings open, close and run together like bubbles in a lava lamp. Your way ahead always stays clear. Wind clouds stream past, and now and then a thin bolt of lightning flickers far off in a well. Ahead burns the light of the place you are flying to. Where the ways part you see the other one bend off to the side, and yours goes on. In the dark passage it turns blood red and bolts can leap to your ship (only light: they do no harm). Near the openings it gives way to Classic's clouds, so going in and coming out look the same in both styles. The server picks the style and how much web there is for everyone (<code>TunnelStyle</code>, <code>TunnelWeb</code> and <code>TunnelWebDensity</code> in its <a href="#config">config</a>); each player can choose their own in any drive's control panel under <b>Visuals (your screen only)</b> (<code>TunnelStyle</code>, <code>WebFromServer</code>, <code>TunnelBranches</code> and <code>TunnelWeb</code> in <a href="#effects">effects.json</a>). The density goes from 0 to 5: in Citizen, 5 brings the most openings, lamps and bridges. Citizen's walls go by evenly however many frames a second your game runs at.</li>
-      <li>Citizen asks more of your graphics card than Classic. <b>Citizen tunnel detail</b> in any drive's control panel, under <b>Visuals (your screen only)</b>, sets how finely it is drawn (<code>TunnelDetail</code> in <a href="#effects">effects.json</a>): <code>Auto</code> draws all of it and leaves out a little only while your card can't keep up, <code>High</code> always draws all of it, <code>Low</code> is faster.</li>
+      <li>The tunnel is one strand of a much bigger web: side branches open in its walls and curve away, and now and then the way ahead banks hard into a branch while the old way peels off behind. The server sets how much web there is for everyone (<code>TunnelWeb</code> and <code>TunnelWebDensity</code> in its <a href="#config">config</a>); each player can set their own in any drive's control panel under <b>Visuals (your screen only)</b> (<code>WebFromServer</code>, <code>TunnelBranches</code> and <code>TunnelWeb</code> in <a href="#effects">effects.json</a>). It goes from 0 to 5.</li>
       <li>The ride is never quite smooth: now and then the ship bumps lightly, as if it rode over something in the tunnel.</li>
     </ul>
     <p>If the server saves or restarts during a trip, your ship carries on when the world is back.</p>
@@ -238,16 +237,16 @@
     <p>The middle of the panel is where you set things; the right side only tells you how the drive is doing. The settings are in groups: <strong>Known Signatures</strong> (where to go), <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong>, <strong>Alarm</strong> and <strong>Visuals</strong> (your screen only). Click a group's title to fold it.</p>
     <table class="pair">
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
-      <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
-      <tr><td>Known Signatures</td><td>Where the wormhole leads. <strong>Blind</strong>, at the top, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
+      <tr><td>Known Signatures</td><td>The field says where the wormhole leads; click it to open the list. <strong>Blind</strong>, at the top of the list, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
+      <tr><td>Open backwards</td><td>Opens the wormhole with its back to you, so that flying straight on takes you into the <a href="#dark">dark passage</a>. Ships only.</td></tr>
       <tr><td>Shut down tunnel</td><td>Shuts it. Everybody inside <a href="#off">comes out where they are</a>.</td></tr>
+      <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
       <tr><td>Stays open</td><td>How long it stays open, in seconds. Longer costs more power and coolant.</td></tr>
-      <tr><td>Open wormhole backwards</td><td>Opens it with its back to you, so that flying straight on takes you into the <a href="#dark">dark passage</a>. Ships only.</td></tr>
-      <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
       <tr><td>Close after one ship</td><td>It starts to close when a ship is through. Unused power comes back.</td></tr>
+      <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
       <tr><td>Cool with</td><td>Ice or hydrogen. A new drive picks what it finds first, ice before hydrogen.</td></tr>
       <tr><td>Backup coolant</td><td>Use the other one, or nothing.</td></tr>
-      <tr><td>Overheat sound</td><td>The alarm you hear. <strong>Try the alarm</strong> plays it.</td></tr>
+      <tr><td>Overheat sound</td><td>The alarm you hear. <strong>Play it</strong> lets you hear it.</td></tr>
     </table>
     <table class="pair">
       <tr><th scope="col">On a station</th><th scope="col">What it does</th></tr>
@@ -270,13 +269,15 @@
     {{ship-power}}
     {{ship-hold}}
     <p>A drive charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the drive gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
+    <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry. A drive takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
+    <p class="note"><strong>In creative</strong> a drive uses up neither power nor coolant and never overheats. In survival, a drive from a blueprint starts empty.</p>
   </section>
 
   <section id="cooling">
     <h2>Cooling</h2>
     <p>A drive heats up when it opens a wormhole, and keeps heating while the wormhole is open. Coolant is used bit by bit the whole time. When the drive is cold again, you can open the next one.</p>
     <ul class="plain">
-      <li><strong>Ice:</strong> in a container that touches the drive, or in any container its conveyors reach.</li>
+      <li><strong>Ice:</strong> in a container that touches the drive, or in any container its conveyors reach. Connectors, rotors, pistons and hinges are no obstacle, nor are sorters that let ice through towards the drive.</li>
       <li><strong>Hydrogen:</strong> from your ship's tanks. Tanks set to stockpile are left alone.</li>
     </ul>
     {{ship-coolant}}
@@ -312,14 +313,14 @@
 
   <section id="places">
     <h2>Places and signatures</h2>
-    <p>Your drive's panel has a list in the middle, <strong>Known Signatures</strong>. Pick a place in it, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. <strong>Blind</strong> stands first and is picked until you choose something else: the wormhole then goes straight ahead, as far as the slider says.</p>
+    <p>Your drive's panel has a field in the middle, <strong>Known Signatures</strong>. Click it to open the list, pick a place, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. <strong>Blind</strong> stands first in the list and is picked until you choose something else: the wormhole then goes straight ahead, as far as the slider says.</p>
     <h3>Finding stations</h3>
     <p>Fly within {{DiscoverKm}} km of a station with your drive on and a working antenna. Everybody aboard gets it into their own list. You keep it when you die, change ship or leave.</p>
     <h3>Setting a point</h3>
     <p>Press <strong>Set a point here</strong> and give it a name. It marks where you are, not where the ship is. You can have {{SetPointsPerPlayer}}. None of this ever makes, changes or removes a GPS entry of yours.</p>
     <h3>Flying there</h3>
     <ol class="plain">
-      <li>Click the place in the list. The panel says how far it is and what it costs.</li>
+      <li>Click the field, then the place in the list. The panel says how far it is and what it costs.</li>
       <li>Point the ship anywhere there is room in front of it.</li>
       <li>Press <strong>Open wormhole</strong> and fly in.</li>
       <li>At a station on a planet you come out above it, where gravity ends.</li>
@@ -356,7 +357,7 @@
     <p class="note"><strong>You dropped out of a tunnel?</strong> Both its ends are in your list, antenna or not. <strong>Call for help</strong> shows everybody who listens where you are. Who comes is your risk.</p>
     <h3>Sharing</h3>
     <ul class="plain">
-      <li><strong>Share with my faction:</strong> the place stands in their lists with your name, until you stop sharing or delete it, or one of you leaves the faction. Without SE2 Online the game puts everybody into one faction: then everybody sees it.</li>
+      <li><strong>Share with faction:</strong> the place stands in their lists with your name, until you stop sharing or delete it, or one of you leaves the faction. Without SE2 Online the game puts everybody into one faction: then everybody sees it.</li>
       <li><strong>Tell my faction:</strong> passes a signature on to those who are in the game, antenna or not.</li>
       <li><strong>Give to a player:</strong> type the name. They find it under <strong>Offered to you</strong> and take it or don't. What they take is theirs.</li>
     </ul>
@@ -394,12 +395,13 @@
     {{gate-coolant}}
     <p>A gate with no coolant at either end shuts itself down before anything explodes.</p>
     <h3>Gates the server creates</h3>
-    <p>A server can stand gates between its own stations. They have no drive and never need power or coolant.</p>
+    <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
+    <p>Where such a gate stands it takes the place of the game's fast travel between those two stations. To stations without a gate you can fast travel as before. No gate is put up in a planet's gravity.</p>
   </section>
 
   <section id="dark">
     <h2>The dark passage</h2>
-    <p>The back of a wormhole glows orange, and you can fly into it. That tunnel is dark and full of lightning, and it costs you part of your ship: each trip picks its own share, between a tenth and more than half by default (<code>DarkDamageLeast</code> and <code>DarkDamageMost</code> in the server's config), and the strikes come at random, in bursts and lulls. To go there on purpose, use <strong>Open wormhole backwards</strong> on the panel: the wormhole opens ahead with its back to you, and you fly straight in.</p>
+    <p>The back of a wormhole glows orange, and you can fly into it. That tunnel is dark and full of lightning, and it costs you part of your ship: each trip picks its own share, between a tenth and more than half by default (<code>DarkDamageLeast</code> and <code>DarkDamageMost</code> in the server's config), and the strikes come at random, in bursts and lulls. To go there on purpose, use <strong>Open backwards</strong> on the panel: the wormhole opens ahead with its back to you, and you fly straight in.</p>
     <ul class="plain">
       <li>You cannot choose where it ends. It may be beside a station gate or out in space.</li>
       <li>You can break out early like in any tunnel, but not exactly where you aim.</li>
@@ -410,7 +412,7 @@
   <section id="dangers">
     <h2>Dangers</h2>
     <ul class="plain">
-      <li><strong>The edge of a wormhole</strong> sets off small explosions where it touches a ship, while it opens and while it closes. If it closes on a ship halfway through, it cuts the ship in two.</li>
+      <li><strong>The edge of a wormhole</strong> sets off small explosions where it touches a ship, while it opens and while it closes. If it closes on a ship halfway through, it cuts the ship in two. A ship in a safe zone is left whole.</li>
       <li><strong>Going in while it is still opening</strong> works as soon as there is a hole. You get through, but the parts of your ship that touch the edge are damaged.</li>
       <li><strong>Warheads</strong> that go off inside collapse the wormhole. Everyone in the tunnel drops out where they are. If the drive survives, the wormhole opens again after {{RebuildSeconds}} seconds.</li>
       <li><strong>An overheated drive</strong> explodes, half as strong again as the game's largest warhead.</li>
@@ -455,7 +457,7 @@
     <p><strong>Everything as it was before 0.9:</strong> <code>SwitchedOffCools</code> false, <code>TunnelShutdown</code> "off", <code>JumpToPlaces</code> false, <code>Signatures</code> false, <code>DiscoverKm</code> 0.</p>
     <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
     <h3>Updating</h3>
-    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players. Players with 0.8.20 or newer can stay on a newer server: they see less, but nothing breaks.</p>
+    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a drive their version doesn't have.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that is already in your files, even if the mod's own default has changed. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
   </section>

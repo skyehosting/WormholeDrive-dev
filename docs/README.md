@@ -14,14 +14,15 @@ Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeD
   everyone aboard ride a tunnel to a point up to 2,000 km away (the server's limit), at 10 seconds per 1,000 km.
 - **On a station** a station drive holds a gate open to another station's drive, up to 4,000 km away, for as long as both stations
   can pay for it.
-- It replaces the game's station-to-station fast travel, which it turns off.
+- It replaces the game's station-to-station fast travel, which it turns off. While the server's own gates between NPC stations stand
+  (`StationGateNetwork`), only between stations that have such a gate: to the others fast travel goes on as ever.
 
 Built for game version **4.1.1.97**. It works in single player, when hosting, and on servers running SE2 Online.
 
 ## Install
 
 Everyone who plays on a world with wormhole drives needs this plugin, at the same version: the host, every player who
-joins, and a dedicated server.
+joins, and a dedicated server. Update the server first, then every player.
 
 1. Close the game.
 2. Copy the whole `WormholeDrive` folder somewhere, for example to `C:\SE2Plugins\WormholeDrive\`. Keep its contents
@@ -41,25 +42,18 @@ loses those blocks: the game warns about it, and the next save makes it permanen
 
 ### Dedicated server (SE2 Online)
 
-The server needs the plugin too. Its runner takes exactly one plugin (`Y51_SE2Online.dll`) and refuses options it doesn't
-know, so `-plugins:` on its start command stops it from starting, and `--plugin` would replace SE2 Online. Ours goes **in
-front of** the start command instead:
+SE2 Online's dedicated runner loads exactly one plugin (its own), so WormholeDrive goes in through a .NET startup hook.
 
-1. Stop the server. Copy the whole `WormholeDrive` folder into the server's folder (a subfolder, so a server update leaves
-   it alone). On Linux, upper and lower case matter: don't rename anything inside.
-2. In the panel's startup command, put this right before the part that starts the server, on the same line:
-   `env DOTNET_STARTUP_HOOKS=/home/container/WormholeDrive/WormholeDrive.dll`
-   With SE2 Online's own start script that makes:
-   `env DOTNET_STARTUP_HOOKS=/home/container/WormholeDrive/WormholeDrive.dll ./start.sh`
-   Use the full path. If it is wrong, the server stops at once with "Startup hook assembly ... failed to load".
-3. Start it. The server's log must say `[WormholeDrive] ... loaded from ...`, `wormhole drive block added`, and
-   `Wormholes (server): ON`. "Wormhole effects (players): OFF" is right on a server.
-
-Leave `runner.json` as it is. The server's automatic updates don't touch this.
-
-If you can't change the start command (or the server runs on Windows), name the DLL in
-`Y51_SE2Online.DedicatedServer.runtimeconfig.json` instead, with one more line in `configProperties`:
-`"DEV_PLUGINS": "/home/container/WormholeDrive/WormholeDrive.dll",`. An automatic update overwrites that file, so add it again after each.
+1. Stop the server. Copy the whole `WormholeDrive` folder into the server's folder (a subfolder, so a server update leaves it alone). On
+   Linux, upper and lower case matter: don't rename anything inside.
+2. Start the runner with `DOTNET_STARTUP_HOOKS` set to the **full path** of `WormholeDrive.dll` (no spaces in it):
+   - Linux, by hand: `DOTNET_STARTUP_HOOKS=/opt/y51-se2online/WormholeDrive/WormholeDrive.dll ./start.sh`
+   - Linux, systemd, under `[Service]`: `Environment=DOTNET_STARTUP_HOOKS=/opt/y51-se2online/WormholeDrive/WormholeDrive.dll`
+   - Game panels (Pterodactyl and similar), in front of the startup command:
+     `env DOTNET_STARTUP_HOOKS=/home/container/WormholeDrive/WormholeDrive.dll ./Y51_SE2Online.DedicatedServer start`
+   - Windows needs a different way: the [steps are on GitHub](https://github.com/skyehosting/WormholeDrive#windows-dedicated-servers).
+3. Start it. The log says `[WormholeDrive] ... loaded from ...` and `Wormholes running in this world.` A wrong path stops the server at once
+   with "Startup hook assembly ... failed to load".
 
 Nothing has to be switched on for the block: it is our own block with its own id, so no list or setting of the game's (or of
 Keen's unfinished jump drive) applies to it. The server's rules, `config.json`, are in the server's `profile/WormholeDrive`.
@@ -78,14 +72,14 @@ Open the block's control panel (K):
 | **Cool with** / **Backup coolant**: ice or hydrogen, and whether the other takes over | (the same, on servers that have station drives cooled) |
 | **Open wormhole**: opens it 100 m ahead | **Link to station**: other station drives you share, with the distance |
 | | **Open wormhole** / **Close wormhole**: holds the gate open, or closes it |
-| | **Right / left**, **Up / down**, **Ahead / behind** (100 m each way from the drive) and **Turned**: where the gate stands. While you move them an outline shows the ring, the room it takes and the way in. **Show where the gate opens** shows it again |
-| **Known Signatures**: where the wormhole leads. **Blind**, at the top, goes straight ahead as far as the slider says | **Known Signatures**: the places you know, to read |
-| **Open wormhole backwards**: opens it with its back to you, the way into the dark passage | |
+| | **Right / left**, **Up / down**, **Ahead / behind** (100 m each way from the drive) and **Turned**: where the gate stands. While you move them an outline shows the ring, the room it takes and the way in. **Show where it opens** shows it again |
+| **Known Signatures**: the field says where the wormhole leads, a click on it opens the list. **Blind**, at the top, goes straight ahead as far as the slider says | **Known Signatures**: the places you know, to read |
+| **Open backwards**: opens it with its back to you, the way into the dark passage | |
 | **Lights flicker**: ship lights near it flicker as it tears open | |
 | **Shut down tunnel**: everybody inside comes out where they are | (the same) |
 
-**Overheat sound** picks what a drive sounds when it overheats: seven alarms of ours and six from the game's sound block. **Try the
-alarm** plays it.
+**Overheat sound** picks what a drive sounds when it overheats: seven alarms of ours and six from the game's sound block. **Play it**
+lets you hear it.
 
 The buttons also go on the cockpit hotbar, with **Open blind**, **Back to where I came from**, **Next favourite** and **Previous favourite**. The panel shows the drive's charge, what the jump costs and why it can't
 open, if it can't.
@@ -134,7 +128,7 @@ never opens. (`ExitOpensLate`)
   tear at the ship, and it costs between a tenth and six tenths of the ship (`DarkDamageLeast`, `DarkDamageMost`). More and stronger ones for a bigger ship; on one longer than 25 m they
   keep away from the people aboard. You can steer out early as in any tunnel (`DarkSteering`), but not where you aim: it
   throws you out somewhere near. Else it ends somewhere at random within 10,000 km, clear of every
-  planet, the wreckage drifting out with you. Station gates have no back.
+  planet, the wreckage drifting out with you. Station gates have such a back too, on the side away from their station.
 - Any number of ships can go through the same wormhole while it is open. The exit can't be entered.
 
 A wormhole can't be opened inside a planet's gravity, or if a planet or its gravity lies anywhere along the way. On the way to a place from the list the wormhole leads round planets by itself.
@@ -147,7 +141,15 @@ loaded.
 ## Power and balance
 
 The drive has its own charge (4 MWh by default) that it fills from the grid at up to 20 MW (a station drive 12 MWh and 80 MW). Opening
-takes the whole cost at once, first from the drive and then, if that isn't enough, from the ship's batteries.
+takes the whole cost at once, first from the drive and then, if that isn't enough, from the ship's batteries. Everything that makes
+power on the ship charges the drive, reactors, engines and solar panels as well as batteries.
+
+"The ship" is all that hangs together: docked craft, and what rotors, pistons and hinges carry. Out of their batteries, tanks and
+containers a drive takes only what belongs to its owner, to their faction or to nobody. A stranger who docks loses nothing.
+
+**In creative** a drive uses up neither power nor coolant, and never overheats; no more does one that belongs to an NPC. That is the
+game's own rule for batteries and tanks. A world that is switched to survival goes on by the rules above from that moment, with full drives.
+**A blueprint, a paste or a projection** built in survival has an empty, cold drive, as it has empty batteries. Its settings come along.
 
 What a wormhole costs goes by three things: **how far** it reaches, **how wide** it has to be for the ship, and **how long** it stands
 open. What the ship weighs doesn't count: the drive opens a way, it doesn't move the ship. The drive's panel adds it all up before you open.
@@ -193,8 +195,10 @@ runs while the drive works, and keeps it from going critical. What a whole jump 
 for a ship 10 m wide, takes one small tank.)
 
 - **Ice** from any container that is joined to the drive: one that touches it, or that conveyors lead to from a conveyor or container that
-  touches it. It needs no tank and no generator, and is worth a little less than the hydrogen made from it.
-- **Hydrogen** from the tanks of the ship. Tanks on stockpile are left alone.
+  touches it, also through connectors, rotors, pistons and hinges, and through sorters that let ice pass towards the drive. It needs no
+  tank and no generator, and is worth a little less than the hydrogen made from it. What a gas generator at work has in itself is its own.
+- **Hydrogen** from the tanks of the ship, docked craft and moving parts included, whether pipes lead there or not. Tanks on stockpile
+  are left alone.
 
 **Cool with** and **Backup coolant** in the panel say which is used, and whether the other one takes over or nothing does. A new drive
 picks for itself: ice if there is any in a container joined to it, else hydrogen if there is any aboard. Where a server allows only one
@@ -247,8 +251,8 @@ comes home to a crater.
 An admin can let the players' gates off part of it: `GatePowerReduction` and `GateCoolantReduction` (percent). With `GateIdleSaving` a gate
 takes 75% less while nobody has been in it for half a minute, and the full amount again the moment someone flies up to it.
 
-**The gates a server stands between its own stations** (`StationGateNetwork`) have no drive. They never need power or coolant, whatever these
-settings say.
+**The gates between NPC stations** (`StationGateNetwork`, on in a new `config.json`; one from an older version has it off and keeps it so)
+have no drive. They never need power or coolant, whatever these settings say.
 
 ## Server rules: config.json
 
@@ -266,7 +270,7 @@ where you can search them. (`"Comments": false` leaves the comments out.)
 With `"Debug": true` the panel of every drive also has:
 
 - **Charge now**, **Show my list**, **Clear my list**, **Escort ships**, **Block my way** (a copy of your ship waits behind the next opening).
-- **Heat the core**, **Put ice in the container**, **Fill the hydrogen tanks**, **Empty ice and hydrogen**.
+- **Heat the core**, and for ice and hydrogen **Put in ice**, **Fill the tanks**, **Empty them**.
 - Switches for the rules: critical explosions, cooling, station cooling, the ring's blasts and cuts, warheads,
   waiting for ships, the dark passage, one drive per ship, and quick trips (12 s per 1,000 km). A switch takes effect at
   once, for the whole server, and is written into config.json.
@@ -306,56 +310,15 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 
 - Players without the plugin get errors when a world with wormhole drives reaches them. The server logs players running
   another version, but doesn't turn anyone away yet.
-- The fast travel button on the map stays visible; it just won't start a trip.
+- The fast travel button on the map stays visible. Between stations where it is turned off it just won't start a trip.
+- A drone goes through an opening only while somebody is within about 6 km of it, on foot or aboard a ship. Steered from further away it
+  flies through the picture, and nothing happens.
 - People seated in a ship that is ground down mid-trip are left in the empty lane; the server brings them out at the
   exit on its next check.
 
-## Build from source
+## Licences
 
-```
-dotnet build -c Release
-dotnet test tests\RulesTests -c Release
-bash tools\content\build_content.sh       (the block, with Keen's builder from the Mod SDK)
-bash tools\contentcheck\run.sh            (loads it through the game's own code)
-dotnet run -c Release --project tools\patchcheck -- "<Game2 folder>" "<full path>\bin\Release\WormholeDrive.dll"
-bash tools\package.sh                     (all of the above, into release\)
-```
-
-### After a game update
-
-The package check (`tools\patchcheck`) also says whether Keen changed what is *inside* the game's methods we hook or count on,
-since the version we last looked at. Such a method still fits by its name, and our hook may do something else without a word.
-It is a warning and stops nothing. The `tools\patchcheck` line above takes one of these at its end:
-
-```
---show "<Game2 folder of the version before>"     (what changed, side by side; add a part of a name to see only those)
---write                                           (this version was looked at: known\<version>.txt, to be committed)
-```
-
-1. `--show`, and look at each method it lists (`~` changed, `-` gone, `+` new) and at the hook of ours named with it. A newer
-   compiler at Keen's can write the same thing differently: side by side shows that too.
-2. `--write`, also when nothing changed, and after adding a hook. Only fingerprints go into the file, no game code.
-3. Keep a copy of this version's own program files (`VRage*.dll`, `Game2*.dll`, `SpaceEngineers2.dll`) for the next time,
-   outside the repo: they are Keen's and never go into git.
-
-A method it no longer finds (`NO LONGER FOUND`) was renamed or taken out by Keen, or we stopped using it: find out which before `--write`.
-
-It doesn't see names that are looked up inside a method of ours, nor what the game's methods call in turn, nor values they read that are
-set elsewhere: what a field starts with, or what a constructor puts into it (the least distance of a search, say).
-`dotnet test tools\patchcheck.tests -c Release` tries it on small programs of its own.
-
-`tools\preview\preview.html` (built by `tools\preview\b.sh`) shows the wormhole's shader live in a browser, on the
-game's own cloud noise. Open it with `?loop` for the full cycle. **Sound** plays it with its sounds, in step;
-**Export video** plays the loop once from the start and saves it as a video with sound (MP4 where the browser can record
-it, WebM otherwise, about 9 MB) to send to someone. Keep the tab in view while it records.
-**Follow** (F) plays a whole trip instead: a ship opens an entrance, flies in, crosses it (5 s watching the hole fall
-away behind), rides the tunnel, sees the exit grow ahead and bursts out of it, with no cut ([docs/JOURNEY.md](JOURNEY.md)).
-The camera list (V) picks Cinematic, Chase, or one of the ship's five bridge seats; drag to look around in any of them,
-and the wheel moves the chase camera in and out. Export video records the trip when Follow is on. The ship is your own
-subscribed workshop ship, converted on this machine by `tools\ship`, and the sky is the game's own Starfield skybox, copied
-from your game by `b.sh`. Neither is part of the release.
-
-Licences: `0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). WormholeDrive itself is under the GNU GPL v3 (see
+`0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). WormholeDrive itself is under the GNU GPL v3 (see
 LICENSE); its source is at https://github.com/skyehosting/WormholeDrive. The large drive's model and icon are our own. The
 materials and the other models it uses are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
 `tools\sounds\make_sounds.py`.

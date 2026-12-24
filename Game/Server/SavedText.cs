@@ -38,9 +38,9 @@ internal sealed class SavedText(string file, string what, bool keeps)
             return (true, slot.Text);
         if (!_loose.Loaded)
             return (false, null);
-        string? text = _loose.Text;
-        (_loose.Loaded, _loose.Text) = (false, null); // for this world only, never for the next one
-        return (true, text);
+        (slot.Loaded, slot.Text) = (true, _loose.Text); // (kept with the world: whoever fails after this asks again)
+        (_loose.Loaded, _loose.Text) = (false, null);   // for this world only, never for the next one
+        return (true, slot.Text);
     }
 
     /// <summary>As it is at this moment. If nobody has asked for it yet, as the save had it.</summary>

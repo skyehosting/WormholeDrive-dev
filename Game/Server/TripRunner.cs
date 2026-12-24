@@ -41,6 +41,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     private const double ClearFirst = 8, TellFirst = 1.2; // seconds before a ship comes out: nobody goes in there any more, and everyone is told
     private readonly TransitLanes _lanes = new(journal.NextLane);
     private readonly LaneCheck _laneCheck = new(session);
+    private readonly WorldAreas _areas = new(session);
     /// <summary>Lanes something stood in when they were taken: those in them pass through it (TransitLanes.PassageOf).</summary>
     private readonly HashSet<int> _blocked = new();
     private bool _spawnsPrevented;
@@ -139,6 +140,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         WorldTransform to = from;
         Trip? trip = null;
         DockedMove? entry = null;
+        int letGo = 0;
         double speedIn = Math.Max(1, group.SpeedAlong(mouth.Door.Axis));
         Vector3 was = (Vector3)(mouth.Door.Axis * speedIn);
         try
@@ -179,6 +181,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             bool together = group.Grids.Skip(1).Any() && DockedMove.Possible(session);
             var dock = together ? DockedGrids.Capture(session, group.Root, group.Grids) : null;
             WorldTransform led;
+            letGo = _areas.LetGo(group); // (both ways in, and at the last moment: who doesn't go stays with its place)
             if (together)
             {
                 entry = new DockedMove(dock, now, null);
@@ -232,7 +235,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         catch (Exception ex)
         {
             // All or none: whoever was moved already goes back to the others.
-            Log.Write($"Trip not started, the ship couldn't be taken in whole: {ex}");
+            Log.Write($"Trip not started, the ship couldn't be taken in whole{(letGo > 0 ? $" (it stays before the entrance; {letGo} of it no longer belong to a place in the world, as if flown out of it)" : "")}: {ex}");
             if (entry == null)
                 group.MoveBack(to, from, was, lane);
             else
@@ -351,20 +354,22 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             Finish(empty, now);
         Coast(now);
         Emerge(now);
-        foreach (var item in _landing.ToList())
+        EachAlone.Step(_landing, item =>
         {
             item.Crew.Keep(now, seconds);
             if (now < item.Until && item.Crew.Group.Alive)
-                continue;
-            _landing.Remove(item);
+                return false;
             if (item.Crew.PutBack > 0)
                 Log.Write($"Trip {item.Trip}: after the exit, someone aboard was put back in their place {item.Crew.PutBack} times (the furthest from {item.Crew.Furthest:0.00} m).");
-        }
-        foreach (var item in _releasing.Where(r => r.Until <= now).ToList())
+            return true;
+        }, (item, ex) => Log.Write($"Trip {item.Trip}: after the exit, those aboard couldn't be kept on their feet: {ex}"));
+        EachAlone.Step(_releasing, item =>
         {
+            if (item.Until > now)
+                return false;
             item.Landing.Dispose();
-            _releasing.Remove(item);
-        }
+            return true;
+        }, (_, ex) => Log.Write($"The place where a ship came out couldn't be let go of: {ex.Message}"));
         if (_carried.Count > 0 && now - _carriedAt > 1)
         {
             _carriedAt = now;
@@ -420,10 +425,17 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         _trips.FirstOrDefault(t => mine(t.Group)) is { News: { } ride } trip ? ride with { Age = now - trip.StartedAt } : null;
 
     /// <summary>
-    /// The dampeners held off now for ships just out and coasting clear of their exit. Their trip is over and out of the journal's
-    /// lanes, so a save notes these instead (<see cref="DampenerRestore"/>).
+    /// What is held off now of ships outside the journal's lanes, for a save to note (<see cref="DampenerRestore"/>): the dampeners of
+    /// those just out and coasting clear of their exit, their trip being over; and the dampeners and gyros of those whose trip has begun
+    /// but that still stand at the entrance, waiting for the game's own step to move them.
     /// </summary>
-    public List<HeldOff> HeldOffNow() => _coasting.SelectMany(c => c.Dampers?.HeldNow() ?? []).ToList();
+    public List<HeldOff> HeldOffNow() =>
+    [
+        .. _coasting.SelectMany(c => c.Dampers?.HeldNow() ?? []),
+        .. _trips.Where(t => t.Crossing is { Landed: null } && !t.Group.Root.Gone() && t.Group.Root.Data.TryGet<WorldTransform>(out WorldTransform at) && TransitLanes.LaneAt(at.Position) < 0)
+            .SelectMany(t => HeldOff.GoingIn(t.Group.Grids.Where(g => !g.Gone() && g.Data.TryGet<WorldTransform>(out _))
+                .Select(g => (Dampeners.Name(g), (Spot)g.Data.GetWorldTransform().Position, t.Dampers?.Holds(g) == true)), t.Gyros?.OffSpots ?? [])),
+    ];
 
     /// <summary>
     /// Flies a travelling ship along its course: gyros and dampeners off, whoever switches them on, and moved by the wormhole
@@ -537,6 +549,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                     Finish(trip, now);
                     return;
                 }
+                if (move.Landed != null)
+                    PassOut(trip, now); // (what it was given as the move was queued has long run out)
             }
             if (move.Landed is { } landed)
             {
@@ -926,16 +940,18 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             exit.Queue(session, trip.Group, from, to, stands ? Vector3.Zero : velocity, adrift);
             trip.Crossing = exit;
         }
-        // In the same moment: a single step of the world in there as something solid would cost it most of its speed.
-        if (trip.ExitMouth is { } through && Emerges(trip))
-            untouched.Let(through.Key, trip.Group.Members, now);
-        else
-            // Out anywhere else (steered out, thrown out of the dark passage, rescued): where no room was found it may stand in rock
-            // or a ship. It passes through it until it is clear, as out of a mouth, never shoved out of it by the game.
-            untouched.Let(TransitLanes.PassageOf(trip.Lane), trip.Group.Members, now);
+        PassOut(trip, now); // (in the same moment: a single step of the world in there as something solid would cost it most of its speed)
         if (trip.Crossing == null)
             Landed(trip, rules, now, here, axis, shift, centre, velocity, adrift);
     }
+
+    /// <summary>
+    /// Those who come out touch nothing as they are put down: out of an opening, nor anywhere else (steered out, thrown out of the dark
+    /// passage, rescued). Where no room was found they may stand in rock or a ship, and pass through it until they are clear, never
+    /// shoved out of it by the game.
+    /// </summary>
+    private void PassOut(Trip trip, double now) =>
+        untouched.Let(trip.ExitMouth is { } through && Emerges(trip) ? through.Key : TransitLanes.PassageOf(trip.Lane), trip.Group.Members, now);
 
     /// <summary>Whether a ship with others docked to it stands still for a moment as it comes out: only where <see cref="Coast"/> then sets it off.</summary>
     private static bool Stands(Trip trip, WormholeConfig rules) => !trip.Wreck &&
@@ -1025,7 +1041,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     /// <summary>Ships on their way out of an opening: says when the nose breaks its surface, and when the stern is out.</summary>
     private void Emerge(double now)
     {
-        foreach (Emerging e in _emerging.ToList())
+        EachAlone.Step(_emerging, e =>
         {
             if (e.Group.Alive)
                 untouched.Let(e.Mouth.Key, e.Group.Members.Concat(e.Adrift), now);
@@ -1045,13 +1061,17 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                     e.SaidAt = now;
                     news.ToAll(new News { Passing = Leaving(e.Mouth) });
                 }
-                continue;
+                return false;
             }
-            _emerging.Remove(e);
             e.Trip?.Seat.Leave();
-            if (!_emerging.Any(o => o.Mouth == e.Mouth))
+            if (!_emerging.Any(o => !ReferenceEquals(o, e) && o.Mouth == e.Mouth))
                 news.ToAll(new News { Passing = new MouthPassing(e.Mouth.Id, On: false) });
-        }
+            return true;
+        }, (e, ex) =>
+        {
+            e.Trip?.Seat.Leave(); // (else its wormhole would stand open for ever)
+            Log.Write($"A ship on its way out of wormhole {e.Mouth.Hole.Id} couldn't be followed any further: {ex}");
+        });
     }
 
     private void Coast(double now)

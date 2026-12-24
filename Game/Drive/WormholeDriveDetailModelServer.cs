@@ -33,7 +33,7 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
         foreach (Rules.AlarmSound one in Rules.AlarmSounds.All)
             AlarmChoices.Add(one.Name);
         Alarm = _drive.Alarm;
-        Destination = _drive.Destination is { Length: > 0 } picked ? picked : null; // (picked before, and still what it opens to)
+        Destination = Picked();
         CoolantChoices.Add(AutoDetect);
         foreach (Rules.CoolantKind kind in Enum.GetValues<Rules.CoolantKind>())
             CoolantChoices.Add(Rules.CoolantPlan.Name(kind));
@@ -49,6 +49,9 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
         _refresh?.Dispose();
         PropertyChanged -= OnPropertyChanged;
     }
+
+    /// <summary>The station picked before, and still what it opens to.</summary>
+    private string? Picked() => _drive.Destination is { Length: > 0 } picked ? picked : null;
 
     /// <summary>The drive this is the panel of.</summary>
     internal WormholeDriveComponent TheDrive() => _drive;
@@ -180,6 +183,11 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
             case nameof(ShowPresses) when ShowPresses != _showSeen:
                 _showSeen = ShowPresses;
                 _drive.ShowGate = true;
+                break;
+            case nameof(Destination) when !Rules.StationList.Takes(Destination, Destinations):
+                _copying = true;
+                Destination = Picked();
+                _copying = false;
                 break;
             case nameof(Destination):
                 _drive.Destination = Destination ?? "";
