@@ -27,8 +27,10 @@ static const float2 FIGURE = float2(64, 112);   // 0 to 9 from (0, 768), and und
 #define EDGE 0.93f
 #define TOGETHER 0.3f
 #define BLACK 0.86f
-#define DIAL 0.70f            // the dial in the mirror: how wide, and how far before the glass it floats
-#define DIAL_BEFORE 0.30f
+#define DIAL 0.70f             // the dial in the mirror lies on the inside of the glass, which bulges out: how wide it is,
+#define DOME 0.42f             // how far before the mirror the glass is in its middle,
+#define ROUND_OFF 0.28f        // and how much nearer it comes to it further out
+#define DIAL_MOVES 0.24f       // however it is looked at, the dial stays this near the middle: whole inside the rim
 
 // How strongly 1 glows.
 #define GLOW 25.0f
@@ -57,9 +59,17 @@ Told Read(uint n)
 float3 ColourOf(uint lamp)
 {
     if (lamp == READY) return float3(0.05f, 0.36f, 1.0f);
-    if (lamp == ACTIVE) return float3(1.0f, 0.26f, 0.02f);
+    if (lamp == ACTIVE) return float3(1.0f, 0.30f, 0.03f);
     if (lamp == RECHARGING) return float3(1.0f, 0.03f, 0.015f);
     return 0;
+}
+
+// The game's film curve presses each of red, green and blue on its own, so what glows strongly drifts: orange to yellow, light blue to
+// cyan. This is that curve the other way round, about, for all but the strongest of the three: the light keeps the colour it has here.
+float3 SameHue(float3 light)
+{
+    float3 shown = light / (1.0f + max(light.r, max(light.g, light.b)));
+    return shown / (1.0f - shown);
 }
 
 // An angle that goes round once in 6.283 s, for whatever runs a whole number of times in that. (By the game's own clock in whole
@@ -131,7 +141,8 @@ float3 Mirror(LCDMaterial material, Told told, float2 p, float2 lean, float blur
     float3 colour = ColourOf(told.Lamp);
     float length_ = material.EmissivityMultiplier * BLACK;      // black before the machine ends (told in radii of the glass)
     float light = 0.0f, floor_ = 0.00024f + 0.15f * blur * blur, cut = 1.0f / (1.0f / 1150.0f + blur * blur), dim = cut / 1150.0f;
-    float2 dial = (p - lean * DIAL_BEFORE) / (2.0f * DIAL);     // (before anything is added to the lean)
+    float2 moved = lean * (DOME - ROUND_OFF * min(dot(p, p), 0.5f));   // (before anything is added to the lean)
+    float2 dial = (p - moved / (1.0f + length(moved) / DIAL_MOVES)) / (2.0f * DIAL);
     lean += p * TOGETHER;                                       // rows run together into the depth, from afar too
     for (int k = 0; k < 40; k++)
     {
@@ -195,6 +206,7 @@ void __MaterialPixel(
         }
     }
     // The renderer keeps a colour up to 1 and how strongly it glows. What glows faintly is nearly black glass, not faintly lit paint.
+    light = SameHue(light);
     float most = max(light.r, max(light.g, light.b)), strength = max(most, 0.05f);
     output.Color = (ColorLinearPremultiplied)float4(light / strength + 0.002f, 1);
     output.SpecularColor = (ColorLinear)float4(0.04f, 0.04f, 0.04f, 1);
