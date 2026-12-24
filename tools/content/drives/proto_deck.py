@@ -4,7 +4,7 @@ import numpy as np
 from kit import PLASTIC_DARK, RUBBER, STEEL, Cast, Solid, moved, plate, rect, soft, turn
 from proto_armour import ARMOUR
 from proto_shapes import FRAME, PIN, SKIN, at_s, band, bolt, box_of, chunk, half_turn, lamp, lit, low, scale, shifted
-from proto_skin import BODY, FACET, HULL, ROUND, SIZE
+from proto_skin import BODY, FACET, HULL, ROUND, SIZE, STRAIGHT
 
 WINDOW = [(-2.72, -.72), (-2.50, -.94), (.34, -.94), (.56, -.72), (.56, .72), (.34, .94), (-2.50, .94), (-2.72, .72)]
 
@@ -62,15 +62,15 @@ class Mosaic:
 
 
 class Deck(Part):
-    """The hull under the armour: skin with windows and slots, guide bars, lamps, pipes, hard points and feet, and small machinery on all that is left.
+    """The hull under the armour: skin with windows and slots, guide bars, lamps, pipes, the keel it stands on and feet for the other sides, and small machinery on all that is left.
     The long sides reach to a = +-END and s = +-3.0 and are made once; the top and bottom facets and both ends stand by themselves."""
-    END = 3.2
-    DOCKS = ((-3.62, 0), (3.62, 0), (-3.62, 7.2), (3.62, 7.2), (-3.62, 3.6), (3.62, 3.6))     # a, s
+    END, STAND = 3.2, SIZE[1] / 2 - .025 - HULL                                              # STAND: how high keel and feet are
+    DOCKS = ((-3.62, 0), (3.62, 0), (-3.62, 7.2), (3.62, 7.2), (-3.62, 3.6), (3.62, 3.6))     # a, s: between the end plates, where no plate comes by
 
     def solids(self):
         e = self.END; doubled, alone = [q for p, twice in ARMOUR() if twice for q in p.slots], [q for p, twice in ARMOUR() if not twice for q in p.slots]
         side = BODY.wrap(self._side(doubled)); out = side + half_turn(side)
-        return out + BODY.wrap(self._flat(3.6, [q for q in alone if abs(q[1] - 3.6) < .6 and abs(q[0]) < e], self._spine()) + self._flat(-3.6, [q for q in alone if abs(q[1] + 3.6) < .6 and abs(q[0]) < e], self._keel()) + self._ends([q for q in alone if abs(q[0]) > e])) + ROUND.wrap(self.hinges)
+        return out + BODY.wrap(self._flat(3.6, [q for q in alone if abs(q[1] - 3.6) < .6 and abs(q[0]) < e], self._spine()) + self._flat(-3.6, [q for q in alone if abs(q[1] + 3.6) < .6 and abs(q[0]) < e], self._keel()) + self._ends([q for q in alone if abs(q[0]) > e])) + ROUND.wrap(self.hinges) + STRAIGHT.wrap([s for at in self.DOCKS for s in self._foot(*at)])
 
     # ---- tools
     def _start(self, seed, lids=()):
@@ -95,9 +95,20 @@ class Deck(Part):
         return m.out
 
     def _dock(self, a, s):
-        """A low dock on the flats between the end plates: a stepped cover with a sunk socket."""
-        self._keep(rect(a - .17, a + .17, s - .36, s + .36)); L = self.L; hole = rect(a - .055, a + .055, s - .20, s + .20)
-        return [scale(rect(a - .16, a + .16, s - .35, s + .35), 0, .17, .035, FRAME, L, rim=FRAME, holes=[hole] if L < 2 else ()), chunk(a - .06, a + .06, s - .21, s + .21, 0, .10, SKIN, 0)] + ([chunk(a - .035, a + .035, s + q - .035, s + q + .035, .10, .135, STEEL, .008) for q in (-.12, 0, .12)] + [m for q in (-1, 1) for m in bolt(a - .10 * q, s + .27 * q, .17, .016, STEEL)] if L == 0 else [])
+        """The base of a foot, on the flats between the end plates."""
+        self._keep(rect(a - .17, a + .17, s - .36, s + .36)); L = self.L
+        return [scale(rect(a - .16, a + .16, s - .35, s + .35), 0, .17, .035, FRAME, L, rim=FRAME)] + ([m for q in (-1, 1) for p in (-1, 1) for m in bolt(a + .105 * p, s + .295 * q, .17, .014, STEEL)] if L == 0 else [])
+
+    def _foot(self, a, s):
+        """What the drive holds on to a wall or a ceiling with: small, and shaped like the keel it stands on."""
+        out = self._pedestal([(-.12, -.18), (-.06, -.25), (.06, -.25), (.12, -.18), (.12, .18), (.06, .25), (-.06, .25), (-.12, .18)], .15)
+        if self.L < 2: out.append(plate(rect(-.075, .075, -.115, .115), self.STAND - .045, self.STAND, RUBBER, .010 if self.L == 0 else 0))
+        return moved(out, None, (a, s, 0))
+
+    def _pedestal(self, foot, low=0):
+        """A block that narrows to its top, as high as a rubber on it leaves room for. foot: its outline (a, b) round nought; low: where it begins."""
+        top = self.STAND; rows = [(foot, low), (foot, low + .10), ([(a * .955, b * .84) for a, b in foot], low + .13), ([(a * .80, b * .60) for a, b in foot], top - .055), ([(a * .795, b * .55) for a, b in foot], top - .035)]; v = [(a, b, n) for p, n in rows for a, b in p]; k = len(foot)
+        return [Solid(v, [(r * k + i, r * k + (i + 1) % k, (r + 1) * k + (i + 1) % k, (r + 1) * k + i) for r in range(len(rows) - 1) for i in range(k)] + [tuple(range((len(rows) - 1) * k, len(rows) * k))], FRAME)]
 
     def _hoop(self, a0, a1, s0=-3.6, s1=10.8):
         """A frame that runs round the whole hull, with a clamp on every facet."""
@@ -168,9 +179,8 @@ class Deck(Part):
 
     def _keel(self):
         """The keel: one long fairing that grows out of the bottom facet and carries the drive on two rubber runners."""
-        L = self.L; self._start(31, [p for p, twice in ARMOUR() if not twice]); top = SIZE[1] / 2 - .025 - HULL; foot = [(-3.08, -.30), (-2.86, -.50), (2.86, -.50), (3.08, -.30), (3.08, .30), (2.86, .50), (-2.86, .50), (-3.08, .30)]; self._keep(at_s(foot, -3.6), .01)
-        rows = [(foot, 0), (foot, .10), ([(a * .955, b * .84) for a, b in foot], .13), ([(a * .80, b * .60) for a, b in foot], top - .055), ([(a * .795, b * .55) for a, b in foot], top - .035)]; v = [(a, b, n) for p, n in rows for a, b in p]; k = len(foot)
-        out = [Solid(v, [(r * k + i, r * k + (i + 1) % k, (r + 1) * k + (i + 1) % k, (r + 1) * k + i) for r in range(len(rows) - 1) for i in range(k)] + [tuple(range((len(rows) - 1) * k, len(rows) * k))], FRAME)]
+        L = self.L; self._start(31, [p for p, twice in ARMOUR() if not twice]); top = self.STAND; foot = [(-3.08, -.30), (-2.86, -.50), (2.86, -.50), (3.08, -.30), (3.08, .30), (2.86, .50), (-2.86, .50), (-3.08, .30)]; self._keep(at_s(foot, -3.6), .01)
+        out = self._pedestal(foot)
         if L < 2: out += [plate(rect(a - .86, a + .86, w * .15 - .075, w * .15 + .075), top - .045, top, RUBBER, .012 if L == 0 else 0) for a in (-1.35, 1.35) for w in (1, -1)]
         if L == 0:      # ribs on both flanks
             for w in (1, -1): out += [Solid([(a + q, w * y, n) for q in (-.035, .035) for y, n in ((.42, .12), (.43, .17), (.31, top - .07), (.29, top - .07))], [(0, 1, 2, 3)[::w], (4, 7, 6, 5)[::w], (1, 5, 6, 2)[::w]], FRAME, "Hide") for a in np.arange(-2.2, 2.3, .20)]

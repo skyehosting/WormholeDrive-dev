@@ -341,9 +341,9 @@ def barrel(level):
 def tail(level):
     """Closed end with the game's own small conveyor port in the middle, handle level, three quick couplings, serial plate."""
     n = (48, 28, 14)[level]
-    if level > 1: return [turned([(0, .99), (.548, .99), (.548, 1.08), (0, 1.08)], PEARL, level, steps=n), plate(soft(rect(-.297, .297, -.297, .297), .077, 1), 1.05, 1.200, GREY, 0)] + port(.5, 1.225, GREY, level)
+    if level > 1: return [turned([(0, .99), (.548, .99), (.548, 1.08), (0, 1.08)], PEARL, level, steps=n), plate(soft(rect(-.297, .297, -.297, .297), .077, 1), 1.05, 1.224, GREY, 0)] + port(.5, SIZE[2] / 2 - FLUSH, GREY, level)
     out = [turned([(.45, .96), (RIM, .96), (RIM, 1.072), (RIM - .012, 1.088), (.492, 1.092), (.466, 1.070), (.458, 1.045), (.450, 1.045)], PEARL, level, steps=(64, 28)[level]), turned([(.30, 1.0), (.4505, 1.0), (.450, 1.045), (.448, 1.036), (.440, 1.036), (.438, 1.045), (.352, 1.045), (.346, 1.056), (.30, 1.056)], PEARL, level, steps=n)]
-    out = [bare(x, lambda m, n: n[2] < -.9 or inwards(m, n) and m[2] < 1.03 or math.hypot(m[0], m[1]) > .449 and m[2] < 1.03 and math.hypot(m[0], m[1]) < .451 or math.hypot(m[0], m[1]) < .31) for x in out] + neck(level) + [bare(x, lambda m, n: level == 0 and m[2] < 1.198 and (max(abs(m[0]), abs(m[1])) > .238 or abs(m[0]) + abs(m[1]) > .40)) for x in port(.5, 1.225, GREY, level)]   # without what the liner covers
+    out = [bare(x, lambda m, n: n[2] < -.9 or inwards(m, n) and m[2] < 1.03 or math.hypot(m[0], m[1]) > .449 and m[2] < 1.03 and math.hypot(m[0], m[1]) < .451 or math.hypot(m[0], m[1]) < .31) for x in out] + neck(level) + [bare(x, lambda m, n: level == 0 and m[2] < 1.222 and (max(abs(m[0]), abs(m[1])) > .238 or abs(m[0]) + abs(m[1]) > .40)) for x in port(.5, SIZE[2] / 2 - FLUSH, GREY, level)]   # without what the liner covers
     for a in (0, 90, 180):
         n = (24, 8)[level]; c = [turned([(.042, 1.040), (.055, 1.040), (.051, 1.051), (.044, 1.051)], PEARL, 0, steps=n, kind="Hide"), rod(.045, 1.040, 1.0475, BLACK, n), _lathe([(0, 1.04), (.032, 1.04), (.032, 1.066), (.030, 1.072), (.030, 1.108), (.017, 1.108), (0, 1.082)], n, STEEL, "Hide"), _lathe([(.028, 1.078), (.0355, 1.078), (.0355, 1.097), (.028, 1.097)], n, ORANGE, "Hide")]
         c = [bare(x, lambda m, n: n[2] < -.9 and m[2] < 1.05 or x.material in (ORANGE, PEARL) and inwards(m, n) or x.material == BLACK and n[2] < .5) for x in c]
@@ -362,9 +362,9 @@ def neck(level):
         rows.append(ring)
     faces = [(a * k + i, a * k + (i + 1) % k, (a + 1) * k + (i + 1) % k, (a + 1) * k + i) for a in range(5) for i in range(k)] + [tuple(range(k))[::-1], tuple(range(5 * k, 6 * k))]
     def square(side_, corner): return [(side_, corner - side_), (side_, side_ - corner), (side_ - corner, side_), (corner - side_, side_), (-side_, side_ - corner), (-side_, corner - side_), (corner - side_, -side_), (side_ - corner, -side_)]
-    out = [Solid([p for ring in rows for p in ring], faces[:-2], IRON), cast(level, square(.286, .064), .012, 1.150, 1.212, GREY, .008, [square(.255, .037)])]   # its hole keeps 5 mm from the port all round
-    if level == 0: out += screws([(i * x, j * y) for x, y in ((.2705, .140), (.140, .2705)) for i in (-1, 1) for j in (-1, 1)], 1.2125, .018) + [plate(square(.262, .045), 1.170, 1.199, RUBBER, 0, [square(.246, .096)])]   # the black liner, 2.6 cm below the port's face
-    if level == 0: out += [s for a in (0, 90, 180, 270) for s in moved([plate(rect(.247, .280, -.022, .022), 1.196, 1.2215, GREY, .003)] + screws([(.268, 0)], 1.2230, .015), turn("z", a))]
+    out = [Solid([p for ring in rows for p in ring], faces[:-2], IRON), cast(level, square(.286, .064), .012, 1.150, 1.236, GREY, .008, [square(.255, .037)])]   # its hole keeps 5 mm from the port all round
+    if level == 0: out += screws([(i * x, j * y) for x, y in ((.2705, .140), (.140, .2705)) for i in (-1, 1) for j in (-1, 1)], 1.2365, .018) + [plate(square(.262, .045), 1.170, 1.223, RUBBER, 0, [square(.246, .096)])]   # the black liner, 2.6 cm below the port's face
+    if level == 0: out += [s for a in (0, 90, 180, 270) for s in moved([plate(rect(.247, .280, -.022, .022), 1.220, 1.2455, GREY, .003)] + screws([(.268, 0)], 1.2470, .015), turn("z", a))]
     return out + [s for a in (45, 135, 225, 315) for s in moved(arm(level), turn("z", a))]
 
 
@@ -397,7 +397,7 @@ def simple():
     x, y, r = TUBE; out = four([rod(r, -1.18, 1.18, BLACK, 5).moved(None, (x, y, 0))])
     out += side([plate(rect(-1.14, 1.14, -.52, .52), FRAME, FACE, GREY, 0, [rect(-.96, .96, -.40, .42)])]) + both(both([block((.876, .10, .27), (0, .60, 1.08), BLACK, .0)], 2), 1)
     out += both(on("+y", [plate(rect(-.60, .60, -.915, .10), .59, TOP, GREY, 0)]), 1) + [rod(.5, .5, 1.10, PEARL), rod(.49, -.95, .5, BLACK), rod(.52, -1.14, -.95, PEARL, 12)]
-    out += port(.5, 1.225, GREY, 3) + on("-z", [s for s in lens(K, 3) if s.material == VORTEX], (0, 0, -1.27))
+    out += port(.5, SIZE[2] / 2 - FLUSH, GREY, 3) + on("-z", [s for s in lens(K, 3) if s.material == VORTEX], (0, 0, -1.27))
     return out + side([s for z in (-.485, .765) for s in [plate(rect(z - .19, z + .19, -.21, .16), .45, .61, PLASTIC, 0)] + moved(sign(.2, .13, .612), by=(z, 0, 0))])
 
 

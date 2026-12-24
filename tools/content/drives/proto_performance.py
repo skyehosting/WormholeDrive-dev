@@ -6,7 +6,7 @@ mouth under the plates behind them, whose front edges rise like scoops and show 
 import functools
 import math
 import numpy as np
-from kit import CHROME, STEEL, VORTEX, Solid, _triangles, lens, mirror, moved, on, pipe, plate, port, rect, screen, soft
+from kit import CHROME, FLUSH, STEEL, VORTEX, Solid, _triangles, lens, mirror, moved, on, pipe, plate, port, rect, screen, soft
 from proto_hull import Hull
 from proto_mouth import Mouth
 from proto_part import HullPart, flat_lamp, slices
@@ -117,7 +117,7 @@ def tail(level):
     """The small port in the middle, lights beside it that answer the blades at the front."""
     b = .008 if level == 0 else 0; hole = soft(rect(-.258, .258, -.258, .258), .07, (4, 2, 1)[min(level, 2)]); eight = lambda w, h, c: [(-w, -h + c), (-w + c, -h), (w - c, -h), (w, -h + c), (w, h - c), (w - c, h), (-w + c, h), (-w, h - c)]
     end = [(-.472, .095), (-.30, .275), (.30, .275), (.472, .095), (.472, -.085), (.33, -.275), (-.33, -.275), (-.472, -.085)]
-    out = port(.5, 1.22, FRAME, level) + [plate(eight(.300, .300, .105), 1.10, 1.215, FRAME, b, [hole] if level < 2 else ()), plate(eight(.330, .315, .115), 1.06, 1.180, FRAME, b), plate(end, 1.10, 1.150, FRAME, b)]
+    out = port(.5, SIZE[2] / 2 - FLUSH, FRAME, level) + [plate(eight(.300, .300, .105), 1.10, 1.2445, FRAME, b, [hole] if level < 2 else ()), plate(eight(.330, .315, .115), 1.06, 1.180, FRAME, b), plate(end, 1.10, 1.150, FRAME, b)]
     for w in (-1, 1):
         out += moved(flat_lamp([(w * .385, .165), (w * .432, .075), (w * .432, -.070), (w * .392, -.160)][::w], .022, .030, level, .012), None, (0, 0, 1.150))
         if level == 0: out += moved([chunk(w * .318 - .008, w * .318 + .008, y - .035, y + .035, 0, .010, STEEL, .003) for y in (-.18, 0, .18)], None, (0, 0, 1.180))
@@ -137,7 +137,7 @@ def far():
     for q in behind: q.faces = [f[::-1] for f in q.faces]; q.uv = [u[::-1] for u in q.uv]
     half = body.wrap([Solid([(a, s, 0) for a in (-1.10, 1.14) for s in (KEEL, TOP)], [(0, 2, 3, 1)], SKIN), lit([(-.35, 0), (.35, 0)], .06, .006)]) + [q for l in (COWL, SCOOP, FLAP, SILL[:3] + SKIRT[1:4] + SILL[-2:]) for q in lid(body, l, .075)] + lid(wing, BLADE, .035) + behind + front_light(0, .035)
     return half + mirror(half, 0) + lid(body, [(-1.0, TOP - .075), (1.09, TOP - .03), (1.09, TOP + .03), (-1.0, TOP + .075)], .078) + [strip([(.36, -.98), (.45, -1.0), (.45, -1.15), (.37, -1.19)][::-1], FRAME, 8), plate(rect(-.30, .30, -.30, .30), 1.10, 1.21, FRAME, 0)] \
-        + on("-z", [q for q in lens(GLASS, 3, FRAME, .09, ring=1.10) if q.material == VORTEX], (0, 0, -1.20)) + port(.5, 1.22, FRAME, 3)
+        + on("-z", [q for q in lens(GLASS, 3, FRAME, .09, ring=1.10) if q.material == VORTEX], (0, 0, -1.20)) + port(.5, SIZE[2] / 2 - FLUSH, FRAME, 3)
 
 
 def turbine(level):

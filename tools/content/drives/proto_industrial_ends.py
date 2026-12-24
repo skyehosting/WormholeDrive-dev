@@ -2,7 +2,7 @@
 import functools
 import math
 import numpy as np
-from kit import BLACK, GLASS as PANE, STEEL, VORTEX, Solid, area, circle, decal, mirror, moved, on, plate, port, rect, soft, turn
+from kit import BLACK, FLUSH, GLASS as PANE, STEEL, VORTEX, Solid, area, circle, decal, mirror, moved, on, plate, port, rect, soft, turn
 from proto_deck import Part
 from proto_mouth import Mouth, arc
 from proto_part import flat_lamp
@@ -68,7 +68,7 @@ class Tail(Part):
     """The large port in the middle, armour on the corners, lights between them."""
 
     def solids(self):
-        L = self.L; b = .018 if L == 0 else 0; hole = soft(rect(-.76, .76, -.76, .76), .215, self.steps(4, 2, 1)); out = port(1.5, 2.468, FRAME, L) + [plate(eight(.93, .93, .30), 2.10, 2.445, FRAME, b, [hole] if L < 2 else ()), plate(eight(1.02, 1.02, .38), 2.10, 2.30, FRAME, b)]
+        L = self.L; b = .018 if L == 0 else 0; hole = soft(rect(-.76, .76, -.76, .76), .215, self.steps(4, 2, 1)); out = port(1.5, 2.5 - FLUSH, FRAME, L) + [plate(eight(.93, .93, .30), 2.10, 2.4765, FRAME, b, [hole] if L < 2 else ()), plate(eight(1.02, 1.02, .38), 2.10, 2.30, FRAME, b)]
         corner = [(-1.19, .42), (-1.055, .42), (-1.035, .62), (-.62, 1.035), (-.42, 1.055), (-.42, 1.19), (-.68, 1.19), (-1.19, .68)]; corner = corner[::-1] if area(corner) < 0 else corner
         part = [scale(corner, 2.12, 2.40, .020, PLATE, L, **Front.HOW)] + flat_lamp([(-.27, 1.115), (.27, 1.115)], .062, .060, L, .030, 2.26) + [chunk(-.40, .40, 1.05, 1.18, 2.10, 2.27, FRAME, .012 if L == 0 else 0)]
         part += self.fine([s for x, y in ((-1.12, .50), (-.50, 1.12), (-.95, .92)) for s in bolt(x, y, 2.398, .014)] + [chunk(x - .02, x + .02, .945, 1.005, 2.29, 2.312, STEEL, .004) for x in (-.36, -.18, 0, .18, .36)])

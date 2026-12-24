@@ -1,7 +1,7 @@
 """What is seen of a Prototech drive's machine: the core in its windows, the eye in front, the port behind."""
 import math
 import numpy as np
-from kit import BLACK, PLASTIC_DARK, STEEL, Solid, lens, moved, on, plate, port, rect, soft, turn, turned
+from kit import BLACK, FLUSH, PLASTIC_DARK, STEEL, Solid, lens, moved, on, plate, port, rect, soft, turn, turned
 from proto_deck import Part
 from proto_shapes import FRAME, LIGHT, SKIN, bolt, chunk, half_turn, lamp, lit, scale, strip
 from proto_skin import BODY
@@ -79,15 +79,15 @@ class Eye(Part):
 class Tail(Part):
     """The large conveyor port in nested rings, stepped back from it, and the lit slots on the four flats between the plates."""
     def solids(self):
-        L = self.L; k = self.steps(52, 28, 14); face = 4.965; hole = soft(rect(-.76, .76, -.76, .76), .215, self.steps(4, 2, 1)); b = .02 if L == 0 else 0
-        out = port(1.5, face, FRAME, L) + [plate(rect(-1.0, 1.0, -1.0, 1.0), 4.70, 4.80, BLACK, 0)] + [plate(self._octagon(1.10), 4.50, 4.945, FRAME, b, [hole] if L < 2 else (), 1), plate(self._octagon(1.17), 4.50, 4.885, FRAME, b, [self._octagon(1.08)[::-1]] if L < 2 else ())]
+        L = self.L; k = self.steps(52, 28, 14); face = 5 - FLUSH; hole = soft(rect(-.76, .76, -.76, .76), .215, self.steps(4, 2, 1)); b = .02 if L == 0 else 0
+        out = port(1.5, face, FRAME, L) + [plate(rect(-1.0, 1.0, -1.0, 1.0), 4.70, 4.80, BLACK, 0)] + [plate(self._octagon(1.10), 4.50, 4.974, FRAME, b, [hole] if L < 2 else (), 1), plate(self._octagon(1.17), 4.50, 4.885, FRAME, b, [self._octagon(1.08)[::-1]] if L < 2 else ())]
         ring = lambda r0, r1, z, foot=4.42, c=.010: strip([(r1, foot), (r1, z - c), (r1 - c, z), (r0 + c, z), (r0, z - c), (r0, foot)] if L == 0 else [(r1, foot), (r1, z), (r0, z), (r0, foot)], FRAME, k)
         out += [ring(1.0, 1.36, 4.78), ring(1.37, 1.455, 4.835), ring(1.465, 1.57, 4.70), ring(1.0, 1.61, 4.46, 4.36)]
         if L < 2:
             arcs = [Eye(L)._arc(1.285, 1.315, -4.7815, a - 17, a + 17) for a in (0, 45, 90, 135, 180, 225, 270, 315)]; out += half_turn(arcs)
             tooth = moved([chunk(1.48, 1.56, -.085, .085, 0, .04, FRAME, .010 if L == 0 else 0)], None, (0, 0, 4.70)); out += [s for i in range(24) for s in moved(tooth, turn("z", 15 * i + 7.5))]
         if L == 0:
-            out += [s for i in range(4) for s in moved([chunk(.86, 1.05, -.30, .30, 0, .012, SKIN, .006)] + bolt(1.0, .36, 0, .018, STEEL) + bolt(1.0, -.36, 0, .018, STEEL), turn("z", 90 * i), (0, 0, 4.945))]
+            out += [s for i in range(4) for s in moved([chunk(.86, 1.05, -.30, .30, 0, .012, SKIN, .006)] + bolt(1.0, .36, 0, .018, STEEL) + bolt(1.0, -.36, 0, .018, STEEL), turn("z", 90 * i), (0, 0, 4.974))]
         return out + [s for q in range(4) for s in moved(BODY.wrap(self._gate()), turn("z", 90 * q))]
 
     def _octagon(self, r): return [(r / math.cos(math.pi / 8) * math.cos(math.radians(22.5 + 45 * i)), r / math.cos(math.pi / 8) * math.sin(math.radians(22.5 + 45 * i))) for i in range(8)]

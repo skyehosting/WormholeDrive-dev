@@ -94,7 +94,7 @@ class PortSide(Part):
         return out + bolts([(a, b) for a in (-2.69, -1.38, 1.38, 2.69) for b in (-.70, 0, .70)], 2.411, .032, L)
 
     def _port(self):
-        L = self.L; out = [armour(chamfered(-.98, .98, -.98, .98, .26), 2.36, 2.462, .035, .045, GUN, [chamfered(-.762, .762, -.762, .762, .19)], level=L)] + port(1.5, X, GUN, L + (L == 2)) + [plate(rect(-.785, .785, -.785, .785), 2.20, 2.36, BLACK, 0)]
+        L = self.L; out = [armour(chamfered(-.98, .98, -.98, .98, .26), 2.36, 2.462, .035, .045, GUN, [chamfered(-.762, .762, -.762, .762, .19)], level=L)] + port(1.5, 2.5 - FLUSH, GUN, L + (L == 2), 2.35) + [plate(rect(-.785, .785, -.785, .785), 2.20, 2.36, BLACK, 0)]
         return out + bolts([(sa * a, sb * b) for sa in (1, -1) for sb in (1, -1) for a, b in ((.87, .52), (.52, .87))], 2.462, .028, L)
 
     def _cooler(self):

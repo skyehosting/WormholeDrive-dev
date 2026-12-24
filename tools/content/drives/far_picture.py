@@ -1,5 +1,6 @@
 """A drive from far away: a box that carries a picture of it on each side, seen straight on. Twelve triangles, one surface."""
 import numpy as np
+from kit import FLUSH
 from solids import SIDES, Solid
 
 CELL, ACROSS = 128, 3                       # pixels of one side's picture; pictures beside one another
@@ -18,12 +19,12 @@ class FarPicture:
         turn = SIDES[side]; half = np.abs(self._size @ turn) / 2; return turn, half
 
     def box(self):
-        """Slightly inside the block, as the drive itself is."""
+        """Up to the edges of the block, as its ports are: what is joined to it from far away shows no slit either."""
         verts, faces, uv = [], [], []
         for i, side in enumerate(SIDES):
             turn, (a, b, n) = self._corners(side); left, low = i % ACROSS * CELL / SIZE[0], i // ACROSS * CELL / SIZE[1]; wide, high = CELL / SIZE[0], CELL / SIZE[1]
             for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                verts.append(turn @ np.array((x * (a - .025), y * (b - .025), n - .025)))
+                verts.append(turn @ np.array((x * (a - FLUSH), y * (b - FLUSH), n - FLUSH)))
             faces.append(tuple(range(4 * i, 4 * i + 4))); uv.append(tuple((left + wide * (.5 + .5 * x), 1 - (low + high * (.5 - .5 * y))) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))))
         return [Solid(verts, faces, self.material, "", uv)]
 

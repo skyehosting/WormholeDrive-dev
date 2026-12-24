@@ -87,4 +87,5 @@ def line_of(front, back):
         out = part[::-1] if way < 0 else out + part
     return out
 _LINE = line_of([(HULL, -4.10), (1.42, -4.72)], [(HULL, 3.78), (1.74, 4.34), (1.36, 4.74)])
+STRAIGHT = Skin([(-5, HULL, -5), (5, HULL, 5)])      # as if the hull went on straight: for what stands upright near an end
 BODY, PLAIN, ROUND = Skin(_LINE), Skin(_LINE, fold=1e-7), Skin(_LINE, facet=.6)      # PLAIN: sharp folds, for far away; ROUND: for the shells at the ends, which follow the round more closely   # the front falls in at 42 degrees, the tail in two steps

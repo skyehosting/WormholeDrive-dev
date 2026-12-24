@@ -350,16 +350,20 @@ def screws(points, n, size=0.022, level=0): return [s for i, (a, b) in enumerate
 
 
 _PORTS = json.load(open(os.path.join(PARTS, "ports.json")))
-def port(size, n, material, level=0, collar=None):
-    """THE GAME'S OWN conveyor port (operator's wish): 1.5 m or 0.5 m, cut from its conveyor models by ports_cut.py, face at n; needs a hole of size + 1 to 3 cm, 11 cm deep. material: the collar's paint.
+FLUSH = .0005   # so far inside its cells a port's face ends, as the game's own tubes do: the two meet without a slit
+def port(size, n, material, level=0, foot=None):
+    """THE GAME'S OWN conveyor port (operator's wish): 1.5 m or 0.5 m, cut from its conveyor models by cut_ports.py, face at n (half the drive less FLUSH); needs a hole of size + 1 to 3 cm, 11 cm deep.
+    material: the collar's paint. foot: down to where the collar goes on where what is round it lies lower than its own 5 cm (large ports only): nobody shall look in behind it.
     The yellow ring, the dark cover and its handles stay as they are in the game, so that players know a port when they see one."""
     p = _PORTS["large" if size > 1 else "small"]; h = size / 2; k = size / 1.5; lift = lambda v: np.asarray(v, float) + (0, 0, n)
-    if level >= 2:   # from afar: collar, yellow ring, dark cover
-        flat = lambda r, z, m: plate(soft(rect(-r, r, -r, r), r * .28, 1), n + z - .03, n + z, m, 0)
-        return [flat(h, -.004, material)] + ([flat(h * .865, -.002, YELLOW), flat(h * .72, 0, BLACK)] if level == 2 else [])
+    cut = lambda r, by=.28: soft(rect(-r, r, -r, r), r * by, 1)
+    if level >= 2:   # from afar: collar, in it the yellow ring and the dark cover
+        low = n - .12 if foot is None else foot
+        return [plate(cut(h), low, n, material, 0)] if level > 2 else [plate(cut(h), low, n, material, 0, [cut(h * .865)]), plate(cut(h * .87), n - .03, n - .004, YELLOW, 0), plate(cut(h * .72), n - .03, n - .002, BLACK, 0)]
     keep = [i for i, m in enumerate(p["mats"]) if level == 0 or m in (ATLAS, YELLOW)]; name = {"PaintedMetalColorable": material}
     out = [Cast(lift(p["verts"]), [tuple(p["faces"][i]) for i in keep], [name.get(p["mats"][i], p["mats"][i]) for i in keep], "", [tuple(map(tuple, p["uv"][i])) if p["mats"][i] in (ATLAS, YELLOW) else None for i in keep])]
-    if level == 1: out.append(plate(soft(rect(-h, h, -h, h), h * .28, 1), n - .05, n - .003, material, .01 * k, [soft(rect(-h * .86, h * .86, -h * .86, h * .86), h * .24, 1)], 1))
+    if level == 1: out.append(plate(cut(h), n - .05, n - .0015, material, .01 * k, [soft(rect(-h * .86, h * .86, -h * .86, h * .86), h * .24, 1)], 1))
+    if foot is not None: out.append(plate(cut(h * .999, .336), foot, n - .05, material, 0, [cut(h * .80, .336)]))
     return out
 
 

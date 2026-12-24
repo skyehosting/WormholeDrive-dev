@@ -4,11 +4,14 @@ using Keen.VRage.Library.Definitions; using Keen.VRage.Library.Mathematics; usin
 /// Whether the conveyors of the game join on to the ports of our drives. Each of the game's blocks that has a port of the same size is put
 /// against ours in every way it can be turned, on the grid, and the two are asked what the game asks while it is built
 /// (ConveyorElementTranslator.GetConveyorPath): is the cell in front of my port the other's, and is a port of the same size right there?
+/// And whether it looks joined: no slit between our rim and the tube (PortFace.cs).
 static class PortProbe {
+  /// How wide a slit between two ports may be, in millimetres.
+  const float Slit = 2.05f;
   const float Reach = ConveyorElementTranslator.BLOCK_QUARTER_SIZE, Cell = 1 / ConveyorElementTranslator.BLOCKS_PER_UNIT;
 
   /// A block with the ports it has.
-  sealed record Piped(string Name, CubeBlockDefinition Cube, ModelDummy[] Ports, bool InGraph);
+  sealed record Piped(string Name, CubeBlockDefinition Cube, ModelDummy[] Ports, bool InGraph, EntityCompositeDefinition Block);
 
   public static void Run() {
     var stock = Singleton<DefinitionManager>.Instance.GetDefinitionsOfTypeAndDescendants<EntityCompositeDefinition>().Where(c => c.DebugName.StartsWith("Vanilla") && c.DebugName.Contains("_Server")).Select(c => Of(c.DebugName, c)).Where(b => b != null).ToList();
@@ -27,14 +30,14 @@ static class PortProbe {
     var pipes = Singleton<DefinitionManager>.Instance.GetConfiguration<ConveyorSystemConfiguration>().PipeableDummies;
     var ports = model.Dummies.Where(d => pipes.Contains(d.Type)).ToArray(); if (ports.Length == 0) return null;
     var graph = Singleton<DefinitionManager>.Instance.GetPostProcessor<ConveyorGraphPostProcessor>().TryGet(c);
-    return new Piped(name, cube, ports, graph != null && ports.All(p => graph.ExternalEdges.ContainsKey(p.Name)));
+    return new Piped(name, cube, ports, graph != null && ports.All(p => graph.ExternalEdges.ContainsKey(p.Name)), c);
   }
   /// Ours has to join whatever the game's own plain piece of tube of that size joins.
   static void Judge(Piped ours, ModelDummy port, string side, List<Piped> stock) {
     var tube = stock.First(b => b.Name.Contains("ConveyorSlice") && SameSize(b.Ports[0], port)); var others = stock.Where(b => b != tube).ToList();
     var (joined, widest, built) = Join(ours, port, others); var (usual, usualWidest, _) = Join(tube, tube.Ports[0], others); var missing = usual.Except(joined).ToList(); bool withTube = Join(ours, port, [tube]).Joined.Count == 1;
-    bool good = ours.InGraph && usual.Count > 0 && missing.Count == 0 && withTube && built;
-    Console.WriteLine($"{(good ? "PORT OK" : "FAIL|port")} {ours.Name} {port.Name} ({side}, {port.Scale.X} wide) at {port.Transform.Transform.Position}: joins the game's tube={withTube} and {joined.Count} other blocks of the game (the tube itself: {usual.Count}), ports at most {widest * 1000:0} mm apart (the tube's: {usualWidest * 1000:0}, allowed: {Reach * 1000:0}), in the conveyor graph={ours.InGraph}, a face to build on there={built}");
+    var look = new PortFace(ours.Block, port); bool good = ours.InGraph && usual.Count > 0 && missing.Count == 0 && withTube && built && look.Slits.All(s => s <= Slit) && look.Out <= .1f;
+    Console.WriteLine($"{(good ? "PORT OK" : "FAIL|port")} {ours.Name} {port.Name} ({side}, {port.Scale.X} wide) at {port.Transform.Transform.Position}: joins the game's tube={withTube} and {joined.Count} other blocks of the game (the tube itself: {usual.Count}), ports at most {widest * 1000:0} mm apart (the tube's: {usualWidest * 1000:0}, allowed: {Reach * 1000:0}), in the conveyor graph={ours.InGraph}, a face to build on there={built}, slit by level {string.Join(" / ", look.Slits.Select(s => $"{s:0.0}"))} mm (the tube's own {new PortFace(tube.Block, tube.Ports[0]).Slits[0]:0.0}), out of its cells {Math.Max(0, look.Out):0.0} mm");
     if (missing.Count > 0) Console.WriteLine("    don't join: " + string.Join(", ", missing.Select(n => n.Split('\\')[^1])));
   }
   static (List<string> Joined, float Widest, bool Built) Join(Piped ours, ModelDummy port, List<Piped> others) {

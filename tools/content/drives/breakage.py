@@ -6,7 +6,7 @@ import bmesh
 import numpy as np
 from mathutils import Vector, noise
 from drive_model import LIGHT
-from kit import Cast
+from kit import FLUSH, Cast
 
 TORN = "FracturedMaterial01"
 
@@ -48,7 +48,7 @@ class Workpiece:
 
 class Breakage:
     def __init__(self, layout, size):
-        self._layout, self._edge, self._chance = layout, np.array(size, float) / 2 - 0.025, random.Random(7)
+        self._layout, self._edge, self._chance = layout, np.array(size, float) / 2 - FLUSH, random.Random(7)
 
     def in_pieces(self, solids, wounds=True):
         """Every solid knows its piece afterwards. Not one clean cut: every solid tears a little elsewhere."""
@@ -85,5 +85,6 @@ class Breakage:
         for s in solids:
             large = (s.verts.max(0) - s.verts.min(0)).max() > self._edge.max() * .5 and set(getattr(s, "mats", None) or [s.material]) != {LIGHT}
             push = np.array([noise.noise_vector(Vector(v) * 2.2) for v in s.verts]) if large else np.array(noise.noise_vector(Vector(s.middle()) * 2.2))
-            out.append(Cast(np.clip(s.verts + push * depth, -self._edge, self._edge), s.faces, getattr(s, "mats", None) or [s.material] * len(s.faces), s.kind, s.uv, s.section, s.piece))
+            way = np.where(s.verts < 0, -1, 1); room = np.maximum(self._edge - np.abs(s.verts), 0) * .9; push = way * np.minimum(way * push * depth, room)      # (outwards never quite up to the edge: what lies there in layers, as a port does, stays in layers)
+            out.append(Cast(s.verts + push, s.faces, getattr(s, "mats", None) or [s.material] * len(s.faces), s.kind, s.uv, s.section, s.piece))
         return out

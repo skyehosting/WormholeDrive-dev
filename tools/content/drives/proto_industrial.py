@@ -5,7 +5,7 @@ while it holds a wormhole the doors draw apart to both ends, the flanks tip outw
 import functools
 import math
 import numpy as np
-from kit import RUBBER, STEEL, Solid, _triangles, mirror, moved, on, pipe, plate, port, rect, screen
+from kit import FLUSH, RUBBER, STEEL, Solid, _triangles, mirror, moved, on, pipe, plate, port, rect, screen
 from proto_hull import Hull
 from proto_industrial_ends import Front, Tail, far_front
 from proto_part import HullPart, flat_lamp
@@ -152,7 +152,7 @@ def far():
     """From very far: the hull, the outlines of the plates, the drums' light, the ends."""
     hull = BODY.sharp(); half = [Solid([(a, s, 0) for a in (BODY.a[0], BODY.a[-1]) for s in (KEEL, TOP)], [(0, 2, 3, 1)], SKIN)] + [lit([(w * 1.2, .92), (w * .4, .92)], .20, .147) for w in (-1, 1)]
     for line, n in ((VISOR, .13), (DOOR, .145), (behind(DOOR), .145), (behind(VISOR), .13), (CHEEK[:2] + FLANK[2:5] + CHEEK[-3:], .12), (behind(FLANK), .11), (BOOT, .13), (behind(BOOT), .13)): half.append(Solid([(a, s, n) for a, s in line], _triangles([list(enumerate(line))]), PLATE))
-    half = hull.wrap(half); return half + mirror(half, 0) + far_front(W, C) + port(1.5, 2.468, FRAME, 3) + [plate(rect(-1.0, 1.0, -1.0, 1.0), 2.18, 2.45, FRAME, 0)]
+    half = hull.wrap(half); return half + mirror(half, 0) + far_front(W, C) + port(1.5, SIZE[2] / 2 - FLUSH, FRAME, 3) + [plate(rect(-1.0, 1.0, -1.0, 1.0), 2.18, 2.45, FRAME, 0)]
 
 
 def WHOLE(level=0): return far() if level > 2 else still(level)

@@ -445,7 +445,7 @@ def yoke(level):
     o = [(-.86, -1.17, .06), (.86, -1.17, .06), (1.0, -1.0, .06), (1.0, -.86, .05), (1.24, -.62, .05), (1.24, -.50, .03)] + hug + [(1.24, .50, .03), (1.24, .62, .05), (1.0, .86, .05), (1.0, 1.0, .06), (.86, 1.17, .06)]; o += [(-x, y, q) for x, y, q in o[:1:-1]]
     out = [plate(curve(o, .04, level), 2.06, 2.385, IRON, bev(.03, level), [curve(rect(-.76, .76, -.76, .76), .20, level)] if level < 2 else (), edge=IRON), plate(rect(-.80, .80, -.80, .80), 2.30, 2.362, BLACK, 0)]    # the port's hole: 1.52 m wide, 11 cm deep
     c = [(-.70, -.93, .05), (.70, -.93, .05), (.93, -.70, .05), (.93, .70, .05), (.70, .93, .05), (-.70, .93, .05), (-.93, .70, .05), (-.93, -.70, .05)]
-    out += [plate(curve(c, .05, level), 2.37, 2.43, ORANGE, bev(.025, level), [curve(rect(-.80, .80, -.80, .80), .21, level)], rnd(level))] + port(1.5, 2.475, BLACK, min(2 * level, 2) if level < 2 else 3)
+    out += [plate(curve(c, .05, level), 2.37, 2.43, ORANGE, bev(.025, level), [curve(rect(-.80, .80, -.80, .80), .21, level)], rnd(level))] + port(1.5, SIZE[2] / 2 - FLUSH, BLACK, min(2 * level, 2) if level < 2 else 3, 2.35)
     if level < 2: out += [plate(rect(.985, 1.135, -.07, .07), 2.36, 2.450, IRON, .014).moved(turn("z", 45 + 90 * i)) for i in range(4)]      # four cast lugs hold the port's collar
     if level == 0: out += bolts([(s * .868, q) for s in (-1, 1) for q in (-.45, 0, .45)], 2.43, .03) + bolts([(a * .767, b * .767) for a in (-1, 1) for b in (-1, 1)], 2.450, .030) + bolts([(s * 1.10, q) for s in (-1, 1) for q in (-.56, .56)], 2.38, .034)
     if level == 0: out += [q for s in (-1, 1) for q in moved([rod(.075, 1.16, 1.18, IRON, 12), turned([(0, 1.17), (.048, 1.17), (.048, 1.205), (.036, 1.218), (0, 1.218)], STEEL, 0, steps=12)], LIE, (s * .50, 0, 2.125))]
@@ -492,7 +492,7 @@ def console(level):
 
 
 def middle(level):
-    if level == 3: return [block((1.0, 2.2, 4.8), (0, 0, 0), IRON, .05)] + port(1.5, 2.475, IRON, 3)
+    if level == 3: return [block((1.0, 2.2, 4.8), (0, 0, 0), IRON, .05)] + port(1.5, SIZE[2] / 2 - FLUSH, IRON, 3)
     return clean(spine(level) + pumps(level) + ties(level) + feeds(level) + yoke(level) + forks(level) + console(level))
 
 

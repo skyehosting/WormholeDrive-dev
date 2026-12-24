@@ -1,7 +1,7 @@
 """MILITARY: the cage of tubes, the engine in it, the magazines, and what every other part goes by: the measures."""
 from armour_kit import *
 
-X, Y = 2.475, 3.725
+X, Y = 2.475, 3.725     # so far out its armour goes; its ports end where its cells do
 TUBE, TUBE_R = (2.14, 3.04), 0.22               # the four long tubes: x, y, radius
 FRAME = (2.10, 2.28)                            # the side frames, from and to
 RAILS = [(sx * 1.26, sy * 1.26) for sx in (1, -1) for sy in (1, -1)]
