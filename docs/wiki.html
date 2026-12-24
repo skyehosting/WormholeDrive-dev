@@ -272,13 +272,15 @@
     <table class="num"><caption>Power to open a wormhole and keep it open for 20 seconds, in MWh</caption><tr><th scope="col">Wormhole width</th><th scope="col">30 m</th><th scope="col">60 m</th><th scope="col">120 m</th><th scope="col">240 m</th></tr><tr><td>100 km</td><td>0.23</td><td>0.40</td><td>0.69</td><td>1.20</td></tr><tr><td>500 km</td><td>0.53</td><td>0.91</td><td>1.56</td><td>2.69</td></tr><tr><td>1,000 km</td><td>0.98</td><td>1.67</td><td>2.86</td><td>4.91</td></tr><tr><td>2,000 km</td><td>2.00</td><td>3.40</td><td>5.81</td><td>9.94</td></tr></table>
     <table class="num"><caption>Each extra minute it stays open, in MWh</caption><tr><th scope="col">Wormhole width</th><th scope="col">30 m</th><th scope="col">60 m</th><th scope="col">120 m</th><th scope="col">240 m</th></tr><tr><td>500 km</td><td>0.17</td><td>0.33</td><td>0.67</td><td>1.33</td></tr><tr><td>1,000 km</td><td>0.25</td><td>0.50</td><td>1.00</td><td>2.00</td></tr><tr><td>2,000 km</td><td>0.42</td><td>0.83</td><td>1.67</td><td>3.33</td></tr></table>
     <p>A drive charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the drive gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
+    <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry. A drive takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
+    <p class="note"><strong>In creative</strong> a drive uses up neither power nor coolant and never overheats. In survival, a drive from a blueprint starts empty.</p>
   </section>
 
   <section id="cooling">
     <h2>Cooling</h2>
     <p>A drive heats up when it opens a wormhole, and keeps heating while the wormhole is open. Coolant is used bit by bit the whole time. When the drive is cold again, you can open the next one.</p>
     <ul class="plain">
-      <li><strong>Ice:</strong> in a container that touches the drive, or in any container its conveyors reach.</li>
+      <li><strong>Ice:</strong> in a container that touches the drive, or in any container its conveyors reach. Connectors, rotors, pistons and hinges are no obstacle, nor are sorters that let ice through towards the drive.</li>
       <li><strong>Hydrogen:</strong> from your ship's tanks. Tanks set to stockpile are left alone.</li>
     </ul>
     <table class="num"><caption>Coolant for one jump: ice in tonnes, or below it the litres of hydrogen you can use instead</caption><tr><th scope="col">Wormhole width</th><th scope="col">30 m</th><th scope="col">60 m</th><th scope="col">120 m</th><th scope="col">240 m</th></tr><tr><td>500 km</td><td>2.2<br><small>7,800</small></td><td>3.1<br><small>11,000</small></td><td>4.4<br><small>15,600</small></td><td>6.2<br><small>22,000</small></td></tr><tr><td>1,000 km</td><td>3.5<br><small>12,600</small></td><td>5.0<br><small>17,800</small></td><td>7.0<br><small>25,100</small></td><td>9.9<br><small>35,500</small></td></tr><tr><td>2,000 km</td><td>6.2<br><small>22,100</small></td><td>8.8<br><small>31,200</small></td><td>12.4<br><small>44,200</small></td><td>17.5<br><small>62,500</small></td></tr></table>
@@ -397,6 +399,7 @@
     <p>A gate with no coolant at either end shuts itself down before anything explodes.</p>
     <h3>Gates the server creates</h3>
     <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
+    <p>Where such a gate stands it takes the place of the game's fast travel between those two stations. To stations without a gate you can fast travel as before. No gate is put up in a planet's gravity.</p>
   </section>
 
   <section id="dark">
@@ -412,7 +415,7 @@
   <section id="dangers">
     <h2>Dangers</h2>
     <ul class="plain">
-      <li><strong>The edge of a wormhole</strong> sets off small explosions where it touches a ship, while it opens and while it closes. If it closes on a ship halfway through, it cuts the ship in two.</li>
+      <li><strong>The edge of a wormhole</strong> sets off small explosions where it touches a ship, while it opens and while it closes. If it closes on a ship halfway through, it cuts the ship in two. A ship in a safe zone is left whole.</li>
       <li><strong>Going in while it is still opening</strong> works as soon as there is a hole. You get through, but the parts of your ship that touch the edge are damaged.</li>
       <li><strong>Warheads</strong> that go off inside collapse the wormhole. Everyone in the tunnel drops out where they are. If the drive survives, the wormhole opens again after 6 seconds.</li>
       <li><strong>An overheated drive</strong> explodes, half as strong again as the game's largest warhead.</li>
@@ -553,7 +556,7 @@
 <div class="setting"><dt>StationGateMetres<span>50</span></dt><dd>Width of these gates, in metres.</dd></div>
 <div class="setting"><dt>StationGateFromCentreMetres<span>1000</span></dt><dd>Distance of each gate from the middle of its station, in metres. 0 = just outside the station&#39;s shield.</dd></div>
 <div class="setting"><dt>StationGateMarginMetres<span>30</span></dt><dd>Distance from the station&#39;s shield, in metres. Only used when the setting above is 0.</dd></div>
-<div class="setting"><dt>ReplaceFastTravel<span>true</span></dt><dd>true = turns off the game&#39;s own station fast travel.</dd></div>
+<div class="setting"><dt>ReplaceFastTravel<span>true</span></dt><dd>true = turns off the game&#39;s own station fast travel. While StationGateNetwork is true, only between stations that have a gate: where none stands, fast travel stays.</dd></div>
 </dl></div>
 <div class="group" id="config-cooling"><h3>Cooling</h3><p>A drive heats up when it opens a wormhole and for as long as it holds it. Ice or hydrogen keeps it cool.</p><dl class="settings">
 <div class="setting"><dt>Cooling<span>&quot;either&quot;</span></dt><dd>What cools a drive: &quot;either&quot; (players choose in the panel), &quot;ice&quot;, &quot;hydrogen&quot;, or &quot;off&quot; for no heat at all.</dd></div>

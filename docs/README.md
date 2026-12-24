@@ -14,7 +14,8 @@ Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeD
   everyone aboard ride a tunnel to a point up to 2,000 km away (the server's limit), at 10 seconds per 1,000 km.
 - **On a station** a station drive holds a gate open to another station's drive, up to 4,000 km away, for as long as both stations
   can pay for it.
-- It replaces the game's station-to-station fast travel, which it turns off.
+- It replaces the game's station-to-station fast travel, which it turns off. While the server's own gates between NPC stations stand
+  (`StationGateNetwork`), only between stations that have such a gate: to the others fast travel goes on as ever.
 
 Built for game version **4.1.1.97**. It works in single player, when hosting, and on servers running SE2 Online.
 
@@ -127,7 +128,7 @@ never opens. (`ExitOpensLate`)
   tear at the ship, and it costs between a tenth and six tenths of the ship (`DarkDamageLeast`, `DarkDamageMost`). More and stronger ones for a bigger ship; on one longer than 25 m they
   keep away from the people aboard. You can steer out early as in any tunnel (`DarkSteering`), but not where you aim: it
   throws you out somewhere near. Else it ends somewhere at random within 10,000 km, clear of every
-  planet, the wreckage drifting out with you. Station gates have no back.
+  planet, the wreckage drifting out with you. Station gates have such a back too, on the side away from their station.
 - Any number of ships can go through the same wormhole while it is open. The exit can't be entered.
 
 A wormhole can't be opened inside a planet's gravity, or if a planet or its gravity lies anywhere along the way. On the way to a place from the list the wormhole leads round planets by itself.
@@ -140,7 +141,15 @@ loaded.
 ## Power and balance
 
 The drive has its own charge (4 MWh by default) that it fills from the grid at up to 20 MW (a station drive 12 MWh and 80 MW). Opening
-takes the whole cost at once, first from the drive and then, if that isn't enough, from the ship's batteries.
+takes the whole cost at once, first from the drive and then, if that isn't enough, from the ship's batteries. Everything that makes
+power on the ship charges the drive, reactors, engines and solar panels as well as batteries.
+
+"The ship" is all that hangs together: docked craft, and what rotors, pistons and hinges carry. Out of their batteries, tanks and
+containers a drive takes only what belongs to its owner, to their faction or to nobody. A stranger who docks loses nothing.
+
+**In creative** a drive uses up neither power nor coolant, and never overheats; no more does one that belongs to an NPC. That is the
+game's own rule for batteries and tanks. A world that is switched to survival goes on by the rules above from that moment, with full drives.
+**A blueprint, a paste or a projection** built in survival has an empty, cold drive, as it has empty batteries. Its settings come along.
 
 What a wormhole costs goes by three things: **how far** it reaches, **how wide** it has to be for the ship, and **how long** it stands
 open. What the ship weighs doesn't count: the drive opens a way, it doesn't move the ship. The drive's panel adds it all up before you open.
@@ -186,8 +195,10 @@ runs while the drive works, and keeps it from going critical. What a whole jump 
 for a ship 10 m wide, takes one small tank.)
 
 - **Ice** from any container that is joined to the drive: one that touches it, or that conveyors lead to from a conveyor or container that
-  touches it. It needs no tank and no generator, and is worth a little less than the hydrogen made from it.
-- **Hydrogen** from the tanks of the ship. Tanks on stockpile are left alone.
+  touches it, also through connectors, rotors, pistons and hinges, and through sorters that let ice pass towards the drive. It needs no
+  tank and no generator, and is worth a little less than the hydrogen made from it. What a gas generator at work has in itself is its own.
+- **Hydrogen** from the tanks of the ship, docked craft and moving parts included, whether pipes lead there or not. Tanks on stockpile
+  are left alone.
 
 **Cool with** and **Backup coolant** in the panel say which is used, and whether the other one takes over or nothing does. A new drive
 picks for itself: ice if there is any in a container joined to it, else hydrogen if there is any aboard. Where a server allows only one
@@ -299,7 +310,9 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 
 - Players without the plugin get errors when a world with wormhole drives reaches them. The server logs players running
   another version, but doesn't turn anyone away yet.
-- The fast travel button on the map stays visible; it just won't start a trip.
+- The fast travel button on the map stays visible. Between stations where it is turned off it just won't start a trip.
+- A drone goes through an opening only while somebody is within about 6 km of it, on foot or aboard a ship. Steered from further away it
+  flies through the picture, and nothing happens.
 - People seated in a ship that is ground down mid-trip are left in the empty lane; the server brings them out at the
   exit on its next check.
 

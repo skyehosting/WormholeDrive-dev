@@ -18,6 +18,12 @@ internal static class ServerRules
         set => _told = value;
     }
 
+    /// <summary>The links between stations that the server's own gates serve; null while it stands none. There the game's fast travel is replaced, elsewhere it stays.</summary>
+    public static IReadOnlyCollection<Rules.GateLink>? Gated { get; set; }
+
+    /// <summary>Whether the game's fast travel from one station to another is turned off.</summary>
+    public static bool NoFastTravel(string? from, string? to) => Rules.FastTravelRule.Refused(ReplaceFastTravel, Gated, from, to);
+
     private static float? _web;
 
     /// <summary>
@@ -54,6 +60,7 @@ internal static class ServerRules
     {
         ShipSways = false;
         _told = null;
+        Gated = null;
         _web = null;
         _style = null;
         Untouched = false;

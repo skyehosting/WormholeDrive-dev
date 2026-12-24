@@ -107,10 +107,12 @@ internal sealed class WormholeServer
         _gatesAgain = new GateRebuild(_gates) { Tell = Tell };
         _blasts = new Blasts(session);
         _escorts = new Escorts(session, () => Rules, _news);
-        _stationGates = new StationGates(session, () => Rules)
+        ServerRules.Gated = null; // (of the world before this one)
+        _stationGates = new StationGates(session, () => Rules, _planets)
         {
             Open = (a, b, radius, km) => OpenStandingGate(a.Centre, a.Axis, b.Centre, b.Axis, radius, km),
-            Close = id => { if (_holes.FirstOrDefault(h => h.Id == id) is { } hole) Close(hole, "The station gate network was turned off."); },
+            Close = (id, why) => { if (_holes.FirstOrDefault(h => h.Id == id) is { } hole) Close(hole, why); },
+            Serves = links => { ServerRules.Gated = links; _news.ToAll(new News { Rules = RulesToTell() }); },
             Announce = WormholeDrive.WormholePlugin.Say,
         };
         _boarding = new Boarding(session, () => Rules, _news, _untouched) { ComingOut = mouth => _trips.ComingOut(mouth, _now) };
@@ -362,16 +364,18 @@ internal sealed class WormholeServer
     private void FindDrives(double now)
     {
         _drivesAt = now;
+        HashSet<WormholeDriveComponent> before = _drives.ToHashSet();
         _drives = _session.GetEntitiesOfType<WormholeDriveComponent>().Select(e => e.Get<WormholeDriveComponent>()).Where(d => d.IsServerCopy && !d.Entity.Gone()).ToList();
         // A pasted or blueprinted copy carries the original's name. The one that holds a gate keeps it; the others are renamed
         // and start empty, so a copy can't double a gate or bring free charge.
+        // (A drive that was there before a copy of it keeps its name and its charge, whatever order they are found in.)
         foreach (var same in _drives.GroupBy(d => d.GateId).Where(g => g.Count() > 1))
         {
-            WormholeDriveComponent keeper = same.FirstOrDefault(d => _holes.Any(h => !h.Closing && (h.Drive == d || h.Partner == d))) ?? same.FirstOrDefault(_panels.ContainsKey) ?? same.First();
+            WormholeDriveComponent keeper = same.FirstOrDefault(d => _holes.Any(h => !h.Closing && (h.Drive == d || h.Partner == d))) ?? same.FirstOrDefault(before.Contains) ?? same.First();
             foreach (WormholeDriveComponent copy in same.Where(d => d != keeper))
             {
                 copy.Rename();
-                (copy.GateOpen, copy.PartnerId, copy.StoredKj, copy.CooldownLeft) = (false, "", 0, 0);
+                (copy.GateOpen, copy.PartnerId, copy.StoredKj, copy.CooldownLeft, copy.Heat) = (false, "", 0, 0, default);
             }
         }
         Guard("one drive", OneEach);
@@ -691,7 +695,7 @@ internal sealed class WormholeServer
                 return tanks == 0 ? "This ship has no hydrogen tank." : $"Filled {Count(tanks, "hydrogen tank")}: {litres:N0} L...";
             case DriveOrder.Drain:
                 _coolant.Drain(drive);
-                return "No hydrogen or ice left for the drive...";
+                return FreeOfCost.For(_session, drive.Entity) ? "No hydrogen or ice left for the drive, but in creative it cools without any: switch to survival to see it run out." : "No hydrogen or ice left for the drive...";
             default:
                 return "";
         }
@@ -941,13 +945,20 @@ internal sealed class WormholeServer
         why = $"Linked to {target.Drive.Name}.";
     }
 
+    /// <summary>
+    /// Whether the server's own gates between NPC stations have a back, and flying in there leads into the dark passage: as every other
+    /// opening has it where the rules allow it at all (DarkPassage). To give these alone none, say false here; nothing else has to change.
+    /// </summary>
+    private const bool StationGatesHaveBacks = true;
+
     /// <summary>Stands a prebuilt station gate with no drive: two gate mouths that never close by themselves.</summary>
     private long OpenStandingGate(Vector3D aCentre, Vector3D aAxis, Vector3D bCentre, Vector3D bAxis, double radius, double km)
     {
         var hole = new Wormhole(_nextId++, null, null, km) { Standing = true };
         Broadcast(hole.Add(_nextId++, aCentre, aAxis, MouthCycle.Standard(radius, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Gate, _now));
         Broadcast(hole.Add(_nextId++, bCentre, bAxis, MouthCycle.Standard(radius, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Gate, _now));
-        AddBacks(hole);
+        if (StationGatesHaveBacks)
+            AddBacks(hole);
         _holes.Add(hole);
         return hole.Id;
     }
@@ -1272,7 +1283,7 @@ internal sealed class WormholeServer
     /// <summary>The rules the players' games need, and what they may ask for.</summary>
     private RulesNews RulesToTell() => new(Rules.ReplaceFastTravel)
     {
-        Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle, Knows = Knows().ToArray(),
+        Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle, Knows = Knows().ToArray(), Gated = ServerRules.Gated?.ToArray(),
     };
 
     /// <summary>What this server can be asked for, by the rules as they are now.</summary>
@@ -1340,7 +1351,9 @@ internal sealed class WormholeServer
         if (Rules.DrainBatteries && power.BatteryKwh > 0.5)
             text.Append($" (+ {ShipOpener.Energy(power.BatteryKwh)} in batteries)");
         text.AppendLine();
-        if (Rules.NeedsCooling(station) && drive.Watched)
+        if (power.Free)
+            text.AppendLine("In creative, or an NPC's: it uses up neither power nor coolant.");
+        else if (Rules.NeedsCooling(station) && drive.Watched)
         {
             var aboard = _coolant.Aboard(drive, _now, Rules.PanelCheckSeconds);
             text.AppendLine($"Available coolant: {aboard.Ice:N0} kg ice / {aboard.Hydrogen:N0} L hydrogen");
@@ -1392,7 +1405,7 @@ internal sealed class WormholeServer
             {
                 text.AppendLine($"A wormhole {quote.Metres:0} m wide for this ship: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");
                 if (quote.Heat.Hot)
-                    text.AppendLine($"Cooling it: {CoolantFor(drive, quote)}. This ship has {Math.Min(999, Math.Floor(100 * _coolant.Holds(drive, Plan(drive), Rules, _now, roughly: !drive.Watched) / Math.Max(1e-6, quote.Heat.Degrees * quote.Heat.Load))):0}% of that.{(CoolantPlan.Chosen(Rules.Cooling) ? "" : " (This server allows nothing else.)")}");
+                    text.AppendLine($"Cooling it: {CoolantFor(drive, quote)}.{(power.Free ? "" : $" This ship has {Math.Min(999, Math.Floor(100 * _coolant.Holds(drive, Plan(drive), Rules, _now, roughly: !drive.Watched) / Math.Max(1e-6, quote.Heat.Degrees * quote.Heat.Load))):0}% of that.")}{(CoolantPlan.Chosen(Rules.Cooling) ? "" : " (This server allows nothing else.)")}");
                 if (Rules.Signatures && hole == null)
                     text.AppendLine(SignatureTexts.Noticed);
             }
@@ -1482,7 +1495,7 @@ internal sealed class WormholeServer
         }
         if (_quotes.GetValueOrDefault(drive) is not { } quote)
             return "";
-        needs.Add(Need.Power(quote.TotalKwh, power.OwnKwh, power.BatteryKwh));
+        needs.Add(power.Free ? Need.Power(quote.TotalKwh, power.AvailableKwh, 0) : Need.Power(quote.TotalKwh, power.OwnKwh, power.BatteryKwh));
         if (quote.Heat.Hot)
             needs.AddRange(Need.Coolant(plan, Amounts(quote.Heat.Degrees * quote.Heat.Load), aboard, "to cool it fully"));
         return $"Needed for this jump ({quote.Kilometres:N0} km, {quote.Metres:0} m wide, {quote.OpenSeconds:0} s open)";

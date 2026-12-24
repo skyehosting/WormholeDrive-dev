@@ -269,13 +269,15 @@
     {{ship-power}}
     {{ship-hold}}
     <p>A drive charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the drive gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
+    <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry. A drive takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
+    <p class="note"><strong>In creative</strong> a drive uses up neither power nor coolant and never overheats. In survival, a drive from a blueprint starts empty.</p>
   </section>
 
   <section id="cooling">
     <h2>Cooling</h2>
     <p>A drive heats up when it opens a wormhole, and keeps heating while the wormhole is open. Coolant is used bit by bit the whole time. When the drive is cold again, you can open the next one.</p>
     <ul class="plain">
-      <li><strong>Ice:</strong> in a container that touches the drive, or in any container its conveyors reach.</li>
+      <li><strong>Ice:</strong> in a container that touches the drive, or in any container its conveyors reach. Connectors, rotors, pistons and hinges are no obstacle, nor are sorters that let ice through towards the drive.</li>
       <li><strong>Hydrogen:</strong> from your ship's tanks. Tanks set to stockpile are left alone.</li>
     </ul>
     {{ship-coolant}}
@@ -394,6 +396,7 @@
     <p>A gate with no coolant at either end shuts itself down before anything explodes.</p>
     <h3>Gates the server creates</h3>
     <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
+    <p>Where such a gate stands it takes the place of the game's fast travel between those two stations. To stations without a gate you can fast travel as before. No gate is put up in a planet's gravity.</p>
   </section>
 
   <section id="dark">
@@ -409,7 +412,7 @@
   <section id="dangers">
     <h2>Dangers</h2>
     <ul class="plain">
-      <li><strong>The edge of a wormhole</strong> sets off small explosions where it touches a ship, while it opens and while it closes. If it closes on a ship halfway through, it cuts the ship in two.</li>
+      <li><strong>The edge of a wormhole</strong> sets off small explosions where it touches a ship, while it opens and while it closes. If it closes on a ship halfway through, it cuts the ship in two. A ship in a safe zone is left whole.</li>
       <li><strong>Going in while it is still opening</strong> works as soon as there is a hole. You get through, but the parts of your ship that touch the edge are damaged.</li>
       <li><strong>Warheads</strong> that go off inside collapse the wormhole. Everyone in the tunnel drops out where they are. If the drive survives, the wormhole opens again after {{RebuildSeconds}} seconds.</li>
       <li><strong>An overheated drive</strong> explodes, half as strong again as the game's largest warhead.</li>
