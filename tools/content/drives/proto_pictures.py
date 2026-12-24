@@ -1,7 +1,7 @@
-"""The pictures only a Prototech drive has. python proto_pictures.py <folder>
+"""The pictures only Prototech drives have. python proto_pictures.py <folder>
 machine    fine machined panels for the black body (tone, rough, normal), repeats
 ceramic    the armour (tone, rough, normal), repeats
-proto_marks  PROTOTECH, its range and eight signs of its own, as cover; proto_marks.json says where each one is"""
+proto_marks  PROTOTECH, the three classes, their ranges and eight signs of its own, as cover; proto_marks.json says where each one is"""
 import json
 import os
 import sys
@@ -57,16 +57,24 @@ def ceramic(dice):
 
 
 # strokes of our own letters on a field 1 wide and 1 high, y down
-LETTERS = {"P": [[(0, 1), (0, 0), (.78, 0), (1, .2), (1, .42), (.78, .62), (.26, .62)]], "R": [[(0, 1), (0, 0), (.78, 0), (1, .2), (1, .40), (.78, .58), (.26, .58)], [(.62, .58), (1, 1)]], "O": [[(.22, 0), (.78, 0), (1, .2), (1, .8), (.78, 1), (.22, 1), (0, .8), (0, .2), (.22, 0)]],
-           "T": [[(0, 0), (1, 0)], [(.5, .22), (.5, 1)]], "E": [[(1, 0), (.22, 0), (0, .2), (0, .8), (.22, 1), (1, 1)], [(.26, .5), (.86, .5)]], "C": [[(1, 0), (.22, 0), (0, .2), (0, .8), (.22, 1), (1, 1)]], "H": [[(0, 0), (0, 1)], [(1, 0), (1, 1)], [(.26, .5), (1, .5)]],
-           "3": [[(0, 0), (.78, 0), (1, .18), (1, .34), (.80, .48), (.30, .48)], [(.80, .48), (1, .64), (1, .82), (.78, 1), (0, 1)]], "5": [[(1, 0), (0, 0), (0, .44), (.78, .44), (1, .62), (1, .8), (.78, 1), (0, 1)]], "0": [[(.22, 0), (.78, 0), (1, .2), (1, .8), (.78, 1), (.22, 1), (0, .8), (0, .2), (.22, 0)]]}
+LETTERS = {"0": [[(.22, 0), (.78, 0), (1, .2), (1, .8), (.78, 1), (.22, 1), (0, .8), (0, .2), (.22, 0)]], "1": [[(.1, .2), (.8, 0), (.8, 1)]],
+           "3": [[(0, 0), (.78, 0), (1, .18), (1, .34), (.8, .5), (1, .66), (1, .82), (.78, 1), (0, 1)], [(.3, .5), (.8, .5)]], "5": [[(1, 0), (0, 0), (0, .44), (.78, .44), (1, .62), (1, .8), (.78, 1), (0, 1)]],
+           "7": [[(0, 0), (1, 0), (1, .2), (.42, 1)]],
+           "8": [[(.22, 0), (.78, 0), (1, .18), (1, .34), (.8, .5), (.2, .5), (0, .34), (0, .18), (.22, 0)], [(.2, .5), (0, .66), (0, .82), (.22, 1), (.78, 1), (1, .82), (1, .66), (.8, .5)]],
+           "A": [[(0, 1), (0, .24), (.26, 0), (.74, 0), (1, .24), (1, 1)], [(.26, .62), (1, .62)]], "C": [[(1, 0), (.22, 0), (0, .2), (0, .8), (.22, 1), (1, 1)]],
+           "D": [[(0, 0), (.74, 0), (1, .24), (1, .76), (.74, 1), (0, 1), (0, .26)]], "E": [[(1, 0), (.22, 0), (0, .2), (0, .8), (.22, 1), (1, 1)], [(.26, .5), (.86, .5)]],
+           "F": [[(1, 0), (.22, 0), (0, .2), (0, 1)], [(.26, .5), (.86, .5)]], "H": [[(0, 0), (0, 1)], [(1, 0), (1, 1)], [(.26, .5), (1, .5)]], "I": [[(.5, 0), (.5, 1)]], "L": [[(0, 0), (0, .8), (.22, 1), (1, 1)]],
+           "M": [[(0, 1), (0, 0), (.5, .46), (1, 0), (1, 1)]], "N": [[(0, 1), (0, 0), (1, 1), (1, 0)]], "O": [[(.22, 0), (.78, 0), (1, .2), (1, .8), (.78, 1), (.22, 1), (0, .8), (0, .2), (.22, 0)]],
+           "P": [[(0, 1), (0, 0), (.78, 0), (1, .2), (1, .42), (.78, .62), (.26, .62)]], "R": [[(0, 1), (0, 0), (.78, 0), (1, .2), (1, .4), (.78, .58), (.26, .58)], [(.62, .58), (1, 1)]],
+           "S": [[(1, 0), (.22, 0), (0, .18), (0, .34), (.2, .5), (.8, .5), (1, .66), (1, .82), (.78, 1), (0, 1)]], "T": [[(0, 0), (1, 0)], [(.5, .22), (.5, 1)]],
+           "U": [[(0, 0), (0, .8), (.22, 1), (.78, 1), (1, .8), (1, 0)]], "Y": [[(0, 0), (.5, .46), (1, 0)], [(.5, .46), (.5, 1)]]}
 SIGNS = [[[(0, .2), (.5, 0), (1, .2)], [(0, .5), (.5, .3), (1, .5), (1, 1)], [(.5, .62), (.5, 1)]], [[(0, 0), (0, .7), (.5, 1)], [(.4, 0), (.4, .55), (1, .85)], [(.8, 0), (1, .3)]], [[(.5, 0), (1, .5), (.5, 1), (0, .5)], [(.5, .42), (.5, .58)]], [[(0, 1), (.35, .5), (0, 0)], [(.45, 1), (.8, .5), (.45, 0)], [(1, .4), (1, .6)]],
          [[(0, 0), (1, 0)], [(.2, .3), (.2, 1), (1, 1)], [(.6, .3), (1, .3), (1, .7)]], [[(0, .3), (.3, 0), (1, 0)], [(0, .7), (.3, 1), (1, 1)], [(.4, .5), (1, .5)]], [[(0, 0), (.5, .35), (1, 0)], [(.5, .55), (.5, 1)], [(0, .6), (0, 1)], [(1, .6), (1, 1)]], [[(1, 0), (0, .4), (1, .8)], [(0, .75), (.6, 1)]]]
 
 
 class Marks:
     """The sheet of signs: rows of cells, written four times as large and made small."""
-    def __init__(self, w=1024, h=256): self.w, self.h, self.places, self.x, self.y = w, h, {}, 8, 8; self.im = Image.new("L", (w * 4, h * 4)); self.pen = ImageDraw.Draw(self.im)
+    def __init__(self, w=1024, h=512): self.w, self.h, self.places, self.x, self.y = w, h, {}, 8, 8; self.im = Image.new("L", (w * 4, h * 4)); self.pen = ImageDraw.Draw(self.im)
 
     def strokes(self, lines, x, y, w, h, thick):
         t = thick * 4
@@ -80,11 +88,18 @@ class Marks:
         self.places[name] = (self.x - 4, self.y - 4, w + 8, h + 8); at = self.x, self.y; self.x += w + 20; return at
 
     def word(self, name, text, high, thick, gap=.42):
-        wide = high * .92; x, y = self.cell(name, int(len(text) * wide * (1 + gap) - wide * gap) + thick, high + thick)
-        for i, c in enumerate(text): self.strokes(LETTERS[c], x + thick / 2 + i * wide * (1 + gap), y + thick / 2, wide, high, thick)
+        """I and 1 take less room."""
+        full = high * .92; wide = [full * {"I": .34, "1": .60}.get(c, 1) for c in text]; x, y = self.cell(name, int(sum(wide) + full * gap * (len(text) - 1)) + thick, high + thick); x += thick / 2
+        for c, w in zip(text, wide): self.strokes(LETTERS[c], x, y + thick / 2, w, high, thick); x += w + full * gap
+
+    def line(self): self.x, self.y = 8, self.y + 90
 
     def write(self):
-        self.word("prototech", "PROTOTECH", 60, 9); self.word("3000", "3000", 60, 9, .32); self.y += 90; self.x = 8
+        for words in (("PROTOTECH", "PERF"), ("INDUSTRIAL",), ("MILITARY",)):
+            for w in words: self.word(w.lower(), w, 60, 9)
+            self.line()
+        for km in ("750", "1875", "3000"): self.word(km, km, 60, 9, .32)
+        self.line()
         for i, s in enumerate(SIGNS): x, y = self.cell(f"sign{i}", 46, 56); self.strokes(s, x + 4, y + 4, 38, 48, 6)
         x, y = self.cell("row", 330, 40)
         for i, k in enumerate((3, 0, 6, 5, 1, 7, 4, 2)): self.strokes(SIGNS[k], x + 3 + i * 41, y + 4, 23, 31, 3.6)
