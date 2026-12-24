@@ -22,3 +22,4 @@ OUT="$ROOT/WormholeContent"; rm -rf "$OUT/Content"; mkdir -p "$OUT"
 cp "$SRC/WormholeDrive.vrgproj" "$OUT/"; cp -r "$SRC/Content" "$OUT/"
 ls -la "$OUT/Content" | head -20
 python "$HERE/check_cache.py" "$OUT"
+python "$HERE/check_paint.py" "$SRC" "$OUT"

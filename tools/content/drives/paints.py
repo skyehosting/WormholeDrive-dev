@@ -1,6 +1,9 @@
 """What the surfaces of our drives are: the game's own by their ids (STOCK), and our paints. The numbers are the designs' own (their
-showroom pictures). A paint's worn twin for edges that are rubbed is called the same with "Edge" behind."""
+showroom pictures). A paint's worn twin for edges that are rubbed is called the same with "Edge" behind; the twin that takes the colour
+a player gives the block has "Ship" behind (paint_layer.py)."""
 from dataclasses import dataclass
+import numpy as np
+from ship_colour import ShipColour
 
 STOCK = {
     "MetalDull": "0e9e7d42-9533-47ed-b814-cf4be55b6aa8", "BrushedMetal": "0c3be477-8bff-4e2c-8a0e-d7d842905ae9", "Chrome": "3312f76c-b118-4616-bd95-adfb9b59a996",
@@ -10,6 +13,8 @@ STOCK = {
 
 
 LOOKS = {"paint": .40, "ceramic": .36, "machine": .42}     # pictures <name>_tone and <name>_rough (textures.py, proto_pictures.py), and how rough the middle of the second is
+TONE = .90                                                 # the middle of the first, of a paint and of ceramic
+SHIP = "Ship"
 
 
 @dataclass(frozen=True)
@@ -29,6 +34,14 @@ class Paint:
         """The game's surfaces have no lacquer: it is reckoned into the roughness."""
         return self.rough - self.coat[0] * 0.5 * (self.rough - self.coat[1])
 
+    def usual(self):
+        """Its colour where it is neither lighter nor darker than on the whole."""
+        return np.array(self.colour) * (TONE if self.uneven else 1)
+
+    def ship_colour(self):
+        """The colour a drive is given by itself, when this is the paint that takes one: it then looks as designed."""
+        return ShipColour.that_looks(self.usual())
+
     def afar(self):
         """How light it looks in the picture for far away (far_picture.py), which is painted: metal mostly mirrors the dark around it."""
         return tuple(c * (1 - .7 * self.metal) for c in self.colour)
@@ -44,8 +57,8 @@ PAINTS = {
     "VesperGreyRub": Paint((.43, .42, .395), .40, metal=.25, uneven=""),
     "VesperPlastic": Paint((.78, .775, .75), .46, grain="plastic_grain", depth=.35, uneven=""),
     "VesperPlasticDark": Paint((.024, .025, .028), .38, grain="plastic_grain", depth=.35, uneven=""),
-    # Prototech: ceramic plates over a black machine, white or black, with a fine bright line along every edge
-    "VesperProtoPlate": Paint((.35, .38, .42), .38, .35, "ceramic_normal", .30, (.10, .12), "ceramic"), "VesperProtoPlateBlack": Paint((.0105, .0115, .0135), .30, .25, "ceramic_normal", .30, (.35, .12), "ceramic"),
-    "VesperProtoRim": Paint((.62, .65, .69), .30, depth=0, uneven="", size=4), "VesperProtoRimBlack": Paint((.42, .46, .52), .24, 1, depth=0, uneven="", size=4),
+    # Prototech: ceramic plates over a black machine, which players can paint, with a fine bright line along every edge
+    "VesperProtoPlate": Paint((.35, .38, .42), .38, .35, "ceramic_normal", .30, (.10, .12), "ceramic"),
+    "VesperProtoRim": Paint((.55, .58, .62), .28, .85, depth=0, uneven="", size=4),
     "VesperProtoFrame": Paint((.085, .090, .100), .30, .60, "ceramic_normal", .5, uneven="ceramic"), "VesperProtoMachine": Paint((.085, .090, .101), .38, .60, "machine_normal", .9, uneven="machine", size=1024)}
-INKS = {"VesperProtoMarks": (.035, .038, .045), "VesperProtoMarksBlack": (.42, .47, .54), "VesperProtoMarksPale": (.42, .46, .52)}     # the signs on it
+INKS = {"VesperProtoMarks": (.55, .60, .66)}     # the signs on it, on dark plaques of their own

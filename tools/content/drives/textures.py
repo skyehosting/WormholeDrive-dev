@@ -186,4 +186,4 @@ def hologram(ranges, S=1024):
         im = im.resize((S, S), Image.LANCZOS); a = np.asarray(im, float); halo = np.asarray(im.filter(ImageFilter.GaussianBlur(14)), float); yy, xx = np.mgrid[0:S, 0:S]; r = np.hypot(xx - S / 2, yy - S / 2) / (S / 2); haze = np.where(r < .97, 7 + 10 * np.clip((r - .8) / .17, 0, 1), 0)
         sheet.paste(Image.fromarray(np.clip(a + halo * .30 + haze, 0, 255).astype(np.uint8)), (n * S, 0))
     sheet.save(T + "/holo.png")
-hologram(("500", "2000", "5000"))
+hologram(("500", "2000", "3000"))

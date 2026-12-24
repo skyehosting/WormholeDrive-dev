@@ -11,6 +11,7 @@ ANIMATION = "VRage:Keen.VRage.Core.Game.GameSystems.RigidAnimations."
 CATEGORIES = "Game2:Keen.Game2.Simulation.StreamedUI.Categories."
 COMPOSITE = "VRage:Keen.VRage.DCS.Definitions.EntityCompositeDefinitionObjectBuilder"
 PREFAB = "VRage:Keen.VRage.Core.Game.Definitions.PrefabDefinitionObjectBuilder"
+DRAWN_AS_BLOCK = "Game2:Keen.Game2.Client.WorldObjects.CubeBlocks.Render.BlockSubpartRenderComponent"
 TERMINAL = "b15d441f-88d0-4722-a377-7adfd75579e7"
 SLOT_BLOCK, SLOT_MODEL, SLOT_BREAK = "4f2bc5f9-6a6d-4347-a1eb-5937cbce6727", "d358358e-30b3-484a-b8b8-2e5568c7298b", "bc5652a0-1296-4040-adc3-a2b9c35d5afc"
 REACTOR = "C:/Program Files (x86)/Steam/steamapps/common/SpaceEngineers2/GameData/Vanilla/Content/Blocks/Reactor/Reactor/750/Reactor750_BlockModelDefinition.def"
@@ -86,13 +87,17 @@ class DefinitionFolder:
         with open(path, "w", newline="\n") as f:
             json.dump(value, f, indent=2)
 
-    def moving_part(self, name, model, anim, child=None):
-        """A part the game moves by itself while the drive works: model, movement (None: it only hangs there), composition and prefab. child: a prefab that rides on it."""
-        self.write(name + "_Model", "VRage:Keen.VRage.Game.Components.Models.ModelComponentDefinitionObjectBuilder", {"Model": model, "Dummies": [], "SubpartColliderOffset": dict(X=0, Y=0, Z=0)})
+    def moving_part(self, name, model, anim, child=None, painted=False):
+        """A part the game moves by itself while the drive works: model, movement (None: it only hangs there), composition and prefab. child: a prefab that rides on it.
+        painted: it takes the colour of the block it hangs on. Most parts of the game's don't: only what is drawn as the rods of its pistons are."""
+        looks = {"Model": model, "Dummies": [], "SubpartColliderOffset": dict(X=0, Y=0, Z=0)}
+        if painted: self.write(name + "_Model", CB + "Models.BlockModelComponentDefinitionObjectBuilder", {**looks, "FractureModel": None, "DamagedModel": None, "BuildProgressModels": [], "DamagedReplacementModels": [], "FractureReplacementModels": []})
+        else: self.write(name + "_Model", "VRage:Keen.VRage.Game.Components.Models.ModelComponentDefinitionObjectBuilder", looks)
         if anim: self.write(name + "_Movement", ANIMATION + anim[0] + "DefinitionObjectBuilder", anim[1])
         v = base("1297bc6b-92aa-430a-b702-195393d7f84e"); slots = unq(v["TagSlots"]); mover = G("slotMovement")
         for e in v["Components"]:
             if e["Key"] == slots["ModelComponent"]: e["Value"]["Definition"] = G(name + "_Model")
+        if painted: self._follow_colour(v["Components"], slots)
         if anim: v["Components"].append({"Key": mover, "Value": {"Definition": G(name + "_Movement"), "Type": ANIMATION + anim[0] + "Component"}}); slots["RigidAnimationComponent"] = mover
         v["TagSlots"] = tags(slots); self.write(name + "_Composite", COMPOSITE, v)
         p = base("107bcdfc-f977-4486-b14a-6acb61fe0f03"); p["_entity"]["Definition"] = G(name + "_Composite")
@@ -101,6 +106,13 @@ class DefinitionFolder:
             inside = next(o["Value"] for o in p["_entity"]["ObjectBuilders"] if o["Key"] == slots["HierarchyComponent"])
             inside["Children"] = [{"Key": G(name + "child"), "Value": {"$ObjectId": 0, **child["_entity"], "DebugName": "Rotor"}}]
         self.write(name, PREFAB, p); return p
+
+    @staticmethod
+    def _follow_colour(components, slots):
+        """The two components of a part that differ, in the order a piston's rod has them: what draws it, then its model."""
+        drawn = slots.pop("ModelRenderBaseComponent"); slots["BlockSubpartRenderComponent"] = drawn; kinds = {drawn: DRAWN_AS_BLOCK, slots["ModelComponent"]: CB + "Models.BlockModelComponent"}
+        for e in components: e["Value"]["Type"] = kinds.get(e["Key"], e["Value"]["Type"])
+        components.sort(key=lambda e: list(kinds).index(e["Key"]) + 1 if e["Key"] in kinds else 0)
 
     def own_group(self, name):
         """A group nobody sees in the menu, for one kind of block. A terminal shows the text of the first kind in the first group of a block's kind:

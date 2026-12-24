@@ -10,8 +10,7 @@ record OurDrive(string Name, string Size, Guid Server, Guid Client, int Ports = 
     new("WormholeDrivePerformance", "Performance", new("e7fb6114-ec20-5209-87e9-62bb68f564cc"), new("361b062a-d03e-588b-aac9-0f6dd7d00f54"), Ports: 1, Mirror: true, Moving: 1),
     new("WormholeDriveIndustrial", "Industrial", new("3c849d4d-2e31-5223-8403-71a645b1ea34"), new("51e964de-c445-5229-9d03-d555ec4bfea5"), Ports: 1, Mirror: true, Moving: 7),
     new("WormholeDriveMilitary", "Military", new("4bd21a69-15b6-525a-94ee-4515b365dec7"), new("ace42188-2127-5448-974f-d34a1665df2d"), Ports: 2, Mirror: true, Moving: 19),
-    new("WormholeDrivePrototechMilitary", "PrototechMilitary", new("bf1a2cbc-3e11-5d82-961e-fddfcb7abf7a"), new("1b4bc8f7-871b-5a98-823b-0567817f0346"), Ports: 1, Mirror: true, Moving: 34),
-    new("WormholeDrivePrototechMilitaryBlack", "PrototechMilitary", new("4b26cc67-783a-5522-acf9-381700992029"), new("fda410cb-b191-5082-852b-1b75277d0c30"), Ports: 1, Mirror: true, Moving: 34) };
+    new("WormholeDrivePrototechMilitary", "PrototechMilitary", new("bf1a2cbc-3e11-5d82-961e-fddfcb7abf7a"), new("1b4bc8f7-871b-5a98-823b-0567817f0346"), Ports: 1, Mirror: true, Moving: 34) };
 
   /// How many lines of each check there have to be (tools/package.sh): one for each drive, one for each port on either side, one for each model with a mirror, one for each drive with moving parts.
   public static void Count() => Console.WriteLine($"OURS {All.Length} {All.Sum(d => 2 * d.Ports)} {All.Count(d => d.Mirror) * 3} {All.Count(d => d.Moving > 0)}");

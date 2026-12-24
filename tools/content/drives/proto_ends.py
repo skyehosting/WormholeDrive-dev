@@ -45,7 +45,7 @@ class Eye(Part):
     """The front: the mirror, a turning ring with lit arcs, two still rings, and between the corner plates four blocks with a small lit window."""
     FACE = -4.83
     def solids(self):
-        L = self.L; k = self.steps(52, 28, 14); out = on("-z", lens(EYE, L, FRAME, .30, ring=1.10, bulge=.2, hologram="-5000"), (0, 0, self.FACE))
+        L = self.L; k = self.steps(52, 28, 14); out = on("-z", lens(EYE, L, FRAME, .30, ring=1.10, bulge=.2, hologram="-3000"), (0, 0, self.FACE))
         out += [turned([(1.27, -4.50), (1.72, -4.50), (1.72, -4.40), (1.27, -4.40)][::-1], FRAME, L, steps=k), self._hoop(1.435, 1.505, -4.80, k), self._hoop(1.515, 1.60, -4.74, k), self._hoop(1.61, 1.70, -4.67, k)]
         if L < 2:
             out += [self._arc(1.545, 1.572, -4.7415, a - w, a + w) for a in (45, 135, 225, 315) for w in (26,)]

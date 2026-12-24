@@ -28,16 +28,16 @@ class FarPicture:
         return [Solid(verts, faces, self.material, "", uv)]
 
     def picture(self, colours):
-        """All six sides, as light is reckoned with. colours: material -> colour; what isn't named there or in SEEN is dark."""
-        out = np.zeros((SIZE[1], SIZE[0], 3)); solids = self._solids(); known = {**SEEN, **colours}
+        """All six sides: colour, as light is reckoned with, and how far it takes a ship's colour. colours: material -> both; what isn't named there or in SEEN is dark."""
+        out = np.zeros((SIZE[1], SIZE[0], 4)); solids = self._solids(); known = {**{m: (*c, 0) for m, c in SEEN.items()}, **colours}
         for i, side in enumerate(SIDES):
             turn, half = self._corners(side); y, x = i // ACROSS * CELL, i % ACROSS * CELL; out[y:y + CELL, x:x + CELL] = self._side(solids, turn, half, known)
-        return out
+        return out[..., :3], out[..., 3]
 
     @staticmethod
     def _side(solids, turn, half, known):
         """Draws every triangle that looks this way, the nearest on top."""
-        image, near = np.full((CELL, CELL, 3), .02), np.full((CELL, CELL), -np.inf)
+        image, near = np.full((CELL, CELL, 4), (.02, .02, .02, 0)), np.full((CELL, CELL), -np.inf)
         for s in solids:
             v = s.verts @ turn; at = np.stack(((v[:, 0] / half[0] * .5 + .5) * CELL, (.5 - v[:, 1] / half[1] * .5) * CELL), 1); mats = getattr(s, "mats", None) or [s.material] * len(s.faces)
             for f, m in zip(s.faces, mats):
@@ -46,7 +46,7 @@ class FarPicture:
                 n = np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]); size = np.linalg.norm(n)
                 if size < 1e-12 or n[2] <= 0:
                     continue
-                colour = np.array(known.get(m, (.02, .02, .02))) * (.55 + .45 * n[2] / size)
+                colour = np.array(known.get(m, (.02, .02, .02, 0))) * ([.55 + .45 * n[2] / size] * 3 + [1])
                 for k in range(1, len(f) - 1):
                     FarPicture._fill(image, near, at[[f[0], f[k], f[k + 1]]], v[[f[0], f[k], f[k + 1]], 2], colour)
         return image

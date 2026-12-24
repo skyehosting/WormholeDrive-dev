@@ -1,5 +1,6 @@
 """Pictures of our models as the game's own files hold them: what contentcheck read out of the built .vrm (WORMHOLE_MODEL_EXPORT=folder), in the surfaces of the content project.
-blender -b --factory-startup -P show_built.py -- <that folder> <surfaces> <picture> <model_level[@x/y/z],...> <view> [samples] [width] [Off|Ready|Active|Recharging: which of the content's own lights it wears]"""
+blender -b --factory-startup -P show_built.py -- <that folder> <surfaces> <picture> <model_level[@x/y/z][#hue/saturation/brightness],...> <view> [samples] [width] [Off|Ready|Active|Recharging: which of the content's own lights it wears]
+Without a colour each drive has the one it comes in."""
 import json
 import os
 import sys
@@ -12,6 +13,7 @@ from mathutils import Vector
 import blender_mesh as mesh
 from game_look import GameLook
 from line_up import DRIVES
+from ship_colour import ShipColour
 
 MIDDLE = .125      # a block's middle on the grid
 VIEWS = {"hero": (-1.18, .98, -2.05), "heroR": (1.30, .85, -1.95), "back": (1.45, .95, 1.90), "nose": (-.12, .16, -2.5), "side": (-2.5, .22, -.18), "tail": (.12, .16, 2.5), "top": (-.55, 2.35, -.75), "under": (-1.05, -1.15, -1.75)}
@@ -35,15 +37,15 @@ class BuiltModel:
             self._uv = np.frombuffer(f.read(4 * n), "<f2").reshape(n, 2); self._index = np.frombuffer(f.read(), "<i4").reshape(-1, 3)[:, ::-1]     # (the game goes round a face the other way)
         self._name, self._parts = name, about["parts"]
 
-    def put(self, look, at, way_=np.eye(3), middle=MIDDLE):
-        """Into the scene, turned by way_ and moved by at, in the surfaces it names. middle: where its own is in the file."""
+    def put(self, look, colour, at, way_=np.eye(3), middle=MIDDLE):
+        """Into the scene, turned by way_ and moved by at, in the surfaces it names on a block of that colour. middle: where its own is in the file."""
         places = mesh.to_blender(((self._places - middle) @ way_.T + np.array(at)).tolist()); data = bpy.data.meshes.new(self._name); data.from_pydata(np.asarray(places).tolist(), [], self._index.tolist())
         uv = data.uv_layers.new(name="UVMap"); corner = self._index.reshape(-1); flat = self._uv[corner].astype("f4").copy(); flat[:, 1] = 1 - flat[:, 1]; uv.data.foreach_set("uv", flat.reshape(-1))
         slots, which = {}, []
         for part in self._parts:
             k = slots.setdefault(part["material"], len(slots)); which += [k] * (part["indices"] // 3)
         for asset in slots:
-            data.materials.append(look.material(asset))
+            data.materials.append(look.material(asset, colour))
         data.polygons.foreach_set("material_index", which); data.polygons.foreach_set("use_smooth", [True] * len(data.polygons))
         normals = np.asarray(mesh.to_blender((self._normals @ way_.T).tolist())); data.normals_split_custom_set_from_vertices(normals.tolist())
         bpy.context.scene.collection.objects.link(bpy.data.objects.new(self._name, data)); return self._places.max(0) - self._places.min(0)
@@ -55,16 +57,16 @@ class Worn(GameLook):
     def __init__(self, surfaces, lamp):
         super().__init__(surfaces); name = lambda state: next(a for a, path in self._files.items() if path.endswith(f"VesperLight{state}.def")); self._instead = {name("Off"): name(lamp)}
 
-    def material(self, asset): return super().material(self._instead.get(asset, asset))
+    def material(self, asset, colour=None): return super().material(self._instead.get(asset, asset), colour)
 
 
-def put_parts(folder, look, drive, level, at, open_):
-    """What moves, where it is on the whole drive while it works; open_: how far armour is open."""
-    for whole in next(d for d in (make() for make in DRIVES) if d.name == drive).moving:
+def put_parts(folder, look, colour, drive, level, at, open_):
+    """What of a drive (DriveModel) moves, where it is on the whole drive while it works; open_: how far armour is open."""
+    for whole in drive.moving:
         for place in whole.places:
             way_, there = whole.opened(place, open_)
             for p in whole.with_riders():
-                BuiltModel(folder, f"{drive}_{p.model}_{level}").put(look, np.array(at) + there, way_, 0)
+                BuiltModel(folder, f"{drive.name}_{p.model}_{level}").put(look, colour, np.array(at) + there, way_, 0)
 
 
 def aim(thing, at, to=(0, 0, 0)):
@@ -72,11 +74,12 @@ def aim(thing, at, to=(0, 0, 0)):
 
 
 def main(folder, surfaces, picture, models, view, samples="64", width="1400", lamp="Off"):
-    mesh.clear(); look = Worn(surfaces, lamp); size = np.zeros(3); places = []
+    mesh.clear(); look = Worn(surfaces, lamp); size = np.zeros(3); places = []; drives = {d.name: d for d in (make() for make in DRIVES)}
     for one in models.split(","):
-        name, _, at = one.partition("@"); at = [float(v) for v in at.split("/")] if at else (0, 0, 0); places.append(at); size = np.maximum(size, BuiltModel(folder, name).put(look, at)); drive, which, level = name.split("_")
+        one, _, colour = one.partition("#"); name, _, at = one.partition("@"); at = [float(v) for v in at.split("/")] if at else (0, 0, 0); places.append(at); drive, which, level = name.split("_"); drive = drives[drive]
+        colour = ShipColour(*(float(v) for v in colour.split("/"))) if colour else drive.layer.colour; size = np.maximum(size, BuiltModel(folder, name).put(look, colour, at))
         if which == "Whole" and int(level) < 2:
-            put_parts(folder, look, drive, level, at, lamp == "Active")
+            put_parts(folder, look, colour, drive, level, at, lamp == "Active")
     k = max(size) / 5; middle = np.mean(places, 0); far = 1 + np.ptp(np.array(places), 0).max() / max(size) * .62; scene = bpy.context.scene
     for i, (at, watts, wide) in enumerate(LAMPS):
         lamp = bpy.data.lights.new(f"lamp{i}", "AREA"); lamp.shape, lamp.energy, lamp.size = "DISK", watts * (k * far) ** 2, wide * k * far; o = bpy.data.objects.new(lamp.name, lamp); aim(o, [v * k * far for v in at]); o.visible_glossy = at[2] > -6

@@ -3,7 +3,7 @@ import functools
 import math
 import numpy as np
 from kit import CHROME, STEEL, moved, pipe, plate, sweep, turn
-from proto_shapes import FRAME, OUTER, PIN, RANGE, UNDER, at_s, bolt, box_of, leaning, low, mark, scale, shifted, split
+from proto_shapes import FRAME, OUTER, PIN, RANGE, UNDER, at_s, bolt, box_of, leaning, low, plaque, scale, shifted, split
 from proto_skin import BODY, FACET, HULL, ROUND
 
 # ---------------------------------------------------------------- the armour
@@ -50,7 +50,7 @@ class Scale:
             lap = lambda up: up if abs(up) > .015 else 0      # a lap lies on another plate; anything less is only a step in the face
             flat = [scale(p, n0=UNDER + lap(up), n1=OUTER + up, level=level, chamfer=.034, broad=1.5, holes=[h for h in self.holes if .02 > up >= 0] if level < 2 else ()) for p, up in self.pieces]
             if level < 2: flat += [plate(shifted(self.line, .010), UNDER - .045, UNDER + min(0, min(lap(up) for _, up in self.pieces)) + .003, FRAME, 0)] + [plate(shifted(p, .016), UNDER - .02, UNDER + up + .004, FRAME, 0) for p, up in self.pieces if lap(up) > 0 and level == 0]
-            if level == 0: flat += [m for m in self.marks]
+            flat += [m for m in self.marks if level == 0 or level == 1 and getattr(m, "stays", False)]
             if self.lean: flat = leaning(flat, *self.lean)
             flat = self.skin.wrap(flat); self.rods_at[level] = len(flat); self.made[level] = flat + (self._rods(level) + self._arms(level) if level < 2 else [])
         return self.made[level]
@@ -101,29 +101,29 @@ def jaw():
     arm, rest = split(JAW, (-.62, 2.6), (-.10, .8)); claw, main = split(rest, (1.62, 0), (1.30, 2.4)) ; arm, rest = (arm, rest) if box_of(arm)[0] < box_of(rest)[0] else (rest, arm); claw, main = split(rest, (1.90, .1), (1.44, 2.0)); claw, main = (claw, main) if box_of(claw)[2] > box_of(main)[2] else (main, claw)
     vent = [[(.98 + i * .11, .30), (1.03 + i * .11, .30), (1.03 + i * .11, .48), (.98 + i * .11, .48)] for i in range(3)]
     dots = [s for a, b in ((-1.66, 2.38), (-.80, 1.06), (.52, .78), (2.70, .52), (2.70, .96), (2.14, .52)) for s in bolt(a, b, OUTER - .014, .017)]
-    return Scale(JAW, [(arm, -.012), (main, .006), (claw, -.012), (YOKE, .092)], ((.10, 1.55), (1.35, 1.10), (-.62, 2.12)), lift=.125, turn_by=4.2, slide=.06, holes=vent, marks=dots + mark("prototech", .105, 1.18, .84, OUTER + .0075) + mark("sign0", .085, 2.42, .84, OUTER - .0105) + mark("tick", .05, -.62, 1.30, OUTER - .0105) + mark("sign6", .10, .98, 1.32, OUTER + .0935))
+    return Scale(JAW, [(arm, -.012), (main, .006), (claw, -.012), (YOKE, .092)], ((.10, 1.55), (1.35, 1.10), (-.62, 2.12)), lift=.125, turn_by=4.2, slide=.06, holes=vent, marks=dots + plaque(1.18, .84, OUTER + .006, ("prototech", .105, 0, 0)) + plaque(2.42, .84, OUTER - .012, ("sign0", .085, 0, 0)) + plaque(-.62, 1.30, OUTER - .012, ("tick", .05, 0, 0)) + plaque(.98, 1.32, OUTER + .092, ("sign6", .10, 0, 0)))
 
 
 def armour():
     """Every plate as (Scale, stands on the other side too)."""
-    upper = jaw(); lower = upper.below(); lower.marks = tuple(mark(RANGE, .125, .94, -.84, OUTER + .0075) + mark("row", .060, 1.06, -1.06, OUTER + .0075) + mark("sign3", .085, 2.42, -.84, OUTER - .0105) + [s for s in moved([m for m in upper.marks if m.material == FRAME])])
+    upper = jaw(); lower = upper.below(); lower.marks = tuple(plaque(.94, -.84, OUTER + .006, (RANGE, .125, 0, 0)) + plaque(1.06, -1.06, OUTER + .006, ("row", .060, 0, 0)) + plaque(2.42, -.84, OUTER - .012, ("sign3", .085, 0, 0)) + moved([m for m in upper.marks if not hasattr(m, "stays")]))
     for s in lower.marks:
-        if s.material == FRAME: s.verts = s.verts * (1, -1, 1); s.faces = [tuple(reversed(f)) for f in s.faces]
-    pair = lambda line, sign, **how: (lambda p: [p, p.below()])(Scale(line, marks=sign, **how)); top = OUTER + .0015
-    sides = [upper, lower] + pair(FANG, mark("sign5", .07, 2.44, 1.94, top), feet=((2.18, 2.35),), lift=.16, turn_by=3.0) + pair(BROW, mark("sign2", .085, -2.86, 2.70, top), feet=((-2.62, 2.45),), lift=.17, slide=-.05) + pair(SLIP, mark("sign6", .07, .92, 2.36, top), feet=((.32, 2.62),), lift=.16, slide=.10)
+        if not hasattr(s, "stays"): s.verts = s.verts * (1, -1, 1); s.faces = [tuple(reversed(f)) for f in s.faces]
+    pair = lambda line, sign, **how: (lambda p: [p, p.below()])(Scale(line, marks=sign, **how)); top = OUTER
+    sides = [upper, lower] + pair(FANG, plaque(2.44, 1.94, top, ("sign5", .07, 0, 0)), feet=((2.18, 2.35),), lift=.16, turn_by=3.0) + pair(BROW, plaque(-2.86, 2.70, top, ("sign2", .085, 0, 0)), feet=((-2.62, 2.45),), lift=.17, slide=-.05) + pair(SLIP, plaque(.92, 2.36, top, ("sign6", .07, 0, 0)), feet=((.32, 2.62),), lift=.16, slide=.10)
     ends = [Scale(at_s(CORNER, by), [(at_s(CORNER, by), -.020), (at_s(CROWN, by), .068)], ((-3.86, 1.8 + by),), swing=10.0, hinge=-3.49, marks=corner_marks(by), knuckles=(1.62 + by, 1.98 + by), skin=ROUND) for by in (0, 3.6, -3.6, -7.2)]
     for by, below in ((0, False), (-7.2, False), (0, True), (7.2, True)):
         w = -1 if below else 1; put = (lambda line: at_s(low(line), by)) if below else (lambda line: at_s(line, by))
-        ends.append(Scale(put(HEEL), [(put(HEEL), -.020), (put(SPUR), .062)], ((3.72, w * 1.60 + by),), swing=-8.0, hinge=3.49, marks=mark("sign4" if below else "sign1", .085, 3.76, w * 2.50 + by, OUTER - .0185), knuckles=(w * 2.16 + by,), skin=ROUND))
+        ends.append(Scale(put(HEEL), [(put(HEEL), -.020), (put(SPUR), .062)], ((3.72, w * 1.60 + by),), swing=-8.0, hinge=3.49, marks=plaque(3.76, w * 2.50 + by, OUTER - .020, ("sign4" if below else "sign1", .085, 0, 0)), knuckles=(w * 2.16 + by,), skin=ROUND))
         ends.append(Scale(put(TOE), None, (), swing=-5.0, hinge=4.46, lean=(5.0, .06), skin=ROUND))
     spine = [Scale(at_s(line, 3.6), None, feet, swing=-4.1, hinge=h, lean=lean, marks=m) for line, feet, h, lean, m in SPINE]
     return [(p, True) for p in sides] + [(p, False) for p in ends + spine]
 
 
-def corner_marks(by): return mark("sign7", .085, -3.56, 1.10 + by, OUTER - .0185) + mark("row", .05, -4.16, 1.8 + by, OUTER + .0695) + [s for a, b in ((-4.04, 1.02), (-4.04, 2.58)) for s in bolt(a, b + by, OUTER + .054, .016)]
-SPINE = [([(-3.02, -.42), (-2.92, -.52), (-1.62, -.52), (-1.22, .52), (-2.92, .52), (-3.02, .42)], ((-2.3, 3.6),), -2.92, (-1.62, .065), mark("sign3", .10, -2.82, 3.6, OUTER + .0015)),
-         ([(-1.62, -.40), (.52, -.40), (.92, .40), (-1.30, .40)], ((-.7, 3.6), (.35, 3.6)), -1.50, (.50, .057), mark("prototech", .12, -.05, 3.6, OUTER + .0015)),
-         ([(.62, -.52), (2.92, -.52), (3.02, -.42), (3.02, .42), (2.92, .52), (1.02, .52)], ((1.5, 3.6), (2.6, 3.6)), .74, (2.80, .055), mark("row", .07, 2.5, 3.6, OUTER + .0015))]
+def corner_marks(by): return plaque(-3.56, 1.10 + by, OUTER - .020, ("sign7", .085, 0, 0)) + plaque(-4.16, 1.8 + by, OUTER + .068, ("row", .05, 0, 0)) + [s for a, b in ((-4.04, 1.02), (-4.04, 2.58)) for s in bolt(a, b + by, OUTER + .054, .016)]
+SPINE = [([(-3.02, -.42), (-2.92, -.52), (-1.62, -.52), (-1.22, .52), (-2.92, .52), (-3.02, .42)], ((-2.3, 3.6),), -2.92, (-1.62, .065), plaque(-2.82, 3.6, OUTER, ("sign3", .10, 0, 0))),
+         ([(-1.62, -.40), (.52, -.40), (.92, .40), (-1.30, .40)], ((-.7, 3.6), (.35, 3.6)), -1.50, (.50, .057), plaque(-.05, 3.6, OUTER, ("prototech", .12, 0, 0))),
+         ([(.62, -.52), (2.92, -.52), (3.02, -.42), (3.02, .42), (2.92, .52), (1.02, .52)], ((1.5, 3.6), (2.6, 3.6)), .74, (2.80, .055), plaque(2.5, 3.6, OUTER, ("row", .07, 0, 0)))]
 
 
 @functools.lru_cache(None)

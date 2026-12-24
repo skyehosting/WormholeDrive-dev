@@ -7,6 +7,8 @@ from far_picture import FarPicture
 from armour_kit import CORE
 from kit import HOLO, RING, STATUS, VORTEX, Cast, triangles
 from model_groups import LIES
+from paint_layer import materials
+from paints import SHIP
 from light_places import BAR, LENS, SMALL, PANEL, WAVE, RING as RING_PLACE, place
 from kit import _S as SHEET
 
@@ -33,10 +35,10 @@ class Lens:
 
 
 class DriveModel:
-    def __init__(self, name, size, still, moving, lens, pieces, ports, mounts, wears=None, cost=None):
-        """still: level -> solids. moving: its MovingParts. mounts: the sides other blocks can hang on to. wears: the paints that take the place
-        of its design's. cost: its recipe's name (recipes.json), if it is not its own."""
-        self.cost, self._wears = cost or name, wears or {}; self.name, self.size, self.moving, self.lens, self.pieces, self.ports, self.mounts = name, size, moving, lens, pieces, ports, mounts
+    def __init__(self, name, size, still, moving, layer, lens, pieces, ports, mounts, cost=None):
+        """still: level -> solids. moving: its MovingParts. mounts: the sides other blocks can hang on to. layer: what of it takes
+        the colour a player gives it (PaintLayer). cost: its recipe's name (recipes.json), if it is not its own."""
+        self.cost, self.layer = cost or name, layer; self.name, self.size, self.moving, self.lens, self.pieces, self.ports, self.mounts = name, size, moving, lens, pieces, ports, mounts
         self._still, self._looks = still, {p.name: p.solids for whole in moving for p in whole.with_riders() if p.model == p.name}
 
     LEVELS = 5
@@ -45,7 +47,7 @@ class DriveModel:
         """What stands still, at levels 0 to 3; the last is a box with a picture of the drive on every side."""
         if level == self.LEVELS - 1:
             return self.far().box()
-        return self._sections([self._lit(s) for s in self._painted(self._still(level)) if s.material != HOLO])
+        return self._sections([self._lit(s) for s in self.layer.worn(self._still(level)) if s.material != HOLO])
 
     def models(self):
         """The moving parts that have a model of their own."""
@@ -55,15 +57,9 @@ class DriveModel:
         """How many levels of detail a moving part has: Keen's builder wants two of a small one."""
         return 3 if triangles(self.part(model, 0)) >= 300 else 2
 
-    def part(self, model, level): return [self._lit(s) for s in self._painted(self._looks[model](level))]
+    def part(self, model, level): return [self._lit(s) for s in self.layer.worn(self._looks[model](level))]
 
-    def _painted(self, solids):
-        if not self._wears:
-            return solids
-        out = []
-        for s in solids:
-            worn = Cast(s.verts, s.faces, [self._wears.get(m, m) for m in getattr(s, "mats", None) or [s.material] * len(s.faces)], s.kind, s.uv, s.section, s.piece); worn.material = self._wears.get(s.material, s.material); out.append(worn)
-        return out
+    def takes_paint(self, model): return any(m.endswith(SHIP) for s in self.part(model, 0) for m in materials(s))
 
     def resting(self, level):
         """The moving parts where they stand while the drive is off or broken."""
@@ -79,7 +75,7 @@ class DriveModel:
         """The middle of a port on its side, seen from the drive's middle."""
         way = "xyz".index(port.side[1]); at = list(port.at); at.insert(way, (1 if port.side[0] == "+" else -1) * self.size[way] / 2); return at
 
-    def far(self): return FarPicture(self.name, self.size, lambda: self._still(2) + self.resting(1))
+    def far(self): return FarPicture(self.name, self.size, lambda: self.layer.worn(self._still(2)) + self.resting(1))
 
     def terminals(self):
         """Where a player can use each display: a box from a little behind it to just outside the block."""

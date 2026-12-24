@@ -291,7 +291,7 @@ def hex_bolt(a, b, n, r=0.018, level=0, sunk=False, material=STEEL):
 
 # ---------------------------------------------------------------- the lens
 def lens(r, level=0, rim=PEARL, throat=0.16, petals=0, opened=0.75, bulge=0.30, ring=1.26, hologram=None, steps=None):
-    """The mouth, looking to +n, the front of its rim at n = 0; r: radius of the glass. steps: its sides, if not as many as anything round. The rim reaches ring * r. hologram "500", "2000", "5000": the range drawn in light on the inside of the glass; "-500" the other way up, for lenses placed with on("-z")."""
+    """The mouth, looking to +n, the front of its rim at n = 0; r: radius of the glass. steps: its sides, if not as many as anything round. The rim reaches ring * r. hologram "500", "2000", "3000": the range drawn in light on the inside of the glass; "-500" the other way up, for lenses placed with on("-z")."""
     k = r; q = [(k * 1.0, -throat), (k * ring, -throat), (k * ring, -k * .030), (k * (ring - .008), -k * .010), (k * (ring - .024), 0), (k * (ring - .105), 0), (k * (ring - .118), -k * .006), (k * 1.040, -k * .082), (k * 1.030, -k * .098), (k * 1.0, -k * .10)]   # a flat face with a hard rim, then a cone down to the glass
     out = [turned(q, rim, level, steps=steps)]; out.append(turned([(k * .930, -throat), (k * 1.004, -throat), (k * 1.004, -k * .08), (k * .97, -k * .085), (k * .960, -k * .12), (k * .945, -k * .125), (k * .940, -k * .235), (k * .930, -k * .235)], BLACK, level, steps=steps))
     out.append(turned([(k * .986, -k * .095), (k * 1.003, -k * .095), (k * 1.003, -k * .078), (k * .986, -k * .083)], RING, level, kind="Hide", steps=steps))
@@ -315,7 +315,7 @@ def hologram_disc(k, bulge, km, n, size=.70, upside=False):
         x = size * k * i / rings; verts += [(x * math.cos(2 * math.pi * j / n), x * math.sin(2 * math.pi * j / n), math.sqrt(R * R - x * x) - R + bulge * k - k * .115) for j in range(n)]
     at = lambda i, j: 1 + (i - 1) * n + j % n; faces = [(0, at(1, j), at(1, j + 1)) for j in range(n)] + [(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)) for i in range(1, rings) for j in range(n)]
     way = -1 if upside else 1; flat = lambda v: ((cell + .5 + .5 * way * v[0] / (size * k)) / len(HOLOGRAMS), .5 + .5 * way * v[1] / (size * k)); return Solid(verts, faces, HOLO, "Hide", [tuple(flat(verts[v]) for v in f) for f in faces])
-HOLOGRAMS = ("500", "2000", "5000")
+HOLOGRAMS = ("500", "2000", "3000")
 
 
 # ---------------------------------------------------------------- labels, screws, vents and dirt from our sheet

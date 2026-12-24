@@ -7,7 +7,7 @@ from kit import PARTS, Cast, Solid, _triangles, area, moved, plate, soft, turn
 from proto_skin import FACET
 
 PLATE, RIM, FRAME, SKIN, LIGHT = "VesperProtoPlate", "VesperProtoRim", "VesperProtoFrame", "VesperProtoMachine", "VesperProtoLight"
-MARKS, MARKS_PALE = "VesperProtoMarks", "VesperProtoMarksPale"
+MARKS = "VesperProtoMarks"
 # n of the axes of the hinges; of the inner and outer face of a plate
 PIN, UNDER, OUTER = .125, .225, .31
 with open(os.path.join(PARTS, "proto_marks.json"), encoding="utf-8") as f:
@@ -118,6 +118,20 @@ def mark(name, high, a, s, n, angle=0.0, material=MARKS):
     """A sign from the sheet of marks, its reading direction along a."""
     x, y, w, h = SHEET_OF_MARKS["places"][name]; W, H = SHEET_OF_MARKS["size"]; u, v = high * w / h / 2, high / 2; uv = ((x / W, 1 - (y + h) / H), ((x + w) / W, 1 - (y + h) / H), ((x + w) / W, 1 - y / H), (x / W, 1 - y / H))
     return [Solid([(-u, -v, 0), (u, -v, 0), (u, v, 0), (-u, v, 0)], [(0, 1, 2, 3)], material, "Hide", [uv]).moved(turn("z", angle), (a, s, n))]
+
+
+def plaque(a, s, n, *signs, angle=0.0, room=.45, thick=.005):
+    """Signs on a small dark plate of their own, which no paint reaches: they can be read on any colour. signs: (name, height, along, across) from the plaque's middle."""
+    box = []
+    for name, high, u, v in signs:
+        _, _, w, h = SHEET_OF_MARKS["places"][name]; half = high * w / h / 2; r = high * room; box += [(u - half - r, v - high / 2 - r * .8), (u + half + r, v + high / 2 + r * .8)]
+    a0, s0, a1, s1 = box_of(box); c = min(a1 - a0, s1 - s0) * .26; b = min(.4 * thick, .003); k = lambda q: c + q * .4
+    eight = lambda q: [(a0 + k(q), s0 + q), (a1 - k(q), s0 + q), (a1 - q, s0 + k(q)), (a1 - q, s1 - k(q)), (a1 - k(q), s1 - q), (a0 + k(q), s1 - q), (a0 + q, s1 - k(q)), (a0 + q, s0 + k(q))]
+    foot = Solid([(*p, h) for q, h in ((0, -.001), (0, thick - b), (b, thick)) for p in eight(q)], [(r * 8 + i, r * 8 + (i + 1) % 8, r * 8 + 8 + (i + 1) % 8, r * 8 + 8 + i) for r in range(2) for i in range(8)] + [tuple(range(16, 24))], FRAME, "Hide")
+    out = moved([foot] + [q for name, high, u, v in signs for q in mark(name, high, u, v, thick + .0007)], turn("z", angle), (a, s, n))
+    for q in out:
+        q.stays = True          # a step further away too
+    return out
 
 
 BACK = turn("y", 180)

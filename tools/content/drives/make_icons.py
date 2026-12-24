@@ -1,4 +1,4 @@
-"""Draws the build menu's picture of each drive, as the game shows it when it is ready: blender -b --factory-startup -P make_icons.py -- <surfaces> <folder> [drive ...]. 200 x 200, clear background."""
+"""Draws the build menu's picture of each drive, as the game shows it when it is ready and in the colour it comes in: blender -b --factory-startup -P make_icons.py -- <surfaces> <folder> [drive ...]. 200 x 200, clear background."""
 import json
 import os
 import sys
@@ -25,7 +25,7 @@ def aim(thing, at):
 def draw(drive):
     mesh.clear(); look = GameLook(surfaces); mesh.make_object("drive", drive.solids(0) + drive.resting(0)); o = bpy.data.objects["drive"]
     for slot in o.material_slots:
-        slot.material = look.material(ids[slot.material.name])
+        slot.material = look.material(ids[slot.material.name], drive.layer.colour)
     k = max(drive.size)
     for i, (at, watts, wide) in enumerate((((-5, 11, -5), 1500, 7), ((10, 5, -8), 560, 4), ((-4, 1.2, -12), 300, 5), ((-11, 2.5, 5), 520, 6))):
         lamp = bpy.data.lights.new(f"lamp{i}", "AREA"); lamp.energy, lamp.size = watts * k * k / 25, wide * k / 5; aim(bpy.data.objects.new(lamp.name, lamp), [v * k / 5 for v in at])

@@ -1,6 +1,8 @@
 """The models of one drive in the content project: the meshes Blender made, their solid shapes, and what definitions have to know about both."""
 import os
 import re
+from itertools import product
+import numpy as np
 from asset_folder import AssetFolder
 from model_groups import LIES
 from needle.asset_files import ModelFolder
@@ -29,8 +31,13 @@ class DriveFiles(ModelFolder):
     def _parts(self, look): return list(dict.fromkeys(p for level in self._meshes[f"{self._drive.name}_{look}"] for p in level["parts"]))
 
     def moving(self, part):
-        """A moving part's model: its middle is its own zero, and it has no solid shape."""
-        name = f"{self._drive.name}_{part}"; return self.model(name, self._levels(name), moved=False, settings=LIFTED)
+        """A moving part's model: its middle is its own zero, and it has no solid shape. One that takes paint is drawn as a block is, and
+        the game wants a shape of every model of those: it gets a box, which nothing uses, as the part has no physics of its own."""
+        name, box = f"{self._drive.name}_{part}", None
+        if self._drive.takes_paint(part):
+            corners = np.concatenate([s.verts for s in self._drive.part(part, 0)]); box = name + "_Collision.gltf"
+            write_collision(os.path.join(self.made, box), [("Whole", list(product(*zip(corners.min(0), corners.max(0)))))])
+        return self.model(name, self._levels(name), box, moved=False, settings=LIFTED)
 
     def icon(self):
         return self.files.copy(os.path.join(self.made, self._drive.name + "_Icon.png"))
