@@ -27,6 +27,9 @@ internal sealed class Stations(Session session, StationGates gates, Space space,
     /// <summary>Safe zones as they were when last seen, for those that aren't loaded.</summary>
     public IEnumerable<(Vector3D Centre, double Radius)> Zones() => file.Stations.Values.Where(s => s.Zone > 0).Select(s => ((Vector3D)s.Middle, s.Zone));
 
+    /// <summary>One of them as it was when it was last loaded; null: it hasn't been yet.</summary>
+    public StationMark? LastSeen(string name) => file.Stations.GetValueOrDefault(name);
+
     public void Tick(double now)
     {
         if (now - _lookedAt < LookAgain && now >= _lookedAt)

@@ -145,6 +145,18 @@ public static class TunnelRoute
     /// <summary>The tunnel styles, as the settings name them: the glowing cloud tube, and the dark cavern of funnels.</summary>
     public const string Classic = "Classic", Citizen = "Citizen", AsServer = "Server";
 
+    /// <summary>
+    /// Whether players get the Citizen style. False: it is held back, and everybody sees Classic, whatever a server or a player has set
+    /// (<see cref="Shown"/>). The settings and their values stay in the files, its rows in the drive's panel don't show and its shaders
+    /// aren't made. To let it out this is the one line to change; its texts (SettingNotes, tools/wiki) are in the commit that held it back.
+    /// </summary>
+    public static readonly bool CitizenReleased = false;
+
+    /// <summary>The style the tunnel is drawn in: the player's own, or with <see cref="AsServer"/> the server's.</summary>
+    /// <param name="citizen">Whether there is a Citizen style at all; as <see cref="CitizenReleased"/> has it if left out.</param>
+    public static string Shown(string? own, string? server, bool? citizen = null) =>
+        citizen ?? CitizenReleased ? Style(string.Equals(own?.Trim(), AsServer, StringComparison.OrdinalIgnoreCase) ? server : own) : Classic;
+
     /// <summary>A style as written (any case, or nonsense): one of the two, Classic if it is neither.</summary>
     public static string Style(string? written) => string.Equals(written?.Trim(), Citizen, StringComparison.OrdinalIgnoreCase) ? Citizen : Classic;
 

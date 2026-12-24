@@ -1,6 +1,6 @@
 # The methods of the game, version 4.1.1.97, that this plugin hooks or counts on: a fingerprint of the inside, how many instructions
 # that is, the program file, the method. None of the game's code. Written by tools\patchcheck with --write once we have looked at
-# what changed in them (docs/README.md, "After a game update").
+# what changed in them (docs/DEVELOPING.md, "After a game update").
 # read by: 1
 3dfeb96cd4dbe15d    19 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.CanObstructView(Keen.VRage.DCS.Accessors.DEntity) : bool
 eb6b26af1f658d61    24 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.get_EnableTargetBased() : bool

@@ -134,6 +134,8 @@ internal sealed class WormholeServer
         _requests = new Requests(session, _people, _access, _news);
         _trips.OlderAboard = group => _news.Players(group.People).Any(_requests.Older);
         _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
+        _stationGates.LastSeen = _places.Stations.LastSeen;
+        _stationGates.InUse = id => _holes.FirstOrDefault(h => h.Id == id) is { } hole && (hole.Riding > 0 || _boarding.Any(hole));
         _places.Told += (drive, text) => Tell(drive, text, good: true);
         (_places.Gates.Holding, _places.Gates.ComesBack) = (Holding, name => _gatesAgain.Left(name, _now));
         _opener.GoalOf = _places.Goals.Of;
@@ -203,12 +205,8 @@ internal sealed class WormholeServer
         // Nothing that goes wrong in here may reach the hook: it would be switched off for good, with people in the tunnel.
         try
         {
-            WormholeServer server = Running.GetValue(session, s =>
-            {
-                var made = new WormholeServer(s);
-                WormholeDrive.WormholePlugin.Say("Wormholes running in this world.");
-                return made;
-            });
+            if (!Running.TryGetValue(session, out WormholeServer? server) && (server = Begin(session)) == null)
+                return;
             long from = System.Diagnostics.Stopwatch.GetTimestamp();
             server.Tick();
             if (!server.Rules.Benchmark)
@@ -230,6 +228,22 @@ internal sealed class WormholeServer
     }
 
     private static DateTime _failedAt;
+    /// <summary>Worlds whose wormholes couldn't be started, and when that is tried again.</summary>
+    private static readonly ConditionalWeakTable<Session, NextTry> Unstarted = new();
+
+    /// <summary>Starts the wormholes of a world. Null: they couldn't be a moment ago, and it is too early to try again.</summary>
+    private static WormholeServer? Begin(Session session)
+    {
+        double now = Environment.TickCount64 / 1000.0;
+        NextTry next = Unstarted.GetValue(session, _ => new NextTry(10));
+        if (!next.Due(now))
+            return null;
+        next.Failed(now); // (until it is known better)
+        var made = new WormholeServer(session);
+        Running.Add(session, made);
+        WormholeDrive.WormholePlugin.Say("Wormholes running in this world.");
+        return made;
+    }
 
     /// <summary>
     /// Every part runs on its own guard: one failing drive, wormhole or trip is logged and skipped, and never stops the rest,
@@ -619,7 +633,7 @@ internal sealed class WormholeServer
         else
             drive.SetChargeRate(0); // switched off, broken, half built, or not the one that counts on this ship: it takes nothing
 
-        if (drive.ShowGate)
+        if (drive.ShowGate && drive.GatePace.Allows(_now)) // (else it stays wanted: where the slider is let go is always shown)
         {
             drive.ShowGate = false;
             if (GateLinks.OnStation(drive))
@@ -628,8 +642,9 @@ internal sealed class WormholeServer
                 _news.ToNear(centre, 1500, new News { Gate = new GateShown(drive.GateId, drive.Entity.Data.GetWorldTransform().Position, centre, axis, drive.GateMetres / 2, 30) });
             }
         }
-        DriveOrder order = drive.Order;
-        drive.Order = DriveOrder.None;
+        DriveOrder order = drive.Order == DriveOrder.None || drive.OrderPace.Allows(_now) ? drive.Order : DriveOrder.None; // (else it waits its turn)
+        if (order != DriveOrder.None)
+            drive.Order = DriveOrder.None;
         if (order == DriveOrder.Open)
             Open(drive, power);
         else if (order == DriveOrder.OpenAhead)

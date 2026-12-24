@@ -121,7 +121,7 @@ internal sealed class Escorts(Session session, Func<WormholeConfig> config, Serv
 
     public void Tick(double now, double seconds, IReadOnlyCollection<Wormhole> holes)
     {
-        if (!_swept)
+        if (!_swept && config().Debug) // (only who tests has any: else a player's own ship of that very name would go)
         {
             _swept = true;
             SweepOld();

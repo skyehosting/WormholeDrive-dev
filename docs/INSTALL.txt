@@ -59,7 +59,8 @@ UPDATES
 -----------------------------------------------------------------------------
 A server writes to its console and log, and players get an in-game notice, when a
 newer release is out (checked on GitHub every 12 hours; nothing but the request is
-sent). Turn it off with "CheckForUpdates": false in config.json (server) or
+sent). Update the server first, then every player: all need the same version.
+Turn the notice off with "CheckForUpdates": false in config.json (server) or
 effects.json (player).
 
 Trouble? Send the newest log:
