@@ -17,7 +17,7 @@ namespace WormholeDrive.Game.Client;
 
 /// <summary>
 /// A drive with a model of our own is placed in the colour it looks designed in (<see cref="ShipColours"/>), and so its preview. The game would give it the
-/// palette's, a blue at first. Once the player picks a colour while they hold it, it takes that one; the next block they take begins anew. What is
+/// palette's, a blue at first. Once the player picks a colour while they hold it, it takes that one, in every size they turn to; the next block they take begins anew. What is
 /// pasted keeps its colours. The hooks of the game's placer are here; those of them that are private stand where the game can't have folded them into another.
 /// </summary>
 internal static class PlacedColour
@@ -25,10 +25,12 @@ internal static class PlacedColour
     private static readonly WeakReference<BlockPlacerEntityComponent?> Placer = new(null); // the one that holds a block now; a world that was left must not live on by it
     private static bool _picked, _loading, _building;
 
-    private static void Taken(BlockPlacerEntityComponent __instance)
+    /// <summary>A block is taken in hand, or another size of the one that is held (the game keeps its tile until the player lets go of it).</summary>
+    private static void Taken(BlockPlacerEntityComponent __instance, object tile, object? ____selectedBlockToolbarTile)
     {
         Placer.SetTarget(__instance);
-        _picked = false;
+        if (!ReferenceEquals(tile, ____selectedBlockToolbarTile))
+            _picked = false;
     }
 
     /// <summary>The game loads the block anew by itself once another colour is picked.</summary>

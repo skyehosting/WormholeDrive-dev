@@ -90,7 +90,7 @@ public class DriveSizeTests
     public void The_small_drive_has_limits_of_its_own()
     {
         WormholeConfig rules = new WormholeConfig().Sane(), small = rules.For(DriveSize.Small);
-        Assert.Equal((500, 8, 100), (small.Drive.MaxKm, small.Drive.ChargeMW, small.MaxMouthMetres));
+        Assert.Equal((500, 12, 100), (small.Drive.MaxKm, small.Drive.ChargeMW, small.MaxMouthMetres));
         Assert.True(new PowerPrice(small).ToOpen(500, 50) < new PowerPrice(rules.For(DriveSize.Large)).ToOpen(500, 50));
         Assert.Equal(new PowerPrice(rules).ToOpenGate(500, 50), new PowerPrice(small).ToOpenGate(500, 50)); // (a gate costs what it costs)
         Assert.True(new PowerPrice(small).Capacity(new PowerPrice(small).ToOpen(500, 100)) >= new PowerPrice(small).ToOpen(500, 100));
@@ -105,7 +105,7 @@ public class DriveSizeTests
         Assert.Equal((700, 0.1, 0.8), (drive.Drive.MaxKm, drive.Drive.ChargeMW, drive.Drive.CapacitorMWh)); // (what isn't in the file is as the mod has it, what is too small as small as it goes)
         Assert.Equal((33, 1875), (rules.For(DriveSize.PrototechIndustrial).Drive.CoolingPerSecond, rules.For(DriveSize.PrototechIndustrial).Drive.MaxKm));
         Assert.Equal(new WormholeConfig().PerformanceDrive, WormholeConfig.Parse("""{ "PerformanceDrive": null }""").PerformanceDrive);
-        Assert.Equal((300, 18), WormholeConfig.Parse("""{ "IndustrialDrive": { "MaxKm": 300 } }""").For(DriveSize.Industrial) is var industrial ? (industrial.Drive.MaxKm, industrial.Drive.ChargeMW) : default);
+        Assert.Equal((300, 20), WormholeConfig.Parse("""{ "IndustrialDrive": { "MaxKm": 300 } }""").For(DriveSize.Industrial) is var industrial ? (industrial.Drive.MaxKm, industrial.Drive.ChargeMW) : default);
         Assert.Equal(rules.IndustrialDrive, WormholeConfig.Parse(rules.ToJson()).IndustrialDrive);
     }
 

@@ -17,10 +17,12 @@ public readonly record struct DriveLight(Lamp Lamp, int Full, int Km)
 {
     /// <summary>The lights round its mirror.</summary>
     public const int Steps = 40;
+    /// <summary>As much as there is room for in the number the shader is told; a drive can't be set to go further than 100,000 km (<see cref="WormholeConfig.Sane"/>).</summary>
+    public const int MostKm = 131_071;
 
     public static DriveLight Of(DriveStands now, double km)
     {
-        int far = (int)Math.Clamp(Math.Round(double.IsFinite(km) ? km : 0), 0, 16_383);
+        int far = (int)Math.Clamp(Math.Round(double.IsFinite(km) ? km : 0), 0, MostKm);
         if (!now.On)
             return new DriveLight(Lamp.Off, 0, far);
         if (now.Busy)
@@ -34,5 +36,5 @@ public readonly record struct DriveLight(Lamp Lamp, int Full, int Km)
     /// All of it in one number, as the shader reads it (DriveLight.hlsl, Read). It takes the place of the number that turns the picture on a
     /// panel of the game's, which goes by 1, 2 and 3: the highest bit in use is always set, so that it is never one of those.
     /// </summary>
-    public int Told(bool onGlass) => (int)Lamp & 3 | Math.Clamp(Full, 0, Steps) << 2 | Math.Clamp(Km, 0, 16_383) << 8 | (onGlass ? 1 << 22 : 0) | 1 << 24;
+    public int Told(bool onGlass) => (int)Lamp & 3 | Math.Clamp(Full, 0, Steps) << 2 | Math.Clamp(Km, 0, MostKm) << 8 | (onGlass ? 1 << 25 : 0) | 1 << 26;
 }

@@ -52,7 +52,7 @@ struct Told
 Told Read(uint n)
 {
     Told t;
-    t.Lamp = n & 3u; t.Full = ((n >> 2) & 63u) / 40.0f; t.Km = (n >> 8) & 16383u; t.OnGlass = ((n >> 22) & 1u) != 0u;
+    t.Lamp = n & 3u; t.Full = ((n >> 2) & 63u) / 40.0f; t.Km = (n >> 8) & 131071u; t.OnGlass = ((n >> 25) & 1u) != 0u;
     return t;
 }
 
@@ -108,7 +108,7 @@ float2 LensLean(float3 look, float3 normal, float4 tangent)
 // How bright the range is written here. p: from the middle of the line, right and up, in pixels of the sheet.
 float Letters(LCDMaterial material, uint km, float2 p, float lod)
 {
-    uint count = km > 9999u ? 5u : km > 999u ? 4u : km > 99u ? 3u : km > 9u ? 2u : 1u;
+    uint count = km > 99999u ? 6u : km > 9999u ? 5u : km > 999u ? 4u : km > 99u ? 3u : km > 9u ? 2u : 1u;
     const float step = 52.0f, unit = 144.0f;
     float wide = count * step + unit, x = p.x + wide * 0.5f, y = FIGURE.y * 0.5f - p.y;
     if (x < 0.0f || x >= wide || y < 1.0f || y >= FIGURE.y - 1.0f) return 0.0f;

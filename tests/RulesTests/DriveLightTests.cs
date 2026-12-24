@@ -26,7 +26,7 @@ public class DriveLightTests
     }
 
     [Theory]
-    [InlineData(Lamp.Off, 0, 0, false), InlineData(Lamp.Recharging, 40, 16_383, true), InlineData(Lamp.Ready, 40, 500, true), InlineData(Lamp.Active, 13, 1_250, false)]
+    [InlineData(Lamp.Off, 0, 0, false), InlineData(Lamp.Recharging, 40, 131_071, true), InlineData(Lamp.Ready, 40, 100_000, true), InlineData(Lamp.Ready, 40, 500, true), InlineData(Lamp.Active, 13, 1_250, false)]
     public void It_goes_to_the_shader_in_one_number_that_turns_no_picture(Lamp lamp, int full, int km, bool onGlass)
     {
         int told = new DriveLight(lamp, full, km).Told(onGlass);
@@ -34,8 +34,8 @@ public class DriveLightTests
         // As DriveLight.hlsl, Read, takes it apart.
         Assert.Equal((int)lamp, told & 3);
         Assert.Equal(full, told >> 2 & 63);
-        Assert.Equal(km, told >> 8 & 16383);
-        Assert.Equal(onGlass, (told >> 22 & 1) != 0);
+        Assert.Equal(km, told >> 8 & 131071);
+        Assert.Equal(onGlass, (told >> 25 & 1) != 0);
     }
 
     [Fact]
