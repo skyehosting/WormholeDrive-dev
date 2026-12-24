@@ -547,6 +547,8 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                     Finish(trip, now);
                     return;
                 }
+                if (move.Landed != null)
+                    PassOut(trip, now); // (what it was given as the move was queued has long run out)
             }
             if (move.Landed is { } landed)
             {
@@ -936,16 +938,18 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             exit.Queue(session, trip.Group, from, to, stands ? Vector3.Zero : velocity, adrift);
             trip.Crossing = exit;
         }
-        // In the same moment: a single step of the world in there as something solid would cost it most of its speed.
-        if (trip.ExitMouth is { } through && Emerges(trip))
-            untouched.Let(through.Key, trip.Group.Members, now);
-        else
-            // Out anywhere else (steered out, thrown out of the dark passage, rescued): where no room was found it may stand in rock
-            // or a ship. It passes through it until it is clear, as out of a mouth, never shoved out of it by the game.
-            untouched.Let(TransitLanes.PassageOf(trip.Lane), trip.Group.Members, now);
+        PassOut(trip, now); // (in the same moment: a single step of the world in there as something solid would cost it most of its speed)
         if (trip.Crossing == null)
             Landed(trip, rules, now, here, axis, shift, centre, velocity, adrift);
     }
+
+    /// <summary>
+    /// Those who come out touch nothing as they are put down: out of an opening, nor anywhere else (steered out, thrown out of the dark
+    /// passage, rescued). Where no room was found they may stand in rock or a ship, and pass through it until they are clear, never
+    /// shoved out of it by the game.
+    /// </summary>
+    private void PassOut(Trip trip, double now) =>
+        untouched.Let(trip.ExitMouth is { } through && Emerges(trip) ? through.Key : TransitLanes.PassageOf(trip.Lane), trip.Group.Members, now);
 
     /// <summary>Whether a ship with others docked to it stands still for a moment as it comes out: only where <see cref="Coast"/> then sets it off.</summary>
     private static bool Stands(Trip trip, WormholeConfig rules) => !trip.Wreck &&
