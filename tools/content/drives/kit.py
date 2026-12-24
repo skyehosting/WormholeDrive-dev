@@ -290,17 +290,17 @@ def hex_bolt(a, b, n, r=0.018, level=0, sunk=False, material=STEEL):
 
 
 # ---------------------------------------------------------------- the lens
-def lens(r, level=0, rim=PEARL, throat=0.16, petals=0, opened=0.75, bulge=0.30, ring=1.26, hologram=None):
-    """The mouth, looking to +n, the front of its rim at n = 0; r: radius of the glass. The rim reaches ring * r. hologram "500", "2000", "5000": the range drawn in light on the inside of the glass; "-500" the other way up, for lenses placed with on("-z")."""
+def lens(r, level=0, rim=PEARL, throat=0.16, petals=0, opened=0.75, bulge=0.30, ring=1.26, hologram=None, steps=None):
+    """The mouth, looking to +n, the front of its rim at n = 0; r: radius of the glass. steps: its sides, if not as many as anything round. The rim reaches ring * r. hologram "500", "2000", "5000": the range drawn in light on the inside of the glass; "-500" the other way up, for lenses placed with on("-z")."""
     k = r; q = [(k * 1.0, -throat), (k * ring, -throat), (k * ring, -k * .030), (k * (ring - .008), -k * .010), (k * (ring - .024), 0), (k * (ring - .105), 0), (k * (ring - .118), -k * .006), (k * 1.040, -k * .082), (k * 1.030, -k * .098), (k * 1.0, -k * .10)]   # a flat face with a hard rim, then a cone down to the glass
-    out = [turned(q, rim, level)]; out.append(turned([(k * .930, -throat), (k * 1.004, -throat), (k * 1.004, -k * .08), (k * .97, -k * .085), (k * .960, -k * .12), (k * .945, -k * .125), (k * .940, -k * .235), (k * .930, -k * .235)], BLACK, level))
-    out.append(turned([(k * .986, -k * .095), (k * 1.003, -k * .095), (k * 1.003, -k * .078), (k * .986, -k * .083)], RING, level, kind="Hide"))
+    out = [turned(q, rim, level, steps=steps)]; out.append(turned([(k * .930, -throat), (k * 1.004, -throat), (k * 1.004, -k * .08), (k * .97, -k * .085), (k * .960, -k * .12), (k * .945, -k * .125), (k * .940, -k * .235), (k * .930, -k * .235)], BLACK, level, steps=steps))
+    out.append(turned([(k * .986, -k * .095), (k * 1.003, -k * .095), (k * 1.003, -k * .078), (k * .986, -k * .083)], RING, level, kind="Hide", steps=steps))
     if level <= 1 and petals:
         inner = k * (.45 + .40 * opened)
         for i in range(petals):
             t, w = math.radians(360 / petals * i), math.radians(360 / petals); z = -k * .19; c = [(k * .93, t), (k * .93, t + w * 1.02), (inner, t + w * 1.75), (inner * .985, t + w * .85)]; lift = (0, .008, .008, 0)
             out.append(Solid([(x * math.cos(g), x * math.sin(g), z + l + d) for d in (-.006, 0) for (x, g), l in zip(c, lift)], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], BRUSHED, "Hide"))
-    n = STEPS[min(level, 3)]; out.append(Solid([(0, 0, -k * .24)] + [(k * .95 * math.cos(2 * math.pi * i / n), k * .95 * math.sin(2 * math.pi * i / n), -k * .24) for i in range(n)], [(0, i + 1, (i + 1) % n + 1) for i in range(n)], VORTEX, "Hide", [((0, 0), *((math.cos(2 * math.pi * j / n), math.sin(2 * math.pi * j / n)) for j in (i, i + 1))) for i in range(n)]))
+    n = steps or STEPS[min(level, 3)]; out.append(Solid([(0, 0, -k * .24)] + [(k * .95 * math.cos(2 * math.pi * i / n), k * .95 * math.sin(2 * math.pi * i / n), -k * .24) for i in range(n)], [(0, i + 1, (i + 1) % n + 1) for i in range(n)], VORTEX, "Hide", [((0, 0), *((math.cos(2 * math.pi * j / n), math.sin(2 * math.pi * j / n)) for j in (i, i + 1))) for i in range(n)]))
     if level == 0:
         R = (k * k + (bulge * k) ** 2) / (2 * bulge * k); top = math.asin(min(1, k * .99 / R)); prof = [(R * math.sin(top * i / 6), R * math.cos(top * i / 6) - R + bulge * k - k * .10) for i in range(7)]; verts = [(x * math.cos(2 * math.pi * j / n), x * math.sin(2 * math.pi * j / n), z) for x, z in prof[1:] for j in range(n)] + [(0, 0, prof[0][1])]; f = [(i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n) for i in range(len(prof) - 2) for j in range(n)] + [(len(verts) - 1, j, (j + 1) % n) for j in range(n)]
         out.append(Solid(verts, f, GLASS, "Hide"))

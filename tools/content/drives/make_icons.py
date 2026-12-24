@@ -14,7 +14,7 @@ from line_up import DRIVES
 surfaces, out, *only = sys.argv[sys.argv.index("--") + 1:]
 with open(os.path.join(surfaces, "ids.json"), encoding="utf-8") as f:
     ids = json.load(f)
-ids["VesperLight"] = ids["VesperLightReady"]; look = GameLook(surfaces)
+ids["VesperLight"] = ids["VesperLightReady"]
 VIEW = (-1.18, .98, -2.05)      # as in the designs' own pictures
 
 
@@ -23,7 +23,7 @@ def aim(thing, at):
 
 
 def draw(drive):
-    mesh.clear(); mesh.make_object("drive", drive.solids(0) + drive.resting(0)); o = bpy.data.objects["drive"]
+    mesh.clear(); look = GameLook(surfaces); mesh.make_object("drive", drive.solids(0) + drive.resting(0)); o = bpy.data.objects["drive"]
     for slot in o.material_slots:
         slot.material = look.material(ids[slot.material.name])
     k = max(drive.size)

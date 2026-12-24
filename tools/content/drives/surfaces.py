@@ -1,47 +1,16 @@
 """Our own surfaces as the game reads them: for each a material (.def) and its three textures (colour and metal, normal and
 roughness, extensions), written into the content project's source for Keen's builder to pack.
 
-What has no picture of its own is a plain number in the texture's recipe. The game's surfaces are used by their ids (STOCK)."""
+What has no picture of its own is a plain number in the texture's recipe."""
 import os
-from dataclasses import dataclass
 import numpy as np
 from PIL import Image
 from light_sheet import LightSheet
+from paints import PAINTS, STOCK
 
 PBR, STICKER = "28b46a4e-18ee-459f-a3b1-f268e7a20801", "e9645a16-2913-4c3a-a4be-b4caba113cd7"  # the game's ways to draw: solid; see-through where the picture is
 COLOUR, NORMAL, EXTRA, CUT_EXTRA = "b8c12ad6-a10b-4fdb-bbc0-8f2d655380f0", "91156de7-286c-4574-8b47-7ef12981f5a6", "aa524acf-9017-43ff-a5d8-48fcbc48cade", "b3ed5977-9015-4325-91a2-a5ef984e5cb9"
-STOCK = {
-    "MetalDull": "0e9e7d42-9533-47ed-b814-cf4be55b6aa8", "BrushedMetal": "0c3be477-8bff-4e2c-8a0e-d7d842905ae9", "Chrome": "3312f76c-b118-4616-bd95-adfb9b59a996",
-    "Copper": "87b4f3bd-8eb2-4a46-bf00-4662bed27260", "Rubber": "ea603341-6e46-42f7-afae-ce60b8848ec5", "ConveyorsAtlas": "3020a2ff-e3b5-4990-8f96-6da1338c3de2", "PaintedMetalYellow": "d74fe97a-dbf1-4b0f-8e1b-90f6fa3b1b27", "ClearGlass": "30072ea8-c740-4a4c-8c5c-1276d102d939",
-    "EmissiveGreen": "78f2cbaa-112e-4068-99e7-c146d4da58f2", "EmissiveWhite": "8ffced10-c911-4a5a-921f-075ee31ca2cc", "PaintedMetalColorable": "be89c5c3-25ce-42e9-93f9-72ba32c3d8a7",
-    "FracturedMaterial01": "0f2772fd-72d6-4ee9-9211-38d1781ba8b9"}
-
-
-@dataclass(frozen=True)
-class Paint:
-    """colour as light is reckoned with (not as a screen shows it); coat: how much clear lacquer lies on it, how smooth that is."""
-    colour: tuple
-    rough: float
-    metal: float = 0.0
-    grain: str = "paint_normal"
-    depth: float = 0.30              # of the grain
-    coat: tuple = (0.0, 0.3)
-    uneven: bool = True              # tone and shine vary a little over it, as on sprayed paint
-
-    def shine(self):
-        """The game's surfaces have no lacquer: it is reckoned into the roughness."""
-        return self.rough - self.coat[0] * 0.5 * (self.rough - self.coat[1])
-
-
-# The numbers are the designs' own (their showroom pictures); a darker twin for worn edges comes with the drives that have them.
-PAINTS = {
-    "VesperGrey": Paint((.245, .238, .220), .45, coat=(.25, .22)), "VesperPearl": Paint((.82, .815, .79), .30, coat=(.7, .08)),
-    "VesperBlack": Paint((.017, .018, .020), .36, coat=(.8, .10)), "VesperOrange": Paint((.70, .165, .012), .40, coat=(.5, .14)),
-    "VesperIron": Paint((.026, .026, .027), .48, grain="cast_grain", depth=.55),
-    "VesperGreyRub": Paint((.43, .42, .395), .40, metal=.25, uneven=False),
-    "VesperPlastic": Paint((.78, .775, .75), .46, grain="plastic_grain", depth=.35, uneven=False),
-    "VesperPlasticDark": Paint((.024, .025, .028), .38, grain="plastic_grain", depth=.35, uneven=False)}
-STATES = {"Off": (0, 0, 0), "Ready": (.05, .36, 1), "Active": (1, .26, .02), "Recharging": (1, .03, .015)}
+STATES = {"Off": (0, 0, 0), "Ready": (.05, .36, 1), "Active": (1, .30, .03), "Recharging": (1, .03, .015)}
 LIGHT, GLOW = "VesperLight", 40    # all that glows in the colour of the drive's state; how strong (the game's own lamps are 80, its text screens 10)
 
 
@@ -57,6 +26,7 @@ class SurfaceFolder:
         self.files, self.parts, self.ids = files, parts, dict(STOCK)   # files: writes assets into one folder; parts: the pictures textures.py drew
         for name, paint in PAINTS.items():
             self._paint(name, paint)
+        self._blades()
         self._labels()
         self._lights()
 
@@ -91,11 +61,21 @@ class SurfaceFolder:
         return self._extra
 
     def _paint(self, name, p, size=512):
-        even = np.ones((size, size)); tone = self._picture("paint_tone", size) if p.uneven else even
-        rough = self._picture("paint_rough", size) - .40 if p.uneven else even * 0
+        even = np.ones((size, size)); colour = np.array(p.colour) * (self._picture("paint_tone", size) if p.uneven else even)[..., None]
+        rough = (self._picture("paint_rough", size) - .40 if p.uneven else even * 0) + p.shine()
+        if p.worn:
+            colour, metal, rubbed = self._rubbed(p, colour, self._picture("edge_wear", size))
+            self._material(name, self._colour(name, to_screen(colour), self._save(name + "_metal", metal)), self._normal(name, self._flat(size), self._save(name + "_roughness", rough - rubbed)), self._plain_extra()); return
         n = self._picture(p.grain, size)[..., :3] * 2 - 1; n[..., :2] *= p.depth; n /= np.linalg.norm(n, axis=-1, keepdims=True)
-        self._material(name, self._colour(name, to_screen(np.array(p.colour) * tone[..., None]), p.metal),
-                       self._normal(name, self._save(name + "_normal", n * .5 + .5), self._save(name + "_roughness", rough + p.shine())), self._plain_extra())
+        self._material(name, self._colour(name, to_screen(colour), p.metal),
+                       self._normal(name, self._save(name + "_normal", n * .5 + .5), self._save(name + "_roughness", rough)), self._plain_extra())
+
+    @staticmethod
+    def _rubbed(paint, colour, wear):
+        """An edge: lighter paint, a rim of dark primer, bare metal where it is rubbed most. Colour, metal, and how much smoother it is."""
+        bare, much = paint.worn; keep = (wear * much)[..., None]; lighter = np.minimum(1, colour * 1.12 + .004)
+        primed = lighter + (np.array((.030, .029, .028)) - lighter) * np.minimum(keep * 5, 1); shown = np.clip((keep - .28) * 3, 0, 1)
+        return primed + (bare * np.array((1, .985, .96)) - primed) * shown, np.maximum(paint.metal, keep[..., 0] * .8), keep[..., 0] * .06
 
     def _labels(self):
         """Labels, screws, stripes and vents, all on one sheet: cut out along their edge."""
@@ -109,9 +89,14 @@ class SurfaceFolder:
         if picture.material not in self.ids:
             name, seen = picture.material, picture.picture({n: p.colour for n, p in PAINTS.items()}); self._material(name, self._colour(name, to_screen(seen), 0), self._normal(name, self._flat(), .5), self._plain_extra())
 
-    def _flat(self):
-        """The surface of what is smooth."""
-        flat = np.full((4, 4, 3), .5); flat[..., 2] = 1; return self._save("Plain_normal", flat)
+    def _flat(self, size=4):
+        """The surface of what is smooth, as large as the picture it is put together with: Keen's builder wants them alike."""
+        flat = np.full((size, size, 3), .5); flat[..., 2] = 1; return self._save(f"Plain_normal{size}", flat)
+
+    def _blades(self):
+        """The Military's blast blades: brushed steel in four tones, tinted by the heat (blade_picture.py)."""
+        name, size = "VesperBlade", 1024
+        self._material(name, self._colour(name, self._picture("blade_colour", size), .85), self._normal(name, self._flat(size), self._save(name + "_roughness", self._picture("blade_rough", size))), self._plain_extra())
 
     def _lights(self):
         """One material per state of the drive, for lens, light rings and displays together (light_sheet.py). The models wear the dark one.

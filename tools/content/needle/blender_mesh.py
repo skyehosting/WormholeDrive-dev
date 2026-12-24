@@ -5,7 +5,7 @@ import numpy as np
 
 # How often a material's picture repeats per metre; glowing ones have one plain spot that is used for everything.
 PER_METRE = {"Chrome": 0.35, "GratingMetallic": 1.0}
-def per_metre(m): return 4.0 if m.startswith("VesperPlastic") else 1.1 if m.startswith("Vesper") and m.endswith("Edge") else 2.0 if m in ("VesperIron", "VesperGunmetal") else 0.8 if m.startswith("Vesper") else PER_METRE.get(m, 0.45)
+def per_metre(m): return 4.0 if m.startswith("VesperPlastic") else 1.1 if m.startswith("Vesper") and m.endswith("Edge") else 2.0 if m in ("VesperIron", "VesperGunmetal", "VesperFrame") else 0.8 if m.startswith("Vesper") else PER_METRE.get(m, 0.45)
 GLOW_SPOT = (0.54, 0.54)
 SOFT_ANGLE = math.cos(math.radians(50))  # edges flatter than this are shaded round
 

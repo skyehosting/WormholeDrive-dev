@@ -1,4 +1,5 @@
 """Everything the game needs to know of one of our drives as a block: definitions, tile in the build menu, compositions, prefabs."""
+import math
 from definitions import CATEGORIES, CB, SLOT_BLOCK, SLOT_BREAK, SLOT_MODEL, TERMINAL, BuildStages, G, base, dummy
 
 CONVEYORS = "Game2:Keen.Game2.Simulation.WorldObjects.CubeBlocks.ResourceDistribution.Conveyors.ConveyorComponent"
@@ -8,7 +9,7 @@ MIDDLE, INSIDE = 0.125, 0.02                        # a block's middle in cells'
 SMALL, LARGE = (.5, .5, .05), (1.5, 1.5, .05)
 HALF = .5 ** .5
 FACING = {"-z": (0, 0, 0, 1), "+z": (0, 1, 0, 0), "-x": (0, HALF, 0, HALF), "+x": (0, -HALF, 0, HALF), "+y": (HALF, 0, 0, HALF), "-y": (-HALF, 0, 0, HALF)}
-SKIN = {"VesperGrey", "VesperPearl", "VesperBlack", "VesperOrange", "VesperPlastic", "VesperPlasticDark"}   # bare metal until the drive is built
+SKIN = {"VesperGrey", "VesperPearl", "VesperBlack", "VesperOrange", "VesperOrangeEdge", "VesperPlastic", "VesperPlasticDark", "VesperOlive", "VesperOliveEdge"}   # bare metal until the drive is built
 
 
 class DriveBlock:
@@ -22,18 +23,22 @@ class DriveBlock:
     def kind(self): return G(self.name + "_BlockKind")
 
     def _moving_parts(self):
-        for part, (axis, speed) in self._drive.speeds.items():
-            self._defs.write(f"{self.name}_{part}_DummyType", "VRage:Keen.VRage.Core.Model.DummyTypeDefinitionObjectBuilder", {})
-            self._defs.moving_part(f"{self.name}_{part}", self._files.moving(part), ("InfiniteRotationAnimation", {"RotationAxis": dict(zip("XYZ", axis)), "AngularSpeed": speed, "AngularSpeedup": 15, "AngularSlowdown": 10, "VariableAngularInterpolatedSpeed": 360}))
+        models = {name: self._files.moving(name) for name in self._drive.models()}
+        def write(part): return self._defs.moving_part(f"{self.name}_{part.name}", models[part.model], part.movement, write(part.rider) if part.rider else None)
+        for part in self._drive.moving:
+            self._defs.write(f"{self.name}_{part.name}_DummyType", "VRage:Keen.VRage.Core.Model.DummyTypeDefinitionObjectBuilder", {}); write(part)
         self._defs.write(self.name + "_ConditionalSubParts", "Game2:Keen.Game2.Client.WorldObjects.CubeBlocks.Effects.ConditionalSubPartsDefinitionObjectBuilder", {
-            "SubParts": {G(f"{self.name}_{part}_DummyType"): G(f"{self.name}_{part}") for part in self._drive.speeds},
+            "SubParts": {G(f"{self.name}_{p.name}_DummyType"): G(f"{self.name}_{p.name}") for p in self._drive.moving},
             "MeshPartsToHideWhenActive": [{"Key": G("hide" + n), "Value": n} for n in self._files.resting]})
 
     def _dummies(self):
-        middle = (MIDDLE,) * 3; out = [dummy(part, G(f"{self.name}_{part}_DummyType"), middle) for part in self._drive.speeds]
+        middle = (MIDDLE,) * 3; out = [dummy(p.name + (str(i) if i else ""), G(f"{self.name}_{p.name}_DummyType"), tuple(MIDDLE + v + b for v, b in zip(at.at, p.begins)), q=self._turned(at.turned)) for p in self._drive.moving for i, at in enumerate(p.places)]
         out += [dummy(n, kind, middle) for n, kind in (("Particles", "e9f28118-a0cf-4c6c-b6ad-2e0719e6cf5a"), ("ConstructionParticles", "82c73d56-c77f-4ba7-a0a5-7f1438dd576b"), ("ExplosionCentre", "71e91ef6-11a4-4ba2-b034-9c8f77bee482"))]
         out += [dummy(n, TERMINAL, tuple(MIDDLE + v for v in p["at"]), p["size"]) for n, p in sorted(self._drive.terminals().items())]
         return out + [self._port(p) for p in self._drive.ports]
+
+    @staticmethod
+    def _turned(degrees): return 0, 0, math.sin(math.radians(degrees / 2)), math.cos(math.radians(degrees / 2))
 
     def _port(self, port):
         at = self._drive.port_place(port); way = "xyz".index(port.side[1]); sign = 1 if port.side[0] == "+" else -1

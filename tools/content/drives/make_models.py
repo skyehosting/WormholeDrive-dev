@@ -24,8 +24,8 @@ def make(drive):
         rest = drive.resting(level)
         files.save(drive.name + "_Broken", level, broken.in_pieces(drive.solids(level), wounds=level < 2) + rest, grouped=True)
         files.save(drive.name + "_Dented", level, dented + [s.of_piece("Moving") for s in rest], grouped=True)
-    for name in drive.moving():
-        for level in range(3):
+    for name in drive.models():
+        for level in range(drive.part_levels(name)):
             files.save(f"{drive.name}_{name}", level, drive.part(name, level))
     about[drive.name] = {"terminals": drive.terminals()}
 

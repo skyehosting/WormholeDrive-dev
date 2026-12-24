@@ -17,7 +17,7 @@ class DriveFiles(ModelFolder):
         self._drive, self._meshes = drive, meshes; box = [("Whole", drive.pieces.whole())] + drive.pieces.mount_helpers(drive.mounts)
         write_collision(os.path.join(made, drive.name + "_Whole_Collision.gltf"), box); write_collision(os.path.join(made, drive.name + "_Broken_Collision.gltf"), drive.pieces.bodies())
         self.whole, self.dented, self.broken = self._look("Whole", "Whole"), self._look("Dented", "Whole"), self._look("Broken", "Broken")
-        self.parts = self._parts("Broken"); moving = tuple(drive.pieces.moved)
+        self.parts = self._parts("Broken"); moving = tuple(drive.pieces.moved.values())
         self.resting = [p for p in self.parts if p.startswith(moving)] + [p for p in self._parts("Dented") if p.startswith("Moving")]   # stand where they are while the moving ones are away
 
     def _look(self, look, solid):

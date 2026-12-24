@@ -5,6 +5,7 @@ import random
 import bmesh
 import numpy as np
 from mathutils import Vector, noise
+from drive_model import LIGHT
 from kit import Cast
 
 TORN = "FracturedMaterial01"
@@ -79,10 +80,10 @@ class Breakage:
         return work.back()
 
     def dented(self, solids, depth):
-        """Pushed about by hits, never outside the block. Small things move as a whole, so that what lies on them stays on them."""
+        """Pushed about by hits, never outside the block. Small things, and glass that is lit from behind, move as a whole, so that what lies on them stays on them."""
         out = []
         for s in solids:
-            large = (s.verts.max(0) - s.verts.min(0)).max() > self._edge.max() * .5
+            large = (s.verts.max(0) - s.verts.min(0)).max() > self._edge.max() * .5 and set(getattr(s, "mats", None) or [s.material]) != {LIGHT}
             push = np.array([noise.noise_vector(Vector(v) * 2.2) for v in s.verts]) if large else np.array(noise.noise_vector(Vector(s.middle()) * 2.2))
             out.append(Cast(np.clip(s.verts + push * depth, -self._edge, self._edge), s.faces, getattr(s, "mats", None) or [s.material] * len(s.faces), s.kind, s.uv, s.section, s.piece))
         return out

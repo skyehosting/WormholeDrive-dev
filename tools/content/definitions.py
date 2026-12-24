@@ -87,15 +87,16 @@ class DefinitionFolder:
             json.dump(value, f, indent=2)
 
     def moving_part(self, name, model, anim, child=None):
-        """A part the game moves by itself while the drive works: model, movement, composition and prefab. child: a prefab that rides on it."""
+        """A part the game moves by itself while the drive works: model, movement (None: it only hangs there), composition and prefab. child: a prefab that rides on it."""
         self.write(name + "_Model", "VRage:Keen.VRage.Game.Components.Models.ModelComponentDefinitionObjectBuilder", {"Model": model, "Dummies": [], "SubpartColliderOffset": dict(X=0, Y=0, Z=0)})
-        self.write(name + "_Movement", ANIMATION + anim[0] + "DefinitionObjectBuilder", anim[1])
+        if anim: self.write(name + "_Movement", ANIMATION + anim[0] + "DefinitionObjectBuilder", anim[1])
         v = base("1297bc6b-92aa-430a-b702-195393d7f84e"); slots = unq(v["TagSlots"]); mover = G("slotMovement")
         for e in v["Components"]:
             if e["Key"] == slots["ModelComponent"]: e["Value"]["Definition"] = G(name + "_Model")
-        v["Components"].append({"Key": mover, "Value": {"Definition": G(name + "_Movement"), "Type": ANIMATION + anim[0] + "Component"}}); slots["RigidAnimationComponent"] = mover
+        if anim: v["Components"].append({"Key": mover, "Value": {"Definition": G(name + "_Movement"), "Type": ANIMATION + anim[0] + "Component"}}); slots["RigidAnimationComponent"] = mover
         v["TagSlots"] = tags(slots); self.write(name + "_Composite", COMPOSITE, v)
-        p = base("107bcdfc-f977-4486-b14a-6acb61fe0f03"); p["_entity"]["Definition"] = G(name + "_Composite"); p["_entity"]["ObjectBuilders"].append({"Key": mover, "Value": None})
+        p = base("107bcdfc-f977-4486-b14a-6acb61fe0f03"); p["_entity"]["Definition"] = G(name + "_Composite")
+        if anim: p["_entity"]["ObjectBuilders"].append({"Key": mover, "Value": None})
         if child:
             inside = next(o["Value"] for o in p["_entity"]["ObjectBuilders"] if o["Key"] == slots["HierarchyComponent"])
             inside["Children"] = [{"Key": G(name + "child"), "Value": {"$ObjectId": 0, **child["_entity"], "DebugName": "Rotor"}}]
