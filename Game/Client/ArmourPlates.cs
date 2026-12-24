@@ -1,6 +1,5 @@
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
-using Keen.VRage.Core.Game.Data;
 using Keen.VRage.DCS.Components;
 using Keen.VRage.Game.Components.Models;
 using WormholeDrive.Game.Effects;
@@ -54,6 +53,6 @@ internal sealed class ArmourPlates(Entity block, double length)
             _plates.Remove(gone);
         foreach (Entity part in block.TryGetDirectChilds())
             if (!_plates.ContainsKey(part) && part.TryGet<ModelComponent>() is { } model && PlateTable.Ways.TryGetValue(model.Definition.Guid, out PlateWay way))
-                _plates[part] = (part.Data.GetRelativeTransform(), way);
+                _plates[part] = (HungPart.OnBlock(part.Data), way);
     }
 }

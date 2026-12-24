@@ -55,7 +55,7 @@ awk '/ compiled, 0 failed/ {good++; done += $1} /^part .* out of / {all = $NF} E
 # Nothing is released with a hook that doesn't fit the game.
 sed -n 's/^INSIDE|//p' obj/patchcheck.txt   # (what Keen changed inside the methods we use: to be looked at, it stops nothing)
 tail -1 obj/patchcheck.txt; grep -q "ALL CHECKS PASSED" obj/patchcheck.txt || { grep -E "OFF|FAIL|on=False" obj/patchcheck.txt | head; echo "NOT RELEASED"; exit 1; }
-grep -E "G MENU|BLASTS|DRIVE OK|BLUEPRINT OK|BLOCK SAFE|PORT OK|MIRROR OK|DISPLAY OK|MOVING OK|COLOUR OK|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
+grep -E "G MENU|BLASTS|DRIVE OK|BLUEPRINT OK|BLOCK SAFE|PORT OK|MIRROR OK|DISPLAY OK|MOVING OK|HUNG OK|COLOUR OK|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
 # So many drives, ports (each on the server and in the player's game) and mirrors we have (tools/contentcheck/OurDrives.cs): every one of them has to come through.
 read -r DRIVES PORTS MIRRORS MOVING < <(sed -n 's/^OURS //p' obj/contentcheck-shown.txt)
 all() { [ "${2:-0}" -gt 0 ] && [ "$(grep -c "^$1" obj/contentcheck-shown.txt)" = "$2" ] || { echo "NOT RELEASED: $3"; exit 1; }; }
@@ -68,6 +68,7 @@ all "PORT OK" "$PORTS" "a drive's conveyor port doesn't fit the game's (tools/co
 all "MIRROR OK" "$MIRRORS" "a drive's mirror lies wrong (tools/contentcheck/MirrorProbe.cs)"
 all "DISPLAY OK" "$MIRRORS" "a display of a drive is aslant or seen through a bent pane (tools/contentcheck/DisplayProbe.cs)"
 all "MOVING OK" "$MOVING" "a part of a drive doesn't move, hangs wrong or doesn't take paint (tools/contentcheck/MovingProbe.cs)"
+grep -q "^HUNG OK" obj/contentcheck-shown.txt || { echo "NOT RELEASED: a part the plugin moves leaves its drive (tools/contentcheck/HungProbe.cs)"; exit 1; }
 all "COLOUR OK" "$((DRIVES + 1))" "a drive is not placed in its own colour, or another block is (tools/contentcheck/PlacedColourProbe.cs)"
 ! grep -q "FAIL|" obj/contentcheck-shown.txt || { echo "NOT RELEASED: something of the content failed its check"; exit 1; }
 # The server's start command: the game's own plugin loader must find us through it.

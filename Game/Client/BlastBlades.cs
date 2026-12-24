@@ -1,6 +1,5 @@
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Components;
-using Keen.VRage.Core.Game.Data;
 using Keen.VRage.DCS.Components;
 using Keen.VRage.Game.Components.Models;
 using Keen.VRage.Library.Mathematics;
@@ -39,7 +38,7 @@ internal sealed class BlastBlades(Entity block, Lamp now)
         if (shut > 0 && !block.Gone())
             foreach (Entity part in block.TryGetDirectChilds())
                 if (!_open.ContainsKey(part) && part.TryGet<ModelComponent>() is { } model && Models.Contains(model.Definition.Guid))
-                    _open[part] = part.Data.GetRelativeTransform();
+                    _open[part] = HungPart.OnBlock(part.Data);
         foreach ((Entity blade, RelativeTransform open) in _open)
             if (!blade.Gone())
                 blade.Data.Set(new RelativeTransform(open.Position, open.Orientation * way));
