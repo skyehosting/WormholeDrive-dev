@@ -671,7 +671,7 @@ internal sealed class WormholeClient : IDisposable
         }
         if (news.Rules is { } rules)
         {
-            (ServerRules.ReplaceFastTravel, ServerRules.Untouched) = (rules.ReplaceFastTravel, rules.Untouched);
+            (ServerRules.ReplaceFastTravel, ServerRules.Gated, ServerRules.Untouched) = (rules.ReplaceFastTravel, rules.Gated, rules.Untouched);
             ServerRules.Web = rules.Web; // (the tunnel is made again with it: Tick)
             if (rules.Style != null)
                 ServerRules.Style = rules.Style;

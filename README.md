@@ -26,7 +26,7 @@ SE2 Online.
 - **On a station** a station drive holds a gate open to another station's drive for as long as both can power it.
 - **A prebuilt gate network** stands wormholes between NPC stations in neighbouring sectors, for everyone to use. It is on for
   whoever installs the mod now. A `config.json` from an older version has it off: set `StationGateNetwork` to true there.
-- It can replace the game's station-to-station fast travel.
+- It can replace the game's station-to-station fast travel. While the gate network stands, only between stations that have a gate.
 
 Built for game version **4.1.1.97**.
 

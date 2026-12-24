@@ -91,7 +91,7 @@ public static class SettingNotes
             ("StationGateMetres", "Width of these gates, in metres."),
             ("StationGateFromCentreMetres", "Distance of each gate from the middle of its station, in metres. 0 = just outside the station's shield."),
             ("StationGateMarginMetres", "Distance from the station's shield, in metres. Only used when the setting above is 0."),
-            ("ReplaceFastTravel", "true = turns off the game's own station fast travel.")),
+            ("ReplaceFastTravel", "true = turns off the game's own station fast travel. While StationGateNetwork is true, only between stations that have a gate: where none stands, fast travel stays.")),
         Group("Cooling", "A drive heats up when it opens a wormhole and for as long as it holds it. Ice or hydrogen keeps it cool.",
             ("Cooling", "What cools a drive: \"either\" (players choose in the panel), \"ice\", \"hydrogen\", or \"off\" for no heat at all."),
             ("StationCooling", "true = station drives built by players need cooling too, while their gate is open."),

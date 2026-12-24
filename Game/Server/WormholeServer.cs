@@ -107,10 +107,12 @@ internal sealed class WormholeServer
         _gatesAgain = new GateRebuild(_gates) { Tell = Tell };
         _blasts = new Blasts(session);
         _escorts = new Escorts(session, () => Rules, _news);
-        _stationGates = new StationGates(session, () => Rules)
+        ServerRules.Gated = null; // (of the world before this one)
+        _stationGates = new StationGates(session, () => Rules, _planets)
         {
             Open = (a, b, radius, km) => OpenStandingGate(a.Centre, a.Axis, b.Centre, b.Axis, radius, km),
-            Close = id => { if (_holes.FirstOrDefault(h => h.Id == id) is { } hole) Close(hole, "The station gate network was turned off."); },
+            Close = (id, why) => { if (_holes.FirstOrDefault(h => h.Id == id) is { } hole) Close(hole, why); },
+            Serves = links => { ServerRules.Gated = links; _news.ToAll(new News { Rules = RulesToTell() }); },
             Announce = WormholeDrive.WormholePlugin.Say,
         };
         _boarding = new Boarding(session, () => Rules, _news, _untouched) { ComingOut = mouth => _trips.ComingOut(mouth, _now) };
@@ -943,13 +945,20 @@ internal sealed class WormholeServer
         why = $"Linked to {target.Drive.Name}.";
     }
 
+    /// <summary>
+    /// Whether the server's own gates between NPC stations have a back, and flying in there leads into the dark passage: as every other
+    /// opening has it where the rules allow it at all (DarkPassage). To give these alone none, say false here; nothing else has to change.
+    /// </summary>
+    private const bool StationGatesHaveBacks = true;
+
     /// <summary>Stands a prebuilt station gate with no drive: two gate mouths that never close by themselves.</summary>
     private long OpenStandingGate(Vector3D aCentre, Vector3D aAxis, Vector3D bCentre, Vector3D bAxis, double radius, double km)
     {
         var hole = new Wormhole(_nextId++, null, null, km) { Standing = true };
         Broadcast(hole.Add(_nextId++, aCentre, aAxis, MouthCycle.Standard(radius, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Gate, _now));
         Broadcast(hole.Add(_nextId++, bCentre, bAxis, MouthCycle.Standard(radius, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Gate, _now));
-        AddBacks(hole);
+        if (StationGatesHaveBacks)
+            AddBacks(hole);
         _holes.Add(hole);
         return hole.Id;
     }
@@ -1274,7 +1283,7 @@ internal sealed class WormholeServer
     /// <summary>The rules the players' games need, and what they may ask for.</summary>
     private RulesNews RulesToTell() => new(Rules.ReplaceFastTravel)
     {
-        Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle, Knows = Knows().ToArray(),
+        Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle, Knows = Knows().ToArray(), Gated = ServerRules.Gated?.ToArray(),
     };
 
     /// <summary>What this server can be asked for, by the rules as they are now.</summary>
