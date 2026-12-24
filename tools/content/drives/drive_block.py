@@ -13,7 +13,7 @@ SKIN = {"VesperGrey", "VesperPearl", "VesperBlack", "VesperOrange", "VesperOrang
 
 
 class DriveBlock:
-    """Writes the definitions of one drive. order: its place in the tile all our ship drives share."""
+    """Writes the definitions of one drive. order: its place among them in the tile it shares."""
 
     def __init__(self, defs, drive, files, order):
         self.name = "WormholeDrive" + drive.name; self._defs, self._drive, self._files, self._order = defs, drive, files, order
@@ -21,6 +21,9 @@ class DriveBlock:
 
     @property
     def kind(self): return G(self.name + "_BlockKind")
+
+    @property
+    def tile(self): return G("WormholePrototech_BlockGroup" if self._drive.name.startswith("Prototech") else "WormholeDrive_BlockGroup")   # (block_defs.py)
 
     def _moving_parts(self):
         models = {name: self._files.moving(name) for name in self._drive.models()}
@@ -51,7 +54,7 @@ class DriveBlock:
         self._defs.write(self.name + "_Breakable", CB + "BreakableBlockDefinitionObjectBuilder", {"CriticalFractures": [{"Id": n} for n in self._drive.pieces.critical]})
 
     def _block(self):
-        self._defs.own_group(self.name); self._defs.write(self.name + "_BlockKind", CATEGORIES + "BlockKindDefinitionObjectBuilder", {"Name": self.name, "Description": self.name + "Description", "OrderingPriority": self._order, "BlockGroups": [{"Key": G("grpOwn"), "Value": G(self.name + "_OwnGroup")}, {"Key": G("grp"), "Value": G("WormholeDrive_BlockGroup")}]})
+        self._defs.own_group(self.name); self._defs.write(self.name + "_BlockKind", CATEGORIES + "BlockKindDefinitionObjectBuilder", {"Name": self.name, "Description": self.name + "Description", "OrderingPriority": self._order, "BlockGroups": [{"Key": G("grpOwn"), "Value": G(self.name + "_OwnGroup")}, {"Key": G("grp"), "Value": self.tile}]})
         self._defs.recipe(self.name + "_Recipe", self._drive.cost); block = base(REACTOR)
         block.update({"UIData": {"Name": self.name, "Icon": self._files.icon()}, "Recipe": G(self.name + "_Recipe"), "BlockKind": self.kind, "PCU": 100,
                       "ConsumedResource": {"Type": ELECTRICITY, "Amount": 50}, "ConsumptionPriority": {"Priority": 4}, "MountPointsGroupsPerDirection": {}})

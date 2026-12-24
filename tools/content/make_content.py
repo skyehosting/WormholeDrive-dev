@@ -74,22 +74,25 @@ write(os.path.join(assets, "Overrides", "InitialUnlock.partialdef"), {"$Bundles"
 meta(os.path.join(assets, "Overrides", "InitialUnlock.partialdef"), G("unlock"))
 
 texts = os.path.join(assets, "Texts", "WormholeDrive.loc-texts")
+# (A tile's name is what the G menu's search reads, and what stands over the hotbar: two lines there, or it would be cut off.)
 write(texts, {"WormholeDrive": "Wormhole Jump Drive",
+              "WormholeDriveTile": "Wormhole Jump Drive\nPerformance, Industrial, Military",
+              "WormholePrototechTile": "Prototech Wormhole Jump Drive\nPerformance, Industrial, Military",
               "WormholeDriveSmall": "Wormhole Jump Drive (small)",
               "WormholeDriveStation": "Wormhole Station Drive",
               "WormholeStation": "Wormhole Station Drive",
               "WormholeDrivePerformance": "Wormhole Drive - Performance",
-              "WormholeDrivePerformanceDescription": "By Vesper Driveworks. Small and light, for fighters and scouts: the quickest trips and a core that sheds its heat at once, but the shortest reach. Its small conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only its shell takes paint. Only one drive works on a ship.",
+              "WormholeDrivePerformanceDescription": "By Vesper Driveworks. Small and light, for fighters and scouts: quick trips and a core that sheds its heat at once, but a short reach. Its small conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only its shell takes paint. Only one drive works on a ship.",
               "WormholeDriveIndustrial": "Wormhole Drive - Industrial",
               "WormholeDriveIndustrialDescription": "By Karrow Heavy Works. Wide and sturdy, for haulers and miners: the middle way in speed, reach and cooling, built to do the same job all day. Its large conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only its big panels take paint. Only one drive works on a ship.",
               "WormholeDriveMilitary": "Wormhole Drive - Military",
-              "WormholeDriveMilitaryDescription": "By Halberd Ordnance. Armoured, for warships of any size: it reaches the furthest, but it is slow, takes long to charge, and its armour keeps the heat in. Its large conveyor ports at the back and on the right take the ice it is cooled with; hydrogen comes from the ship's tanks. Only its outer plates take paint. Only one drive works on a ship.",
+              "WormholeDriveMilitaryDescription": "By Halberd Ordnance. Armoured, for warships of any size: it reaches far, but it is slow, takes long to charge, and its armour keeps the heat in. Its large conveyor ports at the back and on the right take the ice it is cooled with; hydrogen comes from the ship's tanks. Only its outer plates take paint. Only one drive works on a ship.",
               "WormholeDrivePrototechPerformance": "Wormhole Drive - Prototech Performance",
               "WormholeDrivePrototechPerformanceDescription": "Slim living armour round a core of unknown make. For fighters and scouts: the quickest trips of all, half as far again as Vesper's, and it charges and cools faster; it costs more to build than Halberd's great drive. Its small conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only its armour plates take paint. Only one drive works on a ship.",
               "WormholeDrivePrototechIndustrial": "Wormhole Drive - Prototech Industrial",
               "WormholeDrivePrototechIndustrialDescription": "Two great drums behind armoured doors, of unknown make and half as wide as Karrow's drive. For haulers and miners: it reaches half as far again, in less time, and charges and cools faster. Its large conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only its armour plates take paint. Only one drive works on a ship.",
               "WormholeDrivePrototechMilitary": "Wormhole Drive - Prototech Military",
-              "WormholeDrivePrototechMilitaryDescription": "Living armour round a core of unknown make. A warship's drive that reaches half as far again as Halberd's, in less time, and charges and cools faster; few blocks cost more to build. Its large conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only its armour plates take paint. Only one drive works on a ship.",
+              "WormholeDrivePrototechMilitaryDescription": "Living armour round a core of unknown make. A warship's drive that reaches half as far again as Halberd's, in less time, and charges and cools faster; nothing costs more to build. Its large conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only its armour plates take paint. Only one drive works on a ship.",
               "WormholeDriveDescription": "An older model: it has left the build menu, but still works. It opens a wormhole 100 m ahead, through which the ship jumps. Afterwards its core has to be cooled: with hydrogen from the ship's tanks, or with ice from a container that touches the drive. Only one drive works on a ship.",
               "WormholeStationDescription": "Holds a gate open to the wormhole drive of another station of yours, for as long as both have the power."})
 meta(texts, G("texts"))

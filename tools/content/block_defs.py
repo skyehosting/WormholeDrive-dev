@@ -44,10 +44,12 @@ write('WormholeDrive_BlockModel','Game2:Keen.Game2.Simulation.WorldObjects.CubeB
   'DamagedReplacementModels':[],'FractureReplacementModels':[]})
 write('WormholeDrive_Breakable',CB+'BreakableBlockDefinitionObjectBuilder',{'CriticalFractures':[{'Id':'Fracture_14'},{'Id':'Fracture_15'}]})
 # --- build menu + recipe + block definition
-# A tile in the G menu is a block group, and its search reads the group's own name only: the drive needs a group of its own.
-# In it are the drives with models of their own (drives/line_up.py). The first two, large and small, have left the menu for them, and stay in the
+# A tile in the G menu is a block group. Its search reads the group's own name and the names of the blocks of its first kind, no others: so the
+# drives need groups of their own, and what players type for one of them has to be in its group's name (make_content.py). In them are the drives
+# with models of their own (drives/line_up.py): one tile for the three classes, one for their Prototechs. The first two, large and small, have left the menu for them, and stay in the
 # game for what is built or saved with them: their kind is in no group of the menu, but still unlocked.
-write('WormholeDrive_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':'WormholeDrive','Order':0,'Subcategories':[{'Key':G('sub'),'Value':SUBCATEGORY}],'BlockKinds':[]})
+write('WormholeDrive_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':'WormholeDriveTile','Order':0,'Subcategories':[{'Key':G('sub'),'Value':SUBCATEGORY}],'BlockKinds':[]})
+write('WormholePrototech_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':'WormholePrototechTile','Order':0,'Subcategories':[{'Key':G('subWormholePrototech'),'Value':SUBCATEGORY}],'BlockKinds':[]})
 write('WormholeDrive_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':'WormholeDrive','Description':'WormholeDriveDescription','OrderingPriority':0,'BlockGroups':[{'Key':G('grpOwn'),'Value':G('WormholeDrive_OwnGroup')}]})
 defs.own_group('WormholeDrive')
 recipe('WormholeDrive_Recipe','Large')
