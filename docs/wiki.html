@@ -215,7 +215,7 @@
     <p>Everything joined to your ship comes along, and so do people and craft inside it. Loose items on the floor don't, nor the backpack of somebody who dies inside: put them into a container.</p>
     <ul class="plain">
       <li>You can leave your seat and walk around the ship. The wormhole flies it for you.</li>
-      <li>The ship glides straight and steady through the tunnel: it does not really sway or lean, so walking about aboard, or flying around it on your jetpack, is easy. The turning is all in the picture you see around you: Classic's tunnel sways and leans round your ship, Citizen's way winds past it. Everyone flies in the same straight line, whichever style they see. A server that wants ships to sway and lean for real sets <code>ShipsSway</code> to true (it is off as it comes).</li>
+      <li>The ship glides straight and steady through the tunnel: it does not really sway or lean, so walking about aboard, or flying around it on your jetpack, is easy. The turning is all in the picture you see around you: the tunnel sways and leans round your ship. Everyone flies in the same straight line. A server that wants ships to sway and lean for real sets <code>ShipsSway</code> to true (it is off as it comes).</li>
       <li>Standing aboard, you come out exactly where you stood on the deck, whichever way the exit faces. If you are walking, you keep walking.</li>
       <li>Your gyros and dampeners are off during the trip and come back as they were.</li>
       <li><strong>To leave early,</strong> let go of the throttle, then hold it for 1.5 seconds. You come out where you had got to.</li>
@@ -229,8 +229,7 @@
       <li>From the moment the exit comes into view you see the sky on the other side through it, with a ripple across the opening. Once your ship is back in normal space, that sky fades away and the stations, asteroids and ships there fade in. <code>ExitFade</code> in <a href="#effects">effects.json</a> sets how fast.</li>
       <li>While you are in the tunnel, nobody outside sees your ship, your crew or any marker of yours: no GPS, signal or name goes by on their screens. They see you go in at the entrance and come out at the exit. Whatever has gone through an opening is gone for those outside: hull, windows and what they mirror, lamps and flames. They still see it through the opening itself, for as long as they look in from the front.</li>
       <li>You come out as fast as you went in, and never slower than 50 m/s.</li>
-      <li>There are two tunnel styles. <b>Classic</b> is the glowing cloud tube: it is one strand of a much bigger web, side branches open in its walls and curve away, and now and then the way ahead banks hard into a branch while the old way peels off behind. <b>Citizen</b> is a winding way through a hidden world. It takes you round one soft turn after another, some 30 degrees at a time and leaning gently into each, and always on to something ahead: a great cavern, a tall canyon, a tight squeeze, a shaft, a hall where the ways part, each opening into the next. Further caverns lie beside the way, behind openings as big as your own. The walls are a sponge of openings of every size into further caverns, some merged into long pill-shaped mouths, most dark and some glowing from deep inside; mega bridges span the chambers and run on through the openings. The place is alive: the walls carry the sky's own texture under a deep blue filter with a soft gloss, it flows and warps along them, the walls swell and sway, and here and there openings open, close and run together like bubbles in a lava lamp. Your way ahead always stays clear. Wind clouds stream past, and now and then a thin bolt of lightning flickers far off in a well. Ahead burns the light of the place you are flying to. Where the ways part you see the other one bend off to the side, and yours goes on. In the dark passage it turns blood red and bolts can leap to your ship (only light: they do no harm). Near the openings it gives way to Classic's clouds, so going in and coming out look the same in both styles. The server picks the style and how much web there is for everyone (<code>TunnelStyle</code>, <code>TunnelWeb</code> and <code>TunnelWebDensity</code> in its <a href="#config">config</a>); each player can choose their own in any drive's control panel under <b>Visuals (your screen only)</b> (<code>TunnelStyle</code>, <code>WebFromServer</code>, <code>TunnelBranches</code> and <code>TunnelWeb</code> in <a href="#effects">effects.json</a>). The density goes from 0 to 5: in Citizen, 5 brings the most openings, lamps and bridges. Citizen's walls go by evenly however many frames a second your game runs at.</li>
-      <li>Citizen asks more of your graphics card than Classic. <b>Citizen tunnel detail</b> in any drive's control panel, under <b>Visuals (your screen only)</b>, sets how finely it is drawn (<code>TunnelDetail</code> in <a href="#effects">effects.json</a>): <code>Auto</code> draws all of it and leaves out a little only while your card can't keep up, <code>High</code> always draws all of it, <code>Low</code> is faster.</li>
+      <li>The tunnel is one strand of a much bigger web: side branches open in its walls and curve away, and now and then the way ahead banks hard into a branch while the old way peels off behind. The server sets how much web there is for everyone (<code>TunnelWeb</code> and <code>TunnelWebDensity</code> in its <a href="#config">config</a>); each player can set their own in any drive's control panel under <b>Visuals (your screen only)</b> (<code>WebFromServer</code>, <code>TunnelBranches</code> and <code>TunnelWeb</code> in <a href="#effects">effects.json</a>). It goes from 0 to 5.</li>
       <li>The ride is never quite smooth: now and then the ship bumps lightly, as if it rode over something in the tunnel.</li>
     </ul>
     <p>If the server saves or restarts during a trip, your ship carries on when the world is back.</p>
@@ -397,7 +396,7 @@
     <table class="num"><caption>Coolant for every hour: ice in tonnes, or below it the litres of hydrogen you can use instead</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.7<br><small>6,100</small></td><td>2.4<br><small>8,600</small></td><td>3.4<br><small>12,200</small></td></tr><tr><td>1,000 km</td><td>2.4<br><small>8,700</small></td><td>3.5<br><small>12,300</small></td><td>4.9<br><small>17,400</small></td></tr><tr><td>4,000 km</td><td>6.8<br><small>24,400</small></td><td>9.7<br><small>34,500</small></td><td>13.7<br><small>48,800</small></td></tr></table>
     <p>A gate with no coolant at either end shuts itself down before anything explodes.</p>
     <h3>Gates the server creates</h3>
-    <p>A server can stand gates between its own stations. They have no drive and never need power or coolant.</p>
+    <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
   </section>
 
   <section id="dark">
@@ -458,7 +457,7 @@
     <p><strong>Everything as it was before 0.9:</strong> <code>SwitchedOffCools</code> false, <code>TunnelShutdown</code> "off", <code>JumpToPlaces</code> false, <code>Signatures</code> false, <code>DiscoverKm</code> 0.</p>
     <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
     <h3>Updating</h3>
-    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players. Players with 0.8.20 or newer can stay on a newer server: they see less, but nothing breaks.</p>
+    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a drive their version doesn't have.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that is already in your files, even if the mod's own default has changed. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
   </section>
@@ -490,9 +489,9 @@
 <div class="setting"><dt>CruiseSpeed<span>100</span></dt><dd>How fast ships fly inside the tunnel, in m/s (0 to 110). Only for looks: it does not change how long a trip takes.</dd></div>
 <div class="setting"><dt>TunnelFlight<span>false</span></dt><dd>true = ships really turn and lean through the bends of the tunnel. false = they fly straight and only the view moves.</dd></div>
 <div class="setting"><dt>ShipsSway<span>false</span></dt><dd>true = ships really sway and lean in the tunnel. false = they glide straight and steady and the tunnel sways round them instead, so walking aboard is easy.</dd></div>
-<div class="setting"><dt>TunnelWeb<span>true</span></dt><dd>true = the tunnel is a strand of a web: side branches (Classic), more openings, lamps and bridges in its chambers (Citizen). Players can set their own in the drive panel.</dd></div>
-<div class="setting"><dt>TunnelWebDensity<span>1</span></dt><dd>How much of that web there is: how many branches or funnels (0 to 5). 1 = as made.</dd></div>
-<div class="setting"><dt>TunnelStyle<span>&quot;Classic&quot;</span></dt><dd>How the tunnel looks: Classic (the glowing cloud tube) or Citizen (a winding way through caverns, their walls a sponge of glowing openings). Players can choose their own.</dd></div>
+<div class="setting"><dt>TunnelWeb<span>true</span></dt><dd>true = the tunnel is a strand of a web, with side branches in its walls. Players can set their own in the drive panel.</dd></div>
+<div class="setting"><dt>TunnelWebDensity<span>1</span></dt><dd>How much of that web there is: how many branches (0 to 5). 1 = as made.</dd></div>
+<div class="setting"><dt>TunnelStyle<span>&quot;Classic&quot;</span></dt><dd>How the tunnel looks. This version has one style, Classic (the glowing cloud tube), and shows it whatever is written here.</dd></div>
 <div class="setting"><dt>PlanetMarginKm<span>1</span></dt><dd>Extra distance a wormhole keeps from the edge of a planet&#39;s gravity, in km.</dd></div>
 </dl></div>
 <div class="group" id="config-going-in-and-coming-out"><h3>Going in and coming out</h3><p>Speeds, and leaving the tunnel early.</p><dl class="settings">
@@ -521,7 +520,7 @@
 <div class="setting"><dt>CooldownSeconds<span>120</span></dt><dd>Wait between two wormholes when a drive needs no cooling, in seconds.</dd></div>
 </dl></div>
 <div class="group" id="config-station-gates-built-by-players"><h3>Station gates built by players</h3><p>Two stations, each with a station drive, linked for as long as both can keep it up.</p><dl class="settings">
-<div class="setting"><dt>GateDefaultMetres<span>25</span></dt><dd>Width of a new gate, in metres.</dd></div>
+<div class="setting"><dt>GateDefaultMetres<span>25</span></dt><dd>Not used: the gate of a new station drive is 25 m wide, until its size is changed in the drive&#39;s panel.</dd></div>
 <div class="setting"><dt>GateMaxMetres<span>200</span></dt><dd>Largest width a player can set, in metres.</dd></div>
 <div class="setting"><dt>ShipDrivesMakeGates<span>false</span></dt><dd>true = a ship drive built on a station can open a gate too.</dd></div>
 <div class="setting"><dt>GatePowerReduction<span>0</span></dt><dd>Makes player gates cheaper to run, in percent. 0 = full price, 50 = half, 100 = free.</dd></div>
@@ -550,7 +549,7 @@
 <div class="setting"><dt>OwnGpsAsGoals<span>true</span></dt><dd>true = players can pick their own GPS entries as goals, if they are switched on. They are only read, never changed. Others see only the name of one that is picked, and how far it is.</dd></div>
 </dl></div>
 <div class="group" id="config-gates-the-server-creates"><h3>Gates the server creates</h3><p>Gates between stations that the game&#39;s own fast travel links. They need no drive, no power and no cooling.</p><dl class="settings">
-<div class="setting"><dt>StationGateNetwork<span>false</span></dt><dd>true = create these gates when the world starts (stations in neighbouring sectors only).</dd></div>
+<div class="setting"><dt>StationGateNetwork<span>true</span></dt><dd>true = these gates stand between NPC stations in neighbouring sectors. Switching it works within seconds. A file from an older version says false and keeps it: set it to true to get them.</dd></div>
 <div class="setting"><dt>StationGateMetres<span>50</span></dt><dd>Width of these gates, in metres.</dd></div>
 <div class="setting"><dt>StationGateFromCentreMetres<span>1000</span></dt><dd>Distance of each gate from the middle of its station, in metres. 0 = just outside the station&#39;s shield.</dd></div>
 <div class="setting"><dt>StationGateMarginMetres<span>30</span></dt><dd>Distance from the station&#39;s shield, in metres. Only used when the setting above is 0.</dd></div>
@@ -566,8 +565,8 @@
 <div class="setting"><dt>CoolantSizeExponent<span>0.5</span></dt><dd>How much a wider wormhole raises the coolant needed. 0 = width does not matter, 1 = twice as wide needs twice as much.</dd></div>
 <div class="setting"><dt>HeatBase<span>150</span></dt><dd>Heat from opening any wormhole, in degrees.</dd></div>
 <div class="setting"><dt>HeatPer1000Km<span>500</span></dt><dd>Extra opening heat for every 1,000 km, in degrees.</dd></div>
-<div class="setting"><dt>HoldHeatPerMW<span>0.1</span></dt><dd>Heat while a ship&#39;s wormhole is open: degrees per second for each MW it uses.</dd></div>
-<div class="setting"><dt>StationHoldHeatPerMW<span>0.005</span></dt><dd>The same for player station gates.</dd></div>
+<div class="setting"><dt>HoldHeatPerMW<span>0.1</span></dt><dd>Heat while a ship&#39;s wormhole is open, in degrees per second, for each MW of ShipHoldBaseMW and ShipHoldMWPer1000Km. Its width and PowerFactor do not count. Never more than coolant can take away.</dd></div>
+<div class="setting"><dt>StationHoldHeatPerMW<span>0.005</span></dt><dd>The same for player station gates, for each MW of GateHoldBaseMW and GateHoldMWPer1000Km.</dd></div>
 <div class="setting"><dt>SmallHeatFactor<span>1.1</span></dt><dd>Heat of the small drive compared to the large one. 1 = the same.</dd></div>
 <div class="setting"><dt>CriticalHeat<span>2000</span></dt><dd>Temperature at which a drive goes critical, in degrees.</dd></div>
 <div class="setting"><dt>OverloadSeconds<span>60</span></dt><dd>Least time a drive without coolant takes to go critical, in seconds.</dd></div>
@@ -634,11 +633,11 @@
 <div class="setting"><dt>HullLight<span>1</span></dt><dd>Light from the tunnel on ships inside it (0 to 10). 0 = off.</dd></div>
 <div class="setting"><dt>LightStrength<span>1</span></dt><dd>Light that wormholes cast around them (0 to 10). 0 = off.</dd></div>
 <div class="setting"><dt>Streamers<span>1</span></dt><dd>Faint trails behind your ship in the tunnel (0 to 3). 0 = off.</dd></div>
-<div class="setting"><dt>TunnelStyle<span>&quot;Server&quot;</span></dt><dd>Server = as the server sets it; Classic = the glowing cloud tube; Citizen = a winding way through caverns with glowing openings. Also in the drive panel.</dd></div>
-<div class="setting"><dt>TunnelDetail<span>&quot;Auto&quot;</span></dt><dd>How finely the Citizen tunnel is drawn. Auto = all of it, less while your graphics card can&#39;t keep up; High = always all; Low = faster. Also in the drive panel.</dd></div>
-<div class="setting"><dt>TunnelShading<span>&quot;Auto&quot;</span></dt><dd>Half = the Citizen tunnel at about half the cost, edges a little less smooth. Full = every pixel drawn. Auto = Half only if your graphics card can&#39;t keep up, or with TunnelDetail Low.</dd></div>
-<div class="setting"><dt>TunnelBranches<span>true</span></dt><dd>true = the tunnel is one strand of a web: side branches and hard turns (Classic), more openings, lamps and bridges (Citizen).</dd></div>
-<div class="setting"><dt>TunnelWeb<span>1</span></dt><dd>How much of that web you see: how many branches or funnels (0 to 5). 1 = as made, 0 = none.</dd></div>
+<div class="setting"><dt>TunnelStyle<span>&quot;Server&quot;</span></dt><dd>How the tunnel looks. This version has one style, Classic (the glowing cloud tube), and shows it whatever is written here.</dd></div>
+<div class="setting"><dt>TunnelDetail<span>&quot;Auto&quot;</span></dt><dd>Not used in this version. For more frames per second lower Steps.</dd></div>
+<div class="setting"><dt>TunnelShading<span>&quot;Auto&quot;</span></dt><dd>Not used in this version.</dd></div>
+<div class="setting"><dt>TunnelBranches<span>true</span></dt><dd>true = the tunnel is one strand of a web, with side branches and hard turns.</dd></div>
+<div class="setting"><dt>TunnelWeb<span>1</span></dt><dd>How much of that web you see: how many branches (0 to 5). 1 = as made, 0 = none.</dd></div>
 <div class="setting"><dt>WebFromServer<span>true</span></dt><dd>true = the web as the server sets it, not the two above. Also in the drive panel, under Visuals.</dd></div>
 <div class="setting"><dt>Colour<span>[0.316, 0.648, 1]</span></dt><dd>Colour of the ring: red, green and blue, each 0 to 1.</dd></div>
 <div class="setting"><dt>TearBend<span>1</span></dt><dd>How hard space bends as a wormhole tears open, pulling the stars behind it into arcs (0 to 2). 0 = only the gentle bending round an open ring.</dd></div>

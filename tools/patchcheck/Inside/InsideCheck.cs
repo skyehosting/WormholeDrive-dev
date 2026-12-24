@@ -46,9 +46,9 @@ internal sealed class InsideCheck(string game, string folder, IEnumerable<(Metho
         if (unknown.Count > 0)
             say($"Not written down for {known.Game}, so nothing can be said of: {string.Join(", ", unknown)}.");
         if (changed.Count > 0)
-            say($"tools\\patchcheck shows what changed with --show \"<Game2 folder of {known.Game}>\", and writes it down as looked at with --write. (docs/README.md, \"After a game update\")");
+            say($"tools\\patchcheck shows what changed with --show \"<Game2 folder of {known.Game}>\", and writes it down as looked at with --write. (docs/DEVELOPING.md, \"After a game update\")");
         else if (unknown.Count > 0 || gone.Count > 0 || known.Game != _game.Version)
-            say("tools\\patchcheck writes this version down with --write. (docs/README.md, \"After a game update\")");
+            say("tools\\patchcheck writes this version down with --write. (docs/DEVELOPING.md, \"After a game update\")");
     }
 
     /// <summary>Writes this version down as looked at.</summary>

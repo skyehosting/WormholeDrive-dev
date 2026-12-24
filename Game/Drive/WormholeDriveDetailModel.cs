@@ -154,13 +154,19 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     public void TryAlarm() => AlarmPresses++;
 
     // How this player sees the tunnel: their own effects.json (Game/Client/VisualChoices.cs), on their PC only, never sent anywhere.
-    [NoSerialize, NoReplicate, NoCopyPaste, ForceShowInInspector, Group(Visuals), Label("Tunnel style"), CollectionConfig("", CollectionDisplayMode.NameOnly, CollectionAccessOptions.None, CollectionLayoutMode.Dropdown, enableEmptyItem: false)]
+    // (The style and its detail are only there to pick once there is more than one style: Rules.TunnelRoute.CitizenReleased.)
+    [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
+    public bool PicksStyle => Rules.TunnelRoute.CitizenReleased;
+
+    [NoSerialize, NoReplicate, NoCopyPaste, Group(Visuals), Label("Tunnel style"), CollectionConfig("", CollectionDisplayMode.NameOnly, CollectionAccessOptions.None, CollectionLayoutMode.Dropdown, enableEmptyItem: false),
+     ShowForceWritableInInspectorWhen(nameof(PicksStyle), ShowWhen.True)]
     public ObservableCollection<PanelChoice> StyleList { get; } = [new(Client.VisualChoices.AsServerShown), new(Rules.TunnelRoute.Classic), new(Rules.TunnelRoute.Citizen)];
 
     [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction, SelectedItemOf(nameof(StyleList))]
     public PanelChoice? StylePicked { get => PanelChoice.Named(StyleList, Client.VisualChoices.Style); set { if (value != null) { Client.VisualChoices.Style = value.Name; WebShownChanged(); } } }
 
-    [NoSerialize, NoReplicate, NoCopyPaste, ForceShowInInspector, Group(Visuals), Label("Citizen tunnel detail"), CollectionConfig("", CollectionDisplayMode.NameOnly, CollectionAccessOptions.None, CollectionLayoutMode.Dropdown, enableEmptyItem: false)]
+    [NoSerialize, NoReplicate, NoCopyPaste, Group(Visuals), Label("Citizen tunnel detail"), CollectionConfig("", CollectionDisplayMode.NameOnly, CollectionAccessOptions.None, CollectionLayoutMode.Dropdown, enableEmptyItem: false),
+     ShowForceWritableInInspectorWhen(nameof(PicksStyle), ShowWhen.True)]
     public ObservableCollection<PanelChoice> DetailList { get; } = [new(Rules.TunnelDetail.Auto), new(Rules.TunnelDetail.High), new(Rules.TunnelDetail.Low)];
 
     [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction, SelectedItemOf(nameof(DetailList))]

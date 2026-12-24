@@ -21,7 +21,7 @@ internal static class ServerRules
     private static float? _web;
 
     /// <summary>
-    /// How much of the web the tunnel is a strand of, as the server sets it (0 to 2, 0: none); where this game runs the world, as its
+    /// How much of the web the tunnel is a strand of, as the server sets it (0 to 5, 0: none); where this game runs the world, as its
     /// own config does. Null where nothing says so (a server older than 0.8.27): then the player's own counts.
     /// </summary>
     public static float? Web
@@ -32,7 +32,8 @@ internal static class ServerRules
 
     private static string? _style;
 
-    /// <summary>How the tunnel looks as the server sets it (TunnelRoute.Classic or Citizen); where this game runs the world, as its own config does.</summary>
+    /// <summary>How the tunnel looks as the server sets it (TunnelRoute.Classic or Citizen); where this game runs the world, as its own config does.
+    /// What is shown of it is up to TunnelRoute.Shown.</summary>
     public static string Style
     {
         get => _style ?? (Server.ConfigFile.Here ? Rules.TunnelRoute.Style(Server.ConfigFile.Live.TunnelStyle) : Rules.TunnelRoute.Classic);

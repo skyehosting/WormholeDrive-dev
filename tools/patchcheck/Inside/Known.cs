@@ -63,7 +63,7 @@ internal sealed class Known
         File.WriteAllText(PathOf(folder, Game), string.Join('\n', [
             $"# The methods of the game, version {Game}, that this plugin hooks or counts on: a fingerprint of the inside, how many instructions",
             "# that is, the program file, the method. None of the game's code. Written by tools\\patchcheck with --write once we have looked at",
-            "# what changed in them (docs/README.md, \"After a game update\").",
+            "# what changed in them (docs/DEVELOPING.md, \"After a game update\").",
             Reading,
             .. _methods.Select(m => $"{m.Value.Fingerprint} {m.Value.Steps,5} {m.Value.From.PadRight(width)} {m.Key}"), ""]));
         return PathOf(folder, Game);
