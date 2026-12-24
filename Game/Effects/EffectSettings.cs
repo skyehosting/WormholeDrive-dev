@@ -19,7 +19,7 @@ public sealed class EffectSettings
     public bool TunnelBranches { get; set; } = true; // (on as it comes, to be seen: the operator, 21 Dec)
     /// <summary>How much of that web shows, 0 to 5: how many branches or funnels. 0 is the same as TunnelBranches false.</summary>
     public float TunnelWeb { get; set; } = 1f;
-    /// <summary>How the tunnel looks on this PC: Server (as the server sets it), Classic or Citizen. Set in the drive panel's Visuals too.</summary>
+    /// <summary>How the tunnel looks on this PC: Server (as the server sets it), Classic or Citizen. Set in the drive panel's Visuals too. Citizen is held back (TunnelRoute.CitizenReleased).</summary>
     public string TunnelStyle { get; set; } = "Server";
     /// <summary>After a trip, puts what is docked to your ship back in its place in this player's own game (by LordXaosa). Only in a game that runs its server itself.</summary>
     public bool DockedShipRepair { get; set; }
