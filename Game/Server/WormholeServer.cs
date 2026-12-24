@@ -203,12 +203,8 @@ internal sealed class WormholeServer
         // Nothing that goes wrong in here may reach the hook: it would be switched off for good, with people in the tunnel.
         try
         {
-            WormholeServer server = Running.GetValue(session, s =>
-            {
-                var made = new WormholeServer(s);
-                WormholeDrive.WormholePlugin.Say("Wormholes running in this world.");
-                return made;
-            });
+            if (!Running.TryGetValue(session, out WormholeServer? server) && (server = Begin(session)) == null)
+                return;
             long from = System.Diagnostics.Stopwatch.GetTimestamp();
             server.Tick();
             if (!server.Rules.Benchmark)
@@ -230,6 +226,22 @@ internal sealed class WormholeServer
     }
 
     private static DateTime _failedAt;
+    /// <summary>Worlds whose wormholes couldn't be started, and when that is tried again.</summary>
+    private static readonly ConditionalWeakTable<Session, NextTry> Unstarted = new();
+
+    /// <summary>Starts the wormholes of a world. Null: they couldn't be a moment ago, and it is too early to try again.</summary>
+    private static WormholeServer? Begin(Session session)
+    {
+        double now = Environment.TickCount64 / 1000.0;
+        NextTry next = Unstarted.GetValue(session, _ => new NextTry(10));
+        if (!next.Due(now))
+            return null;
+        next.Failed(now); // (until it is known better)
+        var made = new WormholeServer(session);
+        Running.Add(session, made);
+        WormholeDrive.WormholePlugin.Say("Wormholes running in this world.");
+        return made;
+    }
 
     /// <summary>
     /// Every part runs on its own guard: one failing drive, wormhole or trip is logged and skipped, and never stops the rest,
