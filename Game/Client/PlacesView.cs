@@ -4,25 +4,27 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Keen.Game2.Client.UI.TerminalScreen.ControlPanel;
+using Keen.VRage.UI.Shared.Controls.BeveledBorder;
 using SE2Core;
 using WormholeDrive.Rules;
 
 namespace WormholeDrive.Game.Client;
 
 /// <summary>
-/// The known signatures in a drive's panel: a box to pick from where to go, and what can be done with each. The server words every line;
+/// The known signatures in a drive's panel: a field that says where the drive goes, under it the list to pick from, which folds open with a
+/// click on the field and shut again once something is picked, and what can be done with each. The server words every line;
 /// here they are put in order and drawn. (Put together from the game's own controls and no control itself, as <see cref="DriveStatusView"/>.)
 /// </summary>
 internal sealed class PlacesView
 {
-    private const double NarrowBelow = 17.5, LeastList = 12, ShareOfPanel = 0.4; // in heights of the text: 420 units as the game writes today, and five rows
+    private const double LeastList = 12, ShareOfPanel = 0.4, LineHeight = 1.362; // in heights of the text: seven rows; and of what the game shows of the page at once
     private const double Asks = 4, Waits = 0.5; // seconds: how often it says that somebody still looks; how often it looks whether it is its turn
-    private static readonly IBrush Edge = new SolidColorBrush(Color.FromArgb(90, 160, 200, 220)), Ground = new SolidColorBrush(Color.FromArgb(70, 0, 0, 0));
     private static PlacesView? _holder; // the panel that has the list: two drives shown together would take it from each other
 
     private readonly Action<Request> _ask;
@@ -32,36 +34,49 @@ internal sealed class PlacesView
     private readonly PlaceButtons _buttons;
     private readonly GateChoiceView _choice;
     private readonly ListBox _list;
-    private readonly Border _box;
-    private readonly TextBlock _only, _empty, _more;
+    private readonly PlaceField _field;
+    private readonly BeveledBorder _box;
+    private readonly StackPanel _picking;
+    private readonly TextBlock _only, _about, _empty, _more;
     private readonly StackPanel _view;
     private ControlPanelViewModel? _page; // the game's, with what is selected in it
     private ScrollViewer? _panel; // what the game scrolls the whole page in
     private readonly DispatcherTimer _timer;
     private string? _marked;
     private bool _gps; // the player's GPS entries are in the list too
-    private bool _narrow, _filling, _broken;
+    private bool _open; // the list is folded out under the field
+    private PlaceItem? _pointed;
+    private bool _filling, _broken;
     private double _waited;
 
     public Control View => _view;
 
     /// <param name="ask">Asks the server something about this panel's drive.</param>
     /// <param name="text">The height the game writes its panels in.</param>
-    public PlacesView(Action<Request> ask, double text)
+    /// <param name="title">Written above the field, where it doesn't stand under a heading of its own. Null: nothing.</param>
+    public PlacesView(Action<Request> ask, double text, string? title = null)
     {
         (_ask, _text) = (ask, text);
         _buttons = new PlaceButtons(ask, text);
         _buttons.Unfold += Unfold;
         _choice = new GateChoiceView(ask, text);
-        (_only, _empty, _more) = (Words(), Words(), Words());
+        (_only, _about, _empty, _more) = (Words(), Words(PanelLook.Small), Words(), Words(PanelLook.Small));
+        _field = new PlaceField(text);
+        _field.Pressed += keys => Fold(!_open, keys);
         _list = MakeList();
-        _box = new Border { BorderThickness = new Thickness(1), BorderBrush = Edge, Background = Ground, Child = _list };
-        _view = new StackPanel { Spacing = text * 0.35, Margin = new Thickness(0, text * 0.2), Children = { _choice.View, _only, _box, _empty, _more, _buttons.View } };
+        _box = new BeveledBorder { BorderThickness = new Thickness(1), Child = _list };
+        PanelLook.Paint(_box, BeveledBorder.BackgroundProperty, PanelLook.ListGround, Color.FromRgb(0, 59, 71));
+        PanelLook.Paint(_box, BeveledBorder.BorderBrushProperty, PanelLook.ListEdge, Color.FromRgb(148, 175, 182));
+        _picking = new StackPanel { Children = { _field.View, _box } };
+        _view = new StackPanel { Spacing = PanelLook.Gap, Margin = PanelLook.Edges + new Thickness(0, PanelLook.RowGap) };
+        _view.Children.Add(_choice.View);
+        if (title != null)
+            _view.Children.Add(new TextBlock { Text = title, FontSize = text });
+        _view.Children.AddRange([_picking, _about, _only, _empty, _more, _buttons.View]);
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(Waits), DispatcherPriority.Background, (_, _) => Watch());
         _timer.Stop();
         _view.AttachedToVisualTree += (_, _) => Begin();
         _view.DetachedFromVisualTree += (_, _) => End();
-        _view.SizeChanged += (_, _) => Refit();
     }
 
     private ListBox MakeList()
@@ -78,18 +93,78 @@ internal sealed class PlacesView
             if (_filling)
                 return;
             _marked = (list.SelectedItem as PlaceItem)?.Row?.Id;
+            About();
             Tell();
         };
-        list.PointerExited += (_, _) => Fill(keep: false);
+        list.PointerMoved += (_, e) => Point((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as PlaceItem);
+        list.PointerExited += (_, _) =>
+        {
+            _pointed = null;
+            Fill(keep: false);
+        };
+        list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Key.Escape)
+                return;
+            e.Handled = true;
+            Fold(false, keys: true);
+        }, RoutingStrategies.Tunnel);
         return list;
     }
 
-    /// <summary>A place is picked with one click; one that can't be is only marked.</summary>
+    /// <summary>
+    /// A place is picked with one click, and the list has done its work. One that can't be is only marked, and the list stays, with why not under it.
+    /// Where nothing is picked at all, a click says which one the buttons are for.
+    /// </summary>
     private void Pick(PlaceItem? item)
     {
-        if (item is { CanPick: true, Chosen: false, Row: { } row } && PlacesKnown.List.Head.Only == null)
+        if (item?.Row is not { } row)
+            return;
+        bool picks = PlacesKnown.List.Head.Only == null;
+        if (picks && !item.CanPick)
+            return;
+        if (picks && !item.Chosen)
             _ask(new Request("goal") { Id = row.Id });
+        Fold(false, keys: false);
     }
+
+    /// <summary>Folds the list open or shut.</summary>
+    /// <param name="keys">By the keyboard, which then goes on in the list, or back to the field.</param>
+    private void Fold(bool open, bool keys)
+    {
+        (_open, _pointed) = (open, null);
+        Fill(keep: false);
+        if (open)
+            Dispatcher.UIThread.Post(() => // (once the lines have their places)
+            {
+                _picking.BringIntoView();
+                if (_list.SelectedItem is not { } marked)
+                    return;
+                _list.ScrollIntoView(marked);
+                if (keys)
+                    _list.ContainerFromItem(marked)?.Focus(NavigationMethod.Directional);
+            }, DispatcherPriority.Background);
+        else if (keys)
+            _field.View.Focus(NavigationMethod.Directional);
+    }
+
+    private void Point(PlaceItem? item)
+    {
+        if (item == _pointed)
+            return;
+        _pointed = item;
+        About();
+    }
+
+    /// <summary>What is to be known of the place that is pointed at, or else marked. With the list open it keeps its two lines, so that nothing under it moves.</summary>
+    private void About()
+    {
+        string about = (_open && _pointed is { IsRow: true } ? _pointed : Marked)?.Sub ?? "";
+        (_about.Text, _about.IsVisible) = (PlaceTexts.Capital(about), _picking.IsVisible && (_open || about.Length > 0));
+        _about.MinHeight = _open ? 2 * PanelLook.Small * _text * LineHeight : 0;
+    }
+
+    private PlaceItem? Marked => _items.FirstOrDefault(i => i.Row != null && i.Row.Id == _marked);
 
     private void Begin()
     {
@@ -149,6 +224,8 @@ internal sealed class PlacesView
             PlacesKnown.Begin();
             Watch();
         }
+        else if (_holder != this)
+            _timer.Interval = TimeSpan.FromSeconds(Waits); // (the other one may be gone in a moment: a ship that became a station, or back)
         _timer.Start();
         Refresh();
     }
@@ -202,7 +279,9 @@ internal sealed class PlacesView
         bool there = mine && known && !several && list.Round > 0;
         PlacesHead head = there ? list.Head : new PlacesHead((string?)null);
         _view.IsVisible = mine;
-        _box.IsVisible = there && (head.Only == null || list.Rows.Count > 0);
+        bool asked = mine && known && !several && list.Round == 0 && _waited <= 1.5 * Asks; // (the server hasn't answered yet: the field stands there already)
+        _picking.IsVisible = asked || there && (head.Only == null || list.Rows.Count > 0);
+        _box.IsVisible = _open &= there && _picking.IsVisible;
         _choice.Show(head.Finds);
         _buttons.View.IsVisible = !several;
         Say(_only, several ? PlaceTexts.OneDrive : !known ? PlaceTexts.OlderServer : there ? head.Only : _waited > 1.5 * Asks ? PlaceTexts.NoAnswer : null);
@@ -217,19 +296,35 @@ internal sealed class PlacesView
         InPlace.Make(_items, lines.Select(l => Item(l, head)).ToList());
         if (first)
             _marked = head.Goal ?? (head.Only == null ? PlaceOrder.Ahead.Id : null);
-        PlaceItem? marked = _items.FirstOrDefault(i => i.Row != null && i.Row.Id == _marked);
+        if (!_open && head.Only == null) // (shut, all there is to see is where it goes, and that is what the buttons are for)
+            _marked = head.Goal ?? PlaceOrder.Ahead.Id;
+        PlaceItem? marked = Marked;
         if (_list.SelectedItem != marked)
             _list.SelectedItem = marked;
         _filling = false;
         if (first && marked != null)
             Dispatcher.UIThread.Post(() => _list.ScrollIntoView(marked), DispatcherPriority.Background); // (once the lines have their places)
+        Name(there, head, list.Rows.Count);
+        About();
         Tell();
+    }
+
+    /// <summary>What the field says: where the drive goes; for a station, which place is marked.</summary>
+    private void Name(bool there, PlacesHead head, int many)
+    {
+        if (!there)
+            _field.Say("...", ready: false);
+        else if ((head.Only == null ? _items.FirstOrDefault(i => i.Chosen) : Marked) is { } item)
+            _field.Say(item, ready: true);
+        else
+            _field.Say(head.Only == null ? PlaceTexts.NotListed : PlaceTexts.Count(many, "known signature"), ready: true);
     }
 
     /// <summary>Puts the player's GPS entries into the list, or takes them out of it again.</summary>
     private void Unfold()
     {
         _gps = !_gps;
+        _open |= _gps; // (they are seen in the list only)
         Fill(keep: false);
         if (_gps && _items.FirstOrDefault(i => i.Row is { Gps: true }) is { } first) // (they stand last: out of sight in a long list)
             Dispatcher.UIThread.Post(() => _list.ScrollIntoView(first), DispatcherPriority.Background);
@@ -240,24 +335,17 @@ internal sealed class PlacesView
         string id = line.Row == null ? $"#{line.Heading}" : line.Row.Id;
         if (!_byId.TryGetValue(id, out PlaceItem? item))
             _byId[id] = item = new PlaceItem();
-        item.Say(line, picks: head.Only == null, chosen: line.Row != null && head.Only == null && line.Row.Id == (head.Goal ?? PlaceOrder.Ahead.Id), _narrow);
+        item.Say(line, picks: head.Only == null, chosen: line.Row != null && head.Only == null && line.Row.Id == (head.Goal ?? PlaceOrder.Ahead.Id));
         return item;
     }
 
-    private void Tell() => _buttons.For(_items.FirstOrDefault(i => i.Row != null && i.Row.Id == _marked)?.Row, _holder == this && PlacesKnown.List.Head.Marks, _holder == this ? PlacesKnown.List.Head.Help : HelpState.None);
+    private void Tell() => _buttons.For(Marked?.Row, _holder == this && PlacesKnown.List.Head.Marks, _holder == this ? PlacesKnown.List.Head.Help : HelpState.None);
 
-    /// <summary>In a narrow panel the distance stands under the name; and the list takes its share of a high one.</summary>
-    private void Fit()
-    {
-        _list.MaxHeight = Math.Max(_text * LeastList, ShareOfPanel * (_panel?.Bounds.Height ?? 0));
-        bool narrow = _view.Bounds.Width < _text * NarrowBelow;
-        if (narrow == _narrow)
-            return;
-        _narrow = narrow;
-        Fill(keep: true);
-    }
+    /// <summary>The list takes its share of a high panel.</summary>
+    private void Fit() => _list.MaxHeight = Math.Max(_text * LeastList, ShareOfPanel * (_panel?.Bounds.Height ?? 0));
 
     private static void Say(TextBlock line, string? text) => (line.Text, line.IsVisible) = (text, !string.IsNullOrEmpty(text));
 
-    private TextBlock Words() => new() { FontSize = _text, TextWrapping = TextWrapping.Wrap };
+    /// <param name="size">As a share of the panel's text.</param>
+    private TextBlock Words(double size = 1) => new() { FontSize = _text * size, TextWrapping = TextWrapping.Wrap };
 }

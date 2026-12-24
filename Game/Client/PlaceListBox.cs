@@ -28,9 +28,12 @@ internal static class PlaceListBox
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled); // (long names end in dots, nothing is moved sideways)
         ScrollViewer.SetVerticalScrollBarVisibility(list, ScrollBarVisibility.Auto);
-        // The game centres what stands in its lists; here every line goes from edge to edge.
+        // The game centres what stands in its lists; here every line goes from edge to edge. One that is marked or pointed at is lit up, and no more:
+        // which one is picked is said by its bar.
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>()) { Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch), new Setter(TemplatedControl.PaddingProperty, default(Thickness)), new Setter(Layoutable.MarginProperty, default(Thickness)), new Setter(Layoutable.MinHeightProperty, 0.0) } });
-        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Template().OfType<ContentPresenter>().Name("PART_ContentPresenter")) { Setters = { new Setter(ContentPresenter.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) } });
+        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Template().OfType<ContentPresenter>().Name("PART_ContentPresenter")) { Setters = { new Setter(ContentPresenter.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch), new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent), new Setter(ContentPresenter.ForegroundProperty, PanelLook.Colour(list, PanelLook.ListText, Colors.White).ToBinding()) } });
+        foreach (string state in new[] { ":pointerover", ":selected" })
+            list.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(state).Template().OfType<ContentPresenter>().Name("PART_ContentPresenter")) { Setters = { new Setter(ContentPresenter.BackgroundProperty, PanelLook.Colour(list, PanelLook.Pointed, Color.FromRgb(61, 86, 95)).ToBinding()) } });
         list.AddHandler(InputElement.TappedEvent, (_, e) => pick((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as PlaceItem));
         list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {

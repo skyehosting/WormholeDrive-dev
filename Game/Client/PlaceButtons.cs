@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -9,13 +10,14 @@ namespace WormholeDrive.Game.Client;
 
 /// <summary>
 /// What can be done with the place that is marked, under the list, and below that what has to do with none. A button that would do
-/// nothing isn't there. For a name the buttons make room for a field: Enter keeps it, Escape doesn't.
+/// nothing isn't there, and those that are stand three in a row, all of one size. For a name the buttons make room for a field: Enter keeps it, Escape doesn't.
 /// </summary>
 internal sealed class PlaceButtons
 {
     private readonly Action<Request> _ask;
     private readonly double _text;
-    private readonly WrapPanel _ofMarked = new() { Orientation = Orientation.Horizontal }, _always = new() { Orientation = Orientation.Horizontal };
+    private const int InRow = 3;
+    private readonly UniformGrid _ofMarked = Rows(InRow), _always = Rows(InRow);
     private readonly StackPanel _buttons;
     private readonly StackPanel _naming;
     private readonly TextBlock _asks;
@@ -37,32 +39,33 @@ internal sealed class PlaceButtons
     public PlaceButtons(Action<Request> ask, double text)
     {
         (_ask, _text) = (ask, text);
-        // (Flying comes first, and what takes the place away last. In this order they need the fewest lines in the terminal's column, and
-        // the one that asks "Sure?" is no wider than before, so it stays under the mouse.)
+        // (Flying comes first, and what takes the place away last.)
         _take = Add(_ofMarked, "Take it", () => Ask("take"));
         _refuse = Add(_ofMarked, "No, thanks", () => Ask("refuse"));
         _towards = Add(_ofMarked, "One jump towards it", () => Ask("towards"));
         _way = Add(_ofMarked, "Show the way", Way);
+        _star = Add(_ofMarked, "Star", () => Ask("star"));
         _rename = Add(_ofMarked, "Rename", () => Name("name", _row!.Id, $"What you want to call {_row.Name}:", _row.Name, "Its own name again"));
         _share = Add(_ofMarked, "Share", () => Ask("share"));
         _tell = Add(_ofMarked, "Tell my faction", () => Ask("tell"));
-        _star = Add(_ofMarked, "Star", () => Ask("star"));
         _give = Add(_ofMarked, "Give to a player", () => Name("give", _row!.Id, $"Who is to have {_row.Name}?", "", "Player's name"));
         _forget = Add(_ofMarked, "Forget", Forget);
         _point = Add(_always, "Set a point here", () => Name("point", "", "A point where you are now. Its name:", "", "Or leave it empty"));
         _help = Add(_always, "Call for help", () => _ask(new Request(ServerWords.Help) { Id = _helps == HelpState.Calling ? "back" : null }));
         _gps = Add(_always, "", () => Unfold?.Invoke());
         _gps.IsVisible = false;
-        _keep = Make("Keep", Keep);
-        _buttons = new StackPanel { Spacing = text * 0.35, Children = { _ofMarked, _always } };
+        UniformGrid pair = Rows(2);
+        _keep = Add(pair, "Keep", Keep);
+        Add(pair, "Cancel", Done);
+        _buttons = new StackPanel { Spacing = 2 * PanelLook.Gap, Children = { _ofMarked, _always } };
 
         _asks = new TextBlock { FontSize = text, TextWrapping = TextWrapping.Wrap };
-        _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, MinHeight = text * 1.7, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+        _name = new TextBox { MaxLength = PlaceBook.LongestName, FontSize = text, Height = PanelLook.ButtonHeight, Padding = new Thickness(10, 0), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
         _name.KeyDown += Typed;
         _naming = new StackPanel
         {
-            Spacing = text * 0.3, IsVisible = false,
-            Children = { _asks, _name, new WrapPanel { Children = { _keep, Make("Cancel", Done) } } },
+            Spacing = PanelLook.Gap, IsVisible = false,
+            Children = { _asks, _name, pair },
         };
         View = new Panel { Children = { _buttons, _naming } };
         Show();
@@ -96,7 +99,7 @@ internal sealed class PlaceButtons
         _give.IsVisible = _row is { Gives: true };
         _take.IsVisible = _refuse.IsVisible = _row is { Offer: true };
         _tell.IsVisible = _row is { Tells: true };
-        _share.Content = _row is { Shared: true } ? "Stop sharing" : "Share with my faction";
+        _share.Content = _row is { Shared: true } ? "Stop sharing" : "Share with faction";
         _forget.IsVisible = own || _row is { Heard: not null };
         _star.Content = _row is { Star: true } ? "Unstar" : "Star";
         _forget.Content = _sure != null ? "Sure?" : _row is { Point: true } ? "Delete" : "Forget";
@@ -171,17 +174,18 @@ internal sealed class PlaceButtons
         (_buttons.IsVisible, _naming.IsVisible) = (true, false);
     }
 
+    /// <summary>Rows of buttons that share the width evenly. (The space between them is a margin round each, taken back at the edges.)</summary>
+    private static UniformGrid Rows(int columns) => new() { Columns = columns, Margin = new Thickness(-PanelLook.Gap / 2) };
+
     private Button Add(Panel to, string says, Action does)
     {
-        Button button = Make(says, does);
-        to.Children.Add(button);
-        return button;
-    }
-
-    private Button Make(string says, Action does)
-    {
-        var button = new Button { Content = says, FontSize = _text, Padding = new Thickness(_text * 0.6, _text * 0.2), Margin = new Thickness(0, 0, _text * 0.35, _text * 0.35) };
+        var button = new Button
+        {
+            Content = says, FontSize = _text, Height = PanelLook.ButtonHeight, Margin = new Thickness(PanelLook.Gap / 2),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
+        };
         button.Click += (_, _) => does();
+        to.Children.Add(button);
         return button;
     }
 }

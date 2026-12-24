@@ -71,14 +71,14 @@ Open the block's control panel (K):
 | **Cool with** / **Backup coolant**: ice or hydrogen, and whether the other takes over | (the same, on servers that have station drives cooled) |
 | **Open wormhole**: opens it 100 m ahead | **Link to station**: other station drives you share, with the distance |
 | | **Open wormhole** / **Close wormhole**: holds the gate open, or closes it |
-| | **Right / left**, **Up / down**, **Ahead / behind** (100 m each way from the drive) and **Turned**: where the gate stands. While you move them an outline shows the ring, the room it takes and the way in. **Show where the gate opens** shows it again |
-| **Known Signatures**: where the wormhole leads. **Blind**, at the top, goes straight ahead as far as the slider says | **Known Signatures**: the places you know, to read |
-| **Open wormhole backwards**: opens it with its back to you, the way into the dark passage | |
+| | **Right / left**, **Up / down**, **Ahead / behind** (100 m each way from the drive) and **Turned**: where the gate stands. While you move them an outline shows the ring, the room it takes and the way in. **Show where it opens** shows it again |
+| **Known Signatures**: the field says where the wormhole leads, a click on it opens the list. **Blind**, at the top, goes straight ahead as far as the slider says | **Known Signatures**: the places you know, to read |
+| **Open backwards**: opens it with its back to you, the way into the dark passage | |
 | **Lights flicker**: ship lights near it flicker as it tears open | |
 | **Shut down tunnel**: everybody inside comes out where they are | (the same) |
 
-**Overheat sound** picks what a drive sounds when it overheats: seven alarms of ours and six from the game's sound block. **Try the
-alarm** plays it.
+**Overheat sound** picks what a drive sounds when it overheats: seven alarms of ours and six from the game's sound block. **Play it**
+lets you hear it.
 
 The buttons also go on the cockpit hotbar, with **Open blind**, **Back to where I came from**, **Next favourite** and **Previous favourite**. The panel shows the drive's charge, what the jump costs and why it can't
 open, if it can't.
@@ -259,7 +259,7 @@ where you can search them. (`"Comments": false` leaves the comments out.)
 With `"Debug": true` the panel of every drive also has:
 
 - **Charge now**, **Show my list**, **Clear my list**, **Escort ships**, **Block my way** (a copy of your ship waits behind the next opening).
-- **Heat the core**, **Put ice in the container**, **Fill the hydrogen tanks**, **Empty ice and hydrogen**.
+- **Heat the core**, and for ice and hydrogen **Put in ice**, **Fill the tanks**, **Empty them**.
 - Switches for the rules: critical explosions, cooling, station cooling, the ring's blasts and cuts, warheads,
   waiting for ships, the dark passage, one drive per ship, and quick trips (12 s per 1,000 km). A switch takes effect at
   once, for the whole server, and is written into config.json.
