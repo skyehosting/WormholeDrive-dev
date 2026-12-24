@@ -442,7 +442,7 @@ internal sealed class WormholeClient : IDisposable
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);
-        _driveLights.Tick(now, _effects.Current.Volume);
+        _driveLights.Tick(now, _effects.Current.Volume, camera.Entity.Data.GetWorldTransform().Position);
         _ways.Tick(camera.Entity.Data.GetWorldTransform().Position, now);
         _signatures.Tick(camera.Entity.Data.GetWorldTransform().Position, _effects.Current.SignatureMarks, now);
         if (_jolt)

@@ -24,6 +24,7 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
         [StringId.Get(Part), .. Enumerable.Range(1, MostPieces).SelectMany(i => new[] { StringId.Get($"Fracture_{i:00}_Hide-{Part}"), StringId.Get($"Fracture_{i:00}-{Part}") }), StringId.Get($"Moving_Hide-{Part}"), StringId.Get($"Moving-{Part}")];
 
     private readonly LitParts _parts = new(block, StringId.Get(Part));
+    private readonly ArmourPlates? _armour = look.Armour > 0 ? new ArmourPlates(block, look.Armour) : null;
     private BlastBlades? _blades;
     private RuntimeMaterialHandle<LCDMaterialDefinition>? _own;
     private MaterialDefinition? _worn;
@@ -34,8 +35,10 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
     public Vector3D Place => block.Data.GetWorldTransform().Position;
 
     /// <param name="picture">What it wears for a state while the <paramref name="shader"/> can't be used (null).</param>
-    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now)
+    /// <param name="near">Near enough to see its plates move.</param>
+    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now, bool near)
     {
+        _armour?.Move(light.Lamp, now, near);
         if (look.Blades)
             light = light with { Lamp = (_blades ??= new BlastBlades(block, light.Lamp)).Move(light.Lamp, now) };
         if (shader == null)
@@ -52,6 +55,7 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
     public void TakeOff()
     {
         Wear(null);
+        _armour?.LetGo();
         _blades?.LetGo();
         _blades = null;
         _own?.Dispose();

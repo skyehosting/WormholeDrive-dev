@@ -29,7 +29,8 @@ internal static class BlockCosts
             foreach (DriveSize size in Enum.GetValues<DriveSize>())
                 try
                 {
-                    Set(size, recipes.For(size));
+                    foreach (Guid block in WormholeDriveComponent.BlocksOf(size))
+                        Set(block, size, recipes.For(size));
                 }
                 catch (Exception ex)
                 {
@@ -39,10 +40,10 @@ internal static class BlockCosts
         }
     }
 
-    private static void Set(DriveSize size, DriveRecipe recipe)
+    private static void Set(Guid id, DriveSize size, DriveRecipe recipe)
     {
         var all = Singleton<DefinitionManager>.Instance;
-        if (!all.TryGetDefinition<CubeBlockDefinition>(WormholeDriveComponent.BlockOf(size), out CubeBlockDefinition? block))
+        if (!all.TryGetDefinition<CubeBlockDefinition>(id, out CubeBlockDefinition? block))
             return;
         var items = ImmutableArray.CreateBuilder<ItemAmount>();
         int Add(Dictionary<string, int> parts)

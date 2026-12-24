@@ -26,6 +26,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         [Lamp.Off] = new("cba0f018-5488-5dfd-acae-7b40592c7d1d"), [Lamp.Ready] = new("237fb93c-6669-5eed-ab85-bed51a4b0197"),
         [Lamp.Active] = new("26dfe454-3b06-539e-be5c-d58fac55710d"), [Lamp.Recharging] = new("f681c6b9-f297-572b-ad68-71680690d902"),
     };
+    private const double MovesWithin = 250; // m: from further off the few centimetres that plates breathe aren't seen
     private const double SamePlace = 0.3; // m in the grid: the smallest of these drives is five times as wide
 
     private sealed class Known
@@ -69,7 +70,8 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         one.Drive = new LitDrive(drive.Entity, look);
     }
 
-    public void Tick(double now, float volume)
+    /// <param name="eye">Where the player's camera is.</param>
+    public void Tick(double now, float volume, Vector3D eye)
     {
         try
         {
@@ -90,7 +92,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
             if (one.Drive is not { } drive)
                 continue;
             var light = new DriveLight(one.News.Lamp, one.News.Full, one.News.Km);
-            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now);
+            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, (drive.Place - eye).LengthSquared() < MovesWithin * MovesWithin);
             Sound(one, drive, light.Lamp, volume);
         }
     }
