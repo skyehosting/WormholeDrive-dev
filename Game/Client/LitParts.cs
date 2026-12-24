@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Keen.Game2.Client.WorldObjects.CubeBlocks.Render;
 using Keen.VRage.Core.Game.Components;
 using Keen.VRage.Core.Render.Materials;
 using Keen.VRage.DCS.Components;
@@ -32,11 +33,14 @@ internal sealed class LitParts(Entity block, StringId glows)
             _dressed.Clear();
     }
 
+    /// <summary>What takes paint is drawn as a block is, the rest as any thing (tools/content/definitions.py, moving_part).</summary>
+    private static ModelEntity? Drawn(Entity part) => part.TryGet<BlockSubpartRenderComponent>()?.FullRenderEntity ?? part.TryGet<ModelRenderBaseComponent>()?.RenderModelEntity;
+
     private void Dress(Entity whole, MaterialDefinition? material, int deep)
     {
         foreach (Entity part in whole.TryGetDirectChilds())
         {
-            if (part.TryGet<ModelRenderBaseComponent>() is { RenderModelEntity: { IsValid: true } drawn })
+            if (Drawn(part) is { IsValid: true } drawn)
             {
                 bool dressed = _dressed.TryGetValue(part, out var was) && was.Drawn.Equals(drawn);
                 if (material == null && dressed)

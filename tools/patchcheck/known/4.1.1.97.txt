@@ -2,6 +2,11 @@
 # that is, the program file, the method. None of the game's code. Written by tools\patchcheck with --write once we have looked at
 # what changed in them (docs/DEVELOPING.md, "After a game update").
 # read by: 1
+eeb5ef5097f22899   406 Game2.Client           Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.ActiveBundleData..ctor(Keen.Game2.Simulation.GameSystems.BlockPlacement.BlockPlacerEntityBundle, Keen.Game2.Simulation.GameSystems.GridPrefabs.IPrefabOrigin, Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.BlockPlacerEntityComponentDefinition, Keen.Game2.Simulation.WorldObjects.Tools.BlockPlacerConfiguration, Keen.VRage.Physics.IPhysics)
+f95b43c65b725dd7   706 Game2.Client           Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.BlockPlacerEntityComponent.Build(bool, Keen.VRage.Input.ControlActivation)
+7a13de3d4948083d    75 Game2.Client           Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.BlockPlacerEntityComponent.LoadBlock(Keen.Game2.Simulation.GameSystems.Toolbars.BlockToolbarTile, System.Nullable<int>, System.Nullable<int>, bool)
+6f0a0a54f887ed55    79 Game2.Client           Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.BlockPlacerEntityComponent.LoadUpdatedBlockToPreview(bool)
+59d4372e42ff3df5    15 Game2.Client           Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.BlockPlacerEntityComponent.OnPlacerDataChanged(object, System.ComponentModel.PropertyChangedEventArgs)
 3dfeb96cd4dbe15d    19 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.CanObstructView(Keen.VRage.DCS.Accessors.DEntity) : bool
 eb6b26af1f658d61    24 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.Adapters.CubeGridThirdPersonAdapterComponent.get_EnableTargetBased() : bool
 87ef2ad962ed1672     4 Game2.Client           Keen.Game2.Client.GameSystems.CameraSystems.CameraComponent.SetNextTransitionNonSmooth()
@@ -14,6 +19,7 @@ df5541da4dbf18ac   129 Game2.Client           Keen.Game2.Client.GameSystems.GPS.
 8a798a6c86eaf5cf    52 Game2.Client           Keen.Game2.Client.GameSystems.PlayerControl.PlayerInput.InputHandlers.CockpitInputHandlerComponent.CheckVisibility() : bool
 cc98c5fd7560715e   282 Game2.Client           Keen.Game2.Client.GameSystems.UI3D.UI3DDefaultRendering.DrawSensorField(Keen.Game2.Client.GameSystems.UI3D.UI3DSessionComponent, Keen.VRage.Library.Mathematics.OrientedBoundingBoxD, Keen.VRage.Library.Mathematics.ColorSRGB, float, float, float, float)
 0d336c32f99f2677    49 Game2.Client           Keen.Game2.Client.GameSystems.UI3D.UI3DSessionComponent.UpdateTransform()
+d1d587115c2032d9    16 Game2.Client           Keen.Game2.Client.UI.BlockPlacement.BlockColorMenuScreenViewModel.SelectionChanged(Keen.Game2.Client.UI.Library.Controls.RadialMenu.BaseRadialMenuPanel)
 4932c7d7e38c8e7e    37 Game2.Client           Keen.Game2.Client.UI.TerminalScreen.ControlPanel.BlockDetails.BlockDetailViewLocator.Build(object) : Avalonia.Controls.Control
 d04d04dc5b5bc3b6    54 Game2.Client           Keen.Game2.Client.UI.TerminalScreen.ControlPanel.PropertyElements.TerminalPropertyElementSelector.Build(object) : Avalonia.Controls.Control
 3fd9aa3d9733921c    32 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.AreaLightRenderComponent.UpdateLight()
@@ -26,6 +32,7 @@ f080bd4c97641023    52 Game2.Client           Keen.Game2.Client.WorldObjects.Sha
 c1664b99079fca98     4 Game2.Client           Keen.Game2.Client.WorldObjects.Shared.Render.Lights.SpotLightRenderComponent.get_HasLight() : bool
 eaa800d1c47fa6c3    44 Game2.Game             Keen.Game2.Game.GameComponents.GameWorldBuilder.CreateBaseGame(ref Keen.VRage.DCS.Builders.EntityBuilder, bool, int, bool) : Keen.Game2.Game.SessionComponents.WorldSessionComponentObjectBuilder
 a9f676fc99fd5fbd     3 Game2.Game             Keen.Game2.Game.SessionComponents.WorldSessionComponent.get_OwnedSession() : Keen.VRage.Core.Game.Systems.Session
+e2c8a0d3c6dcbf70   565 Game2.Simulation       Keen.Game2.Simulation.GameSystems.BlockPlacement.BlockPlacerNetworkStories.PlaceStandalone(Keen.VRage.Core.Game.Systems.Session, Keen.Game2.Simulation.GameSystems.BlockPlacement.BlockPlacerNetworkStories.NewGridArgs, Keen.VRage.Multiplayer.Utils.Detached<Keen.VRage.Core.Game.Systems.EntityBundle>, Keen.VRage.Library.Mathematics.Vector3I, Keen.VRage.Library.Mathematics.Vector3I, Keen.VRage.Library.Mathematics.MatrixI, Keen.VRage.Multiplayer.Replications.FailureStrategies.SkipOnReplicationFail<Keen.VRage.DCS.Components.Entity>, Keen.Game2.Simulation.GameSystems.BlockPlacement.BlockPlacerNetworkStories.SupportArgs) : Keen.VRage.Multiplayer.NetworkStories.NetworkStory<System.Nullable<Keen.Game2.Simulation.GameSystems.BlockPlacement.BlockPlacerNetworkStories.PlacementResult>>
 ba9c2d4ce9de35ed     3 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.get_Destinations() : System.Collections.Immutable.ImmutableArray<string>
 5f2609680336cafd     3 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.get_Name() : string
 b296ed4fc1329117     4 Game2.Simulation       Keen.Game2.Simulation.GameSystems.FastTravel.FastTravelFieldComponent.set_Destinations(System.Collections.Immutable.ImmutableArray<string>)

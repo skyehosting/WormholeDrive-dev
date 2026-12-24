@@ -42,11 +42,10 @@ public class ArmourTests
     }
 
     [Fact]
-    public void White_and_black_plates_move_alike()
+    public void Every_plate_of_the_military_one_opens()
     {
-        PlateWay[] all = [.. PlateTable.Ways.Values];
-        Assert.Equal(30, all.Length);
-        Assert.Equal(all[..15], all[15..]);
+        Assert.Equal(15, PlateTable.Ways.Count);
+        Assert.DoesNotContain(new PlateWay(0, 0, 0, 0), PlateTable.Ways.Values);
     }
 
     [Fact]

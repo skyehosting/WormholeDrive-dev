@@ -75,20 +75,23 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
     public string Status { get; set; } = "";
     public string[] Destinations { get; set; } = [];
 
-    // The ids of our blocks' definitions (tools/content/block_defs.py prints them). The Prototech one comes in white and in black.
-    private static readonly Dictionary<Rules.DriveSize, Guid[]> Blocks = new()
+    // The ids of our blocks' definitions (tools/content/block_defs.py prints them).
+    private static readonly Dictionary<Rules.DriveSize, Guid> Blocks = new()
     {
-        [Rules.DriveSize.Large] = [new("c669c459-2221-5805-8a6e-1c88c00051d0")], [Rules.DriveSize.Small] = [new("f108d06b-7190-585c-b475-33f41c1d53b9")],
-        [Rules.DriveSize.Station] = [new("8ba92829-7cc3-5733-a75e-ef09be0d8435")], [Rules.DriveSize.Performance] = [new("49f5f641-f303-5286-8034-8a0a2451903f")],
-        [Rules.DriveSize.Industrial] = [new("fd34c178-cd22-5962-b370-a7785504a5d8")], [Rules.DriveSize.Military] = [new("b974a323-838b-5060-a5ba-2109d213a8da")],
-        [Rules.DriveSize.PrototechMilitary] = [new("97efdf15-b14d-56ff-bc0a-0f61d38a217d"), new("2d04e30b-fe5c-50d5-b5cc-aa0199c03e97")],
+        [Rules.DriveSize.Large] = new("c669c459-2221-5805-8a6e-1c88c00051d0"), [Rules.DriveSize.Small] = new("f108d06b-7190-585c-b475-33f41c1d53b9"),
+        [Rules.DriveSize.Station] = new("8ba92829-7cc3-5733-a75e-ef09be0d8435"), [Rules.DriveSize.Performance] = new("49f5f641-f303-5286-8034-8a0a2451903f"),
+        [Rules.DriveSize.Industrial] = new("fd34c178-cd22-5962-b370-a7785504a5d8"), [Rules.DriveSize.Military] = new("b974a323-838b-5060-a5ba-2109d213a8da"),
+        [Rules.DriveSize.PrototechMilitary] = new("97efdf15-b14d-56ff-bc0a-0f61d38a217d"),
     };
-    private static readonly Dictionary<Guid, Rules.DriveSize> Sizes = Blocks.SelectMany(b => b.Value.Select(id => (id, b.Key))).ToDictionary(b => b.id, b => b.Key);
+    private static readonly Dictionary<Guid, Rules.DriveSize> Sizes = Blocks.ToDictionary(b => b.Value, b => b.Key);
 
     /// <summary>None for one that has no model yet.</summary>
-    public static IReadOnlyList<Guid> BlocksOf(Rules.DriveSize size) => Blocks.GetValueOrDefault(size, []);
+    public static Guid? BlockOf(Rules.DriveSize size) => Blocks.TryGetValue(size, out Guid block) ? block : null;
 
-    public Rules.DriveSize Size => Sizes.GetValueOrDefault(_block.Definition.Guid, Rules.DriveSize.Large);
+    /// <summary>None for a block that is not ours.</summary>
+    public static Rules.DriveSize? SizeOf(Guid block) => Sizes.TryGetValue(block, out Rules.DriveSize size) ? size : null;
+
+    public Rules.DriveSize Size => SizeOf(_block.Definition.Guid) ?? Rules.DriveSize.Large;
 
     /// <summary>What is seen of it, if its model is one of our own with lights.</summary>
     public Rules.DriveLook? Look => Rules.DriveLook.Of(Size);

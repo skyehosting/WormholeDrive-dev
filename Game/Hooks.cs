@@ -50,6 +50,7 @@ internal static class Hooks
     public static Feature HullGoesIn = null!;
     public static Feature FliesOn = null!;
     public static Feature HalfShading = null!;
+    public static Feature OwnColours = null!;
 
     private static readonly ConditionalWeakTable<Session, StrongBox<bool>> Simulates = new();
 
@@ -232,6 +233,20 @@ internal static class Hooks
             f.Prefix(Frame, "CommitUpdateFrame", typeof(Hooks), nameof(BeforeFrameEnds));
             f.NeedProperty("Keen.VRage.Game.Client.Render.RootEntityRenderComponent", "RenderRootEntity");
         }, Effects);
+        // Off, a drive is placed in the palette's colour like any other block.
+        OwnColours = Feature.Define("Our drives are placed in their own colours (players)", f =>
+        {
+            const string Placing = "Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.", Placer = Placing + "BlockPlacerEntityComponent";
+            f.Prefix(Placer, "LoadBlock", typeof(PlacedColour), "Taken");
+            f.Prefix(Placer, "OnPlacerDataChanged", typeof(PlacedColour), "OtherColour");
+            f.Postfix("Keen.Game2.Client.UI.BlockPlacement.BlockColorMenuScreenViewModel", "SelectionChanged", typeof(PlacedColour), "SameColour");
+            f.Prefix(Placer, "LoadUpdatedBlockToPreview", typeof(PlacedColour), "Loads");
+            f.Postfix(Placer, "LoadUpdatedBlockToPreview", typeof(PlacedColour), "Loaded");
+            f.Prefix(Placing + "ActiveBundleData", ".ctor", typeof(PlacedColour), "OnShip");
+            f.Prefix(Placer, "Build", typeof(PlacedColour), "Builds");
+            f.Postfix(Placer, "Build", typeof(PlacedColour), "Built");
+            f.Prefix("Keen.Game2.Simulation.GameSystems.BlockPlacement.BlockPlacerNetworkStories", "PlaceStandalone", typeof(PlacedColour), "OnItsOwn");
+        });
     }
 
     private static void BeforeFrameEnds() => FliesOn.Run(ClientHooks.FrameEnds);
