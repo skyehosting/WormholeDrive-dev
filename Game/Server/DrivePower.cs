@@ -59,7 +59,7 @@ internal sealed class DrivePower(WormholeDriveComponent drive, WormholeConfig co
         bool full = drive.StoredKj >= capacity - 1;
         // (What it asks for to hold a gate may be more than it has to give, while the other station does its part after all: then it stops asking until that is used up.)
         drive.Brimful = holdKw > 0 && drive.StoredKj > (drive.Brimful ? 1 : 1.05) * capacity;
-        drive.SetChargeRate(drive.Brimful ? 0 : (full ? 0 : config.ChargeMW * 1000) + holdKw);
+        drive.SetChargeRate(drive.Brimful ? 0 : (full ? 0 : config.Drive.ChargeMW * 1000) + holdKw);
     }
 
     private List<ResourceContainerComponent>? _batteries;

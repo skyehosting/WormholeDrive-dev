@@ -127,7 +127,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             return Fail($"No way round the planets to {goal.Name}.", out why);
         NextJump next = NextJump.To(way.Distance / 1000, rules, goal.Towards);
         if (next.Reach == InReach.TooFar)
-            return Fail($"{goal.Name} is out of reach: {RoughKm.Text(RoughKm.Up(next.Whole))}, and this drive reaches {rules.ShipMaxKm:N0} km.", out why);
+            return Fail($"{goal.Name} is out of reach: {RoughKm.Text(RoughKm.Up(next.Whole))}, and this drive reaches {rules.Drive.MaxKm:N0} km.", out why);
         if (next.Reach == InReach.TooNear)
             return Fail($"{goal.Name} is too near for a jump: {RoughKm.Text(next.Whole)}. Fly there.", out why);
         if (!Apart.Clear(entrance, radius, Standing()))
@@ -279,7 +279,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
                 return No("Another wormhole has opened too near. Move on a little or wait until it has closed.");
             if (finder.Way(entrance) is not { } way)
                 return No("There is no way to it from where the ship is by now: a planet's gravity is too near. Fly away from it, then open again.");
-            if (way.Distance / 1000 > rules.ShipMaxKm + 2 * NextJump.Slack(rules))
+            if (way.Distance / 1000 > rules.Drive.MaxKm + 2 * NextJump.Slack(rules))
                 return No($"{goal.Name} is out of reach by now: {RoughKm.Text(RoughKm.Up(way.Distance / 1000))}.");
             _ways.Remove(plot.Drive);
             // (By the place it was opened for: someone may have picked another, or pulled the slider, while the exit was looked for.)

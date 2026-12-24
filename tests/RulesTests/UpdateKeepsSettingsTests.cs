@@ -49,7 +49,7 @@ public class UpdateKeepsSettingsTests
                 if (name == "Recipes") // (drives that came later are added there)
                     foreach ((string drive, JsonNode? cost) in value!.AsObject())
                         Assert.True(JsonNode.DeepEquals(cost, after[name]![drive]), $"version {version}, {drive}: {cost?.ToJsonString()} became {after[name]![drive]?.ToJsonString()}");
-                else if (name != "FileVersion")
+                else if (name != "FileVersion" && !MovedSettings.Gone.Contains(name)) // (those: MovedSettingsTests)
                     Assert.True(JsonNode.DeepEquals(value, after[name]), $"version {version}, {name}: {value?.ToJsonString()} became {after[name]?.ToJsonString()}");
             Assert.Equal(newest, (int)after["FileVersion"]!);
         }
@@ -103,11 +103,11 @@ public class UpdateKeepsSettingsTests
     [Fact]
     public void Values_the_mod_holds_in_range_are_still_written_as_typed()
     {
-        const string file = """{ "FileVersion": 18, "CruiseSpeed": 250, "ShipMaxKm": 500000, "Cooling": "water", "DarkDamageLeast": 0.7, "DarkDamageMost": 0.2 }""";
+        const string file = """{ "FileVersion": 18, "CruiseSpeed": 250, "StationMaxKm": 500000, "Cooling": "water", "DarkDamageLeast": 0.7, "DarkDamageMost": 0.2 }""";
         WormholeConfig asWritten = WormholeConfig.AsWritten(file, out bool updated, out _);
         Assert.True(updated);
         JsonObject after = Object(asWritten.ToJson());
-        Assert.Equal((250.0, 500000.0, "water", 0.7, 0.2), ((double)after["CruiseSpeed"]!, (double)after["ShipMaxKm"]!, (string)after["Cooling"]!, (double)after["DarkDamageLeast"]!, (double)after["DarkDamageMost"]!));
+        Assert.Equal((250.0, 500000.0, "water", 0.7, 0.2), ((double)after["CruiseSpeed"]!, (double)after["StationMaxKm"]!, (string)after["Cooling"]!, (double)after["DarkDamageLeast"]!, (double)after["DarkDamageMost"]!));
         Assert.Equal(new WormholeConfig().FileVersion, (int)after["FileVersion"]!);
         WormholeConfig inUse = asWritten.Sane(); // (in use they are held in range)
         Assert.True(inUse.DarkDamageLeast <= inUse.DarkDamageMost);

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WormholeDrive.Rules;
 
@@ -8,7 +9,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 25;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds, 25: PerformanceDrive, IndustrialDrive
+    private const int Newest = 26;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds, 25: PerformanceDrive, IndustrialDrive. 26: each drive its own rules (MovedSettings), TravelTime
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -21,10 +22,12 @@ public sealed record WormholeConfig
     public bool CheckForUpdates { get; init; } = true;
 
     // Travel
-    public double ShipMaxKm { get; init; } = 2000;
     public double ShipMinKm { get; init; } = 10;
     public double StationMaxKm { get; init; } = 4000;
-    public double SecondsPer1000Km { get; init; } = 10;
+    /// <summary>Every trip takes this many times as long as its drive would have it: a whole server's travel, quicker or slower with one number.</summary>
+    public double TravelTime { get; init; } = 1;
+    /// <summary>How long the way between two stations takes for every 1,000 km, before <see cref="TravelTime"/>. (Ships' wormholes: <see cref="DriveRules.SecondsPer1000Km"/>.)</summary>
+    public double GateSecondsPer1000Km { get; init; } = 10;
     public double MinTripSeconds { get; init; } = 6;
     /// <summary>Nothing the pilot does in the first moments of a trip takes the ship out of it.</summary>
     public double GraceSeconds { get; init; } = 2;
@@ -184,18 +187,13 @@ public sealed record WormholeConfig
     /// <summary>"everyone" who takes the same wormhole, only those of one "faction", or each ship alone ("private"). Anyone can take any wormhole, and all come out at the same exit.</summary>
     public string TunnelSharing { get; init; } = Sharing.Everyone;
 
-    // The small drive: everything not named here is as for the large one
-    public double SmallMaxKm { get; init; } = 500;
-    /// <summary>The widest ship it can open a wormhole for, as seen from the front, docked craft included.</summary>
-    public double SmallMaxShipMetres { get; init; } = 40;
-    public double SmallChargeMW { get; init; } = 5;
-    public double SmallCapacitorMWh { get; init; } = 0.75;
-    /// <summary>What a wormhole costs it, and how hot it gets, against what it would be for the large drive.</summary>
-    public double SmallPowerFactor { get; init; } = 0.6;
-    public double SmallHeatFactor { get; init; } = 1.1;
-    // The drives with models of their own, each with its rules in one place
+    // The ship drives: what sets each apart, in one place. The first small drive goes by the Performance one, the first large by the Military.
     public PerformanceRules PerformanceDrive { get; init; } = new();
     public IndustrialRules IndustrialDrive { get; init; } = new();
+    public MilitaryRules MilitaryDrive { get; init; } = new();
+    public PrototechPerformanceRules PrototechPerformanceDrive { get; init; } = new();
+    public PrototechIndustrialRules PrototechIndustrialDrive { get; init; } = new();
+    public PrototechMilitaryRules PrototechMilitaryDrive { get; init; } = new();
     /// <summary>Whether ship drives built on a station can open station gates too. Off: it takes a station drive.</summary>
     public bool ShipDrivesMakeGates { get; init; }
 
@@ -216,8 +214,8 @@ public sealed record WormholeConfig
     /// <summary>The same for a station gate (GateHold...), shared by its two drives, where station drives need cooling.</summary>
     public double StationHoldHeatPerMW { get; init; } = 0.005;
     public double CriticalHeat { get; init; } = 2000;
-    /// <summary>Degrees the coolant takes away each second.</summary>
-    public double CoolingPerSecond { get; init; } = 10;
+    /// <summary>Degrees the coolant takes away each second from a station drive.</summary>
+    public double StationCoolingPerSecond { get; init; } = 10;
     /// <summary>What one degree costs, in litres of hydrogen or in kilograms of ice.</summary>
     public double HydrogenPerDegree { get; init; } = 25;
     public double IcePerDegree { get; init; } = 7;
@@ -243,9 +241,7 @@ public sealed record WormholeConfig
     // Power
     /// <summary>Everything a wormhole costs in power, times this: opening and holding, ships' and stations'. 0: it is free.</summary>
     public double PowerFactor { get; init; } = 1;
-    public double CapacitorMWh { get; init; } = 4;
-    public double ChargeMW { get; init; } = 20;
-    /// <summary>The same for a station drive.</summary>
+    /// <summary>What a station drive stores, and how fast it charges. (A ship drive: <see cref="DriveRules"/>.)</summary>
     public double StationCapacitorMWh { get; init; } = 12;
     public double StationChargeMW { get; init; } = 80;
     /// <summary>When the drive's own charge isn't enough, take the rest from the ship's batteries.</summary>
@@ -289,14 +285,23 @@ public sealed record WormholeConfig
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // (names of ships and parts as they are written)
     };
 
+    private readonly DriveRules? _drive;
+
+    /// <summary>The drive these rules are for (<see cref="For"/>). The rules of a world as they are read are for none yet: whoever wants to
+    /// know about a drive asks for its own first.</summary>
+    [JsonIgnore]
+    public DriveRules Drive { get => _drive ?? MilitaryDrive; init => _drive = value; }
+
     /// <summary>The rules as they are for one kind of drive.</summary>
     public WormholeConfig For(DriveSize size) => size switch
     {
-        DriveSize.Station => this with { ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh },
-        DriveSize.Small => new DriveRules { MaxKm = SmallMaxKm, MaxShipMetres = SmallMaxShipMetres, ChargeMW = SmallChargeMW, CapacitorMWh = SmallCapacitorMWh, PowerFactor = SmallPowerFactor, HeatFactor = SmallHeatFactor }.In(this),
-        DriveSize.Performance => PerformanceDrive.In(this),
+        DriveSize.Station => this with { Drive = new DriveRules { MaxKm = StationMaxKm, SecondsPer1000Km = GateSecondsPer1000Km, ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh, CoolingPerSecond = StationCoolingPerSecond } },
+        DriveSize.Small or DriveSize.Performance => PerformanceDrive.In(this),
         DriveSize.Industrial => IndustrialDrive.In(this),
-        _ => this, // (the Military is the large one in new armour)
+        DriveSize.PrototechPerformance => PrototechPerformanceDrive.In(this),
+        DriveSize.PrototechIndustrial => PrototechIndustrialDrive.In(this),
+        DriveSize.PrototechMilitary => PrototechMilitaryDrive.In(this),
+        _ => MilitaryDrive.In(this),
     };
 
     /// <summary>The shortest time a pilot can set a wormhole to stand open.</summary>
@@ -306,8 +311,8 @@ public sealed record WormholeConfig
     /// <param name="wanted">What its pilot has set; 0: nothing.</param>
     public double OpenFor(double wanted) => wanted > 0 && double.IsFinite(wanted) && MaxOpenSeconds > 0 ? Math.Clamp(wanted, LeastOpenSeconds, Math.Max(LeastOpenSeconds, MaxOpenSeconds)) : OpenSeconds;
 
-    /// <summary>How long a trip this far takes.</summary>
-    public double TripSeconds(double kilometres) => Math.Max(MinTripSeconds, kilometres / 1000 * SecondsPer1000Km);
+    /// <summary>How long a trip this far takes through a wormhole of the drive these rules are <see cref="For"/>.</summary>
+    public double TripSeconds(double kilometres) => Math.Max(MinTripSeconds, kilometres / 1000 * Drive.SecondsPer1000Km * TravelTime);
 
     public bool NeedsCooling(bool station) => Cooling != "off" && (!station || StationCooling);
 
@@ -335,15 +340,16 @@ public sealed record WormholeConfig
     /// </summary>
     public static WormholeConfig AsWritten(string json, out bool updated, out IReadOnlyList<string> wrong)
     {
-        WormholeConfig read = LenientJson.Read<WormholeConfig>(json, Format, out wrong);
-        using JsonDocument text = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        string moved = MovedSettings.Carry(json, out string told);
+        WormholeConfig read = LenientJson.Read<WormholeConfig>(moved, Format, out wrong);
+        using JsonDocument text = JsonDocument.Parse(moved, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
         int from = 1;
         if (text.RootElement.ValueKind == JsonValueKind.Object)
             foreach (JsonProperty p in text.RootElement.EnumerateObject())
                 if (p.Name.Equals(nameof(FileVersion), StringComparison.OrdinalIgnoreCase) && p.Value.TryGetInt32(out int version))
                     from = version;
         // (Also whenever a setting is missing: a version that added one and forgot to say so still has it written in.)
-        updated = text.RootElement.ValueKind == JsonValueKind.Object && (from < Newest || NewSettings.MissingFrom(json, SettingNotes.Config));
+        updated = text.RootElement.ValueKind == JsonValueKind.Object && (from < Newest || told.Length > 0 || NewSettings.MissingFrom(moved, SettingNotes.Config));
         // (A world whose gates stand already isn't made to cool them from one day to the next: that is for its admin to switch on.)
         if (updated && from < 15 && !text.RootElement.EnumerateObject().Any(p => p.Name.Equals(nameof(StationCooling), StringComparison.OrdinalIgnoreCase)) && text.RootElement.EnumerateObject().Any(p => p.Name.Equals(nameof(FileVersion), StringComparison.OrdinalIgnoreCase)))
             read = read with { StationCooling = false };
@@ -370,15 +376,14 @@ public sealed record WormholeConfig
     public WormholeConfig Sane()
     {
         var d = new WormholeConfig();
-        double shipMax = In(ShipMaxKm, 1, 100_000, d.ShipMaxKm);
         double gateMax = In(GateMaxMetres, 10, 1000, d.GateMaxMetres);
         double mouthMin = In(MinMouthMetres, 5, 1000, d.MinMouthMetres);
         return this with
         {
-            ShipMaxKm = shipMax,
-            ShipMinKm = Math.Min(shipMax, In(ShipMinKm, 1, 100_000, d.ShipMinKm)),
+            ShipMinKm = In(ShipMinKm, 1, 100_000, d.ShipMinKm),
             StationMaxKm = In(StationMaxKm, 1, 100_000, d.StationMaxKm),
-            SecondsPer1000Km = In(SecondsPer1000Km, 0.1, 3600, d.SecondsPer1000Km),
+            TravelTime = In(TravelTime, 0.01, 1000, d.TravelTime),
+            GateSecondsPer1000Km = In(GateSecondsPer1000Km, 0.1, 3600, d.GateSecondsPer1000Km),
             MinTripSeconds = In(MinTripSeconds, 1, 60, d.MinTripSeconds),
             GraceSeconds = In(GraceSeconds, 0, 60, d.GraceSeconds),
             SteerHoldSeconds = In(SteerHoldSeconds, 0, 10, d.SteerHoldSeconds),
@@ -415,17 +420,15 @@ public sealed record WormholeConfig
             PanelCheckSeconds = In(PanelCheckSeconds, 0.5, 60, d.PanelCheckSeconds),
             StationHoldHeatPerMW = In(StationHoldHeatPerMW, 0, 1000, d.StationHoldHeatPerMW),
             CriticalHeat = In(CriticalHeat, 1, 1e7, d.CriticalHeat),
-            CoolingPerSecond = In(CoolingPerSecond, 0.01, 1e5, d.CoolingPerSecond),
+            StationCoolingPerSecond = In(StationCoolingPerSecond, 0.01, 1e5, d.StationCoolingPerSecond),
             HydrogenPerDegree = In(HydrogenPerDegree, 0, 1e6, d.HydrogenPerDegree),
             IcePerDegree = In(IcePerDegree, 0, 1e6, d.IcePerDegree),
-            SmallMaxKm = In(SmallMaxKm, 1, 100_000, d.SmallMaxKm),
-            SmallMaxShipMetres = In(SmallMaxShipMetres, 2, 5000, d.SmallMaxShipMetres),
-            SmallChargeMW = In(SmallChargeMW, 0.1, 10_000, d.SmallChargeMW),
-            SmallCapacitorMWh = In(SmallCapacitorMWh, 0, 10_000, d.SmallCapacitorMWh),
-            SmallPowerFactor = In(SmallPowerFactor, 0, 100, d.SmallPowerFactor),
-            SmallHeatFactor = In(SmallHeatFactor, 0, 100, d.SmallHeatFactor),
             PerformanceDrive = PerformanceDrive.Sane(d.PerformanceDrive),
             IndustrialDrive = IndustrialDrive.Sane(d.IndustrialDrive),
+            MilitaryDrive = MilitaryDrive.Sane(d.MilitaryDrive),
+            PrototechPerformanceDrive = PrototechPerformanceDrive.Sane(d.PrototechPerformanceDrive),
+            PrototechIndustrialDrive = PrototechIndustrialDrive.Sane(d.PrototechIndustrialDrive),
+            PrototechMilitaryDrive = PrototechMilitaryDrive.Sane(d.PrototechMilitaryDrive),
             CriticalBlast = In(CriticalBlast, 0.1, 5, d.CriticalBlast),
             OverloadSeconds = In(OverloadSeconds, 5, 3600, d.OverloadSeconds),
             MinExitSpeed = In(MinExitSpeed, 0, 300, d.MinExitSpeed),
@@ -457,8 +460,6 @@ public sealed record WormholeConfig
             DarkDamage = In(DarkDamage, 0, 0.9, d.DarkDamage),
             DarkDamageLeast = Math.Min(In(DarkDamageLeast, 0, 0.9, d.DarkDamageLeast), In(DarkDamageMost, 0, 0.9, d.DarkDamageMost)),
             DarkDamageMost = Math.Max(In(DarkDamageLeast, 0, 0.9, d.DarkDamageLeast), In(DarkDamageMost, 0, 0.9, d.DarkDamageMost)),
-            CapacitorMWh = In(CapacitorMWh, 0, 10_000, d.CapacitorMWh),
-            ChargeMW = In(ChargeMW, 0.1, 10_000, d.ChargeMW),
             OpenBaseMWh = In(OpenBaseMWh, 0, 10_000, d.OpenBaseMWh),
             OpenMWhPer1000Km = In(OpenMWhPer1000Km, 0, 10_000, d.OpenMWhPer1000Km),
             OpenDistanceExponent = In(OpenDistanceExponent, 0.1, 5, d.OpenDistanceExponent),

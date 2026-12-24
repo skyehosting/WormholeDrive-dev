@@ -6,12 +6,12 @@ namespace WormholeDrive.Tests;
 
 public class PriceTests
 {
-    private static readonly WormholeConfig Defaults = new();
+    private static readonly WormholeConfig Defaults = new WormholeConfig().Sane();
     private static readonly PowerPrice Price = new(Defaults);
 
     [Fact]
     public void The_longest_ship_jump_fits_in_a_full_drive() =>
-        Assert.InRange(Price.ToOpen(Defaults.ShipMaxKm, 60), 2500, 1000 * Defaults.CapacitorMWh);
+        Assert.InRange(Price.ToOpen(Defaults.Drive.MaxKm, 60), 2500, 1000 * Defaults.Drive.CapacitorMWh);
 
     [Fact]
     public void Far_costs_more_than_twice_near_and_big_costs_more_than_small()
@@ -50,20 +50,21 @@ public class PriceTests
 
     [Fact]
     public void A_full_drive_can_open_the_longest_default_gate() =>
-        Assert.True(Price.ToOpenGate(Defaults.StationMaxKm, Defaults.GateDefaultMetres) < 1000 * Defaults.For(DriveSize.Station).CapacitorMWh);
+        Assert.True(Price.ToOpenGate(Defaults.StationMaxKm, Defaults.GateDefaultMetres) < 1000 * Defaults.For(DriveSize.Station).Drive.CapacitorMWh);
 
     [Fact]
     public void A_config_survives_being_written_and_read() => Assert.Equal(Defaults, WormholeConfig.Parse(Defaults.ToJson()));
 
     [Fact]
     public void Missing_settings_keep_their_defaults_and_comments_are_allowed() =>
-        Assert.Equal(Defaults with { ShipMaxKm = 500 }, WormholeConfig.Parse("{ /* short */ \"shipMaxKm\": 500, }"));
+        Assert.Equal(Defaults with { ShipMinKm = 50 }, WormholeConfig.Parse("{ /* short */ \"shipMinKm\": 50, }"));
 
     [Fact]
     public void Nonsense_is_brought_back_into_range()
     {
-        WormholeConfig c = WormholeConfig.Parse("""{ "ShipMaxKm": -5, "ShipMinKm": 900, "SecondsPer1000Km": 0, "MinExitSpeed": 99999, "MinMouthMetres": 900, "MaxMouthMetres": 10 }""");
-        Assert.Equal((1, 1, 0.1, 300), (c.ShipMaxKm, c.ShipMinKm, c.SecondsPer1000Km, c.MinExitSpeed));
+        WormholeConfig c = WormholeConfig.Parse("""{ "MilitaryDrive": { "MaxKm": -5, "SecondsPer1000Km": 0 }, "ShipMinKm": 900, "TravelTime": -1, "MinExitSpeed": 99999, "MinMouthMetres": 900, "MaxMouthMetres": 10 }""");
+        WormholeConfig large = c.For(DriveSize.Large);
+        Assert.Equal((1, 1, 0.1, 0.01, 300), (large.Drive.MaxKm, large.ShipMinKm, large.Drive.SecondsPer1000Km, c.TravelTime, c.MinExitSpeed));
         Assert.True(c.MaxMouthMetres >= c.MinMouthMetres);
     }
 
@@ -117,10 +118,10 @@ public class PriceTests
     public void A_full_drive_can_always_make_the_jump_it_is_set_to(double km, double mouth)
     {
         double needs = Price.ToOpen(km, mouth);
-        Assert.True(Price.Capacity(needs) >= Math.Max(needs, 1000 * Defaults.CapacitorMWh));
+        Assert.True(Price.Capacity(needs) >= Math.Max(needs, 1000 * Defaults.Drive.CapacitorMWh));
     }
 
     [Fact]
     public void With_nothing_set_a_drive_holds_what_the_rules_say() =>
-        Assert.Equal((4000, 4000), (Price.Capacity(0), Price.Capacity(double.NaN)));
+        Assert.Equal((12_000, 12_000), (Price.Capacity(0), Price.Capacity(double.NaN)));
 }

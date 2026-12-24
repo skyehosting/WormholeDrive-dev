@@ -6,7 +6,7 @@ namespace WormholeDrive.Tests;
 /// <summary>The core of a drive that is switched off, and what is said of it.</summary>
 public class RestTests
 {
-    private static readonly CoreHeat Core = new(new WormholeConfig());
+    private static readonly CoreHeat Core = new(new WormholeConfig().For(DriveSize.Industrial));
     private const double Dt = 1 / 60.0;
 
     /// <summary>The operator's wish: switching the drive off saves a core without coolant. It takes four times as long as coolant would.</summary>

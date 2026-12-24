@@ -91,7 +91,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         double least = new ExitCue(exit.Cycle.OpeningSeconds, rules.ExitSpareSeconds).Least(exit.Age(now));
         Voyage voyage = mouth.Hole.DarkSeconds is { } dread
             ? new Voyage(path, now, double.MaxValue, dread, grace, rules.SteerHoldSeconds)
-            : new Voyage(path, now, 1e6 / rules.SecondsPer1000Km, Math.Max(rules.MinTripSeconds, least), grace, rules.SteerHoldSeconds);
+            : new Voyage(path, now, double.MaxValue, Math.Max(rules.For(mouth.Hole.Kind).TripSeconds(path.Distance / 1000), least), grace, rules.SteerHoldSeconds);
         int lane = -1;
         List<Trip> shared = InTunnel(group, mouth, rules, voyage.Seconds, now);
         double speed = rules.ExitSpeedFor(group.Speed, exit.Kind == MouthKind.Gate);
@@ -206,7 +206,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 var note = new TripNote(now - since, voyage.Seconds, cruise, course.Home, course.Behind, course.Wide, course.Size, course.Seed, course.SpeedIn, course.SpeedOut, dark,
                     mouth.Door.Centre, mouth.Cycle.Radius, speed, path.Distance / 1000, gyros.OffSpots.ToArray(), dampers.Names)
                 {
-                    Wreck = wreck, Still = still, Round = path.Bends is { Count: > 0 } bends ? [.. bends] : null, Way = mouth.Door.Axis, Owners = mouth.Hole.Owners is { Count: > 0 } owners ? owners.ToArray() : null, OwnersGate = mouth.Hole.OwnersGate,
+                    Wreck = wreck, Still = still, Round = path.Bends is { Count: > 0 } bends ? [.. bends] : null, Way = mouth.Door.Axis, Owners = mouth.Hole.Owners is { Count: > 0 } owners ? owners.ToArray() : null, OwnersGate = mouth.Hole.OwnersGate, Kind = mouth.Hole.Kind,
                     Goal = mouth.Hole.Goal?.Note, Aside = aside,
                 };
                 journal.Record(lane, known with { Notes = [.. shared.Count > 0 ? known.Notes ?? [] : [], note] }, _lanes.Next);

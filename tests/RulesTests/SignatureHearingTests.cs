@@ -109,13 +109,13 @@ public class SignatureHearingTests(ITestOutputHelper say)
     [Fact]
     public void Prey_that_cools_and_stays_alert_gets_away()
     {
-        var rules = new WormholeConfig();
+        WormholeConfig rules = new WormholeConfig().For(DriveSize.Large);
         const double fliesIn = 4, reacts = 8;
         foreach (double km in new[] { 100.0, 500, 1000, 2000 })
         {
             double Trip(double far) => MouthCycle.ShipOpeningSeconds + fliesIn + rules.TripSeconds(far);
             double heat = new CoreHeat(rules).Opened(km, 50).Degrees, spent = Math.Max(0, Trip(km) - MouthCycle.ShipOpeningSeconds);
-            double isOut = Trip(km), leaves = Math.Max(isOut, MouthCycle.ShipOpeningSeconds + heat / rules.CoolingPerSecond) + fliesIn + MouthCycle.ShipOpeningSeconds;
+            double isOut = Trip(km), leaves = Math.Max(isOut, MouthCycle.ShipOpeningSeconds + heat / rules.Drive.CoolingPerSecond) + fliesIn + MouthCycle.ShipOpeningSeconds;
             double told = isOut + rules.SignatureExitDelaySeconds, there = told + reacts + Trip(100);
             say.WriteLine($"{km,5:0} km: out after {isOut:0} s, gone again after about {leaves:0} s, the hunter is there after {there:0} s ({spent:0} s of it under way).");
             Assert.True(leaves < there, $"{km} km: the hunter is there {leaves - there:0} s before it can leave");

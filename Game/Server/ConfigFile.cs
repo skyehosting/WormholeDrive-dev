@@ -134,21 +134,24 @@ internal sealed class ConfigFile
             stamp = File.GetLastWriteTimeUtc(path);
             if (stamp == seen)
                 return new Reading(generation, seen, null, notes);
-            string text = File.ReadAllText(path);
-            WormholeConfig asWritten = WormholeConfig.AsWritten(text, out bool updated, out IReadOnlyList<string> wrong);
+            string text = File.ReadAllText(path), carried = MovedSettings.Carry(text, out string moved);
+            WormholeConfig asWritten = WormholeConfig.AsWritten(carried, out bool updated, out IReadOnlyList<string> wrong);
             WormholeConfig rules = asWritten.Sane();
             notes.Add($"Rules read from {path}");
             string? problem = wrong.Count == 0 ? null : $"config.json: {string.Join("; ", wrong)}. Everything else in it counts. Mend it and save: it is read again at once.";
-            if (updated && wrong.Count == 0) // (not while something in it is wrong: that would write over what was meant)
+            string kept = carried;
+            if (moved.Length > 0)
+                notes.Add(moved);
+            if ((updated || moved.Length > 0) && wrong.Count == 0) // (not while something in it is wrong: that would write over what was meant)
             {
                 // Written as the admin typed it (not as held in range), with what the mod doesn't know kept: only the new settings are added.
-                string again = SettingsText.Keep(text, asWritten.ToJson(), SettingsText.Names(new WormholeConfig(), WormholeConfig.FileFormat));
+                string again = SettingsText.Keep(carried, asWritten.ToJson(), SettingsText.Names(new WormholeConfig(), WormholeConfig.FileFormat));
                 try
                 {
                     SafeFile.KeepOld(path, text); // (their own comments are only in there: the mod writes its own)
                     SafeFile.Write(path, again);
-                    (text, stamp) = (again, File.GetLastWriteTimeUtc(path));
-                    notes.Add("The rules file was from an older version: the new settings were added and every value was kept. What was written in it otherwise (comments of your own) is in config.json.old.");
+                    (kept, stamp) = (again, File.GetLastWriteTimeUtc(path));
+                    notes.Add("The rules file was from an older version: the new settings were added and every value that was set was kept. What was written in it otherwise (comments of your own) is in config.json.old.");
                 }
                 catch (Exception ex)
                 {
@@ -156,7 +159,7 @@ internal sealed class ConfigFile
                     notes.Add($"The rules file is from an older version, but the new settings couldn't be written into it ({ex.Message}). The rules in it count all the same.");
                 }
             }
-            return new Reading(generation, stamp, rules, notes, problem) { File = (asWritten, text) };
+            return new Reading(generation, stamp, rules, notes, problem) { File = (asWritten, kept) };
         }
         catch (System.Text.Json.JsonException ex)
         {

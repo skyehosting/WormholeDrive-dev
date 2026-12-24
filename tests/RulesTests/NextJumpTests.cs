@@ -33,7 +33,7 @@ public class NextJumpTests
             NextJump next = NextJump.To(km, Large, towards: false);
             Assert.Equal(next.Kilometres, RoughKm.Of(next.Kilometres));
             Assert.InRange(next.Kilometres, km - 1e-9, Math.Max(km + 1, 1.01 * km));
-            Assert.InRange(next.Kilometres, Large.ShipMinKm, Large.ShipMaxKm);
+            Assert.InRange(next.Kilometres, Large.ShipMinKm, Large.Drive.MaxKm);
         }
     }
 
@@ -47,15 +47,15 @@ public class NextJumpTests
     [Fact]
     public void A_leg_reaches_and_leaves_enough_for_the_last_jump()
     {
-        foreach (WormholeConfig rules in new[] { Large, Small, Large with { ShipMaxKm = 40 }, Large with { ShipMaxKm = 100_000 } })
-            for (double km = rules.ShipMaxKm * 1.0001; km < 9 * rules.ShipMaxKm; km *= 1.003)
+        foreach (WormholeConfig rules in new[] { Large, Small, Large with { Drive = Large.Drive with { MaxKm = 40 } }, Large with { Drive = Large.Drive with { MaxKm = 100_000 } } })
+            for (double km = rules.Drive.MaxKm * 1.0001; km < 9 * rules.Drive.MaxKm; km *= 1.003)
             {
                 double left = km;
                 int jumps = 0;
                 while (NextJump.To(left, rules, towards: true) is { Aim: JumpAim.Towards } leg)
                 {
                     Assert.True(leg.Along + NextJump.Slack(rules) <= leg.Kilometres + 1e-9);         // paid for all it may turn out to be
-                    Assert.InRange(leg.Kilometres, rules.ShipMinKm, rules.ShipMaxKm);
+                    Assert.InRange(leg.Kilometres, rules.ShipMinKm, rules.Drive.MaxKm);
                     left -= leg.Along - NextJump.Slack(rules);
                     Assert.True(left - 2 * NextJump.Slack(rules) >= rules.ShipMinKm);  // (wherever within its five kilometres it came out)
                     jumps++;

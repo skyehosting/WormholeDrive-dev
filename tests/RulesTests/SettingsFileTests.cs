@@ -10,11 +10,11 @@ public class SettingsFileTests
     [Fact]
     public void One_wrong_value_costs_only_itself()
     {
-        var rules = WormholeConfig.Parse("""{ "FileVersion": 13, "ShipMaxKm": "lots", "TunnelFlight": true, "OpenSeconds": 33, "DarkPassage": 7, /* so */ "Recipes": { "Small": 3 }, }""", out _, out var wrong);
-        Assert.Equal((new WormholeConfig().ShipMaxKm, true, 33.0, true), (rules.ShipMaxKm, rules.TunnelFlight, rules.OpenSeconds, rules.DarkPassage));
+        var rules = WormholeConfig.Parse("""{ "FileVersion": 13, "StationMaxKm": "lots", "TunnelFlight": true, "OpenSeconds": 33, "DarkPassage": 7, /* so */ "Recipes": { "Small": 3 }, }""", out _, out var wrong);
+        Assert.Equal((new WormholeConfig().StationMaxKm, true, 33.0, true), (rules.StationMaxKm, rules.TunnelFlight, rules.OpenSeconds, rules.DarkPassage));
         Assert.Equal(new Recipes(), rules.Recipes);
         Assert.Equal(3, wrong.Count);
-        Assert.Contains("ShipMaxKm", wrong[0]);
+        Assert.Contains("StationMaxKm", wrong[0]);
         Assert.Contains("lots", wrong[0]);
     }
 
@@ -30,9 +30,9 @@ public class SettingsFileTests
     [Fact]
     public void Names_are_found_however_they_are_written()
     {
-        var rules = WormholeConfig.Parse("""{ "openseconds": 44, "shipmaxkm": [] }""", out _, out var wrong);
+        var rules = WormholeConfig.Parse("""{ "openseconds": 44, "shipminkm": [] }""", out _, out var wrong);
         Assert.Equal(44, rules.OpenSeconds);
-        Assert.Contains("shipmaxkm", Assert.Single(wrong), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("shipminkm", Assert.Single(wrong), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

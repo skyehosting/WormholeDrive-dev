@@ -20,13 +20,13 @@ public readonly record struct NextJump(JumpAim Aim, double Kilometres)
     public double Along { get; init; }
 
     /// <summary>A leg ends within this much of its point, and the drive's reach has to be enough for that too.</summary>
-    public static double Slack(WormholeConfig rules) => Math.Min(5, 0.05 * rules.ShipMaxKm);
+    public static double Slack(WormholeConfig rules) => Math.Min(5, 0.05 * rules.Drive.MaxKm);
 
     /// <summary>Straight ahead, as far as the slider in its panel says.</summary>
     /// <param name="rules">As they are for this kind of drive.</param>
     public static NextJump Ahead(double slider, WormholeConfig rules)
     {
-        double km = double.IsFinite(slider) ? Math.Clamp(slider, rules.ShipMinKm, rules.ShipMaxKm) : rules.ShipMinKm;
+        double km = double.IsFinite(slider) ? Math.Clamp(slider, rules.ShipMinKm, rules.Drive.MaxKm) : rules.ShipMinKm;
         return new NextJump(JumpAim.Ahead, km) { Whole = km, Along = km };
     }
 
@@ -36,13 +36,13 @@ public readonly record struct NextJump(JumpAim Aim, double Kilometres)
     {
         InReach reach = Judge(kilometres, rules);
         if (reach == InReach.TooFar && towards && Leg(kilometres, rules) is { } leg)
-            return new NextJump(JumpAim.Towards, Math.Min(rules.ShipMaxKm, RoughKm.Up(leg + Slack(rules)))) { Whole = kilometres, Along = leg, Reach = InReach.Yes };
+            return new NextJump(JumpAim.Towards, Math.Min(rules.Drive.MaxKm, RoughKm.Up(leg + Slack(rules)))) { Whole = kilometres, Along = leg, Reach = InReach.Yes };
         // (One that can't be jumped to yet: the drive fills up for as much of it as it can do.)
-        return new NextJump(JumpAim.Place, Math.Clamp(RoughKm.Up(kilometres), rules.ShipMinKm, rules.ShipMaxKm)) { Whole = kilometres, Along = kilometres, Reach = reach };
+        return new NextJump(JumpAim.Place, Math.Clamp(RoughKm.Up(kilometres), rules.ShipMinKm, rules.Drive.MaxKm)) { Whole = kilometres, Along = kilometres, Reach = reach };
     }
 
     public static InReach Judge(double kilometres, WormholeConfig rules) =>
-        kilometres < rules.ShipMinKm ? InReach.TooNear : kilometres <= rules.ShipMaxKm ? InReach.Yes : InReach.TooFar;
+        kilometres < rules.ShipMinKm ? InReach.TooNear : kilometres <= rules.Drive.MaxKm ? InReach.Yes : InReach.TooFar;
 
     /// <summary>
     /// How far a leg towards a place goes that is too far for one jump: as far as the drive reaches, but never so far that what is left
@@ -50,11 +50,11 @@ public readonly record struct NextJump(JumpAim Aim, double Kilometres)
     /// </summary>
     public static double? Leg(double kilometres, WormholeConfig rules)
     {
-        double slack = Slack(rules), leg = Math.Min(rules.ShipMaxKm - slack, kilometres - rules.ShipMinKm - 1.2 * slack);
+        double slack = Slack(rules), leg = Math.Min(rules.Drive.MaxKm - slack, kilometres - rules.ShipMinKm - 1.2 * slack);
         return leg >= rules.ShipMinKm + slack ? leg : null;
     }
 
     /// <summary>How many jumps it takes to a place that far away.</summary>
     public static int Jumps(double kilometres, WormholeConfig rules) =>
-        kilometres <= rules.ShipMaxKm ? 1 : 1 + (int)Math.Min(9999, Math.Ceiling((kilometres - rules.ShipMaxKm) / (rules.ShipMaxKm - Slack(rules)) - 1e-9));
+        kilometres <= rules.Drive.MaxKm ? 1 : 1 + (int)Math.Min(9999, Math.Ceiling((kilometres - rules.Drive.MaxKm) / (rules.Drive.MaxKm - Slack(rules)) - 1e-9));
 }

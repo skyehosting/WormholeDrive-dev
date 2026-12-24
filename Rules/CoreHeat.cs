@@ -20,6 +20,7 @@ public readonly record struct HeatState(double Degrees, double Climb = 0, bool T
 /// is used up by it. Without either the core runs away: the hotter it was, the sooner it is critical, but never in less than
 /// the rules' time.
 /// </summary>
+/// <param name="rules">As they are for this kind of drive (<see cref="WormholeConfig.For"/>).</param>
 public sealed class CoreHeat(WormholeConfig rules)
 {
     /// <summary>What opening a wormhole this long adds, in degrees. One alone never brings a cold core to critical.</summary>
@@ -42,7 +43,7 @@ public sealed class CoreHeat(WormholeConfig rules)
     /// <summary>Whether a gate that isn't cooled has to shut itself down now, while there is time.</summary>
     public bool MustShut(HeatState now) => rules.GateFailsafe && now.Overloading && Left(now) < 0.5 * rules.OverloadSeconds;
 
-    private double Bearable(double degrees) => Math.Min(degrees, 0.8 * rules.CoolingPerSecond);
+    private double Bearable(double degrees) => Math.Min(degrees, 0.8 * rules.Drive.CoolingPerSecond);
 
     /// <summary>The same with what a wormhole this wide asks of the coolant.</summary>
     public HeatState Opened(double kilometres, double mouthMetres) => new(ToOpen(kilometres), Load: Load(mouthMetres));
@@ -57,7 +58,7 @@ public sealed class CoreHeat(WormholeConfig rules)
 
     /// <summary>How many degrees there are to take away in this step.</summary>
     /// <param name="running">Degrees a second that are being added meanwhile.</param>
-    public double Wanted(HeatState now, double seconds, double running = 0) => now.Tripped ? 0 : Math.Min(now.Degrees + Math.Max(0, running) * seconds, rules.CoolingPerSecond * seconds);
+    public double Wanted(HeatState now, double seconds, double running = 0) => now.Tripped ? 0 : Math.Min(now.Degrees + Math.Max(0, running) * seconds, rules.Drive.CoolingPerSecond * seconds);
 
     /// <param name="taken">What the coolant at hand took away, up to <see cref="Wanted"/>.</param>
     /// <param name="critical">It has just reached critical.</param>
@@ -87,7 +88,7 @@ public sealed class CoreHeat(WormholeConfig rules)
     }
 
     /// <summary>What a core loses by itself, in degrees a second: a quarter of what coolant takes.</summary>
-    public double RestsBy => rules.CoolingPerSecond / 4;
+    public double RestsBy => rules.Drive.CoolingPerSecond / 4;
 
     /// <summary>A core whose drive is switched off: no coolant, no climbing, and it can't become critical.</summary>
     public HeatState Rest(HeatState now, double seconds) => Cooler(now with { Resting = true }, RestsBy * Math.Max(0, seconds));

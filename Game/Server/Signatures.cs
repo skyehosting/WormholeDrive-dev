@@ -133,7 +133,7 @@ internal sealed class Signatures
     public static double Reach(WormholeDriveComponent drive, WormholeConfig rules)
     {
         bool station = GateLinks.OnStation(drive);
-        return drive.Size == DriveSize.Station ? station ? rules.StationMaxKm : 0 : rules.For(drive.Size).ShipMaxKm;
+        return drive.Size == DriveSize.Station ? station ? rules.StationMaxKm : 0 : rules.For(drive.Size).Drive.MaxKm;
     }
 
     /// <summary>Whether an antenna works aboard. The world's antennas are looked over once a second at most, and only while something opens.</summary>

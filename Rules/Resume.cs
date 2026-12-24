@@ -28,6 +28,13 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// <summary>Its tunnel is a gate's between two stations, or lies behind one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OwnersGate { get; init; }
+    /// <summary>The kind of drive that opened its tunnel. Null in an older note: see <see cref="Drive"/>. (How long the trip itself
+    /// takes is written down: <see cref="Seconds"/>.)</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DriveSize? Kind { get; init; }
+    /// <summary>The same, and for an older note what it most likely was: a station's behind a gate or where no drive is named, else a large one.</summary>
+    [JsonIgnore]
+    public DriveSize Drive => Kind ?? (OwnersGate || Owners is not { Length: > 0 } ? DriveSize.Station : DriveSize.Large);
     /// <summary>The place its wormhole was opened to. Null: straight ahead, and in a note written before 0.9.2.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoalNote? Goal { get; init; }

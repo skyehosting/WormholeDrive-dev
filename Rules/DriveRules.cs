@@ -1,25 +1,27 @@
 namespace WormholeDrive.Rules;
 
-/// <summary>What sets one kind of ship drive apart. Everything not named here is as for the large one. Each newer drive has a record of its own
+/// <summary>What sets one kind of drive apart. Everything not named here is the same for all of them. Each ship drive has a record of its own
 /// with its numbers, so that what a file leaves out is as the mod has it for that drive.</summary>
 public record DriveRules
 {
     /// <summary>Its longest jump.</summary>
     public double MaxKm { get; init; }
+    /// <summary>How long its trips take for every 1,000 km, before <see cref="WormholeConfig.TravelTime"/>.</summary>
+    public double SecondsPer1000Km { get; init; }
     /// <summary>The widest ship it can open a wormhole for, as seen from the front, docked craft included.</summary>
     public double MaxShipMetres { get; init; }
     public double ChargeMW { get; init; }
     public double CapacitorMWh { get; init; }
-    /// <summary>What a wormhole costs it, and how hot it gets, against what it would be for the large drive.</summary>
+    /// <summary>What a wormhole costs it (<see cref="PowerPrice"/>), and how hot it gets, against the prices the rules have for all.</summary>
     public double PowerFactor { get; init; } = 1;
     public double HeatFactor { get; init; } = 1;
+    /// <summary>Degrees its coolant takes away each second.</summary>
+    public double CoolingPerSecond { get; init; }
 
     /// <summary>The rules of a world as they are for this drive.</summary>
     public WormholeConfig In(WormholeConfig world) => world with
     {
-        ShipMaxKm = MaxKm, ShipMinKm = Math.Min(world.ShipMinKm, MaxKm), MaxMouthMetres = Math.Max(world.MinMouthMetres, Math.Min(world.MaxMouthMetres, MaxShipMetres * world.MouthScale)),
-        ChargeMW = ChargeMW, CapacitorMWh = CapacitorMWh, OpenBaseMWh = world.OpenBaseMWh * PowerFactor, OpenMWhPer1000Km = world.OpenMWhPer1000Km * PowerFactor,
-        ShipHoldBaseMW = world.ShipHoldBaseMW * PowerFactor, ShipHoldMWPer1000Km = world.ShipHoldMWPer1000Km * PowerFactor,
+        Drive = this, ShipMinKm = Math.Min(world.ShipMinKm, MaxKm), MaxMouthMetres = Math.Max(world.MinMouthMetres, Math.Min(world.MaxMouthMetres, MaxShipMetres * world.MouthScale)),
         HeatBase = world.HeatBase * HeatFactor, HeatPer1000Km = world.HeatPer1000Km * HeatFactor, HoldHeatPerMW = world.HoldHeatPerMW * HeatFactor,
     };
 
@@ -29,9 +31,11 @@ public record DriveRules
         static double Within(double value, double low, double high, double otherwise) => double.IsFinite(value) ? Math.Clamp(value, low, high) : otherwise;
         return this with
         {
-            MaxKm = Within(MaxKm, 1, 100_000, made.MaxKm), MaxShipMetres = Within(MaxShipMetres, 2, 5000, made.MaxShipMetres),
+            MaxKm = Within(MaxKm, 1, 100_000, made.MaxKm), SecondsPer1000Km = Within(SecondsPer1000Km, 0.1, 3600, made.SecondsPer1000Km),
+            MaxShipMetres = Within(MaxShipMetres, 2, 5000, made.MaxShipMetres),
             ChargeMW = Within(ChargeMW, 0.1, 10_000, made.ChargeMW), CapacitorMWh = Within(CapacitorMWh, 0, 10_000, made.CapacitorMWh),
             PowerFactor = Within(PowerFactor, 0, 100, made.PowerFactor), HeatFactor = Within(HeatFactor, 0, 100, made.HeatFactor),
+            CoolingPerSecond = Within(CoolingPerSecond, 0.01, 1e5, made.CoolingPerSecond),
         };
     }
 }
@@ -42,16 +46,4 @@ public static class DriveRulesExtensions
     /// <param name="read">As it stands in a file; null if it isn't there.</param>
     /// <param name="made">As the mod has it: what counts where a number is none.</param>
     public static T Sane<T>(this T? read, T made) where T : DriveRules => (T)(read ?? made).Within(made);
-}
-
-/// <summary>Wormhole Drive - Performance: small and light.</summary>
-public sealed record PerformanceRules : DriveRules
-{
-    public PerformanceRules() => (MaxKm, MaxShipMetres, ChargeMW, CapacitorMWh, PowerFactor, HeatFactor) = (500, 40, 5, 0.75, 0.6, 1.1);
-}
-
-/// <summary>Wormhole Drive - Industrial: for haulers and miners.</summary>
-public sealed record IndustrialRules : DriveRules
-{
-    public IndustrialRules() => (MaxKm, MaxShipMetres, ChargeMW, CapacitorMWh, PowerFactor, HeatFactor) = (1250, 100, 12.5, 2.25, 0.85, 1.03);
 }

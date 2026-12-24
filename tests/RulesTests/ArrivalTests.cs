@@ -231,7 +231,7 @@ public class ArrivalTests
                     Vector3D point = way.At(next.Along * 1000);
                     ExitPlace leg = new Arrival(new Goal(point, GoalKind.Leg, 0, way.DirectionAt(next.Along * 1000)), 25, 10, Rules, chance).Around(at, space)!.Value;
                     Assert.InRange((leg.Centre - point).Length(), 0, 5000);
-                    Assert.True(leg.Way.Distance / 1000 <= Rules.ShipMaxKm);
+                    Assert.True(leg.Way.Distance / 1000 <= Rules.Drive.MaxKm);
                     Assert.True(Vector3D.Dot(leg.Axis, way.DirectionAt(next.Along * 1000)) > 0.93);
                     at = leg.Centre;
                 }
