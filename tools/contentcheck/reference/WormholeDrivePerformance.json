@@ -21,17 +21,17 @@
   "Mass": 975.0486,
   "MaxHealth": 780.0389,
   "Price": [
-    "Vanilla\\Components\\Hi-Tech\\UltraResistantPlate\\Ultra-resistantPlateItem Base_Client_FloatingObjectItem.def x6",
+    "Vanilla\\Components\\Hi-Tech\\UltraResistantPlate\\Ultra-resistantPlateItem Base_Client_FloatingObjectItem.def x3",
     "Vanilla\\Components\\Complex\\GravityCore\\GravityCoreItem Base_Client_FloatingObjectItem.def x1",
     "Vanilla\\Components\\Hi-Tech\\Mainframe\\MainframeItem Base_Client_FloatingObjectItem.def x2",
     "Vanilla\\Components\\Hi-Tech\\IonAccelerator\\IonAcceleratorItem Base_Client_FloatingObjectItem.def x1",
     "Vanilla\\Components\\Hi-Tech\\AdvancedCompressor\\AdvancedCompressorItem Base_Client_FloatingObjectItem.def x1",
     "Vanilla\\Components\\Complex\\Laser\\LaserItem Base_Client_FloatingObjectItem.def x2",
     "Vanilla\\Components\\Refined\\Superconductor\\SuperconductorItem Base_Client_FloatingObjectItem.def x4",
-    "Vanilla\\Components\\Hi-Tech\\UltraResistantPlate\\Ultra-resistantPlateItem Base_Client_FloatingObjectItem.def x3"
+    "Vanilla\\Components\\Hi-Tech\\UltraResistantPlate\\Ultra-resistantPlateItem Base_Client_FloatingObjectItem.def x6"
   ],
   "Pcu": 100,
-  "WorksFrom": 0.85,
+  "WorksFrom": 0.7,
   "Faces": {
     "Backward": [
       {

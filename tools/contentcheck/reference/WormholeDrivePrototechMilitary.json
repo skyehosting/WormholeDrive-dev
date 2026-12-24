@@ -27,15 +27,16 @@
     "Vanilla\\Components\\Hi-Tech\\IonAccelerator\\IonAcceleratorItem Base_Client_FloatingObjectItem.def x40",
     "Vanilla\\Components\\Hi-Tech\\AdvancedCompressor\\AdvancedCompressorItem Base_Client_FloatingObjectItem.def x22",
     "Vanilla\\Components\\Complex\\Laser\\LaserItem Base_Client_FloatingObjectItem.def x40",
-    "Vanilla\\Components\\Refined\\Superconductor\\SuperconductorItem Base_Client_FloatingObjectItem.def x160",
+    "Vanilla\\Components\\Refined\\Superconductor\\SuperconductorItem Base_Client_FloatingObjectItem.def x10",
     "Vanilla\\Components\\Complex\\TitaniumBlades\\TitaniumBlades Base_Client_FloatingObjectItem.def x14",
     "Vanilla\\Components\\Refined\\RadiationShielding\\RadiationShieldingItem Base_Client_FloatingObjectItem.def x30",
     "Vanilla\\Components\\Refined\\EnrichedUranium\\EnrichedUraniumItem Base_Client_FloatingObjectItem.def x80",
     "Vanilla\\Components\\Complex\\ReactorCore\\ReactorCoreItem Base_Client_FloatingObjectItem.def x36",
-    "Vanilla\\Components\\Hi-Tech\\UltraResistantPlate\\Ultra-resistantPlateItem Base_Client_FloatingObjectItem.def x25"
+    "Vanilla\\Components\\Hi-Tech\\UltraResistantPlate\\Ultra-resistantPlateItem Base_Client_FloatingObjectItem.def x25",
+    "Vanilla\\Components\\Refined\\Superconductor\\SuperconductorItem Base_Client_FloatingObjectItem.def x150"
   ],
   "Pcu": 100,
-  "WorksFrom": 0.958124,
+  "WorksFrom": 0.7068677,
   "Faces": {
     "Backward": [
       {

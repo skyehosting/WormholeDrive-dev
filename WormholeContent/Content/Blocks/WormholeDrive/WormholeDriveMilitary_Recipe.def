@@ -12,7 +12,7 @@
         "Key": "5e19633d-8c99-51b4-a073-090c942f4fe5",
         "Value": {
           "Item": "62bca1f8-0804-4b60-bc36-86b7ee574162",
-          "Amount": 40
+          "Amount": 12
         }
       },
       {
@@ -91,7 +91,7 @@
         "Key": "d583d076-f9c2-5264-82d1-1ceedba4258c",
         "Value": {
           "Item": "62bca1f8-0804-4b60-bc36-86b7ee574162",
-          "Amount": 20
+          "Amount": 48
         }
       }
     ],
