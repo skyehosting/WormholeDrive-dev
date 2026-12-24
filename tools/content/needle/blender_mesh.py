@@ -45,6 +45,18 @@ def to_blender(points):
     return np.stack((p[:, 0], -p[:, 2], p[:, 1]), 1)
 
 
+def _in_triangles(whole, faces, slots, uvs, normals):
+    """The same mesh cut into triangles, every corner with its own spot in the picture and its own direction. Left to the .fbx writer, the cut
+    comes after the directions are set and bends them: flat plates look dented, and a pane before a display breaks its picture like a lens."""
+    whole.calc_loop_triangles(); cuts = whole.loop_triangles; loops = np.array([t.loops for t in cuts]).reshape(-1); corners = np.concatenate([np.asarray(f) for f in faces])[loops]
+    mesh = bpy.data.meshes.new(whole.name); mesh.from_pydata([v.co[:] for v in whole.vertices], [], corners.reshape(-1, 3).tolist())
+    for m in whole.materials:
+        mesh.materials.append(m)
+    mesh.polygons.foreach_set("material_index", [slots[t.polygon_index] for t in cuts])
+    mesh.uv_layers.new(name="UVMap").data.foreach_set("uv", np.asarray(uvs, float)[loops].reshape(-1).tolist())
+    mesh.polygons.foreach_set("use_smooth", [True] * len(cuts)); mesh.normals_split_custom_set(normals[loops].tolist()); bpy.data.meshes.remove(whole); return mesh
+
+
 def make_object(name, solids, properties=None):
     verts, faces, uvs, normals, slots, materials, base = [], [], [], [], [], [], 0
     for s in solids:
@@ -65,9 +77,7 @@ def make_object(name, solids, properties=None):
     for m in materials:
         mesh.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
     mesh.polygons.foreach_set("material_index", slots)
-    mesh.uv_layers.new(name="UVMap").data.foreach_set("uv", [x for uv in uvs for x in uv])
-    mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
-    mesh.normals_split_custom_set(to_blender(normals).tolist())
+    mesh = _in_triangles(mesh, faces, slots, uvs, to_blender(normals))
     thing = bpy.data.objects.new(name, mesh); bpy.context.scene.collection.objects.link(thing)
     for key, value in (properties or {}).items():
         thing[key] = value
@@ -84,4 +94,4 @@ def triangles():
 
 def save_fbx(path):
     bpy.ops.export_scene.fbx(filepath=path, object_types={"MESH"}, axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL",
-                             use_custom_props=True, mesh_smooth_type="OFF", use_mesh_modifiers=False, bake_anim=False, use_triangles=True)
+                             use_custom_props=True, mesh_smooth_type="OFF", use_mesh_modifiers=False, bake_anim=False)
