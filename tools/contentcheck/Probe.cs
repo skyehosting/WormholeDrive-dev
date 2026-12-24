@@ -1,7 +1,7 @@
 using Keen.VRage.Core.EngineComponents; using Keen.VRage.Library.Definitions; using Keen.VRage.Library.Utils; using Keen.VRage.Library.Filesystem; using Keen.VRage.Library.Localization;
 using Keen.VRage.DCS.ObjectBuilders; using Keen.Game2.Simulation.StreamedUI.Categories; using Keen.Game2.Simulation.GameSystems.Progression;
 static class Probe {
-  static readonly Guid Kind = new("7c8287e9-245d-528a-a52e-08caaf6c47f5"), Icon = new("16613c85-ff2f-5902-9fea-b1f0e0acc9b9"), Power = new("c669c459-2221-5805-8a6e-1c88c00051d0"), ServerPrefab = new("79b66adb-326f-5271-8891-5c82d8894afb"), ClientPrefab = new("c0e949ea-d2ab-5c3d-bc64-085889734dec"), Unlock = new("c7b8e669-e76b-4edb-aa18-8067d0340b96"), Group = new("4d56007b-e484-45a4-bf78-8e0226d535aa");
+  static readonly Guid Kind = new("7c8287e9-245d-528a-a52e-08caaf6c47f5"), Icon = new("16613c85-ff2f-5902-9fea-b1f0e0acc9b9"), Power = new("c669c459-2221-5805-8a6e-1c88c00051d0"), ServerPrefab = new("79b66adb-326f-5271-8891-5c82d8894afb"), ClientPrefab = new("c0e949ea-d2ab-5c3d-bc64-085889734dec"), Unlock = new("c7b8e669-e76b-4edb-aa18-8067d0340b96"), Group = new("4d56007b-e484-45a4-bf78-8e0226d535aa"), Ours = new("66328f18-49d0-5cce-8151-df9fec7b4a77");
   public static void Merged(DefinitionSetManagerEngineComponent m) {
     foreach (var s in m.AvailableDefinitionSets) {
       var t = m.GetDefinitionLocator(s).GetDefinitionsAsync(); var d = t.GetAwaiter().GetResult();
@@ -35,7 +35,13 @@ static class Probe {
     foreach (string search in new[] { "wormhole", "jump", "jump drive", "gravity" }) {
       var hits = tiles.Where(t => NamesOf(t.Tile).Contains(search, StringComparison.InvariantCultureIgnoreCase)).ToList();
       Console.WriteLine($"  search '{search}': " + string.Join("; ", hits.Select(h => h.Where + " > " + tm.GetText(h.Tile.Name))));
-      good &= hits.Any(h => h.Tile.BlockKinds.Any(k => k.Guid == Kind) == (search != "gravity"));
+      good &= hits.Any(h => h.Tile.Guid == Ours == (search != "gravity"));
+    }
+    foreach (OurDrive drive in OurDrive.All) {
+      if (!drive.Load(out var server, out _)) { good = false; continue; }
+      var kind = server.Composition.TryGetDefinition<Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent, Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockDefinition>()?.BlockKind;
+      bool there = tiles.Any(t => t.Tile.BlockKinds.Contains(kind)), open = dm.GetPostProcessor<ProgressionInitialUnlockPostProcessor>().AllBlocks.Contains(server.Composition);
+      Console.WriteLine($"  {drive.Name}: {(there ? "in the menu" : "not in the menu")}, {(open ? "can be built from the start" : "LOCKED in survival")}"); good &= open && there == drive.InMenu;
     }
     dm.TryGetDefinition(Group, out BlockGroupDefinition g); good &= g.BlockKinds.Length == 1; // the gravity generator's tile is its own again
     Console.WriteLine(good ? "G MENU OK" : "FAIL|the block can't be found in the G menu"); return good;

@@ -45,9 +45,11 @@ write('WormholeDrive_BlockModel','Game2:Keen.Game2.Simulation.WorldObjects.CubeB
 write('WormholeDrive_Breakable',CB+'BreakableBlockDefinitionObjectBuilder',{'CriticalFractures':[{'Id':'Fracture_14'},{'Id':'Fracture_15'}]})
 # --- build menu + recipe + block definition
 # A tile in the G menu is a block group, and its search reads the group's own name only: the drive needs a group of its own.
+# In it are the drives with models of their own (drives/line_up.py). The first two, large and small, have left the menu for them, and stay in the
+# game for what is built or saved with them: their kind is in no group, as the makers' own legacy blocks, but still unlocked.
 SUBCATEGORY=sys.argv[3]
 write('WormholeDrive_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':'WormholeDrive','Order':0,'Subcategories':[{'Key':G('sub'),'Value':SUBCATEGORY}],'BlockKinds':[]})
-write('WormholeDrive_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':'WormholeDrive','Description':'WormholeDriveDescription','OrderingPriority':0,'BlockGroups':[{'Key':G('grp'),'Value':G('WormholeDrive_BlockGroup')}]})
+write('WormholeDrive_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':'WormholeDrive','Description':'WormholeDriveDescription','OrderingPriority':0,'BlockGroups':[]})
 recipe('WormholeDrive_Recipe','Large')
 b=base('b3c2c4c7-3ebe-44b7-9ebf-a9906897621f')
 b.update({'UIData':{'Name':'WormholeDrive','Icon':'{G}'+ICON},'Recipe':G('WormholeDrive_Recipe'),'BlockKind':G('WormholeDrive_BlockKind'),'PCU':100,
