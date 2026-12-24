@@ -10,6 +10,9 @@ public readonly record struct Need(string Text, NeedLevel Level = NeedLevel.Fine
 
     public static NeedLevel Of(double has, double needs) => needs <= 0 || has >= Spare * needs ? NeedLevel.Fine : has >= needs ? NeedLevel.Tight : NeedLevel.Short;
 
+    /// <summary>What stands in place of an amount where a drive uses nothing up: in creative, and what is an NPC's (then what it has is without end).</summary>
+    private const string Free = "nothing is used up";
+
     public static string Energy(double kwh) => kwh >= 1000 ? $"{kwh / 1000:0.00} MWh" : $"{kwh:0} kWh";
 
     /// <param name="own">In the drive itself.</param>
@@ -17,16 +20,18 @@ public readonly record struct Need(string Text, NeedLevel Level = NeedLevel.Fine
     public static Need Power(double needs, double own, double batteries)
     {
         double has = own + batteries;
+        if (double.IsPositiveInfinity(has))
+            return new Need($"Power: {Energy(needs)}, but {Free}");
         string there = batteries > 0.5 ? $"{Energy(own)} charged + {Energy(batteries)} in batteries" : $"{Energy(own)} charged";
-        return new Need($"Power: {Energy(needs)} needed, {there}{(has < needs ? $". {Energy(needs - has)} MISSING" : "")}", Of(has, needs));
+        return new Need($"Power: {Energy(needs)} needed, {there}{(has < needs ? $". {Energy(needs - has)} MISSING, any power source charges it" : "")}", Of(has, needs));
     }
 
     /// <summary>What a gate takes from its two stations together.</summary>
-    public static Need PowerOfBoth(double needs, double here, double there) =>
+    public static Need PowerOfBoth(double needs, double here, double there) => double.IsPositiveInfinity(here + there) ? new($"Power: {Energy(needs)} to open, but {Free}") :
         new($"Power: {Energy(needs)} to open, {Energy(here)} here + {Energy(there)} at the other station{(here + there < needs ? $". {Energy(needs - here - there)} MISSING" : "")}", Of(here + there, needs));
 
     /// <summary>How long a gate's coolant lasts with both stations', one taking over as the other runs out.</summary>
-    public static Need LastingTogether(double hours) => new($"Both stations' coolant together keeps it for {Time(hours)}", Runway(hours));
+    public static Need LastingTogether(double hours) => double.IsPositiveInfinity(hours) ? new("Both stations' coolant together keeps it for ever") : new($"Both stations' coolant together keeps it for {Time(hours)}", Runway(hours));
 
     /// <summary>The lines about coolant: the one that is used first and, if there is one, its backup.</summary>
     /// <param name="wanted">What it would take of either one alone.</param>
@@ -34,6 +39,11 @@ public readonly record struct Need(string Text, NeedLevel Level = NeedLevel.Fine
     public static IEnumerable<Need> Coolant(CoolantPlan plan, (double Ice, double Hydrogen) wanted, (double Ice, double Hydrogen) aboard, string purpose)
     {
         (double needs, double has) = plan.First == CoolantKind.Ice ? (wanted.Ice, aboard.Ice) : (wanted.Hydrogen, aboard.Hydrogen);
+        if (double.IsPositiveInfinity(has))
+        {
+            yield return new Need($"{CoolantPlan.Name(plan.First)}: {Unit(plan.First, needs)} {purpose}, but {Free}");
+            yield break;
+        }
         if (plan.Backup is not { } backup)
         {
             yield return new Need($"{Amounts(plan.First, needs, has)} {purpose}{Missing(plan.First, needs - has)}", Of(has, needs));
@@ -70,6 +80,8 @@ public readonly record struct Need(string Text, NeedLevel Level = NeedLevel.Fine
     public static Need Lasting(CoolantPlan plan, (double Ice, double Hydrogen) perHour, (double Ice, double Hydrogen) aboard, double? together = null)
     {
         double hours = Hours(plan, perHour, aboard);
+        if (double.IsPositiveInfinity(hours))
+            return new Need($"Keeping it cool: {Free} here");
         string rate = plan.First == CoolantKind.Ice ? $"{Unit(plan.First, perHour.Ice)} of ice" : $"{Unit(plan.First, perHour.Hydrogen)} of hydrogen";
         // (Short here is only a warning while the other station can take over.)
         NeedLevel level = Runway(hours);

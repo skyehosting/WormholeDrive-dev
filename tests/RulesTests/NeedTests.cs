@@ -17,6 +17,20 @@ public class NeedTests
         Assert.DoesNotContain("MISSING", Need.Power(1670, 900, 4000).Text);
     }
 
+    /// <summary>In creative, and for an NPC's drive, what there is has no end: nothing is missing, and no line says so.</summary>
+    [Fact]
+    public void Where_nothing_is_used_up_nothing_is_missing()
+    {
+        const double Free = double.PositiveInfinity;
+        List<Need> all = [Need.Power(1670, Free, 0), Need.PowerOfBoth(900, 0, Free), Need.Lasting(IceFirst, (100, 350), (Free, Free)), Need.LastingTogether(Free), .. Need.Coolant(IceFirst, (5000, 17_500), (Free, Free), "to cool it")];
+        Assert.Equal(5, all.Count);
+        Assert.All(all, need => Assert.Equal(NeedLevel.Fine, need.Level));
+        Assert.All(all, need => Assert.DoesNotContain("MISSING", need.Text));
+        Assert.All(all, need => Assert.DoesNotContain(double.PositiveInfinity.ToString(), need.Text));
+        Assert.Equal((450.0, 450.0, 0.0), SharedLoad.Draw(900, Free, 500)); // (the other station pays its half as ever)
+        Assert.Equal((800.0, 100.0, 0.0), SharedLoad.Draw(900, Free, 100));
+    }
+
     /// <summary>A generator has eaten the ice since: the line goes from plain to orange (the backup steps in), and to red once that isn't enough either.</summary>
     [Fact]
     public void Coolant_that_goes_missing_is_seen()
