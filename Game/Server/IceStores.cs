@@ -28,8 +28,7 @@ internal static class IceStores
         var starts = touching.Append(drive.Entity).SelectMany(b => graph.TryGetNodeIndices(b.DEntity, out List<int> nodes) ? nodes : []).Where(n => graph.GetNode(n).IsEnabled);
         foreach (int start in PipeStarts.Of(starts, n => Beyond(graph, n), n => graph.GetNode(n).FilterDecoration.HasValue))
         {
-            using var reached = ConveyorSystemComponent.IterateReachableInventories(start, conveyors, ice, followEdgeDirection: false);
-            foreach (InventoryComponent store in reached)
+            foreach (InventoryComponent store in ConveyorSystemComponent.IterateReachableInventories(start, conveyors, ice, followEdgeDirection: false))
                 if (!store.Entity.Gone())
                     found.Add(store);
         }
@@ -50,8 +49,11 @@ internal static class IceStores
     public static List<InventoryComponent> Beside(WormholeDriveComponent drive, ItemDefinition ice) => Within(Touching(drive), ice).ToList();
 
     /// <summary>How much of it may be taken: none from a block that is just using it up, such as a gas generator at work.</summary>
-    public static FixedPoint Holds(InventoryComponent store, ItemDefinition ice) =>
-        store.Entity.Gone() || store.Entity.Components.OfType<IItemRequestModifier>().Any(m => !m.CanPullFrom(store, ice)) ? 0 : store.CountItem(ice);
+    public static FixedPoint Holds(InventoryComponent store, ItemDefinition ice)
+    {
+        FixedPoint has = store.Entity.Gone() ? 0 : store.CountItem(ice);
+        return has <= 0 || store.Entity.Components.OfType<IItemRequestModifier>().Any(m => !m.CanPullFrom(store, ice)) ? 0 : has;
+    }
 
     private static IEnumerable<InventoryComponent> Within(IEnumerable<Entity> blocks, ItemDefinition ice) =>
         blocks.SelectMany(b => b.Components.OfType<InventoryComponent>()).Where(ice.CanFitInventoryFilter);
