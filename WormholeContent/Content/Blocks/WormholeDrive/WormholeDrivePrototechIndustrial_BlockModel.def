@@ -690,9 +690,7 @@
           "SupportingFracture": {
             "Id": "Fracture_08"
           },
-          "HighlightSection": {
-            "Id": "ConveyorBack01"
-          }
+          "HighlightSection": null
         }
       }
     ],
