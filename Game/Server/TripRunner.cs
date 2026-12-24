@@ -423,10 +423,17 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         _trips.FirstOrDefault(t => mine(t.Group)) is { News: { } ride } trip ? ride with { Age = now - trip.StartedAt } : null;
 
     /// <summary>
-    /// The dampeners held off now for ships just out and coasting clear of their exit. Their trip is over and out of the journal's
-    /// lanes, so a save notes these instead (<see cref="DampenerRestore"/>).
+    /// What is held off now of ships outside the journal's lanes, for a save to note (<see cref="DampenerRestore"/>): the dampeners of
+    /// those just out and coasting clear of their exit, their trip being over; and the dampeners and gyros of those whose trip has begun
+    /// but that still stand at the entrance, waiting for the game's own step to move them.
     /// </summary>
-    public List<HeldOff> HeldOffNow() => _coasting.SelectMany(c => c.Dampers?.HeldNow() ?? []).ToList();
+    public List<HeldOff> HeldOffNow() =>
+    [
+        .. _coasting.SelectMany(c => c.Dampers?.HeldNow() ?? []),
+        .. _trips.Where(t => t.Crossing is { Landed: null } && !t.Group.Root.Gone() && t.Group.Root.Data.TryGet<WorldTransform>(out WorldTransform at) && TransitLanes.LaneAt(at.Position) < 0)
+            .SelectMany(t => HeldOff.GoingIn(t.Group.Grids.Where(g => !g.Gone() && g.Data.TryGet<WorldTransform>(out _))
+                .Select(g => (Dampeners.Name(g), (Spot)g.Data.GetWorldTransform().Position, t.Dampers?.Holds(g) == true)), t.Gyros?.OffSpots ?? [])),
+    ];
 
     /// <summary>
     /// Flies a travelling ship along its course: gyros and dampeners off, whoever switches them on, and moved by the wormhole
