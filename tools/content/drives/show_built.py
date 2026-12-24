@@ -11,7 +11,6 @@ import numpy as np
 from mathutils import Vector
 import blender_mesh as mesh
 from game_look import GameLook
-from kit import turn
 from line_up import DRIVES
 
 MIDDLE = .125      # a block's middle on the grid
@@ -36,9 +35,9 @@ class BuiltModel:
             self._uv = np.frombuffer(f.read(4 * n), "<f2").reshape(n, 2); self._index = np.frombuffer(f.read(), "<i4").reshape(-1, 3)[:, ::-1]     # (the game goes round a face the other way)
         self._name, self._parts = name, about["parts"]
 
-    def put(self, look, at, turned=0, middle=MIDDLE):
-        """Into the scene, turned round the line from front to back and moved by at, in the surfaces it names. middle: where its own is in the file."""
-        way_ = turn("z", turned); places = mesh.to_blender(((self._places - middle) @ way_.T + np.array(at)).tolist()); data = bpy.data.meshes.new(self._name); data.from_pydata(np.asarray(places).tolist(), [], self._index.tolist())
+    def put(self, look, at, way_=np.eye(3), middle=MIDDLE):
+        """Into the scene, turned by way_ and moved by at, in the surfaces it names. middle: where its own is in the file."""
+        places = mesh.to_blender(((self._places - middle) @ way_.T + np.array(at)).tolist()); data = bpy.data.meshes.new(self._name); data.from_pydata(np.asarray(places).tolist(), [], self._index.tolist())
         uv = data.uv_layers.new(name="UVMap"); corner = self._index.reshape(-1); flat = self._uv[corner].astype("f4").copy(); flat[:, 1] = 1 - flat[:, 1]; uv.data.foreach_set("uv", flat.reshape(-1))
         slots, which = {}, []
         for part in self._parts:
@@ -59,12 +58,13 @@ class Worn(GameLook):
     def material(self, asset): return super().material(self._instead.get(asset, asset))
 
 
-def put_parts(folder, look, drive, level, at):
-    """What moves, where it is on the whole drive while it works."""
+def put_parts(folder, look, drive, level, at, open_):
+    """What moves, where it is on the whole drive while it works; open_: how far armour is open."""
     for whole in next(d for d in (make() for make in DRIVES) if d.name == drive).moving:
         for place in whole.places:
+            way_, there = whole.opened(place, open_)
             for p in whole.with_riders():
-                BuiltModel(folder, f"{drive}_{p.model}_{level}").put(look, np.array(at) + place.at, place.turned, 0)
+                BuiltModel(folder, f"{drive}_{p.model}_{level}").put(look, np.array(at) + there, way_, 0)
 
 
 def aim(thing, at, to=(0, 0, 0)):
@@ -76,7 +76,7 @@ def main(folder, surfaces, picture, models, view, samples="64", width="1400", la
     for one in models.split(","):
         name, _, at = one.partition("@"); at = [float(v) for v in at.split("/")] if at else (0, 0, 0); places.append(at); size = np.maximum(size, BuiltModel(folder, name).put(look, at)); drive, which, level = name.split("_")
         if which == "Whole" and int(level) < 2:
-            put_parts(folder, look, drive, level, at)
+            put_parts(folder, look, drive, level, at, lamp == "Active")
     k = max(size) / 5; middle = np.mean(places, 0); far = 1 + np.ptp(np.array(places), 0).max() / max(size) * .62; scene = bpy.context.scene
     for i, (at, watts, wide) in enumerate(LAMPS):
         lamp = bpy.data.lights.new(f"lamp{i}", "AREA"); lamp.shape, lamp.energy, lamp.size = "DISK", watts * (k * far) ** 2, wide * k * far; o = bpy.data.objects.new(lamp.name, lamp); aim(o, [v * k * far for v in at]); o.visible_glossy = at[2] > -6

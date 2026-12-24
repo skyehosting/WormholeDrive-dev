@@ -61,4 +61,10 @@ class MovingPart:
     @property
     def breaks_with(self): return self.piece or self.name
 
+    def opened(self, place, t):
+        """How it stands and where, so far open (0 to 1) from that place: the sums of Rules/PlateWay.cs. Without a way: as the game hangs it."""
+        if not self.way: return place.way, place.at
+        swing, lift, slide, turned = self.way; step = lambda x: (lambda c: c * c * (3 - 2 * c))(min(1, max(0, x))); go = step((t - .22) / .78); up = step(t / .7) if t > .2 else t * step(.2 / .7) / .2
+        out = place.way @ (lift * up, 0, slide * go); round_ = turn("z", turned * go); return round_ @ place.way @ turn("y", swing * t), tuple(round_ @ [a + b for a, b in zip(place.at, out)])
+
     def with_riders(self): return [self] + (self.rider.with_riders() if self.rider else [])
