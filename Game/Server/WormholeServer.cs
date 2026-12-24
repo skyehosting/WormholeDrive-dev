@@ -134,6 +134,8 @@ internal sealed class WormholeServer
         _requests = new Requests(session, _people, _access, _news);
         _trips.OlderAboard = group => _news.Players(group.People).Any(_requests.Older);
         _places = new Places(session, () => Rules, _stationGates, _space, _planets, _people, _access, _requests, _news);
+        _stationGates.LastSeen = _places.Stations.LastSeen;
+        _stationGates.InUse = id => _holes.FirstOrDefault(h => h.Id == id) is { } hole && (hole.Riding > 0 || _boarding.Any(hole));
         _places.Told += (drive, text) => Tell(drive, text, good: true);
         (_places.Gates.Holding, _places.Gates.ComesBack) = (Holding, name => _gatesAgain.Left(name, _now));
         _opener.GoalOf = _places.Goals.Of;

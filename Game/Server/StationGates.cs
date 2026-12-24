@@ -21,18 +21,22 @@ namespace WormholeDrive.Game.Server;
 internal sealed class StationGates(Session session, Func<WormholeConfig> config)
 {
     private const double LookAgain = 5;       // seconds between checks that the network still matches the world
-    private const double DefaultShield = 150; // metres from a station's centre when it has no force field of its own
+    private const double Shrinks = 11;        // seconds until a gate that was closed has finished shrinking away
 
     /// <summary>Opens one standing gate and gives back its id; null if it couldn't be placed.</summary>
     public Func<(Vector3D Centre, Vector3D Axis), (Vector3D Centre, Vector3D Axis), double, double, long?> Open { get; set; } = (_, _, _, _) => null;
     /// <summary>Closes a gate this stood.</summary>
     public Action<long> Close { get; set; } = _ => { };
+    /// <summary>Whether somebody is in a gate, or on their way in.</summary>
+    public Func<long, bool> InUse { get; set; } = _ => false;
+    /// <summary>A station as it was when it was last loaded; null: nobody has been there yet.</summary>
+    public Func<string, StationMark?> LastSeen { get; set; } = _ => null;
     /// <summary>A line for the server's own log (the one an admin can read).</summary>
     public Action<string> Announce { get; set; } = _ => { };
 
     private readonly Dictionary<GateLink, long> _standing = new();
     private readonly Dictionary<GateLink, double> _waitUntil = new();
-    private readonly Dictionary<GateLink, (Place A, Place B)> _places = new();
+    private readonly Dictionary<GateLink, (GateSpot A, GateSpot B)> _places = new();
     private double _checkedAt = double.NegativeInfinity;
     private string _said = "";
 
@@ -70,12 +74,10 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
         new End(p.Key.FieldB, p.Key.FieldA, p.Value.B.Centre, p.Value.B.Middle, _standing.ContainsKey(p.Key)),
     });
 
-    /// <param name="Middle">The middle of the station it stands beside.</param>
-    private readonly record struct Place(Vector3D Centre, Vector3D Axis, Vector3D Middle);
     private readonly record struct Field(string Name, Vector3D At);
 
     /// <summary>The gates the world calls for now, with where each end stands.</summary>
-    private Dictionary<GateLink, (Place A, Place B)> Wanted()
+    private Dictionary<GateLink, (GateSpot A, GateSpot B)> Wanted()
     {
         FastTravelSessionComponent? ft = session.TryGet<FastTravelServerSessionComponent>() ?? session.TryGet<FastTravelSessionComponent>();
         if (ft == null)
@@ -116,29 +118,28 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
         foreach ((string name, _) in fields)
             infos.Add(new SectorInfo(ids[name], name, destinations[name], destinations[name].Where(d => fields.ContainsKey(d) && Allowed(name, d)).Select(d => ids[d]).ToList()));
 
-        var wanted = new Dictionary<GateLink, (Place, Place)>();
+        var wanted = new Dictionary<GateLink, (GateSpot, GateSpot)>();
         foreach (GateLink link in SectorGates.Plan(infos))
             if (fields.TryGetValue(link.FieldA, out Field a) && fields.TryGetValue(link.FieldB, out Field b))
-                wanted[link] = (Anchor(a.At, b.At, shields), Anchor(b.At, a.At, shields));
+                wanted[link] = (Anchor(a, b.At, shields), Anchor(b, a.At, shields));
 
         Say($"Station gate network: {fields.Count} fast-travel fields{(sectors == null ? " (no sector info; linking all)" : "")}, {wanted.Count} gates (neighbouring sectors only).");
         return wanted;
     }
 
     /// <summary>A gate at the station's force field, on the side that faces <paramref name="toward"/>, its front looking back at the station.</summary>
-    private Place Anchor(Vector3D station, Vector3D toward, IReadOnlyList<(Vector3D Centre, double Radius)> shields)
+    private GateSpot Anchor(Field station, Vector3D toward, IReadOnlyList<(Vector3D Centre, double Radius)> shields)
     {
-        (Vector3D centre, double radius) = Shield(station, shields);
-        Vector3D dir = toward - centre;
-        dir = dir.LengthSquared() > 1e-6 ? Vector3D.Normalize(dir) : new Vector3D(1, 0, 0);
-        double from = config().StationGateFromCentreMetres > 0 ? config().StationGateFromCentreMetres : radius + config().StationGateMarginMetres;
-        return new Place(centre + dir * from, dir, centre);
+        WormholeConfig rules = config();
+        // (Just outside the shield it counts whose shield that is: a player's wide one near a station that is put away is not its own.)
+        (Vector3D Centre, double Radius)? shield = rules.StationGateFromCentreMetres > 0 ? Shield(station.At, shields) : StationSight.ZoneOf(station.At, shields);
+        return GateSpot.Of(station.At, toward, rules.StationGateFromCentreMetres, rules.StationGateMarginMetres, shield, LastSeen(station.Name));
     }
 
-    private static (Vector3D Centre, double Radius) Shield(Vector3D station, IReadOnlyList<(Vector3D Centre, double Radius)> shields)
+    private static (Vector3D Centre, double Radius)? Shield(Vector3D station, IReadOnlyList<(Vector3D Centre, double Radius)> shields)
     {
         double nearest = double.MaxValue;
-        (Vector3D Centre, double Radius) best = (station, DefaultShield);
+        (Vector3D Centre, double Radius)? best = null;
         foreach (var (c, r) in shields)
         {
             double d = (c - station).Length();
@@ -158,11 +159,11 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
         foreach (GateLink link in _standing.Where(p => p.Value == id).Select(p => p.Key).ToList())
         {
             _standing.Remove(link);
-            _waitUntil[link] = now + config().RebuildSeconds + 11; // after the old one has finished shrinking away
+            _waitUntil[link] = now + config().RebuildSeconds + Shrinks;
         }
     }
 
-    private void Reconcile(Dictionary<GateLink, (Place A, Place B)> wanted)
+    private void Reconcile(Dictionary<GateLink, (GateSpot A, GateSpot B)> wanted)
     {
         foreach (GateLink gone in _standing.Keys.Where(k => !wanted.ContainsKey(k)).ToList())
         {
@@ -171,7 +172,15 @@ internal sealed class StationGates(Session session, Func<WormholeConfig> config)
         }
         foreach (GateLink gone in _places.Keys.Where(k => !wanted.ContainsKey(k)).ToList())
             _places.Remove(gone);
-        foreach ((GateLink link, (Place a, Place b)) in wanted)
+        // Put up before anybody had seen the station's shield, and wrongly, as it turns out: it is built again where it belongs.
+        foreach (GateLink link in _standing.Keys.Where(k => _places.TryGetValue(k, out var at) && (at.A.Outdated(wanted[k].A) || at.B.Outdated(wanted[k].B)) && !InUse(_standing[k])).ToList())
+        {
+            Close(_standing[link]);
+            _standing.Remove(link);
+            _waitUntil[link] = _checkedAt + Shrinks;
+            Log.Write($"Station gate {link.FieldA} <-> {link.FieldB} moves: the station's shield has been seen only now.");
+        }
+        foreach ((GateLink link, (GateSpot a, GateSpot b)) in wanted)
         {
             if (_standing.ContainsKey(link) || (_waitUntil.TryGetValue(link, out double until) && _checkedAt < until))
                 continue;
