@@ -1,7 +1,6 @@
 """What stands still on the hull of a smaller Prototech drive, at a level of detail: small machinery, dark covers, lights, all folded round it."""
-from kit import moved, turn
 from proto_deck import Mosaic, Part
-from proto_shapes import FRAME, band, box_of, lamp, scale
+from proto_shapes import band, box_of, lamp
 
 
 class HullPart(Part):

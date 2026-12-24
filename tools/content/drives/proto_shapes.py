@@ -4,7 +4,6 @@ import math
 import os
 import numpy as np
 from kit import MARKS, PARTS, Cast, Solid, _triangles, area, moved, plate, soft, turn
-from proto_skin import FACET
 
 PLATE, RIM, FRAME, SKIN, LIGHT = "VesperProtoPlate", "VesperProtoRim", "VesperProtoFrame", "VesperProtoMachine", "VesperProtoLight"
 # n of the axes of the hinges; of the inner and outer face of a plate

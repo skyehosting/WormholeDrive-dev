@@ -1,9 +1,9 @@
 """The armour of the smaller Prototech drives: plates on a faceted hull (proto_hull.py) that move, one and its mirror image on the other side."""
 import functools
 import numpy as np
-from kit import CHROME, STEEL, mirror, moved, pipe, plate, rect, soft
+from kit import CHROME, mirror, moved, pipe, plate, rect, soft
 from moving_part import MovingPart, Stand
-from proto_shapes import FRAME, bolt, leaning, scale, shifted
+from proto_shapes import FRAME, scale, shifted
 
 
 class Cover:
