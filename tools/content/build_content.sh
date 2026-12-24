@@ -5,6 +5,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."
 SDK="C:/Program Files (x86)/Steam/steamapps/common/Space Engineers 2 - Mod SDK"
 SRC="$ROOT/obj/WormholeContentSource"
 DLL="$ROOT/bin/Release/WormholeDrive.dll"
+bash "$HERE/drives/build_drives.sh"
 python "$HERE/make_content.py" "$SRC"
 for pass in "" "--generateCaches --metadata"; do
   # The plugin's component goes in between the two passes, so the content cache hashes the files as shipped:

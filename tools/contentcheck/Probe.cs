@@ -35,7 +35,7 @@ static class Probe {
     foreach (string search in new[] { "wormhole", "jump", "jump drive", "gravity" }) {
       var hits = tiles.Where(t => NamesOf(t.Tile).Contains(search, StringComparison.InvariantCultureIgnoreCase)).ToList();
       Console.WriteLine($"  search '{search}': " + string.Join("; ", hits.Select(h => h.Where + " > " + tm.GetText(h.Tile.Name))));
-      good &= hits.Any(h => (h.Tile.BlockKinds[0].Guid == Kind) == (search != "gravity"));
+      good &= hits.Any(h => h.Tile.BlockKinds.Any(k => k.Guid == Kind) == (search != "gravity"));
     }
     dm.TryGetDefinition(Group, out BlockGroupDefinition g); good &= g.BlockKinds.Length == 1; // the gravity generator's tile is its own again
     Console.WriteLine(good ? "G MENU OK" : "FAIL|the block can't be found in the G menu"); return good;
@@ -77,13 +77,14 @@ static class EscortProbe {
     }
   }
 }
-/// The three drives as the game sees them: size, cost (exactly the recipe), tile, and the plugin's part on both sides.
+/// Our drives as the game sees them: size, cost (exactly the recipe), tile, and the plugin's part on both sides.
 static class DriveProbe {
   public static void Run() {
     var dm = Singleton<DefinitionManager>.Instance; var tm = Singleton<TextManager>.Instance;
     using var wanted = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory.Split("tools")[0], "tools", "content", "recipes.json")));
-    foreach (var (name, key, server, client) in new[] { ("large", "Large", "79b66adb-326f-5271-8891-5c82d8894afb", (string)null), ("small", "Small", "6d3463ab-a799-51eb-af2d-65174a75a7ae", null), ("station", "Station", "7be2c7b1-8340-5658-99bd-9d287bc7e67f", null) }) {
-      if (!dm.TryGetDefinition(new Guid(server), out Keen.VRage.Core.Game.Definitions.PrefabDefinition sp)) { Console.WriteLine($"FAIL|{name} drive: its prefab is missing"); continue; }
+    foreach (var drive in OurDrive.All) {
+      string name = drive.Size.ToLowerInvariant(), key = drive.Size;
+      if (!drive.Load(out var sp, out _)) { Console.WriteLine($"FAIL|{name} drive: a prefab is missing"); continue; }
       var cube = sp.Composition.TryGetDefinition<Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent, Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockDefinition>();
       var r = wanted.RootElement.GetProperty(key); double recipe = r.GetProperty("critical").EnumerateObject().Concat(r.GetProperty("optional").EnumerateObject()).Sum(p => p.Value.GetDouble()), cost = cube.Items.Sum(i => double.Parse(i.Amount.ToString()));
       bool ours = sp.Composition.Types.Any(t => t.FullName == "WormholeDrive.Game.Drive.WormholeDriveComponent"), old = sp.Composition.Types.Any(t => t.Name is "GyroscopeComponent" or "GravityGeneratorComponent");

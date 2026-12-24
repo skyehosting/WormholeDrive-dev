@@ -38,7 +38,10 @@ public class UpdateKeepsSettingsTests
             JsonObject after = Object(WormholeConfig.Parse(before.ToJsonString(), out bool updated).ToJson());
             Assert.True(updated);
             foreach ((string name, JsonNode? value) in before)
-                if (name != "FileVersion")
+                if (name == "Recipes") // (drives that came later are added there)
+                    foreach ((string drive, JsonNode? cost) in value!.AsObject())
+                        Assert.True(JsonNode.DeepEquals(cost, after[name]![drive]), $"version {version}, {drive}: {cost?.ToJsonString()} became {after[name]![drive]?.ToJsonString()}");
+                else if (name != "FileVersion")
                     Assert.True(JsonNode.DeepEquals(value, after[name]), $"version {version}, {name}: {value?.ToJsonString()} became {after[name]?.ToJsonString()}");
             Assert.Equal(newest, (int)after["FileVersion"]!);
         }

@@ -5,6 +5,7 @@ import numpy as np
 
 # How often a material's picture repeats per metre; glowing ones have one plain spot that is used for everything.
 PER_METRE = {"Chrome": 0.35, "GratingMetallic": 1.0}
+def per_metre(m): return 4.0 if m.startswith("VesperPlastic") else 1.1 if m.startswith("Vesper") and m.endswith("Edge") else 2.0 if m in ("VesperIron", "VesperGunmetal") else 0.8 if m.startswith("Vesper") else PER_METRE.get(m, 0.45)
 GLOW_SPOT = (0.54, 0.54)
 SOFT_ANGLE = math.cos(math.radians(50))  # edges flatter than this are shaded round
 
@@ -12,7 +13,7 @@ SOFT_ANGLE = math.cos(math.radians(50))  # edges flatter than this are shaded ro
 def _uv_of(corners, normal, material):
     if material.startswith("Emissive"):
         return [GLOW_SPOT] * len(corners)
-    axis, scale = int(np.argmax(np.abs(normal))), PER_METRE.get(material, 0.45)
+    axis, scale = int(np.argmax(np.abs(normal))), per_metre(material)
     a, b = ((2, 1), (0, 2), (0, 1))[axis]
     return [(c[a] * scale, c[b] * scale) for c in corners]
 
@@ -23,6 +24,10 @@ def _corner_normals(verts, faces):
     for f in faces:
         p = verts[list(f)]; areas.append(np.sum(np.cross(p[1:-1] - p[0], p[2:] - p[0]), axis=0) / 2)
     unit = [a / max(np.linalg.norm(a), 1e-12) for a in areas]
+    # a plate cut into many triangles counts as one face with its whole area, so the bevels round it cast no false creases over it
+    plane = [(*(round(float(c), 2) for c in u), round(float(u @ verts[f[0]]), 3)) for u, f in zip(unit, faces)]; whole = {}
+    for k, a in zip(plane, areas): whole[k] = whole.get(k, 0.0) + float(np.linalg.norm(a))
+    areas = [u * whole[k] for u, k in zip(unit, plane)]
     at = {}
     for i, f in enumerate(faces):
         for v in f:
@@ -43,16 +48,17 @@ def to_blender(points):
 def make_object(name, solids, properties=None):
     verts, faces, uvs, normals, slots, materials, base = [], [], [], [], [], [], 0
     for s in solids:
-        if s.material not in materials:
-            materials.append(s.material)
+        mats = getattr(s, "mats", None) or [s.material] * len(s.faces)   # a Cast has a material for every face
+        for m in mats:
+            if m not in materials: materials.append(m)
         corner = iter(_corner_normals(s.verts, s.faces))
         for i, f in enumerate(s.faces):
             p = s.verts[list(f)]; n = np.sum(np.cross(p[1:-1] - p[0], p[2:] - p[0]), axis=0)
             if np.linalg.norm(n) < 1e-9:
                 for _ in f: next(corner)
                 continue
-            faces.append(tuple(v + base for v in f)); slots.append(materials.index(s.material))
-            uvs += s.uv[i] if s.uv else _uv_of(p, n, s.material); normals += [next(corner) for _ in f]
+            faces.append(tuple(v + base for v in f)); slots.append(materials.index(mats[i]))
+            uvs += s.uv[i] if s.uv and s.uv[i] else _uv_of(p, n, mats[i]); normals += [next(corner) for _ in f]
         verts.append(s.verts); base += len(s.verts)
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(to_blender(np.concatenate(verts)).tolist(), [], faces)

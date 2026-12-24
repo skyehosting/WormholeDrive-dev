@@ -86,5 +86,7 @@ def variant(name,cost,kind,donor):
     defs.binding(name)
 variant('WormholeDriveSmall','Small','WormholeDrive_BlockKind',('eb548712-a5ee-4816-88fc-363be4ca2a27','467d7f80-fa63-4dfe-8c20-eabd29d0778d','4fe29788-1c11-4cf5-922e-ced377b7482d','4465b025-4193-407f-9a2e-b04f0e51271c','44b6257b-7d9f-41e4-bbfc-0257a52719ca'))
 variant('WormholeDriveStation','Station',STATION+'_BlockKind',('7e25572d-dd59-41a4-be37-39c0ff481a14','6ed8c36c-a9db-49f7-b8db-682d0b702a47','5b4610ba-e79b-45f5-bd17-f3c01ab0e76c','ab50f673-55e2-4888-afc5-84e8e8a63e22','e85957ec-ab65-47f7-8be1-990f972173f2'))
-print('blocks:',{n:G(n+'_Block') for n in ('WormholeDrive','WormholeDriveSmall','WormholeDriveStation')})
+# --- our own drives, each a block of its own (drives/)
+from drives.drive_set import write_drives
+print('blocks:',{n:G(n+'_Block') for n in ['WormholeDrive','WormholeDriveSmall','WormholeDriveStation']+write_drives(defs)})
 print('drive slot',OURS); print(len(names),'mesh parts',len(rotorParts),'rotor;',defs.count,'files')

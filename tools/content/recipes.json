@@ -13,6 +13,21 @@
     "Enriched Uranium": "677cc316-b5d8-4967-ad1e-712cf56295a6",
     "Reactor Core": "34ccd0d7-e9be-4154-ac93-5c6a0fa63733"
   },
+  "Performance": {
+    "seconds": 3.0,
+    "critical": {
+      "Ultra-Resistant Plate": 6,
+      "Gravity Core": 1,
+      "Mainframe": 2,
+      "Ion Accelerator": 1,
+      "Advanced Compressor": 1,
+      "Laser": 2,
+      "Superconductor": 4
+    },
+    "optional": {
+      "Ultra-Resistant Plate": 3
+    }
+  },
   "Small": {
     "seconds": 3.0,
     "critical": {

@@ -71,11 +71,16 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
     public string[] Destinations { get; set; } = [];
 
     // The ids of our blocks' definitions (tools/content/block_defs.py prints them).
-    private static readonly Guid SmallBlock = new("f108d06b-7190-585c-b475-33f41c1d53b9"), StationBlock = new("8ba92829-7cc3-5733-a75e-ef09be0d8435"), LargeBlock = new("c669c459-2221-5805-8a6e-1c88c00051d0");
+    private static readonly Dictionary<Rules.DriveSize, Guid> Blocks = new()
+    {
+        [Rules.DriveSize.Large] = new("c669c459-2221-5805-8a6e-1c88c00051d0"), [Rules.DriveSize.Small] = new("f108d06b-7190-585c-b475-33f41c1d53b9"),
+        [Rules.DriveSize.Station] = new("8ba92829-7cc3-5733-a75e-ef09be0d8435"), [Rules.DriveSize.Performance] = new("49f5f641-f303-5286-8034-8a0a2451903f"),
+    };
+    private static readonly Dictionary<Guid, Rules.DriveSize> Sizes = Blocks.ToDictionary(b => b.Value, b => b.Key);
 
-    public static Guid BlockOf(Rules.DriveSize size) => size switch { Rules.DriveSize.Small => SmallBlock, Rules.DriveSize.Station => StationBlock, _ => LargeBlock };
+    public static Guid BlockOf(Rules.DriveSize size) => Blocks[size];
 
-    public Rules.DriveSize Size => _block.Definition.Guid == SmallBlock ? Rules.DriveSize.Small : _block.Definition.Guid == StationBlock ? Rules.DriveSize.Station : Rules.DriveSize.Large;
+    public Rules.DriveSize Size => Sizes.GetValueOrDefault(_block.Definition.Guid, Rules.DriveSize.Large);
 
     public bool IsServerCopy => _server.IsServer;
     public Session World => Session;

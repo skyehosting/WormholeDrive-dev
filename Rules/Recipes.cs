@@ -33,12 +33,15 @@ public sealed record Recipes
     public DriveRecipe Station { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 36, ["Gravity Core"] = 12, ["Mainframe"] = 10, ["Ion Accelerator"] = 6, ["Advanced Compressor"] = 8, ["Laser"] = 10, ["Superconductor"] = 32, ["Titanium Blades"] = 6, ["Radiation Shielding"] = 10, ["Enriched Uranium"] = 12, ["Reactor Core"] = 4 },
         Finishing = new() { ["Ultra-Resistant Plate"] = 20 } };
 
-    public DriveRecipe For(DriveSize size) => size switch { DriveSize.Small => Small, DriveSize.Station => Station, _ => Large };
+    public DriveRecipe Performance { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 6, ["Gravity Core"] = 1, ["Mainframe"] = 2, ["Ion Accelerator"] = 1, ["Advanced Compressor"] = 1, ["Laser"] = 2, ["Superconductor"] = 4 },
+        Finishing = new() { ["Ultra-Resistant Plate"] = 3 } };
+
+    public DriveRecipe For(DriveSize size) => size switch { DriveSize.Small => Small, DriveSize.Station => Station, DriveSize.Performance => Performance, _ => Large };
 
     public Recipes Sane()
     {
         var d = new Recipes();
-        return new Recipes { Small = Small?.Sane() ?? d.Small, Large = Large?.Sane() ?? d.Large, Station = Station?.Sane() ?? d.Station };
+        return new Recipes { Small = Small?.Sane() ?? d.Small, Large = Large?.Sane() ?? d.Large, Station = Station?.Sane() ?? d.Station, Performance = Performance?.Sane() ?? d.Performance };
     }
 
     /// <summary>A part by its name, however it is written. Null if the game has none of that name.</summary>

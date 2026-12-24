@@ -1,6 +1,7 @@
 using Keen.VRage.Core.Model.Data; using Keen.VRage.Core.Model.Serialization; using Keen.VRage.Library.Mathematics;
 /// Reads our own built models (.vrm) back through the game's own reader and says what came out: size, levels of detail, triangles,
-/// materials, solid shapes. WORMHOLE_MODELS=folder reads another folder; WORMHOLE_MODEL_PARTS=1 also gives every part's place.
+/// materials, solid shapes. WORMHOLE_MODELS=folder reads another folder; WORMHOLE_MODEL_PARTS=1 also gives every part's place;
+/// WORMHOLE_MODEL_EXPORT=folder writes what is in them there (ModelExport.cs).
 static class ModelReport {
   public static void Run(string content) {
     string folder = Environment.GetEnvironmentVariable("WORMHOLE_MODELS") ?? content;
@@ -16,6 +17,7 @@ static class ModelReport {
     for (int i = 0; i < data.LODs.Length; i++) {
       using var level = model.ReadLOD(i); var mesh = level.ReadMeshData();
       Console.WriteLine($"  model level {i} from {data.LODs[i].Distance:0} m: {mesh.Parts.Sum(p => p.IndicesCount) / 3} triangles, {mesh.Parts.Select(p => p.Material).Distinct().Count()} materials, {mesh.Parts.Length} parts, sections {string.Join(" ", (mesh.Sections ?? []).Select(s => s.Name + ":" + s.Parts.Length))}");
+      if (Environment.GetEnvironmentVariable("WORMHOLE_MODEL_EXPORT") is { Length: > 0 } into) new ModelExport(into).Write(Path.GetFileNameWithoutExtension(file), i, data, mesh, level.ReadVertexData());
       if (Environment.GetEnvironmentVariable("WORMHOLE_MODEL_PARTS") == "1") Parts(mesh, level.ReadVertexData());
     }
   }

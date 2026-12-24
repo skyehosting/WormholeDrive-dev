@@ -3,25 +3,20 @@ using Keen.VRage.Core.Game.Definitions; using Keen.VRage.Library.Definitions; us
 using Keen.VRage.Physics.Colliders.BreakableCollider;
 /// Fills in a sheet for each of our drives from what the game itself worked out while loading, and holds it against the block
 /// players already have on their ships. WORMHOLE_SHEETS=write makes the loaded blocks the new reference: only for a change that
-/// is meant to alter existing ships.
+/// is meant to alter existing ships. WORMHOLE_SHEETS=new does so only for blocks that have none yet.
 static class BlockSheetProbe {
-  static readonly (string Name, Guid Server, Guid Client)[] Drives = {
-    ("WormholeDrive", new("79b66adb-326f-5271-8891-5c82d8894afb"), new("c0e949ea-d2ab-5c3d-bc64-085889734dec")),
-    ("WormholeDriveSmall", new("6d3463ab-a799-51eb-af2d-65174a75a7ae"), new("3d57559e-d1eb-5ec2-8370-73a960833755")),
-    ("WormholeDriveStation", new("7be2c7b1-8340-5658-99bd-9d287bc7e67f"), new("0ebc074e-5949-5d09-854a-cdb1a93abc43")) };
-
   public static void Run() {
-    foreach (var (name, server, client) in Drives) {
-      if (!Prefab(server, out var block) || !Prefab(client, out var shown)) { Console.WriteLine($"FAIL|block sheet {name}: a prefab is missing"); continue; }
+    foreach (var drive in OurDrive.All) {
+      string name = drive.Name;
+      if (!drive.Load(out var block, out var shown)) { Console.WriteLine($"FAIL|block sheet {name}: a prefab is missing"); continue; }
       var now = Of(name, block, shown);
-      if (Environment.GetEnvironmentVariable("WORMHOLE_SHEETS") == "write") { now.Write(); Console.WriteLine($"SHEET WRITTEN {BlockSheet.PathOf(name)}"); continue; }
+      if (Environment.GetEnvironmentVariable("WORMHOLE_SHEETS") is string write && (write == "write" || write == "new" && !File.Exists(BlockSheet.PathOf(name)))) { now.Write(); Console.WriteLine($"SHEET WRITTEN {BlockSheet.PathOf(name)}"); continue; }
       var (broken, changed) = BlockSheet.Read(name).CompareWith(now);
       foreach (string line in changed) Console.WriteLine($"  sheet {name}: {line}");
       foreach (string line in broken) Console.WriteLine($"FAIL|block sheet {name}: {line}");
       if (broken.Count == 0) Console.WriteLine($"BLOCK SAFE {name}: box, {now.Faces.Values.Sum(f => f.Sum(x => Cells(x.Box)))} mount cells, weight, hit points, price and {now.Pieces.Length} pieces as on players' ships; {changed.Count} other differences");
     }
   }
-  static bool Prefab(Guid id, out PrefabDefinition prefab) => Singleton<DefinitionManager>.Instance.TryGetDefinition(id, out prefab);
   static int Cells(int[] b) => (b[3] - b[0] + 1) * (b[4] - b[1] + 1) * (b[5] - b[2] + 1);
 
   static BlockSheet Of(string name, PrefabDefinition server, PrefabDefinition client) {

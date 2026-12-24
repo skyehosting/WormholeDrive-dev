@@ -8,7 +8,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 24;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds
+    private const int Newest = 25;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds, 25: PerformanceDrive
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -190,6 +190,8 @@ public sealed record WormholeConfig
     /// <summary>What a wormhole costs it, and how hot it gets, against what it would be for the large drive.</summary>
     public double SmallPowerFactor { get; init; } = 0.6;
     public double SmallHeatFactor { get; init; } = 1.1;
+    // The drives with models of their own, each with its rules in one place
+    public DriveRules PerformanceDrive { get; init; } = new();
     /// <summary>Whether ship drives built on a station can open station gates too. Off: it takes a station drive.</summary>
     public bool ShipDrivesMakeGates { get; init; }
 
@@ -284,12 +286,12 @@ public sealed record WormholeConfig
     };
 
     /// <summary>The rules as they are for one kind of drive.</summary>
-    public WormholeConfig For(DriveSize size) => size == DriveSize.Station ? this with { ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh } : size != DriveSize.Small ? this : this with
+    public WormholeConfig For(DriveSize size) => size switch
     {
-        ShipMaxKm = SmallMaxKm, ShipMinKm = Math.Min(ShipMinKm, SmallMaxKm), MaxMouthMetres = Math.Max(MinMouthMetres, Math.Min(MaxMouthMetres, SmallMaxShipMetres * MouthScale)),
-        ChargeMW = SmallChargeMW, CapacitorMWh = SmallCapacitorMWh, OpenBaseMWh = OpenBaseMWh * SmallPowerFactor, OpenMWhPer1000Km = OpenMWhPer1000Km * SmallPowerFactor,
-        ShipHoldBaseMW = ShipHoldBaseMW * SmallPowerFactor, ShipHoldMWPer1000Km = ShipHoldMWPer1000Km * SmallPowerFactor,
-        HeatBase = HeatBase * SmallHeatFactor, HeatPer1000Km = HeatPer1000Km * SmallHeatFactor, HoldHeatPerMW = HoldHeatPerMW * SmallHeatFactor,
+        DriveSize.Station => this with { ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh },
+        DriveSize.Small => new DriveRules { MaxKm = SmallMaxKm, MaxShipMetres = SmallMaxShipMetres, ChargeMW = SmallChargeMW, CapacitorMWh = SmallCapacitorMWh, PowerFactor = SmallPowerFactor, HeatFactor = SmallHeatFactor }.In(this),
+        DriveSize.Performance => PerformanceDrive.In(this),
+        _ => this,
     };
 
     /// <summary>The shortest time a pilot can set a wormhole to stand open.</summary>
@@ -417,6 +419,7 @@ public sealed record WormholeConfig
             SmallCapacitorMWh = In(SmallCapacitorMWh, 0, 10_000, d.SmallCapacitorMWh),
             SmallPowerFactor = In(SmallPowerFactor, 0, 100, d.SmallPowerFactor),
             SmallHeatFactor = In(SmallHeatFactor, 0, 100, d.SmallHeatFactor),
+            PerformanceDrive = (PerformanceDrive ?? d.PerformanceDrive).Sane(d.PerformanceDrive),
             CriticalBlast = In(CriticalBlast, 0.1, 5, d.CriticalBlast),
             OverloadSeconds = In(OverloadSeconds, 5, 3600, d.OverloadSeconds),
             MinExitSpeed = In(MinExitSpeed, 0, 300, d.MinExitSpeed),

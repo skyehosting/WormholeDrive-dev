@@ -135,6 +135,8 @@ public static class SettingNotes
             ("GateHoldBaseMW", "Power to keep any station gate open, in MW, for a 25 m gate. Both stations share it."),
             ("GateHoldMWPer1000Km", "Extra power to keep a gate open for every 1,000 km, in MW."),
             ("GateHoldSizeExponent", "How much width raises the power of a gate. 0 = width does not matter.")),
+        Group("Drives by type", "What sets each of the newer drives apart. In each: MaxKm = longest jump, MaxShipMetres = widest ship, ChargeMW = how fast it charges, CapacitorMWh = power it stores, PowerFactor and HeatFactor = its costs and heat compared to the large drive (1 = the same).",
+            ("PerformanceDrive", "The small Wormhole Drive - Performance.")),
         Group("Dangers", "What happens to careless pilots.",
             ("RingBlast", "Size of the blasts where the edge of a wormhole touches a ship as it opens or closes, compared to a small warhead. 0 = none."),
             ("RingCuts", "true = a wormhole that closes on a ship cuts it in two. false = the whole ship goes in."),

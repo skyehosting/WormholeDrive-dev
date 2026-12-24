@@ -65,7 +65,8 @@ meta(icon, G("icon"))
 
 subprocess.run([sys.executable, os.path.join(HERE, "block_defs.py"), os.path.join(assets, "Blocks", "WormholeDrive"), G("icon"), GRAVITY_SUBCATEGORY], check=True)
 
-kinds = [G("WormholeDrive_BlockKind"), G("WormholeStation_BlockKind")]
+OWN = ["WormholeDrivePerformance"]  # drives/line_up.py
+kinds = [G(name + "_BlockKind") for name in ["WormholeDrive", "WormholeStation"] + OWN]  # without this nobody could build them in survival
 write(os.path.join(assets, "Overrides", "InitialUnlock.partialdef"), {"$Bundles": BG, "$Type": "VRage:Keen.VRage.ContentPipeline.Definitions.PartialDefinitionDiff", "$Value": {
     "BaseDefinition": INITIAL_UNLOCK, "PartialDefinitionKind": "Override",
     "Manipulator": {"BlockKinds": {"$DeltaEncoded": True, "Removed": [], "Added": kinds}},
@@ -77,6 +78,8 @@ write(texts, {"WormholeDrive": "Wormhole Jump Drive",
               "WormholeDriveSmall": "Wormhole Jump Drive (small)",
               "WormholeDriveStation": "Wormhole Station Drive",
               "WormholeStation": "Wormhole Station Drive",
+              "WormholeDrivePerformance": "Wormhole Drive - Performance",
+              "WormholeDrivePerformanceDescription": "By Vesper Driveworks. A small and light wormhole drive for fighters and scouts: jumps of up to 500 km. Its small conveyor port at the back takes the ice it is cooled with; hydrogen comes from the ship's tanks. Only one drive works on a ship.",
               "WormholeDriveDescription": "Opens a wormhole 100 m ahead, through which the ship jumps. Afterwards its core is hot and has to be cooled: with hydrogen from the ship's tanks, or with ice from a container that touches the drive. Only one works on a ship. The small one is for smaller ships and shorter jumps.",
               "WormholeStationDescription": "Holds a gate open to the wormhole drive of another station of yours, for as long as both have the power."})
 meta(texts, G("texts"))

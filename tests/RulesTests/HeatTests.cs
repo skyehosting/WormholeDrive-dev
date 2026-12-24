@@ -97,6 +97,22 @@ public class DriveSizeTests
         Assert.Equal(440, new CoreHeat(small).ToOpen(500), 6);
         Assert.Equal((80, 12), rules.For(DriveSize.Station) is var station ? (station.ChargeMW, station.CapacitorMWh) : default);
     }
+
+    [Fact]
+    public void Each_newer_drive_has_its_rules_in_one_place()
+    {
+        WormholeConfig rules = WormholeConfig.Parse("""{ "PerformanceDrive": { "MaxKm": 700, "ChargeMW": -3 }, "SmallMaxKm": 200 }"""), drive = rules.For(DriveSize.Performance);
+        Assert.Equal((700, 0.1, 0.75), (drive.ShipMaxKm, drive.ChargeMW, drive.CapacitorMWh)); // (what isn't in the file is as the mod has it, what is too small as small as it goes)
+        Assert.Equal(200, rules.For(DriveSize.Small).ShipMaxKm);
+        Assert.Equal(new WormholeConfig().PerformanceDrive, WormholeConfig.Parse("""{ "PerformanceDrive": null }""").PerformanceDrive);
+    }
+
+    [Fact]
+    public void The_performance_drive_does_what_the_small_one_did()
+    {
+        WormholeConfig rules = new WormholeConfig().Sane();
+        Assert.Equal(rules.For(DriveSize.Small).ToJson(), rules.For(DriveSize.Performance).ToJson());
+    }
 }
 
 public class GatePlaceTests
