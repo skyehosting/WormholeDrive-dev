@@ -14,21 +14,23 @@ static class ModelReport {
     var data = model.ReadModelData(); var size = data.BoundingBox.Max - data.BoundingBox.Min;
     using var solid = model.ReadColliders();
     Console.WriteLine($"MODEL {Path.GetFileNameWithoutExtension(file)}: {size.X:0.00} x {size.Y:0.00} x {size.Z:0.00} m around {Text((data.BoundingBox.Max + data.BoundingBox.Min) / 2)}, {data.LODs.Length} levels, {data.MaterialAssignments.Count} materials, solid {solid?.HasRegularCollider}, precise {solid?.HasPreciseCollider}, mount helpers {solid?.HasMountPointsCollider}, {new FileInfo(file).Length / 1024} KB");
-    var mirrors = new List<(int Glass, string Wrong)>();
+    var mirrors = new List<(int Glass, string Wrong)>(); var displays = new List<(int Shown, string Wrong)>();
     for (int i = 0; i < data.LODs.Length; i++) {
       using var level = model.ReadLOD(i); var mesh = level.ReadMeshData();
       Console.WriteLine($"  model level {i} from {data.LODs[i].Distance:0} m: {mesh.Parts.Sum(p => p.IndicesCount) / 3} triangles, {mesh.Parts.Select(p => p.Material).Distinct().Count()} materials, {mesh.Parts.Length} parts, sections {string.Join(" ", (mesh.Sections ?? []).Select(s => s.Name + ":" + s.Parts.Length))}");
       if (Environment.GetEnvironmentVariable("WORMHOLE_MODEL_EXPORT") is { Length: > 0 } into) new ModelExport(into).Write(Path.GetFileNameWithoutExtension(file), i, data, mesh, level.ReadVertexData());
-      if (mesh.Parts.Any(p => p.PartId.ToString().Contains("VesperLight"))) mirrors.Add(Mirror(mesh, level.ReadVertexData()));
+      if (mesh.Parts.Any(p => p.PartId.ToString().Contains("VesperLight"))) { mirrors.Add(Mirror(mesh, level.ReadVertexData())); displays.Add(Displays(mesh, level.ReadVertexData())); }
       if (Environment.GetEnvironmentVariable("WORMHOLE_MODEL_PARTS") == "1") Parts(mesh, level.ReadVertexData());
     }
     if (mirrors.All(m => m.Glass == 0)) return;
-    string name = Path.GetFileNameWithoutExtension(file), wrong = mirrors.Select(m => m.Wrong).FirstOrDefault(w => w != null);
+    string name = Path.GetFileNameWithoutExtension(file), aslant = displays.Select(d => d.Wrong).FirstOrDefault(w => w != null) ?? (displays[0].Shown == 0 ? "it has none" : null), wrong = mirrors.Select(m => m.Wrong).FirstOrDefault(w => w != null);
     Console.WriteLine(wrong == null ? $"MIRROR OK {name}: {string.Join(" / ", mirrors.Select(m => m.Glass))} triangles by level, the depth goes with the glass's own directions" : $"FAIL|mirror {name}: {wrong}");
+    Console.WriteLine(aslant == null ? $"DISPLAY OK {name}: {string.Join(" / ", displays.Select(d => d.Shown))} triangles by level, all pictures upright" : $"FAIL|displays of {name}: {aslant}");
   }
   /// The mirror at one level of a model: how many triangles of glass, and what is wrong with it.
   static (int Glass, string Wrong) Mirror(MeshData mesh, VertexData corners) =>
     MirrorProbe.Look(mesh, corners, MemoryMarshal.Cast<byte, uint>(MemoryMarshal.AsBytes(corners.Normals.AsSpan())), MemoryMarshal.Cast<byte, uint>(MemoryMarshal.AsBytes(corners.Tangents.AsSpan())));
+  static (int Shown, string Wrong) Displays(MeshData mesh, VertexData corners) => DisplayProbe.Look(mesh, corners, MemoryMarshal.Cast<byte, uint>(MemoryMarshal.AsBytes(corners.Normals.AsSpan())));
   static void Parts(MeshData mesh, VertexData corners) {
     int at = 0;
     foreach (var part in mesh.Parts) {

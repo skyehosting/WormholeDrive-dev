@@ -6,7 +6,7 @@ static class MirrorProbe {
   const float Sheet = 1024; static readonly Vector2 From = new(768, 256), To = new(1024, 512);   // the mirror's box on the sheet of lights (light_places.py)
 
   /// The way a corner is told, as the game unpacks it (Packing.hlsli: UnpackNormal, UnpackTangentSign); w: the highest bit.
-  static (Vector3 Way, float Hand) Unpacked(uint told) {
+  public static (Vector3 Way, float Hand) Unpacked(uint told) {
     uint x = told & 0xffff, y = told >> 16; float a = (x & 0x7fff) / 32767f * 2 - 1, b = (y & 0x7fff) / 32767f * 2 - 1;
     return (new(a, b, (x > 32767 ? 1 : -1) * MathF.Sqrt(Math.Max(0, 1 - a * a - b * b))), y > 32767 ? 1 : -1);
   }

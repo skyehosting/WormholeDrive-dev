@@ -31,7 +31,7 @@ static class Probe {
   public static bool Menu() {
     var dm = Singleton<DefinitionManager>.Instance; var tm = Singleton<TextManager>.Instance; bool good = true;
     string NamesOf(BlockGroupDefinition t) => tm.GetText(t.Name) + " " + string.Join(" ", t.BlockKinds[0].Blocks.Select(b => b.Definition<Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent, Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockDefinition>().UIData.Name.ToString()));
-    var tiles = dm.GetDefinitionsOfTypeAndDescendants<CategoryDefinition>().SelectMany(c => c.Subcategories.SelectMany(s => s.Tiles.OfType<BlockGroupDefinition>().Where(t => t.BlockKinds.Length > 0).Select(t => (Where: tm.GetText(c.Name) + " > " + tm.GetText(s.Name), Tile: t)))).ToList();
+    var tiles = dm.GetDefinitionsOfTypeAndDescendants<CategoryDefinition>().SelectMany(c => c.Subcategories.SelectMany(s => s.Tiles.OfType<BlockGroupDefinition>().Where(t => t.BlockKinds.Length > 0 && t.BlockKinds[0].Blocks.Length > 0).Select(t => (Where: tm.GetText(c.Name) + " > " + tm.GetText(s.Name), Tile: t)))).ToList();
     foreach (string search in new[] { "wormhole", "jump", "jump drive", "gravity" }) {
       var hits = tiles.Where(t => NamesOf(t.Tile).Contains(search, StringComparison.InvariantCultureIgnoreCase)).ToList();
       Console.WriteLine($"  search '{search}': " + string.Join("; ", hits.Select(h => h.Where + " > " + tm.GetText(h.Tile.Name))));
@@ -42,6 +42,9 @@ static class Probe {
       var kind = server.Composition.TryGetDefinition<Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent, Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockDefinition>()?.BlockKind;
       bool there = tiles.Any(t => t.Tile.BlockKinds.Contains(kind)), open = dm.GetPostProcessor<ProgressionInitialUnlockPostProcessor>().AllBlocks.Contains(server.Composition);
       Console.WriteLine($"  {drive.Name}: {(there ? "in the menu" : "not in the menu")}, {(open ? "can be built from the start" : "LOCKED in survival")}"); good &= open && there == drive.InMenu;
+      string own = tm.GetText(kind.Description), terminal = kind.BlockGroups.FirstOrDefault()?.BlockKinds.FirstOrDefault()?.Description is { } text ? tm.GetText(text) : ""; // (as the game's own terminal looks it up: ControlPanelViewModel)
+      if (terminal != own || own.Length < 60 || own.Contains("Description")) { Console.WriteLine($"FAIL|the terminal says of {drive.Name}: '{terminal}'"); good = false; }
+      else Console.WriteLine($"    in a terminal: {terminal}");
     }
     dm.TryGetDefinition(Group, out BlockGroupDefinition g); good &= g.BlockKinds.Length == 1; // the gravity generator's tile is its own again
     Console.WriteLine(good ? "G MENU OK" : "FAIL|the block can't be found in the G menu"); return good;
