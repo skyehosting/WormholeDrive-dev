@@ -158,7 +158,7 @@
     <p>WormholeDrive adds a block that opens a wormhole. You fly in, travel through a tunnel with your whole crew, and come out far away. It works alone, with friends, and on dedicated servers.</p>
     <ul class="plain">
       <li><strong>Install it:</strong> follow the <a href="#install">install steps</a>. Everyone on the same world needs the same version.</li>
-      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code>. There are three for ships and one for stations. See <a href="#drives">The ship drives</a>.</li>
+      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code>. There are six for ships and one for stations. See <a href="#drives">The ship drives</a>.</li>
       <li><strong>Open its panel:</strong> look at the block and press <code>K</code>.</li>
     </ul>
     {{drives}}
@@ -265,9 +265,14 @@
 
   <section id="drives">
     <h2>The ship drives</h2>
-    <p>Each is made for a kind of ship. Only one drive works on a ship at a time, so build the one that fits. The front, with the round mirror, can face any way you like: the wormhole opens ahead of the pilot's seat.</p>
+    <p>There are three classes, each for a kind of ship. A Performance makes the quickest trips and is soon ready again, but does not reach far. A Military reaches far, but is slow, and long to charge and to cool. An Industrial is between the two. Each costs two and a half to three times as much to build as the one before.</p>
+    <p>Only one drive works on a ship at a time, so build the one that fits. The front, with the round mirror, can face any way you like: the wormhole opens ahead of the pilot's seat.</p>
     {{drive-data}}
+    <h3>Prototech</h3>
+    <p>Each class has a Prototech drive, a smaller block in white or in black. It reaches half as far again as the drive of its class and is a little quicker. It charges and cools one and a half times as fast, so a jump over its whole reach takes about the same wait. Even the smallest costs more to build than a Military.</p>
+    {{prototech-data}}
     <p>Parts: the second number completes the block. Which they are is under <a href="#parts">Building costs</a>.</p>
+    <p>All these numbers are settings: a server can change them for each drive on its own, and every trip's time at once with <code>TravelTime</code>. See <a href="#config">config.json</a>.</p>
     <h3>What the lights say</h3>
     <p>The mirror, the small displays on the sides and the lamps all show the same colour.</p>
     <table class="pair"><tr><th scope="col">Colour</th><th scope="col">The drive</th></tr>
@@ -275,14 +280,15 @@
     <tr><td>Orange</td><td>is opening a wormhole or holds one open</td></tr>
     <tr><td>Red</td><td>is charging or cooling. The ring fills up like a gauge and is full when it is done</td></tr>
     <tr><td>Dark</td><td>is off, has no power, or another drive on the ship is the one that works</td></tr></table>
-    <p>The number in the mirror is the jump distance the drive is set to. On the Industrial it is on the round panel beside the mirror. The Military has blast blades before its mirror: they snap shut and open again whenever its colour changes.</p>
+    <p>The number in the mirror is the jump distance the drive is set to. On the Industrial it is on the round panel beside the mirror. The Military has blast blades before its mirror: they snap shut and open again whenever its colour changes. The armour of a Prototech is made of plates: they breathe slowly while it is ready, stand open while a wormhole is, and lie still when it is off.</p>
     <h3>Conveyor ports</h3>
     <p>The ports are the game's own, so its conveyor tubes fit on them. Through them the drive takes ice out of any container it is linked with. Without ice it takes hydrogen from the ship's tanks. See <a href="#cooling">Cooling</a>.</p>
     <h3>Which generator</h3>
     {{drive-longest}}
-    <p>Coolant: ice in tonnes, or below it the litres of hydrogen you can use instead. The charging time is with all the power the drive can take: a Performance needs a quarter of what the game's 2.5 m reactor makes, an Industrial rather more than half of it, a Military all of it. With less it only takes longer. A wider ship can jump as far, but it pays more and charges longer.</p>
+    <p>Coolant: ice in tonnes, or below it the litres of hydrogen you can use instead. The charging time is with all the power the drive can take. For comparison: the game's 2.5 m reactor makes 20 MW and the 7.5 m one 160 MW. With less it only takes longer. A wider ship can jump as far, but it pays more and charges longer.</p>
+    <p>For a way longer than one jump, the wait between the jumps counts more than the trips: a drive that reaches further gets there first.</p>
     <h3>The two older ones</h3>
-    <p>The Wormhole Jump Drive (7.5 m) and its small version (2.5 m) are no longer in the G menu. The Military and the Performance have taken their places and do the same. Ships that have an old one keep it, and it works as before. A blueprint with one can still be built.</p>
+    <p>The Wormhole Jump Drive (7.5 m) and its small version (2.5 m) are no longer in the G menu. The Military and the Performance have taken their places. Ships that have an old one keep it: it works by the same rules as the drive that took its place. A blueprint with one can still be built.</p>
   </section>
 
   <section id="power">
@@ -291,7 +297,8 @@
     <p>The wormhole is {{MouthScale}} times as wide as your ship. A ship 24 m wide needs a 60 m wormhole.</p>
     {{ship-power}}
     {{ship-hold}}
-    <p>A drive charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the drive gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
+    <p>That is what a Military pays. The others pay less for the same: {{power-shares}} of it.</p>
+    <p>A drive fills up like a battery set to charge: at a steady rate, from what the ship's other systems leave over. It charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the drive gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
     <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry. A drive takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
     <p class="note"><strong>In creative</strong> a drive uses up neither power nor coolant and never overheats. In survival, a drive from a blueprint starts empty.</p>
   </section>
@@ -304,6 +311,7 @@
       <li><strong>Hydrogen:</strong> from your ship's tanks. Tanks set to stockpile are left alone.</li>
     </ul>
     {{ship-coolant}}
+    <p>A Performance and its Prototech run hotter and take a tenth more. How fast a drive cools depends on its class: see <a href="#drives">The ship drives</a>.</p>
     <p class="note"><strong>Not enough coolant?</strong> The drive warns you first. Press open again within 15 seconds to go anyway.</p>
     <p>Without coolant an alarm sounds. After at least {{OverloadSeconds}} seconds the drive goes critical and explodes. Coolant that arrives in time stops it.</p>
   </section>
@@ -448,6 +456,7 @@
     <h2>Building costs</h2>
     <p>Some parts need a Fabricator. The second number completes the block and is not needed for it to work.</p>
     {{recipes}}
+    {{prototech-recipes}}
   </section>
 
   <section id="server">

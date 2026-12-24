@@ -20,17 +20,28 @@ SE2 Online.
 | **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | up to 500 km, ships up to 40 m wide |
 | **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | up to 1,250 km, ships up to 100 m wide |
 | **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | up to 2,000 km, ships up to 400 m wide |
+| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | up to 750 km, ships up to 40 m wide |
+| **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | up to 1,875 km, ships up to 100 m wide |
+| **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | up to 3,000 km, ships up to 400 m wide |
 | **Wormhole Station Drive** | 5 m | station-to-station, up to 4,000 km |
 
 ### The ship drives
 
 Only one works on a ship at a time. Their conveyor ports are the game's own, and take the ice a drive is cooled with.
 
-| | Made for | Ports | Charges with | Stores | Parts |
-|---|---|---|---|---|---|
-| **Performance** (Vesper Driveworks) | fighters, scouts | one small, back | 5 MW | 0.75 MWh | 17 + 3 |
-| **Industrial** (Karrow Heavy Works) | haulers, miners | one large, back | 12.5 MW | 2.25 MWh | 52 + 10 |
-| **Military** (Halberd Ordnance) | warships | two large, back and right | 20 MW | 4 MWh | 108 + 18 |
+Three classes, each for a kind of ship: quick and short, far and slow, and one between the two. Each has a Prototech drive, a smaller
+block in white or black that does the same half as far again, charges and cools one and a half times as fast, and costs far more to build.
+
+| | Made for | 1,000 km take | Charges with | Stores | Cools, a second | Ports | Parts |
+|---|---|---|---|---|---|---|---|
+| **Performance** (Vesper Driveworks) | fighters, scouts | 15 s | 8 MW | 0.8 MWh | 14° | one small, back | 17 + 3 |
+| **Industrial** (Karrow Heavy Works) | haulers, miners | 22 s | 18 MW | 3.6 MWh | 10° | one large, back | 52 + 10 |
+| **Military** (Halberd Ordnance) | warships | 30 s | 36 MW | 12 MWh | 8° | two large, back and right | 144 + 20 |
+| **Prototech Performance** | fighters, scouts | 13 s | 12 MW | 1.2 MWh | 21° | one small, back | 158 + 6 |
+| **Prototech Industrial** | haulers, miners | 19 s | 27 MW | 5.4 MWh | 15° | one large, back | 300 + 12 |
+| **Prototech Military** | warships | 25 s | 54 MW | 18 MWh | 12° | one large, back | 572 + 25 |
+
+Every one of these numbers is a setting, for each drive on its own; `TravelTime` makes every trip longer or shorter.
 
 Mirror, displays and lamps show how a drive stands: **light blue** ready, **orange** opening a wormhole or holding one, **red** charging or
 cooling (the ring fills like a gauge), **dark** off. The older 7.5 m drive and its small version have left the G menu; ships and blueprints that have
