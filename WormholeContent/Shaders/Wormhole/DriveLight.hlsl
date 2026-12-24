@@ -25,6 +25,10 @@ static const float2 FIGURE = float2(64, 112);   // 0 to 9 from (0, 768), and und
 #define LEDS 40.0f
 #define GAP 0.26f
 #define EDGE 0.93f
+#define TOGETHER 0.3f
+#define BLACK 0.86f
+#define DIAL 0.70f            // the dial in the mirror: how wide, and how far before the glass it floats
+#define DIAL_BEFORE 0.30f
 
 // How strongly 1 glows.
 #define GLOW 25.0f
@@ -40,7 +44,7 @@ struct Told
     uint Lamp;
     float Full;         // 0 to 1: how much of the gauge is lit
     uint Km;            // how far its next jump goes
-    bool OnGlass;       // the range stands in the mirror; else on the round panel
+    bool OnGlass;       // the dial floats in the mirror too, not only on a panel
 };
 
 Told Read(uint n)
@@ -109,13 +113,26 @@ float Letters(LCDMaterial material, uint km, float2 p, float lod)
     return SampleLOD(material.ExtensionsTexture, LinearSampler, at / SHEET, lod).y;
 }
 
+// The dial: a round picture whose marks and bar are gauges, with the range it is set to. p: from its middle, right and up, its sides at 0.5.
+float Dial(LCDMaterial material, Told told, float2 p, float lod)
+{
+    float2 at = PANEL.xy + PANEL.z * (float2(p.x, -p.y) + 0.5f);
+    float light = SampleLOD(material.ExtensionsTexture, LinearSampler, at / SHEET, lod).y, far = length(p);
+    if (far > 0.405f) return light * Gauge(told, Round(p));                                         // the marks round it
+    if (p.y < -0.30f && p.y > -0.36f) return light * Gauge(told, (p.x * 640.0f + 99.0f) / 198.0f);  // and the bar
+    return max(light, Letters(material, told.Km, (p + float2(0, 0.165f)) * PANEL.z, lod));
+}
+
+float3 Lit(uint lamp, float light) { return (light * ColourOf(lamp) + max(light - 0.6f, 0.0f) * 0.55f) * 2.3f; }
+
 // The mirror. p: where on the glass, right and up, 1 at its rim; lean: the way it is looked through, by the same two; blur: a pixel's size.
 float3 Mirror(LCDMaterial material, Told told, float2 p, float2 lean, float blur)
 {
     float3 colour = ColourOf(told.Lamp);
-    float length_ = material.EmissivityMultiplier * 0.86f;      // black before the machine ends (told in radii of the glass)
+    float length_ = material.EmissivityMultiplier * BLACK;      // black before the machine ends (told in radii of the glass)
     float light = 0.0f, floor_ = 0.00024f + 0.15f * blur * blur, cut = 1.0f / (1.0f / 1150.0f + blur * blur), dim = cut / 1150.0f;
-    lean += p * 0.30f;                                          // rows run together into the depth, from afar too
+    float2 dial = (p - lean * DIAL_BEFORE) / (2.0f * DIAL);     // (before anything is added to the lean)
+    lean += p * TOGETHER;                                       // rows run together into the depth, from afar too
     for (int k = 0; k < 40; k++)
     {
         float deep = k * GAP / length_;
@@ -127,27 +144,13 @@ float3 Mirror(LCDMaterial material, Told told, float2 p, float2 lean, float blur
         light += 0.0010f / (g + floor_) * max(1.0f - g * cut, 0.0f) * dim * keep * Running(told.Lamp, k * 0.75f) * Gauge(told, Round(q));
     }
     float3 seen = (light * colour + max(light - 1.6f, 0.0f) * 0.22f) * 1.35f;
-    if (told.OnGlass)
+    if (told.OnGlass && length(dial) < 0.5f)
     {
-        // The range, as light that floats just before the glass; what is behind it is dimmed a little.
-        float s = Letters(material, told.Km, (p - lean * 0.10f) * 300.0f, log2(max(blur * 300.0f, 1.0f)));
-        seen = seen * (1.0f - 0.8f * s) + (s * colour + max(s - 0.5f, 0.0f) * 0.7f) * 1.6f;
+        // The dial, a sheet of light that floats before the mirror; what is behind it is dimmed a little.
+        float s = Dial(material, told, dial, log2(max(blur * PANEL.z / (2.0f * DIAL), 1.0f)));
+        seen = seen * (0.75f - 0.6f * s) + 0.045f * colour + Lit(told.Lamp, s);
     }
     return seen;
-}
-
-float3 Display(LCDMaterial material, Told told, float2 at, float lod, bool round_)
-{
-    float light = SampleLOD(material.ExtensionsTexture, LinearSampler, at / SHEET, lod).y;
-    if (round_)
-    {
-        float2 p = (at - PANEL.xy - PANEL.z * 0.5f) / PANEL.z * float2(1, -1);
-        float far = length(p);
-        if (far > 0.405f) light *= Gauge(told, Round(p));                                       // the marks round it
-        else if (p.y < -0.30f && p.y > -0.36f) light *= Gauge(told, (p.x * 640.0f + 99.0f) / 198.0f);   // and the bar
-        else if (!told.OnGlass) light = max(light, Letters(material, told.Km, (p + float2(0, 0.165f)) * PANEL.z, lod));
-    }
-    return (light * ColourOf(told.Lamp) + max(light - 0.6f, 0.0f) * 0.55f) * 2.3f;
 }
 
 bool In(float3 box, float2 at) { return all(at >= box.xy) && all(at < box.xy + box.z); }
@@ -184,7 +187,12 @@ void __MaterialPixel(
             float along = (at.x - WAVE.x) / WAVE.z;             // 0 at the mirror, 1 at the other end
             light = ColourOf(told.Lamp) * 3.2f * Running(told.Lamp, along * 9.0f) * Gauge(told, along);
         }
-        else light = Display(materialInstance, told, at, log2(max(pixel, 1.0f)), In(PANEL, at));
+        else
+        {
+            float lod = log2(max(pixel, 1.0f));
+            light = Lit(told.Lamp, In(PANEL, at) ? Dial(materialInstance, told, ((at - PANEL.xy) / PANEL.z - 0.5f) * float2(1, -1), lod)
+                : SampleLOD(materialInstance.ExtensionsTexture, LinearSampler, at / SHEET, lod).y);
+        }
     }
     // The renderer keeps a colour up to 1 and how strongly it glows. What glows faintly is nearly black glass, not faintly lit paint.
     float most = max(light.r, max(light.g, light.b)), strength = max(most, 0.05f);

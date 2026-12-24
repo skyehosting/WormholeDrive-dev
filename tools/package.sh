@@ -51,9 +51,12 @@ awk '/ compiled, 0 failed/ {good++; done += $1} /^part .* out of / {all = $NF} E
 # Nothing is released with a hook that doesn't fit the game.
 sed -n 's/^INSIDE|//p' obj/patchcheck.txt   # (what Keen changed inside the methods we use: to be looked at, it stops nothing)
 tail -1 obj/patchcheck.txt; grep -q "ALL CHECKS PASSED" obj/patchcheck.txt || { grep -E "OFF|FAIL|on=False" obj/patchcheck.txt | head; echo "NOT RELEASED"; exit 1; }
-grep -E "G MENU|BLASTS|DRIVE OK|BLOCK SAFE|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
+grep -E "G MENU|BLASTS|DRIVE OK|BLOCK SAFE|PORT OK|MIRROR OK .*Whole level 0|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
 # Nor with a drive that has another shape, weight or mount face than the ones on players' ships: they would fall apart on loading.
-[ "$(grep -c "BLOCK SAFE" obj/contentcheck-shown.txt)" = 3 ] || { echo "NOT RELEASED: a drive block is no longer the one players have (tools/contentcheck/BlockSheet.cs)"; exit 1; }
+[ "$(grep -c "BLOCK SAFE" obj/contentcheck-shown.txt)" = 4 ] || { echo "NOT RELEASED: a drive block is no longer the one players have (tools/contentcheck/BlockSheet.cs)"; exit 1; }
+# Nor with a drive whose conveyor port joins less than the game's own does (server and player's game), or whose mirror would show its lights the wrong way.
+[ "$(grep -c "PORT OK" obj/contentcheck-shown.txt)" = 2 ] || { echo "NOT RELEASED: a drive's conveyor port doesn't fit the game's (tools/contentcheck/PortProbe.cs)"; exit 1; }
+[ "$(grep -c "MIRROR OK .*_Whole level 0" obj/contentcheck-shown.txt)" = 1 ] && ! grep -q "FAIL|mirror" obj/contentcheck-shown.txt || { echo "NOT RELEASED: a drive's mirror lies wrong (tools/contentcheck/MirrorProbe.cs)"; exit 1; }
 # The server's start command: the game's own plugin loader must find us through it.
 dotnet build tools/startcheck -c Release --nologo -v q >/dev/null
 DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null | tail -1
