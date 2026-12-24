@@ -41,6 +41,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     private const double ClearFirst = 8, TellFirst = 1.2; // seconds before a ship comes out: nobody goes in there any more, and everyone is told
     private readonly TransitLanes _lanes = new(journal.NextLane);
     private readonly LaneCheck _laneCheck = new(session);
+    private readonly WorldAreas _areas = new(session);
     /// <summary>Lanes something stood in when they were taken: those in them pass through it (TransitLanes.PassageOf).</summary>
     private readonly HashSet<int> _blocked = new();
     private bool _spawnsPrevented;
@@ -139,6 +140,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         WorldTransform to = from;
         Trip? trip = null;
         DockedMove? entry = null;
+        int letGo = 0;
         double speedIn = Math.Max(1, group.SpeedAlong(mouth.Door.Axis));
         Vector3 was = (Vector3)(mouth.Door.Axis * speedIn);
         try
@@ -179,6 +181,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             bool together = group.Grids.Skip(1).Any() && DockedMove.Possible(session);
             var dock = together ? DockedGrids.Capture(session, group.Root, group.Grids) : null;
             WorldTransform led;
+            letGo = _areas.LetGo(group); // (both ways in, and at the last moment: who doesn't go stays with its place)
             if (together)
             {
                 entry = new DockedMove(dock, now, null);
@@ -232,7 +235,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         catch (Exception ex)
         {
             // All or none: whoever was moved already goes back to the others.
-            Log.Write($"Trip not started, the ship couldn't be taken in whole: {ex}");
+            Log.Write($"Trip not started, the ship couldn't be taken in whole{(letGo > 0 ? $" (it stays before the entrance; {letGo} of it no longer belong to a place in the world, as if flown out of it)" : "")}: {ex}");
             if (entry == null)
                 group.MoveBack(to, from, was, lane);
             else
