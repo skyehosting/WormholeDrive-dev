@@ -10,6 +10,11 @@
     "Name": "WormholeDrive",
     "Description": "WormholeDriveDescription",
     "OrderingPriority": 0,
-    "BlockGroups": []
+    "BlockGroups": [
+      {
+        "Key": "534d87f5-0bd9-529c-9228-7384a10c050a",
+        "Value": "7a4a044d-58ec-5074-b186-5ccebcc56763"
+      }
+    ]
   }
 }

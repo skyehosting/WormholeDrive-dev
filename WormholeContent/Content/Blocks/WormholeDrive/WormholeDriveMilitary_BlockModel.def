@@ -1588,36 +1588,6 @@
                 }
               },
               {
-                "Key": "2c4c5bb1-8509-58b5-acc0-6f95f555457c",
-                "Value": {
-                  "MeshPart": "Fracture_10_Hide-VesperLight",
-                  "ShowPart": false,
-                  "SetMaterial": null,
-                  "ResetToSkinMaterial": false,
-                  "ApplyOnlyWhenDamaged": false
-                }
-              },
-              {
-                "Key": "97885772-db19-5f17-be58-57a4f3c99c47",
-                "Value": {
-                  "MeshPart": "Fracture_11_Hide-VesperLight",
-                  "ShowPart": false,
-                  "SetMaterial": null,
-                  "ResetToSkinMaterial": false,
-                  "ApplyOnlyWhenDamaged": false
-                }
-              },
-              {
-                "Key": "61d5d3a9-f846-58d7-9926-7f74080b64c4",
-                "Value": {
-                  "MeshPart": "Fracture_12_Hide-VesperLight",
-                  "ShowPart": false,
-                  "SetMaterial": null,
-                  "ResetToSkinMaterial": false,
-                  "ApplyOnlyWhenDamaged": false
-                }
-              },
-              {
                 "Key": "e725d6ec-b2ae-5a4f-bbfd-6a393f66f0e2",
                 "Value": {
                   "MeshPart": "Fracture_01-VesperBlack",

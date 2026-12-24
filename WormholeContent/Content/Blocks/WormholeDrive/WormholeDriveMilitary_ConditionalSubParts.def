@@ -50,10 +50,6 @@
         "Value": "Fracture_10-VesperOliveEdge"
       },
       {
-        "Key": "44e65b2b-e1a6-5236-a4bf-8e88db464e61",
-        "Value": "Fracture_10_Hide-VesperLight"
-      },
-      {
         "Key": "e7713b08-e30e-55ed-a151-2c9008e74e0c",
         "Value": "Fracture_11-BrushedMetal"
       },
@@ -82,10 +78,6 @@
         "Value": "Fracture_11-VesperOliveEdge"
       },
       {
-        "Key": "a9401cc0-8aa0-5c51-a120-c5ee4cbd8a30",
-        "Value": "Fracture_11_Hide-VesperLight"
-      },
-      {
         "Key": "116d3706-141f-505a-86cd-2f6ea5f80d79",
         "Value": "Fracture_12-BrushedMetal"
       },
@@ -112,10 +104,6 @@
       {
         "Key": "a1e31118-4f8f-5bad-a9c1-31080a448f13",
         "Value": "Fracture_12-VesperOliveEdge"
-      },
-      {
-        "Key": "66b70953-5a7e-548e-9b95-c95a801c700d",
-        "Value": "Fracture_12_Hide-VesperLight"
       },
       {
         "Key": "770e8b3e-8d7b-523c-86bd-e3ada5e553aa",
@@ -164,10 +152,6 @@
       {
         "Key": "ff04dfb2-2e1f-57f5-bd8e-7520adbd7485",
         "Value": "Moving-VesperOliveEdge"
-      },
-      {
-        "Key": "0923ede5-1e1c-57e4-ac2d-f44d5ee986cb",
-        "Value": "Moving_Hide-VesperLight"
       }
     ]
   }
