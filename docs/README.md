@@ -7,7 +7,7 @@ New blocks that open wormholes:
 | **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | 500 km, ships up to 40 m wide | 20 parts |
 | **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | 1,250 km, ships up to 100 m wide | 62 parts |
 | **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | 2,000 km, ships up to 400 m wide | 164 parts |
-| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | 750 km, ships up to 40 m wide | 164 parts |
+| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | 750 km, ships up to 40 m wide | 172 parts |
 | **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | 1,875 km, ships up to 100 m wide | 312 parts |
 | **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | 3,000 km, ships up to 400 m wide | 597 parts |
 | **Wormhole Station Drive** | 5 m | 4,000 km, station to station | 166 parts |
@@ -17,7 +17,7 @@ Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeD
 The older Wormhole Jump Drives, large and small, have left the G menu. Ships and blueprints that have one keep working.
 
 - **On a ship** it tears a wormhole open 100 m ahead of the ship, sized to fit the ship. Fly through it, and the ship and
-  everyone aboard ride a tunnel to a point up to 3,000 km away, in 13 to 30 seconds for each 1,000 km. Which it is goes by the drive.
+  everyone aboard ride a tunnel to a point up to 3,000 km away, in 20 to 48 seconds for each 1,000 km. Which it is goes by the drive.
 - **On a station** a station drive holds a gate open to another station's drive, up to 4,000 km away, for as long as both stations
   can pay for it.
 - It replaces the game's station-to-station fast travel, which it turns off. While the server's own gates between NPC stations stand
@@ -32,19 +32,28 @@ joins, and a dedicated server. Update the server first, then every player.
 
 1. Close the game.
 2. Copy the whole `WormholeDrive` folder somewhere, for example to `C:\SE2Plugins\WormholeDrive\`. Keep its contents
-   together: the DLL finds `WormholeContent` (the block) and `Sounds` next to it.
+   together: the DLL finds `WormholeContent` (the blocks) and `Sounds` next to it.
 3. **SE2PL:** use *Add Plugin* and pick `C:\SE2Plugins\WormholeDrive\WormholeDrive.dll`. Keep SE2 Online on as well.
    **Without a loader:** add it to the game's `-plugins:` launch option, after any plugins you already have, separated by
    `;`. The game only reads the **first** `-plugins:` option, so put everything in one:
    `-plugins:C:\SE2Plugins\WormholeDrive\WormholeDrive.dll;C:\SE2Online\Y51_SE2Online.dll`
    (SE2 Online last: its own updater only recognises the option when it ends with its DLL.)
-4. Start the game. Search the G menu for `wormhole`: the drives share a tile, **Wormhole Jump Drive**, under Movement > Gravity, and are unlocked from the start in survival.
+4. Start the game. Search the G menu for `wormhole`, or for a class: `performance`, `industrial`, `military`, `prototech`. Under Movement > Gravity one tile has the three
+   classes, one their Prototech drives and one the station drive. All are unlocked from the start in survival.
 
 To check it loaded, open `%APPDATA%\SpaceEngineers2\WormholeDrive\WormholeDrive_*.log` (the newest file). It names
 each part as ON or OFF.
 
 **Remove it** by taking it out of the launch option. A world saved with wormhole drives, opened without the plugin,
 loses those blocks: the game warns about it, and the next save makes it permanent.
+
+### Updating from before 0.10.0
+
+- **Everybody updates together**, the server first. There are six new blocks, and a game that doesn't know them gets an error where one stands.
+- **What is built stays.** The older drives keep their place, their settings and their price. The large one goes by the Military's numbers now
+  and the small one by the Performance's: they take longer for the same way (2,000 km: 96 s instead of 20), and charge and cool by the new numbers too.
+- **What you had set stays.** Settings that have a new name or place take their value along; the log says what went where, and the file as it
+  was is `config.json.old`. A travel time of your own is held by `TravelTime`. Set that to `1` for the drives' own speeds.
 
 ### Dedicated server (SE2 Online)
 
@@ -105,8 +114,8 @@ while it closes.
 
 **The exit opens later, by itself.** Nothing is to be seen at the far end until the first ship in the tunnel is 12 seconds from it: then it
 tears open, has formed and stands steady as the ship comes out, and stays open until the last one has. Where a trip is too short for that
-it begins as the ship goes in, and that first ship stays in the tunnel the few seconds longer its exit needs. If nobody goes in, it
-never opens. (`ExitOpensLate`)
+it begins as the ship goes in, and that first ship stays in the tunnel until its exit is ready: no trip takes it less than about 12 s. If
+nobody goes in, it never opens. (`ExitOpensLate`)
 
 - Fly in. The ship is taken in once its stern is through, so others see it sink into the wormhole from nose to tail. Everyone
   aboard goes with it: seated, standing, in mid-jump, floating in a corridor, flying alongside with dampeners locked to the
@@ -146,7 +155,7 @@ loaded.
 
 ## Power and balance
 
-The drive has its own charge (4 MWh by default) that it fills from the grid at up to 20 MW (a station drive 12 MWh and 80 MW). Opening
+A drive has a store of its own, 0.8 to 18 MWh by its class, that it fills from the grid at 12 to 36 MW (a station drive 12 MWh and 80 MW). Opening
 takes the whole cost at once, first from the drive and then, if that isn't enough, from the ship's batteries. Everything that makes
 power on the ship charges the drive, reactors, engines and solar panels as well as batteries.
 
@@ -183,11 +192,11 @@ For scale: the game's 2.5 m battery holds 4 MWh and gives 9.6 MW, its 2.5 m reac
 The power to hold it open is put by as it opens, so it never falls shut on a ship for want of power. Closed sooner, by hand or behind
 the first ship, what wasn't used goes back into the drive.
 
-That is what a Military pays. A Performance pays half of it, an Industrial 80%, and each Prototech a tenth less than the drive of its class.
+That is what a Military pays. A Performance pays 40% of it, an Industrial 80%, and each Prototech a tenth less than the drive of its class.
 
 A drive fills up like a battery set to charge: at a steady rate, from what the ship's other systems leave over. Full from empty takes a
-Performance 6 minutes, an Industrial 12 and a Military 20, with all the power they can take (8, 18 and 36 MW). The Prototechs take as long
-for half as much again. Big ships on long jumps need batteries as well as the drive.
+Performance 4 minutes, an Industrial 11 and a Military 30, with all the power they can take (12, 20 and 24 MW). The Prototechs take as long
+for half as much again, at half as much power again. Big ships on long jumps need batteries as well as the drive.
 
 **Heat.** A drive's core heats up with the power that goes through it: at once as the wormhole tears open (150° and 500° for each 1,000 km),
 and then on and on for as long as it is held open (3° a second at 1,000 km, 5° at 2,000 km). Coolant takes it away again, 8 to 21° a
@@ -281,7 +290,7 @@ With `"Debug": true` the panel of every drive also has:
 - **Charge now**, **Show my list**, **Clear my list**, **Escort ships**, **Block my way** (a copy of your ship waits behind the next opening).
 - **Heat the core**, and for ice and hydrogen **Put in ice**, **Fill the tanks**, **Empty them**.
 - Switches for the rules: critical explosions, cooling, station cooling, the ring's blasts and cuts, warheads,
-  waiting for ships, the dark passage, one drive per ship, and quick trips (four times as fast: `TravelTime` 0.25). A switch takes effect at
+  waiting for ships, the dark passage, one drive per ship, and quick trips (every trip in a quarter of its time: `QuickTrips`). A switch takes effect at
   once, for the whole server, and is written into config.json.
 
 ## Look and sound on your PC: effects.json
@@ -317,8 +326,8 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 
 ## Known limits
 
-- Players without the plugin get errors when a world with wormhole drives reaches them. The server logs players running
-  another version, but doesn't turn anyone away yet.
+- Players without the plugin get errors when a world with wormhole drives reaches them, and so do those whose version lacks a block that
+  stands there. They are told to update as they join, but nobody is turned away.
 - The fast travel button on the map stays visible. Between stations where it is turned off it just won't start a trip.
 - A drone goes through an opening only while somebody is within about 6 km of it, on foot or aboard a ship. Steered from further away it
   flies through the picture, and nothing happens.
@@ -328,6 +337,6 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 ## Licences
 
 `0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). WormholeDrive itself is under the GNU GPL v3 (see
-LICENSE); its source is at https://github.com/skyehosting/WormholeDrive. The large drive's model and icon are our own. The
-materials and the other models it uses are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
+LICENSE); its source is at https://github.com/skyehosting/WormholeDrive. The ship drives' models and icons are our own,
+all but their conveyor ports. Those, the materials and the other models are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
 `tools\sounds\make_sounds.py`.

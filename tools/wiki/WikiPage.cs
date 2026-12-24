@@ -28,7 +28,7 @@ internal sealed class WikiPage(string version)
             ["drive-data"] = DriveData("The three classes", ShipDrive.Classes),
             ["prototech-data"] = DriveData("The three Prototech drives", ShipDrive.Prototechs),
             ["drive-longest"] = LongestJumps(),
-            ["power-shares"] = string.Join(", ", ShipDrive.All.Where(d => _rules.For(d.Size).Drive.PowerFactor != 1).Select(d => $"a {d.Name} {100 * _rules.For(d.Size).Drive.PowerFactor:0}%")),
+            ["power-shares"] = string.Join(", ", ShipDrive.All.Where(d => _rules.For(d.Size).Drive.PowerFactor != 1).Select(d => $"{(d.Name[0] is 'I' ? "an" : "a")} {d.Name} {100 * _rules.For(d.Size).Drive.PowerFactor:0}%")),
             ["ship-power"] = Ships($"Power to open a wormhole and keep it open for {_rules.OpenSeconds:0} seconds, in MWh", Jumps, (km, m) => Two(Quote(km, m).TotalKwh / 1000)),
             ["ship-hold"] = Ships("Each extra minute it stays open, in MWh", Jumps[1..], (km, m) => Two(new PowerPrice(_rules).ToHold(km, m, 60) / 1000)),
             ["ship-coolant"] = Ships("Coolant for one jump: ice in tonnes, or below it the litres of hydrogen you can use instead", Jumps[1..], (km, m) => Coolant(Quote(km, m).Ice, Quote(km, m).Hydrogen)),

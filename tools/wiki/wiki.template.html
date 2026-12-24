@@ -158,7 +158,7 @@
     <p>WormholeDrive adds a block that opens a wormhole. You fly in, travel through a tunnel with your whole crew, and come out far away. It works alone, with friends, and on dedicated servers.</p>
     <ul class="plain">
       <li><strong>Install it:</strong> follow the <a href="#install">install steps</a>. Everyone on the same world needs the same version.</li>
-      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code>. There are six for ships and one for stations. See <a href="#drives">The ship drives</a>.</li>
+      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code>, or for a class such as <code>military</code> or <code>prototech</code>. There are six for ships, on two tiles, and one for stations. See <a href="#drives">The ship drives</a>.</li>
       <li><strong>Open its panel:</strong> look at the block and press <code>K</code>.</li>
     </ul>
     {{drives}}
@@ -221,7 +221,7 @@
       <li>You come out of the exit where you went in. Fly in below a big ship or to its left, and you come out below it or to its left. Ships that go in side by side come out side by side. In a narrower exit you come out nearer to its middle, so your ship never touches the edge.</li>
       <li>If the tunnel is shut while you are inside, an exit of your own opens where you were and is ready in {{ShutdownExitSeconds}} seconds. You fly out of it facing the way you were going. With <code>ShutdownExitSeconds</code> 0 you are out at once, in a flash.</li>
       <li>The exit opens shortly before the first ship reaches it. If nobody goes in, it never opens.</li>
-      <li>On a short jump the first ship may stay a few seconds longer, so its exit is ready.</li>
+      <li>On a short jump the first ship stays inside until its exit is ready. So no jump takes it less than about 12 seconds.</li>
       <li>A swarm of thousands of tiny points of light trails behind your ship, thick near the hull and thinning out in drifting threads: blue on a normal trip, red and orange in the dark passage.</li>
       <li>GPS and signal markers fade out as you pass through the opening, stay away for the whole trip and fade back in as you pass through the exit. With the camera behind the ship, it is your seat that counts, not the camera. Your own marker settings are not changed.</li>
       <li>From the moment the exit comes into view you see the sky on the other side through it, with a ripple across the opening. Once your ship is back in normal space, that sky fades away and the stations, asteroids and ships there fade in. <code>ExitFade</code> in <a href="#effects">effects.json</a> sets how fast.</li>
@@ -287,7 +287,7 @@
     <h3>Which generator</h3>
     {{drive-longest}}
     <p>Coolant: ice in tonnes, or below it the litres of hydrogen you can use instead. The charging time is with all the power the drive can take. For comparison: the game's 2.5 m reactor makes 20 MW and the 7.5 m one 160 MW. With less it only takes longer. A wider ship can jump as far, but it pays more and charges longer.</p>
-    <p>For a way longer than one jump, the wait between the jumps counts more than the trips: a drive that reaches further gets there first.</p>
+    <p>For a way longer than one jump, the wait between the jumps counts more than the trips. To a place at the end of a Military's reach a Military is there first, as it needs only one. Over far longer ways the three classes take about as long, and their Prototech drives little more than half of that.</p>
     <h3>The two older ones</h3>
     <p>The Wormhole Jump Drive (7.5 m) and its small version (2.5 m) are no longer in the G menu. The Military and the Performance have taken their places. Ships that have an old one keep it: it works by the same rules as the drive that took its place. A blueprint with one can still be built.</p>
   </section>
@@ -492,7 +492,7 @@
     <h3>Updating</h3>
     <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a drive their version doesn't have.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
-    <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that is already in your files, even if the mod's own default has changed. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
+    <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that you have set, even if the mod's own default has changed. A setting that has a new name or place takes its value along, and the log says where it went. Your file as it was is kept as <code>config.json.old</code>. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
   </section>
 
   <section id="config">

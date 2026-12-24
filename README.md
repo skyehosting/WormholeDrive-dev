@@ -35,12 +35,14 @@ Each comes in its own colour. Paint takes to its big outer plates only: labels, 
 
 | | Made for | 1,000 km take | Charges with | Stores | Cools, a second | Ports | Parts |
 |---|---|---|---|---|---|---|---|
-| **Performance** (Vesper Driveworks) | fighters, scouts | 15 s | 8 MW | 0.8 MWh | 14° | one small, back | 17 + 3 |
-| **Industrial** (Karrow Heavy Works) | haulers, miners | 22 s | 18 MW | 3.6 MWh | 10° | one large, back | 52 + 10 |
-| **Military** (Halberd Ordnance) | warships | 30 s | 36 MW | 12 MWh | 8° | two large, back and right | 144 + 20 |
-| **Prototech Performance** | fighters, scouts | 13 s | 12 MW | 1.2 MWh | 21° | one small, back | 158 + 6 |
-| **Prototech Industrial** | haulers, miners | 19 s | 27 MW | 5.4 MWh | 15° | one large, back | 300 + 12 |
-| **Prototech Military** | warships | 25 s | 54 MW | 18 MWh | 12° | one large, back | 572 + 25 |
+| **Performance** (Vesper Driveworks) | fighters, scouts | 24 s | 12 MW | 0.8 MWh | 14° | one small, back | 14 + 6 |
+| **Industrial** (Karrow Heavy Works) | haulers, miners | 35 s | 20 MW | 3.6 MWh | 10° | one large, back | 44 + 18 |
+| **Military** (Halberd Ordnance) | warships | 48 s | 24 MW | 12 MWh | 8° | two large, back and right | 116 + 48 |
+| **Prototech Performance** | fighters, scouts | 20 s | 18 MW | 1.2 MWh | 21° | one small, back | 124 + 48 |
+| **Prototech Industrial** | haulers, miners | 30 s | 30 MW | 5.4 MWh | 15° | one large, back | 225 + 87 |
+| **Prototech Military** | warships | 40 s | 36 MW | 18 MWh | 12° | one large, back | 422 + 175 |
+
+Parts: what it needs to work + what completes it. No trip takes less than about 12 s: its exit has to open first.
 
 Every one of these numbers is a setting, for each drive on its own; `TravelTime` makes every trip longer or shorter.
 
@@ -79,7 +81,7 @@ and the dedicated server.
    together — the DLL loads `WormholeContent` and `Sounds` from next to it.
 3. In **[SE2 Plugin Loader](https://se2pl.dev/)**, choose **Add Plugin** and pick
    `C:\SE2Plugins\WormholeDrive\WormholeDrive.dll`.
-4. Launch the game. Search the **G menu** for `wormhole` — the drives share a tile of their own under Movement.
+4. Launch the game. Search the **G menu** for `wormhole`, or for a class: `performance`, `industrial`, `military`, `prototech`.
 
 ### Multiplayer (hosting or joining, SE2 Online)
 1. Do the single-player install above (SE2 Plugin Loader + the WormholeDrive plugin).

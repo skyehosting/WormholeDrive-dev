@@ -24,7 +24,8 @@ PLAYERS
   2. Extract so that  C:\SE2Plugins\WormholeDrive\WormholeDrive.dll  exists.
   3. SE2 Plugin Loader -> Add Plugin -> pick that WormholeDrive.dll
      (for multiplayer, keep SE2 Online enabled too).
-  4. Start the game. G menu -> search "wormhole" -> Wormhole Jump Drive.
+  4. Start the game. G menu -> search "wormhole", or a class: "performance",
+     "industrial", "military", "prototech".
   On a server, every rule comes from the server; you set nothing locally.
 
 -----------------------------------------------------------------------------
