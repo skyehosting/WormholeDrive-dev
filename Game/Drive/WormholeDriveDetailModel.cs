@@ -28,6 +28,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     // [NoSerialize] keeps it out of saving and out of the table of types, which each side numbers for itself. But the game's panel
     // leaves out what is marked so, unless an attribute makes it show: ForceShowInInspector, and where it depends on something
     // ShowForceWritableInInspectorWhen in place of ShowInInspectorWhen. (A member with two such attributes breaks the whole page.)
+    // A label here is also what a hotbar calls it. The panel has room for about 26 letters of it; what a button says may be longer.
     private const string Where = "Known Signatures", Main = "Wormhole", Gate = "Gate", Cool = "Cooling", Warn = "Alarm", Visuals = "Visuals (your screen only)", Test = "Testing (debug)";
 
     [NoSerialize, NoReplicate, NoCopyPaste, ForceShowInInspector, NoToolbarAction, Label("Status"), Multiline, ReadOnlyInInspector]
@@ -50,25 +51,24 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
         set { if (value != null || LinkPicked != null) Destination = value?.Name; }
     }
 
-    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Jump distance (km)"), Slider, Range(1f, nameof(MaxJumpKm)), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
-    public float JumpKmShown { get => JumpKm; set => JumpKm = value; }
-
-    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Stays open (s)"), Slider, Range(5f, nameof(MaxOpenSeconds)), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
-    public float OpenSecondsShown { get => OpenSeconds; set => OpenSeconds = value; }
-
-    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Close after one ship"), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
-    public bool CloseBehindShown { get => CloseBehind; set => CloseBehind = value; }
-
-    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Lights flicker"), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
-    public bool LightFlickerShown { get => LightFlicker; set => LightFlicker = value; }
-
+    // What opens and closes comes first: Game/Client/DriveButtonsRow.cs puts these four side by side, two to a line.
     // Runs in the player's game: the press travels to the server as a counter that went up.
     [Group(Main), Button("Open wormhole"), Label("Open wormhole"), ActionIcon("ActionIconButton"), WritableInInspectorWhen(nameof(CanOpen), WritableWhen.True)]
     public void Open() => OpenPresses++;
 
+    [Group(Main), Button("Close wormhole"), Label("Close wormhole"), ActionIcon("ActionIconButton"), WritableInInspectorWhen(nameof(CanClose), WritableWhen.True)]
+    public void Close() => ClosePresses++;
+
     // Its back to the ship, so that flying straight on goes in from behind: the way into the dark passage. Ships only: a gate has both sides already.
-    [Group(Main), Button("Open wormhole backwards"), Label("Open wormhole backwards"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(IsStation), ShowWhen.False), WritableInInspectorWhen(nameof(CanOpenBackwards), WritableWhen.True)]
+    [Group(Main), Button("Open backwards"), Label("Open wormhole backwards"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(IsStation), ShowWhen.False), WritableInInspectorWhen(nameof(CanOpenBackwards), WritableWhen.True)]
     public void OpenBackwards() => BackwardsPresses++;
+
+    // Always there to press, so that a hotbar has it too: the server says if there is nothing to shut. Only shown where the server knows it.
+    [Group(Main), Button("Shut down tunnel"), Label("Shut down tunnel"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(CanShutDown), ShowWhen.True)]
+    public void ShutDownTunnel() => Ask(new Rules.Request(Rules.ServerWords.Shutdown));
+
+    [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
+    public bool CanShutDown => ServerRules.Knows.Contains(Rules.ServerWords.Shutdown);
 
     // Whatever place is picked: where the ship points, as far as the slider says. For whoever is under fire, so it is for hotbars: in the panel "Blind" is the first line of the list.
     [Group(Main), Button("Open blind"), Label("Open blind"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(Never), ShowWhen.True)]
@@ -88,15 +88,17 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
     public bool Never => false;
 
-    [Group(Main), Button("Close wormhole"), Label("Close wormhole"), ActionIcon("ActionIconButton"), WritableInInspectorWhen(nameof(CanClose), WritableWhen.True)]
-    public void Close() => ClosePresses++;
+    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Jump distance (km)"), Slider, Range(1f, nameof(MaxJumpKm)), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
+    public float JumpKmShown { get => JumpKm; set => JumpKm = value; }
 
-    // Always there to press, so that a hotbar has it too: the server says if there is nothing to shut. Only shown where the server knows it.
-    [Group(Main), Button("Shut down tunnel"), Label("Shut down tunnel"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(CanShutDown), ShowWhen.True)]
-    public void ShutDownTunnel() => Ask(new Rules.Request(Rules.ServerWords.Shutdown));
+    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Stays open (s)"), Slider, Range(5f, nameof(MaxOpenSeconds)), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
+    public float OpenSecondsShown { get => OpenSeconds; set => OpenSeconds = value; }
 
-    [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction]
-    public bool CanShutDown => ServerRules.Knows.Contains(Rules.ServerWords.Shutdown);
+    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Close after one ship"), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
+    public bool CloseBehindShown { get => CloseBehind; set => CloseBehind = value; }
+
+    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Lights flicker"), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
+    public bool LightFlickerShown { get => LightFlicker; set => LightFlicker = value; }
 
     /// <summary>
     /// Asks the server for something about this drive. In a player's game it is sent, and the server knows who asked; a hotbar runs on the
@@ -120,7 +122,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Gate), Label("Turned (degrees)"), Slider, Range(-180f, 180f), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.True)]
     public float GateTurnShown { get => GateTurn; set => GateTurn = value; }
 
-    [Group(Gate), Button("Show where the gate opens"), Label("Show where the gate opens"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(IsStation), ShowWhen.True)]
+    [Group(Gate), Button("Show where it opens"), Label("Show the gate's place"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(IsStation), ShowWhen.True)]
     public void ShowGate() => ShowPresses++;
 
     // Who can find the gate, and what its station knows: drawn as the box above is.
@@ -150,7 +152,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction, SelectedItemOf(nameof(AlarmList))]
     public PanelChoice? AlarmPicked { get => PanelChoice.Named(AlarmList, Alarm); set { if (value != null) Alarm = value.Name; } }
 
-    [Group(Warn), Button("Try the alarm"), Label("Try the alarm"), ActionIcon("ActionIconButton")]
+    [Group(Warn), Button("Play it"), Label("Try the alarm"), ActionIcon("ActionIconButton")]
     public void TryAlarm() => AlarmPresses++;
 
     // How this player sees the tunnel: their own effects.json (Game/Client/VisualChoices.cs), on their PC only, never sent anywhere.
@@ -196,13 +198,13 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Group(Test), Button("Heat the core"), Label("Heat the core (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
     public void HeatUp() => HeatPresses++;
 
-    [Group(Test), Button("Put ice in the container"), Label("Put ice in the container (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
+    [Group(Test), Button("Put in ice"), Label("Add ice (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
     public void StockIce() => IcePresses++;
 
-    [Group(Test), Button("Fill the hydrogen tanks"), Label("Fill the hydrogen tanks (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
+    [Group(Test), Button("Fill the tanks"), Label("Fill hydrogen (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
     public void StockHydrogen() => HydrogenPresses++;
 
-    [Group(Test), Button("Empty ice and hydrogen"), Label("Empty ice and hydrogen (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
+    [Group(Test), Button("Empty them"), Label("Empty coolants (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]
     public void Drain() => DrainPresses++;
 
     [Group(Test), Button("Show my list"), Label("Show my list (debug)"), ActionIcon("ActionIconButton"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True)]

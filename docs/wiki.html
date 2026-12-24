@@ -203,7 +203,7 @@
       <li>Press <strong>Open wormhole</strong>. It takes about 10 seconds to form in front of you. Just before it rips open, the sound around you falls quiet for a moment, then it breaks with a crack, and your ship's lights flicker and dim as it tears.</li>
       <li>Fly in. The wormhole pulls you through once your nose is inside.</li>
     </ol>
-    <p>To fly to a station you know, pick it in the list <strong>Known Signatures</strong> in the middle of the panel. Then it doesn't matter where the ship points. See <a href="#places">Places and signatures</a>.</p>
+    <p>To fly to a station you know, click the field <strong>Known Signatures</strong> in the middle of the panel and pick it in the list. Then it doesn't matter where the ship points. See <a href="#places">Places and signatures</a>.</p>
     <p class="note">You can put <strong>Open wormhole</strong> and <strong>Close wormhole</strong> on your cockpit hotbar.</p>
     <p>As it tears open, space around it bends: the stars behind it are pulled and swirled into arcs, until it settles once open. <code>TearBend</code> in <a href="#effects">effects.json</a> sets how strong (0 turns it off). If you like, an open entrance can also draw thin streaks of dark dust out of the space around it, spiralling into its mouth: set <code>Dust</code> to 1 (it is off as it comes).</p>
     <p>As you come near a wormhole's opening, the world around you darkens, as if its light were being drawn in; the wormhole itself keeps its light. It goes by where you are, your seat or your body, not by the camera. <code>DarkenNear</code>, <code>DarkenFrom</code> and <code>DarkenMost</code> in <a href="#effects">effects.json</a> set it.</p>
@@ -241,16 +241,16 @@
     <p>The middle of the panel is where you set things; the right side only tells you how the drive is doing. The settings are in groups: <strong>Known Signatures</strong> (where to go), <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong>, <strong>Alarm</strong> and <strong>Visuals</strong> (your screen only). Click a group's title to fold it.</p>
     <table class="pair">
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
-      <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
-      <tr><td>Known Signatures</td><td>Where the wormhole leads. <strong>Blind</strong>, at the top, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
+      <tr><td>Known Signatures</td><td>The field says where the wormhole leads; click it to open the list. <strong>Blind</strong>, at the top of the list, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
+      <tr><td>Open backwards</td><td>Opens the wormhole with its back to you, so that flying straight on takes you into the <a href="#dark">dark passage</a>. Ships only.</td></tr>
       <tr><td>Shut down tunnel</td><td>Shuts it. Everybody inside <a href="#off">comes out where they are</a>.</td></tr>
+      <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
       <tr><td>Stays open</td><td>How long it stays open, in seconds. Longer costs more power and coolant.</td></tr>
-      <tr><td>Open wormhole backwards</td><td>Opens it with its back to you, so that flying straight on takes you into the <a href="#dark">dark passage</a>. Ships only.</td></tr>
-      <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
       <tr><td>Close after one ship</td><td>It starts to close when a ship is through. Unused power comes back.</td></tr>
+      <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
       <tr><td>Cool with</td><td>Ice or hydrogen. A new drive picks what it finds first, ice before hydrogen.</td></tr>
       <tr><td>Backup coolant</td><td>Use the other one, or nothing.</td></tr>
-      <tr><td>Overheat sound</td><td>The alarm you hear. <strong>Try the alarm</strong> plays it.</td></tr>
+      <tr><td>Overheat sound</td><td>The alarm you hear. <strong>Play it</strong> lets you hear it.</td></tr>
     </table>
     <table class="pair">
       <tr><th scope="col">On a station</th><th scope="col">What it does</th></tr>
@@ -315,14 +315,14 @@
 
   <section id="places">
     <h2>Places and signatures</h2>
-    <p>Your drive's panel has a list in the middle, <strong>Known Signatures</strong>. Pick a place in it, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. <strong>Blind</strong> stands first and is picked until you choose something else: the wormhole then goes straight ahead, as far as the slider says.</p>
+    <p>Your drive's panel has a field in the middle, <strong>Known Signatures</strong>. Click it to open the list, pick a place, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. <strong>Blind</strong> stands first in the list and is picked until you choose something else: the wormhole then goes straight ahead, as far as the slider says.</p>
     <h3>Finding stations</h3>
     <p>Fly within 10 km of a station with your drive on and a working antenna. Everybody aboard gets it into their own list. You keep it when you die, change ship or leave.</p>
     <h3>Setting a point</h3>
     <p>Press <strong>Set a point here</strong> and give it a name. It marks where you are, not where the ship is. You can have 20. None of this ever makes, changes or removes a GPS entry of yours.</p>
     <h3>Flying there</h3>
     <ol class="plain">
-      <li>Click the place in the list. The panel says how far it is and what it costs.</li>
+      <li>Click the field, then the place in the list. The panel says how far it is and what it costs.</li>
       <li>Point the ship anywhere there is room in front of it.</li>
       <li>Press <strong>Open wormhole</strong> and fly in.</li>
       <li>At a station on a planet you come out above it, where gravity ends.</li>
@@ -359,7 +359,7 @@
     <p class="note"><strong>You dropped out of a tunnel?</strong> Both its ends are in your list, antenna or not. <strong>Call for help</strong> shows everybody who listens where you are. Who comes is your risk.</p>
     <h3>Sharing</h3>
     <ul class="plain">
-      <li><strong>Share with my faction:</strong> the place stands in their lists with your name, until you stop sharing or delete it, or one of you leaves the faction. Without SE2 Online the game puts everybody into one faction: then everybody sees it.</li>
+      <li><strong>Share with faction:</strong> the place stands in their lists with your name, until you stop sharing or delete it, or one of you leaves the faction. Without SE2 Online the game puts everybody into one faction: then everybody sees it.</li>
       <li><strong>Tell my faction:</strong> passes a signature on to those who are in the game, antenna or not.</li>
       <li><strong>Give to a player:</strong> type the name. They find it under <strong>Offered to you</strong> and take it or don't. What they take is theirs.</li>
     </ul>
@@ -402,7 +402,7 @@
 
   <section id="dark">
     <h2>The dark passage</h2>
-    <p>The back of a wormhole glows orange, and you can fly into it. That tunnel is dark and full of lightning, and it costs you part of your ship: each trip picks its own share, between a tenth and more than half by default (<code>DarkDamageLeast</code> and <code>DarkDamageMost</code> in the server's config), and the strikes come at random, in bursts and lulls. To go there on purpose, use <strong>Open wormhole backwards</strong> on the panel: the wormhole opens ahead with its back to you, and you fly straight in.</p>
+    <p>The back of a wormhole glows orange, and you can fly into it. That tunnel is dark and full of lightning, and it costs you part of your ship: each trip picks its own share, between a tenth and more than half by default (<code>DarkDamageLeast</code> and <code>DarkDamageMost</code> in the server's config), and the strikes come at random, in bursts and lulls. To go there on purpose, use <strong>Open backwards</strong> on the panel: the wormhole opens ahead with its back to you, and you fly straight in.</p>
     <ul class="plain">
       <li>You cannot choose where it ends. It may be beside a station gate or out in space.</li>
       <li>You can break out early like in any tunnel, but not exactly where you aim.</li>

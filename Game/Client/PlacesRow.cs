@@ -22,7 +22,7 @@ internal static class PlacesRow
             || value.Member.Name is not (nameof(WormholeDriveDetailModel.KnownSignatures) or nameof(WormholeDriveDetailModel.GateSignatures))
             || value.Member.Manipulator.Instance is not WormholeDriveDetailModel drive)
             return null;
-        var places = new PlacesView(drive.Ask, DriveStatusView.TextSize());
+        var places = new PlacesView(drive.Ask, DriveStatusView.TextSize(), value.Member.Name == nameof(WormholeDriveDetailModel.GateSignatures) ? value.Label : null);
         var frame = new Panel { Children = { places.View } };
         frame.Bind(Visual.IsVisibleProperty, new Binding(nameof(PropertyElement.IsVisibleInInspector))); // (as the game's own rows)
         frame.PropertyChanged += (_, change) =>

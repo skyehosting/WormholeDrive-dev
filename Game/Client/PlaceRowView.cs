@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -8,70 +7,39 @@ using Avalonia.Media;
 namespace WormholeDrive.Game.Client;
 
 /// <summary>
-/// How one line of the list of places is drawn: a ring to pick it (a dash where it can't be), a star, its name, how far it is, and
-/// under that what is to be known. Everything is measured in the height of the text, so it fits whatever size the game writes in.
+/// How one line of the list of places is drawn: its name, how far it is, and a short bar at the left of the one that is picked. What else is
+/// to be known of a place stands under the list, for the one that is pointed at or marked.
 /// </summary>
 /// <param name="text">The height of a name.</param>
 internal sealed class PlaceRowView(double text)
 {
-    private static readonly Geometry StarShape = Geometry.Parse("M 12,1 L 15.2,8.3 L 23,9.1 L 17.1,14.4 L 18.8,22 L 12,18 L 5.2,22 L 6.9,14.4 L 1,9.1 L 8.8,8.3 Z");
+    /// <summary>From the left edge of the list, and of the field above it, to where names begin.</summary>
+    public const double Indent = 16;
+    private const double BarWidth = 4, BarLeft = 4, Above = 4, Within = Indent - 1; // (the list has an edge of 1)
 
     public Control Make()
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"{Size(1.5)},{Size(1.3)},*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(text * 0.3, text * 0.15, text * 0.65, text * 0.15), Background = Brushes.Transparent };
-        grid.Bind(Visual.OpacityProperty, new Binding(nameof(PlaceItem.Shade)));
+        TextBlock name = PanelLook.Line(text), far = PanelLook.Line(text);
+        name.Bind(TextBlock.TextProperty, new Binding(nameof(PlaceItem.Name)));
+        far.Bind(TextBlock.TextProperty, new Binding(nameof(PlaceItem.Far)));
+        far.Margin = new Thickness(PanelLook.Gap * 2, 0, 0, 0);
+        Grid.SetColumn(far, 1);
+        var words = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(Within, Above, Within, Above), Children = { name, far } };
+        PanelLook.Paint(name, TextBlock.ForegroundProperty, PanelLook.ListText, Colors.White);
+        PanelLook.Paint(far, TextBlock.ForegroundProperty, PanelLook.ListText, Colors.White);
+        words.Bind(Visual.OpacityProperty, new Binding(nameof(PlaceItem.Shade)));
 
-        TextBlock name = Words(nameof(PlaceItem.Name), text, 2, 0);
-        // (The panel is narrow in the game: a longer name goes on in the next line.)
-        (name.TextWrapping, name.MaxLines, name.TextTrimming) = (TextWrapping.Wrap, 3, TextTrimming.CharacterEllipsis);
-        TextBlock far = Words(nameof(PlaceItem.Far), text, 3, 0);
-        far.Margin = new Thickness(text * 0.6, 0, 0, 0);
-        TextBlock sub = Words(nameof(PlaceItem.Sub), text * 0.8, 2, 1);
-        sub.TextWrapping = TextWrapping.Wrap;
-        sub.Opacity = 0.75;
-        Grid.SetColumnSpan(sub, 2);
-        Show(sub, nameof(PlaceItem.HasSub));
+        var bar = new Border { Width = BarWidth, Height = text, Margin = new Thickness(BarLeft, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+        PanelLook.Paint(bar, Border.BackgroundProperty, PanelLook.Bar, Colors.White);
+        Show(bar, nameof(PlaceItem.Chosen));
+        var row = new Panel { Background = Brushes.Transparent, Children = { bar, words } };
+        Show(row, nameof(PlaceItem.IsRow));
 
-        var ring = new Ellipse { StrokeThickness = Math.Max(1.5, text * 0.08) };
-        Put(ring, 0, 0.75, nameof(PlaceItem.CanPick), Shape.StrokeProperty, name);
-        var dot = new Ellipse();
-        Put(dot, 0, 0.38, nameof(PlaceItem.Chosen), Shape.FillProperty, name);
-        var dash = new Rectangle();
-        Put(dash, 0, 0.5, nameof(PlaceItem.CanNotPick), Shape.FillProperty, name);
-        dash.Height = Math.Max(1.5, text * 0.08);
-        var star = new Avalonia.Controls.Shapes.Path { Data = StarShape, Stretch = Stretch.Uniform };
-        Put(star, 1, 0.75, nameof(PlaceItem.Star), Shape.FillProperty, name);
-
-        grid.Children.AddRange([ring, dot, dash, star, name, far, sub]);
-        Show(grid, nameof(PlaceItem.IsRow));
-
-        TextBlock heading = Words(nameof(PlaceItem.Heading), text * 0.8, 0, 0);
-        heading.FontWeight = FontWeight.Bold;
-        heading.Opacity = 0.75;
-        heading.Margin = new Thickness(text * 0.3, text * 0.5, 0, text * 0.1);
+        TextBlock heading = PanelLook.Line(text * PanelLook.Smaller);
+        heading.Bind(TextBlock.TextProperty, new Binding(nameof(PlaceItem.Heading)));
+        (heading.Opacity, heading.Margin) = (0.75, new Thickness(Within, PanelLook.Gap, Within, 0));
         Show(heading, nameof(PlaceItem.IsHeading));
-        return new Panel { Children = { grid, heading } };
-    }
-
-    private GridLength Size(double heights) => new(text * heights);
-
-    private static TextBlock Words(string what, double size, int column, int row)
-    {
-        var words = new TextBlock { FontSize = size, VerticalAlignment = VerticalAlignment.Center };
-        words.Bind(TextBlock.TextProperty, new Binding(what));
-        Grid.SetColumn(words, column);
-        Grid.SetRow(words, row);
-        return words;
-    }
-
-    /// <summary>A small shape in the first line, drawn in the colour the name is written in, so that it is seen on a marked line too.</summary>
-    private void Put(Shape shape, int column, double size, string when, AvaloniaProperty brush, TextBlock name)
-    {
-        (shape.Width, shape.Height) = (text * size, text * size);
-        (shape.HorizontalAlignment, shape.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-        shape.Bind(brush, name.GetObservable(TextBlock.ForegroundProperty).ToBinding());
-        Grid.SetColumn(shape, column);
-        Show(shape, when);
+        return new Panel { Children = { row, heading } };
     }
 
     private static void Show(Control control, string when) => control.Bind(Visual.IsVisibleProperty, new Binding(when));
