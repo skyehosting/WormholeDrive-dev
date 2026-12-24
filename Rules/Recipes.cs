@@ -36,12 +36,20 @@ public sealed record Recipes
     public DriveRecipe Performance { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 6, ["Gravity Core"] = 1, ["Mainframe"] = 2, ["Ion Accelerator"] = 1, ["Advanced Compressor"] = 1, ["Laser"] = 2, ["Superconductor"] = 4 },
         Finishing = new() { ["Ultra-Resistant Plate"] = 3 } };
 
-    public DriveRecipe For(DriveSize size) => size switch { DriveSize.Small => Small, DriveSize.Station => Station, DriveSize.Performance => Performance, _ => Large };
+    public DriveRecipe Industrial { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 22, ["Gravity Core"] = 3, ["Mainframe"] = 4, ["Ion Accelerator"] = 2, ["Advanced Compressor"] = 3, ["Laser"] = 4, ["Superconductor"] = 12, ["Titanium Blades"] = 2 },
+        Finishing = new() { ["Ultra-Resistant Plate"] = 10 } };
+
+    public DriveRecipe Military { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 40, ["Gravity Core"] = 8, ["Mainframe"] = 6, ["Ion Accelerator"] = 4, ["Advanced Compressor"] = 4, ["Laser"] = 6, ["Superconductor"] = 22, ["Titanium Blades"] = 6, ["Radiation Shielding"] = 6, ["Enriched Uranium"] = 6 },
+        Finishing = new() { ["Ultra-Resistant Plate"] = 18 } };
+
+    public DriveRecipe For(DriveSize size) => size switch { DriveSize.Small => Small, DriveSize.Station => Station, DriveSize.Performance => Performance,
+        DriveSize.Industrial => Industrial, DriveSize.Military => Military, _ => Large };
 
     public Recipes Sane()
     {
         var d = new Recipes();
-        return new Recipes { Small = Small?.Sane() ?? d.Small, Large = Large?.Sane() ?? d.Large, Station = Station?.Sane() ?? d.Station, Performance = Performance?.Sane() ?? d.Performance };
+        return new Recipes { Small = Small?.Sane() ?? d.Small, Large = Large?.Sane() ?? d.Large, Station = Station?.Sane() ?? d.Station, Performance = Performance?.Sane() ?? d.Performance,
+            Industrial = Industrial?.Sane() ?? d.Industrial, Military = Military?.Sane() ?? d.Military };
     }
 
     /// <summary>A part by its name, however it is written. Null if the game has none of that name.</summary>

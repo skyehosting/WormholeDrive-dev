@@ -19,10 +19,12 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
 {
     /// <summary>What our models call the part that glows, and what it is called in each piece of a broken one. (Names a model doesn't have are passed over.)</summary>
     private const string Part = "VesperLight";
-    private const int MostPieces = 24;
+    private const int MostPieces = 15; // (no block has more: tools/content/drives/piece_layout.py)
     private static readonly ImmutableArray<StringId> Parts =
-        [StringId.Get(Part), .. Enumerable.Range(1, MostPieces).Select(i => StringId.Get($"Fracture_{i:00}_Hide-{Part}"))];
+        [StringId.Get(Part), .. Enumerable.Range(1, MostPieces).SelectMany(i => new[] { StringId.Get($"Fracture_{i:00}_Hide-{Part}"), StringId.Get($"Fracture_{i:00}-{Part}") }), StringId.Get($"Moving_Hide-{Part}"), StringId.Get($"Moving-{Part}")];
 
+    private readonly LitParts _parts = new(block, StringId.Get(Part));
+    private BlastBlades? _blades;
     private RuntimeMaterialHandle<LCDMaterialDefinition>? _own;
     private MaterialDefinition? _worn;
 
@@ -31,12 +33,14 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
     public bool Gone => block.Gone();
     public Vector3D Place => block.Data.GetWorldTransform().Position;
 
-    /// <param name="shader">Null while it can't be used: then it wears the <paramref name="picture"/>.</param>
-    public void Show(DriveLight light, LightShader? shader, MaterialDefinition? picture)
+    /// <param name="picture">What it wears for a state while the <paramref name="shader"/> can't be used (null).</param>
+    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now)
     {
+        if (look.Blades)
+            light = light with { Lamp = (_blades ??= new BlastBlades(block, light.Lamp)).Move(light.Lamp, now) };
         if (shader == null)
         {
-            Wear(picture);
+            Wear(picture(light.Lamp));
             return;
         }
         RuntimeMaterialHandle<LCDMaterialDefinition> own = _own ??= shader.Make(look);
@@ -48,12 +52,15 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
     public void TakeOff()
     {
         Wear(null);
+        _blades?.LetGo();
+        _blades = null;
         _own?.Dispose();
         _own = null;
     }
 
     private void Wear(MaterialDefinition? material)
     {
+        _parts.Wear(material);
         if (ReferenceEquals(_worn, material) || Gone || block.TryGet<BlockRenderComponent>() is not { } drawn || block.TryGet<BlockModelComponent>() is not { } model)
             return;
         _worn = material;

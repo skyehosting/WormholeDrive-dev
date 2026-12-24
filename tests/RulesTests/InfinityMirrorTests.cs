@@ -35,7 +35,7 @@ public class InfinityMirrorTests
     }
 
     // Radius of the glass and how far behind it the machine ends, in metres: Performance, Industrial, Military, Prototech.
-    private static readonly (double Radius, double Long)[] Drives = [(0.404, 2.25), (1.0, 4.8), (2.2, 7.2), (2.2, 9.6)];
+    private static readonly (double Radius, double Long)[] Drives = [(0.404, 2.25), (0.71, 4.8), (1.09, 7.2), (2.2, 9.6)];
     // Where the camera stands before the glass, in its radii: right, up, away. And how it is rolled and how wide it sees.
     private static readonly (double Right, double Up, double Away, double Roll, double Degrees)[] Places =
     [

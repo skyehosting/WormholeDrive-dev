@@ -13,6 +13,22 @@
     "Enriched Uranium": "677cc316-b5d8-4967-ad1e-712cf56295a6",
     "Reactor Core": "34ccd0d7-e9be-4154-ac93-5c6a0fa63733"
   },
+  "Industrial": {
+    "seconds": 3.0,
+    "critical": {
+      "Ultra-Resistant Plate": 22,
+      "Gravity Core": 3,
+      "Mainframe": 4,
+      "Ion Accelerator": 2,
+      "Advanced Compressor": 3,
+      "Laser": 4,
+      "Superconductor": 12,
+      "Titanium Blades": 2
+    },
+    "optional": {
+      "Ultra-Resistant Plate": 10
+    }
+  },
   "Performance": {
     "seconds": 3.0,
     "critical": {
@@ -78,6 +94,24 @@
     },
     "optional": {
       "Ultra-Resistant Plate": 20
+    }
+  },
+  "Military": {
+    "seconds": 3.0,
+    "critical": {
+      "Ultra-Resistant Plate": 40,
+      "Gravity Core": 8,
+      "Mainframe": 6,
+      "Ion Accelerator": 4,
+      "Advanced Compressor": 4,
+      "Laser": 6,
+      "Superconductor": 22,
+      "Titanium Blades": 6,
+      "Radiation Shielding": 6,
+      "Enriched Uranium": 6
+    },
+    "optional": {
+      "Ultra-Resistant Plate": 18
     }
   }
 }

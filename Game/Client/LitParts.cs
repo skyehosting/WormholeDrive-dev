@@ -1,0 +1,54 @@
+using System.Collections.Immutable;
+using Keen.VRage.Core.Game.Components;
+using Keen.VRage.Core.Render.Materials;
+using Keen.VRage.DCS.Components;
+using Keen.VRage.Game.Client.Render;
+using Keen.VRage.Library.Utils;
+using Keen.VRage.Render.Contracts;
+using Keen.VRage.Render.Materials;
+using WormholeDrive.Game.Effects;
+
+namespace WormholeDrive.Game.Client;
+
+/// <summary>
+/// The moving parts of a drive that glow. Each is a thing of its own for the game, drawn apart from the block, and it comes and goes:
+/// so they are looked through every time, and what is new is dressed.
+/// </summary>
+internal sealed class LitParts(Entity block, StringId glows)
+{
+    private const int Deep = 2; // a part, and one that it carries
+
+    private readonly Dictionary<Entity, (ModelEntity Drawn, MaterialDefinition Worn)> _dressed = [];
+
+    /// <param name="material">Null: back to what their models have.</param>
+    public void Wear(MaterialDefinition? material)
+    {
+        foreach (Entity gone in _dressed.Keys.Where(p => p.Gone()).ToList())
+            _dressed.Remove(gone);
+        if (block.Gone())
+            return;
+        Dress(block, material, Deep);
+        if (material == null)
+            _dressed.Clear();
+    }
+
+    private void Dress(Entity whole, MaterialDefinition? material, int deep)
+    {
+        foreach (Entity part in whole.TryGetDirectChilds())
+        {
+            if (part.TryGet<ModelRenderBaseComponent>() is { RenderModelEntity: { IsValid: true } drawn })
+            {
+                bool dressed = _dressed.TryGetValue(part, out var was) && was.Drawn.Equals(drawn);
+                if (material == null && dressed)
+                    drawn.ResetMaterial(glows);
+                else if (material != null && !(dressed && ReferenceEquals(was.Worn, material)))
+                {
+                    drawn.SetMaterials(ImmutableArray.Create(new MeshPartMaterialPair(glows, material)));
+                    _dressed[part] = (drawn, material);
+                }
+            }
+            if (deep > 1)
+                Dress(part, material, deep - 1);
+        }
+    }
+}

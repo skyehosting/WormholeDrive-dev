@@ -105,6 +105,8 @@ public class DriveSizeTests
         Assert.Equal((700, 0.1, 0.75), (drive.ShipMaxKm, drive.ChargeMW, drive.CapacitorMWh)); // (what isn't in the file is as the mod has it, what is too small as small as it goes)
         Assert.Equal(200, rules.For(DriveSize.Small).ShipMaxKm);
         Assert.Equal(new WormholeConfig().PerformanceDrive, WormholeConfig.Parse("""{ "PerformanceDrive": null }""").PerformanceDrive);
+        Assert.Equal((300, 12.5), WormholeConfig.Parse("""{ "IndustrialDrive": { "MaxKm": 300 } }""").For(DriveSize.Industrial) is var industrial ? (industrial.ShipMaxKm, industrial.ChargeMW) : default);
+        Assert.Equal(rules.IndustrialDrive, WormholeConfig.Parse(rules.ToJson()).IndustrialDrive);
     }
 
     [Fact]
@@ -112,6 +114,25 @@ public class DriveSizeTests
     {
         WormholeConfig rules = new WormholeConfig().Sane();
         Assert.Equal(rules.For(DriveSize.Small).ToJson(), rules.For(DriveSize.Performance).ToJson());
+    }
+
+    [Fact]
+    public void The_military_drive_does_what_the_large_one_did()
+    {
+        WormholeConfig rules = WormholeConfig.Parse("""{ "ShipMaxKm": 3000, "ChargeMW": 33 }""");
+        Assert.Same(rules, rules.For(DriveSize.Military));
+    }
+
+    [Theory] // its longest jump for a usual ship (as wide as given, in metres) is paid from its own store (which grows for a wider one), and doesn't push it over the edge
+    [InlineData(DriveSize.Performance, 40)]
+    [InlineData(DriveSize.Industrial, 80)]
+    [InlineData(DriveSize.Military, 70)]
+    public void Each_drive_can_make_its_longest_jump(DriveSize size, double metres)
+    {
+        WormholeConfig rules = new WormholeConfig().Sane().For(size);
+        JumpQuote quote = JumpQuote.For(rules, rules.ShipMaxKm, metres, 0);
+        Assert.True(quote.TotalKwh <= 1000 * rules.CapacitorMWh, $"{size}: {quote.TotalKwh:0} of {1000 * rules.CapacitorMWh:0} kWh");
+        Assert.True(quote.Heat.Degrees < rules.CriticalHeat, $"{size}: {quote.Heat.Degrees:0} degrees");
     }
 }
 

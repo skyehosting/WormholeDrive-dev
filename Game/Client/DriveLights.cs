@@ -90,7 +90,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
             if (one.Drive is not { } drive)
                 continue;
             var light = new DriveLight(one.News.Lamp, one.News.Full, one.News.Km);
-            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture(light.Lamp));
+            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now);
             Sound(one, drive, light.Lamp, volume);
         }
     }

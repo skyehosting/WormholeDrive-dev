@@ -51,7 +51,7 @@ public class DriveLightTests
     public void Only_drives_with_models_of_our_own_have_such_lights()
     {
         Assert.All(new[] { DriveSize.Small, DriveSize.Large, DriveSize.Station }, size => Assert.Null(DriveLook.Of(size)));
-        DriveLook performance = DriveLook.Of(DriveSize.Performance)!;
-        Assert.True(performance.Loud(Lamp.Active) > performance.Loud(Lamp.Recharging) && performance.Loud(Lamp.Recharging) > performance.Loud(Lamp.Ready) && performance.Loud(Lamp.Off) == 0);
+        Assert.All(new[] { DriveSize.Performance, DriveSize.Industrial, DriveSize.Military }.Select(size => DriveLook.Of(size)!), look =>
+            Assert.True(look.Loud(Lamp.Active) > look.Loud(Lamp.Recharging) && look.Loud(Lamp.Recharging) > look.Loud(Lamp.Ready) && look.Loud(Lamp.Ready) > 0 && look.Loud(Lamp.Off) == 0));
     }
 }
