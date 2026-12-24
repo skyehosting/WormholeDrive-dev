@@ -5,6 +5,7 @@ using Keen.VRage.Library.Utils;
 using SE2Core;
 using WormholeDrive.Game;
 using WormholeDrive.Game.Effects;
+using WormholeDrive.Rules;
 
 namespace WormholeDrive;
 
@@ -21,7 +22,7 @@ public sealed class WormholePlugin : IPlugin, IDisposable
     private readonly Timer _timer;
     private readonly HarmonyLib.Harmony _harmony = new(Hooks.HarmonyId);
     private bool _installed;
-    private int _tickQueued;
+    private int _tickQueued, _tidied;
     private volatile bool _disposed;
 
     private const string LoadedKey = "WormholeDrive.LoadedFrom";
@@ -145,6 +146,22 @@ public sealed class WormholePlugin : IPlugin, IDisposable
             Log.Write($"Pump error: {ex.Message}");
         }
         Log.Flush();
+        if (!_disposed && Interlocked.Exchange(ref _tidied, 1) == 0)
+            TidyLogs();
+    }
+
+    /// <summary>Once, on the timer's thread, with this start's own log already open.</summary>
+    private static void TidyLogs()
+    {
+        try
+        {
+            if (Path.GetDirectoryName(Log.Path) is { } folder && Directory.Exists(folder) && OldLogs.Clear(folder, DateTime.Now) is > 0 and var gone)
+                Log.Write($"{gone} old log files removed (empty ones after {OldLogs.EmptyStays:0} day, others after {OldLogs.Stays:0} days; the newest {OldLogs.Kept} always stay).");
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Old log files couldn't be looked through: {ex.Message}");
+        }
     }
 
     private void EngineTick()
