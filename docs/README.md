@@ -53,7 +53,10 @@ loses those blocks: the game warns about it, and the next save makes it permanen
 - **What is built stays.** The older drives keep their place, their settings and their price. The large one goes by the Military's numbers now
   and the small one by the Performance's: they take longer for the same way (2,000 km: 96 s instead of 20), and charge and cool by the new numbers too.
 - **What you had set stays.** Settings that have a new name or place take their value along; the log says what went where, and the file as it
-  was is `config.json.old`. A travel time of your own is held by `TravelTime`. Set that to `1` for the drives' own speeds.
+  was is `config.json.old` (with the date in its name if there was one already). A travel time of your own is held by `TravelTime`. Set that to `1` for
+  the drives' own speeds.
+- **Going back to an older version:** put that old file back as `config.json` first, or your travel time is lost. An older version doesn't know the six
+  new drives: a world saved with them loses those blocks there, so keep a copy of the world.
 
 ### Dedicated server (SE2 Online)
 

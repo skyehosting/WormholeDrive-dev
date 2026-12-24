@@ -1,3 +1,4 @@
+using Keen.VRage.Library.Mathematics;
 using WormholeDrive.Rules;
 using Xunit;
 
@@ -41,10 +42,29 @@ public class DriveLightTests
     [Fact]
     public void It_travels_and_an_older_game_passes_over_it()
     {
-        var light = new DriveLightNews("one", new Spot(1, 2, 3), new Spot(0.125, 0, -4), Lamp.Recharging, 12, 480);
+        var light = new DriveLightNews("one", new Spot(1, 2, 3), new Spot(0.125, 0, -4), Lamp.Recharging, 12, 480) { Size = DriveSize.PrototechIndustrial };
         Assert.Equal(light, News.Parse(new News { Light = light }.ToJson())!.Light);
         Assert.Null(News.Parse("""{"V":11,"SomethingNewer":{"A":1}}""")!.Light);
         Assert.True(DriveLightNews.Lasts > 3 * DriveLightNews.Again); // (two may get lost)
+    }
+
+    /// <summary>Drives set down by themselves all stand at (0,0,0) in their grids: the class, and where they are, tell which is which.</summary>
+    [Fact]
+    public void News_of_a_drive_that_isnt_here_yet_does_not_light_its_neighbour()
+    {
+        DriveLightNews Of(string id, double x, DriveSize size) => new(id, new Spot(x, 0, 0), new Spot(0, 0, 0), Lamp.Ready, 40, 500) { Size = size };
+        SameDrive.Here Here(double x, DriveSize size, bool held = false, string id = "", double inGrid = 0) => new(id, size, new Vector3D(inGrid, 0, 0), new Vector3D(x, 0, 0), held);
+        var industrial = Here(20, DriveSize.Industrial);
+        var military = Here(40, DriveSize.Military);
+        Assert.Equal(-1, SameDrive.Of(Of("p", 0, DriveSize.Performance), [industrial, military]));                         // not here yet: nobody else's lights
+        Assert.Equal(0, SameDrive.Of(Of("i", 20, DriveSize.Industrial), [industrial, military]));
+        Assert.Equal(2, SameDrive.Of(Of("p", 0, DriveSize.Performance), [industrial, military, Here(0, DriveSize.Performance)])); // now it is
+        Assert.Equal(1, SameDrive.Of(Of("a", 20, DriveSize.Military), [Here(0, DriveSize.Military), Here(20, DriveSize.Military, held: true)], own: 0)); // copies side by side, taken for each other: put right
+        Assert.Equal(0, SameDrive.Of(Of("a", 60, DriveSize.Military), [Here(0, DriveSize.Military), Here(45, DriveSize.Military)], own: 0)); // flying past one like it: it stays its own
+        Assert.Equal(0, SameDrive.Of(Of("a", 1e7, DriveSize.Military), [Here(0, DriveSize.Military)], own: 0));              // just moved across the world with its ship
+        Assert.Equal(-1, SameDrive.Of(Of("a", 500, DriveSize.Military), [Here(0, DriveSize.Military)]));                    // too far off to be it
+        Assert.Equal(1, SameDrive.Of(Of("a", 50, DriveSize.Military), [Here(50.5, DriveSize.Military, inGrid: 5), Here(0, DriveSize.Military, id: "a")])); // by its name; the other is built in elsewhere
+        Assert.Equal(0, SameDrive.Of(Of("a", 0, DriveSize.Military) with { Size = null }, [Here(5, DriveSize.Industrial)])); // a server that doesn't say the class
     }
 
     [Fact]

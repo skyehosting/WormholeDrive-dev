@@ -14,10 +14,14 @@ dotnet build tools/crossings -c Release --nologo -v q > obj/build-crossings.txt 
 dotnet run -c Release --no-build --project tools/crossings -- all only=spaced > obj/crossings.txt & CROSSINGS=$!
 # The tests take about a minute; the test runner itself now and then loses its test host or hangs. Each try gets three minutes, and a
 # stuck one is stopped (only the test hosts it started) and tried again, up to three times. A test that fails stops the release.
+WRITTEN=$(cat tests/RulesTests/*.cs | grep -cE '^\s*\[(Fact|Theory)\b')
 for try in 1 2 3; do
   began=$(date +%s)
   if VSTEST_CONNECTION_TIMEOUT=200 timeout 180 dotnet test tests/RulesTests -c Release --no-build --nologo -v q > obj/tests.txt 2>&1; then
-    grep -E "Passed!|Failed!" obj/tests.txt; break
+    grep -E "Passed!|Failed!" obj/tests.txt
+    # (A run cut short has been seen to say "Passed!" for the few tests it came to: there have to be at least as many as are written.)
+    ran=$(sed -nE 's/.*Passed: +([0-9]+).*/\1/p' obj/tests.txt | tail -1); [ "${ran:-0}" -ge "$WRITTEN" ] && break
+    echo "ONLY ${ran:-0} OF AT LEAST $WRITTEN TESTS RAN"
   fi
   if grep -qE "Failed!|\[FAIL\]|error CS" obj/tests.txt && ! grep -q "Test Run Aborted" obj/tests.txt; then cat obj/tests.txt; echo "NOT RELEASED: a test failed"; exit 1; fi
   echo "TEST RUNNER STUCK OR DROPPED (try $try of 3): stopped and started again"

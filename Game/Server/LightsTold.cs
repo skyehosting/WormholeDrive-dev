@@ -17,6 +17,7 @@ internal sealed class LightsTold(ServerNews news, Func<WormholeDriveComponent, D
     /// <summary>How hot each was at its hottest since it was last cold.</summary>
     private readonly Dictionary<WormholeDriveComponent, double> _hottest = new();
     private readonly Dictionary<WormholeDriveComponent, (double Kwh, double At)> _batteries = new();
+    private readonly Random _chance = new();
     private double _at = double.NegativeInfinity;
 
     public void Tick(IReadOnlyCollection<WormholeDriveComponent> drives, double now)
@@ -36,11 +37,12 @@ internal sealed class LightsTold(ServerNews news, Func<WormholeDriveComponent, D
                 _told.Remove(drive); // (whoever comes near is told at once)
                 continue;
             }
-            DriveLight light = DriveLight.Of(stands(drive) with { Cooled = cooled, Charged = Charged(drive, now) }, km(drive));
+            DriveStands how = stands(drive);
+            DriveLight light = DriveLight.Of(how with { Cooled = cooled, Charged = how.On ? Charged(drive, now) : 0 }, km(drive)); // (one that is off shows nothing: no need to look)
             if (_told.TryGetValue(drive, out var last) && last.Light == light && now - last.At < DriveLightNews.Again)
                 continue;
             _told[drive] = (light, now);
-            news.ToNear(at, Seen, new News { Light = new DriveLightNews(drive.GateId, at, drive.InGrid, light.Lamp, light.Full, light.Km) });
+            news.ToNear(at, Seen, new News { Light = new DriveLightNews(drive.GateId, at, drive.InGrid, light.Lamp, light.Full, light.Km) { Size = drive.Size } });
         }
     }
 
@@ -63,7 +65,7 @@ internal sealed class LightsTold(ServerNews news, Func<WormholeDriveComponent, D
         if (needed <= 0 || own >= needed)
             return 1;
         if (!_batteries.TryGetValue(drive, out var held) || now - held.At > LookEvery)
-            _batteries[drive] = held = (batteries(drive), now);
+            _batteries[drive] = held = (batteries(drive), now - LookEvery * 0.5 * _chance.NextDouble()); // (not all of a station's in the same frame)
         return (own + held.Kwh) / needed;
     }
 

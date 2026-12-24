@@ -44,7 +44,7 @@ class DriveBlock:
     def _port(self, port):
         at = self._drive.port_place(port); way = "xyz".index(port.side[1]); sign = 1 if port.side[0] == "+" else -1
         inside = [MIDDLE + v for v in at]; inside[way] -= sign * INSIDE
-        return dummy(port.name, CONVEYOR_HOLE, inside, SMALL if port.size == "small" else LARGE, q=FACING[port.side], fr=self._drive.pieces.piece_at(at))
+        return dummy(port.name, CONVEYOR_HOLE, inside, SMALL if port.size == "small" else LARGE, q=FACING[port.side], fr=self._drive.pieces.piece_at(at), section=False)
 
     def _model(self):
         f = self._files

@@ -59,6 +59,15 @@ internal sealed class SoundBoard : IDisposable
         internal float FadePerSecond = 4f;
 
         public void SetVolume(float volume) => Target = volume;
+        /// <param name="perSecond">How much louder or quieter it gets in a second. Without it, a sound goes on as it was faded in.</param>
+        public void SetVolume(float volume, float perSecond)
+        {
+            if (Ending)
+                return;
+            (Target, FadePerSecond) = (volume, perSecond);
+        }
+        /// <summary>It plays no more, whoever still has it: it was stopped, or the game has made its sound engine anew.</summary>
+        public bool Over { get; internal set; }
         public void FadeOut(float seconds) { Target = 0f; FadePerSecond = 1f / MathF.Max(0.02f, seconds); Ending = true; }
         internal bool Ending;
     }
@@ -172,6 +181,7 @@ internal sealed class SoundBoard : IDisposable
                 if (Keep(voice, paused))
                     continue;
                 Stop(voice);
+                voice.Over = true;
                 _voices.RemoveAt(i);
                 continue;
             }
@@ -179,6 +189,7 @@ internal sealed class SoundBoard : IDisposable
             if (!alive)
             {
                 voice.Channel.stop();
+                voice.Over = true;
                 _voices.RemoveAt(i);
                 continue;
             }
@@ -244,6 +255,8 @@ internal sealed class SoundBoard : IDisposable
 
     private void Forget()
     {
+        foreach (Voice voice in _voices)
+            voice.Over = true;
         _voices.Clear();
         _loaded.Clear();
     }

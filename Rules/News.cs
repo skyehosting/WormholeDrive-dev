@@ -146,6 +146,9 @@ public sealed record DriveLightNews(string Drive, Spot At, Spot InGrid, Lamp Lam
 {
     /// <summary>Seconds after which it is said again, and after which a game that hears nothing more turns the lights off.</summary>
     public const double Again = 5, Lasts = 16;
+
+    /// <summary>Its class. Null: from a server older than 0.10.0.</summary>
+    public DriveSize? Size { get; init; }
 }
 
 /// <summary>A drive's core is running away, and where it is. Sent again and again while it does; <paramref name="Left"/> null: it is over.</summary>

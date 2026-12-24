@@ -33,9 +33,10 @@ def strip(v):
     return [strip(x) for x in v] if isinstance(v, list) else v
 
 
-def dummy(name, kind, pos, scale=(1, 1, 1), euler=(0, 0, 0), q=(0, 0, 0, 1), fr=None):
+def dummy(name, kind, pos, scale=(1, 1, 1), euler=(0, 0, 0), q=(0, 0, 0, 1), fr=None, section=True):
+    """section: the model has a part of that name that lights up when looked at; without one the whole block does."""
     return {"Key": G("dummy" + name), "Value": {"Name": name, "Transform": {"Transform": {"Position": XYZ(pos), "Orientation": XYZ(q)}, "EulerHint": XYZ(euler)}, "Scale": XYZ(scale), "Type": kind,
-            "SupportingFracture": ({"Id": fr} if fr else None), "HighlightSection": {"Id": name}}}
+            "SupportingFracture": ({"Id": fr} if fr else None), "HighlightSection": {"Id": name} if section else None}}
 
 
 class BuildStages:

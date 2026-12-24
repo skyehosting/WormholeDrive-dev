@@ -148,10 +148,10 @@ internal sealed class ConfigFile
                 string again = SettingsText.Keep(carried, asWritten.ToJson(), SettingsText.Names(new WormholeConfig(), WormholeConfig.FileFormat));
                 try
                 {
-                    SafeFile.KeepOld(path, text); // (their own comments are only in there: the mod writes its own)
+                    string old = SafeFile.KeepOld(path, text); // (their own comments are only in there: the mod writes its own)
                     SafeFile.Write(path, again);
                     (kept, stamp) = (again, File.GetLastWriteTimeUtc(path));
-                    notes.Add("The rules file was from an older version: the new settings were added and every value that was set was kept. What was written in it otherwise (comments of your own) is in config.json.old.");
+                    notes.Add($"The rules file was from an older version: the new settings were added and every value that was set was kept. What was written in it otherwise (comments of your own) is in {old}.");
                 }
                 catch (Exception ex)
                 {

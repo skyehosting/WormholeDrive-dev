@@ -28,7 +28,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
     };
     private const double MovesWithin = 250; // m: from further off the few centimetres that plates breathe aren't seen
     private const double Wide = 40; // m: behind the camera by more than this, nothing of a drive is in the picture
-    private const double SamePlace = 0.3; // m in the grid: the smallest of these drives is five times as wide
+    private const double TryAgain = 2; // s until a hum that couldn't be played is tried again
 
     private sealed class Known
     {
@@ -36,6 +36,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         public double Until;
         public LitDrive? Drive;
         public SoundBoard.Voice? Hum;
+        public double HumTriedAt = double.NegativeInfinity;
         /// <summary>Its lights have failed: it keeps the dark ones of its model for as long as it is heard of.</summary>
         public bool Failed;
     }
@@ -69,17 +70,29 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         if (!_all.TryGetValue(news.Drive, out Known? one))
             _all[news.Drive] = one = new Known { News = news };
         (one.News, one.Until) = (news, now + DriveLightNews.Lasts);
-        if (!one.Failed && one.Drive is not { Gone: false })
+        if (!one.Failed)
             _inTurn.Do([new(news.Drive, one)], now, (_, _) => TakeHold(one));
     }
 
+    /// <summary>Gives a drive of the server's its own in this game, and takes it from another that was given it by mistake (that one is found again with its next news).</summary>
     private void TakeHold(Known one)
     {
-        if (Find(one.News) is not { } drive || drive.Look is not { } look)
+        List<WormholeDriveComponent> here = session.GetEntitiesOfType<WormholeDriveComponent>().Where(e => !e.Gone()).Select(e => e.TryGet<WormholeDriveComponent>()).OfType<WormholeDriveComponent>()
+            .Where(d => d.Look != null).ToList();
+        int own = one.Drive is { Gone: false } held ? here.FindIndex(d => d.Entity == held.Block) : -1;
+        int found = SameDrive.Of(one.News, here.Select(d => new SameDrive.Here(d.GateId, d.Size, d.InGrid, d.Entity.Data.GetWorldTransform().Position, HolderOf(d) is { } who && who != one)).ToList(), own);
+        if (found < 0 || found == own)
             return;
-        one.Drive?.Dispose();
-        one.Drive = new LitDrive(drive.Entity, look);
+        WormholeDriveComponent drive = here[found];
+        foreach (Known none in new[] { one, HolderOf(drive) }.OfType<Known>())
+        {
+            Forget(none);
+            (none.Drive, none.Hum) = (null, null);
+        }
+        one.Drive = new LitDrive(drive.Entity, drive.Look!);
     }
+
+    private Known? HolderOf(WormholeDriveComponent drive) => _all.Values.FirstOrDefault(k => k.Drive?.Block == drive.Entity);
 
     /// <param name="eye">Where the player's camera is, and which way it looks.</param>
     public void Tick(double now, float volume, WorldTransform eye)
@@ -107,7 +120,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
             var light = new DriveLight(one.News.Lamp, one.News.Full, one.News.Km);
             Vector3D there = drive.Place - eye.Position;
             drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, seen: there.LengthSquared() < MovesWithin * MovesWithin && Vector3D.Dot(there, ahead) > -Wide);
-            Sound(one, drive, light.Lamp, volume);
+            Sound(one, drive, light.Lamp, volume, eye.Position);
         });
     }
 
@@ -128,27 +141,24 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         (one.Drive, one.Hum) = (null, null);
     }
 
-    /// <summary>The drive the server speaks of, as this game has it. Its place in its grid is the same in both, wherever the ship is by now.</summary>
-    private WormholeDriveComponent? Find(DriveLightNews news)
-    {
-        var taken = _all.Values.Select(k => k.Drive?.Block).ToHashSet();
-        return session.GetEntitiesOfType<WormholeDriveComponent>().Where(e => !e.Gone() && !taken.Contains(e)).Select(e => e.TryGet<WormholeDriveComponent>()).OfType<WormholeDriveComponent>()
-            .Where(d => d.Look != null && (d.InGrid - (Vector3D)news.InGrid).LengthSquared() < SamePlace * SamePlace)
-            .OrderBy(d => d.GateId == news.Drive ? 0 : 1).ThenBy(d => (d.Entity.Data.GetWorldTransform().Position - (Vector3D)news.At).LengthSquared()).FirstOrDefault();
-    }
-
     private static PBRMaterialDefinition? Picture(Lamp lamp) =>
         Singleton<DefinitionManager>.Instance.TryGetDefinition<PBRMaterialDefinition>(Pictures[lamp], out PBRMaterialDefinition? picture) ? picture : null;
 
-    private void Sound(Known one, LitDrive drive, Lamp lamp, float volume)
+    /// <param name="eye">Where the view is drawn from: on the frame a ship is moved across the world its own drive must not drop out.</param>
+    private void Sound(Known one, LitDrive drive, Lamp lamp, float volume, Vector3D eye)
     {
         float loud = (float)drive.Look.Loud(lamp) * volume;
-        if (one.Hum == null && loud > 0)
-            one.Hum = sounds.Play("hum", drive.Place, loud, loop: true, near: 1.5f, reach: (float)drive.Look.Heard, fadeIn: 1f);
+        if (one.Hum is { Over: true })
+            one.Hum = null; // (a headset plugged in, say: the game has made its sound engine anew)
+        if (one.Hum == null && loud > 0 && _now - one.HumTriedAt > TryAgain)
+        {
+            one.HumTriedAt = _now;
+            one.Hum = sounds.Play("hum", sounds.AgainstView(drive.Place, eye), loud, loop: true, near: 1.5f, reach: (float)drive.Look.Heard, fadeIn: 1f);
+        }
         if (one.Hum == null)
             return;
-        one.Hum.Place = drive.Place;
-        one.Hum.SetVolume(loud);
+        one.Hum.Place = sounds.AgainstView(drive.Place, eye);
+        one.Hum.SetVolume(loud, perSecond: MathF.Max(0.02f, volume)); // (from silent to its loudest within a second)
     }
 
     /// <summary>The drives stay lit, by the content's own pictures.</summary>
