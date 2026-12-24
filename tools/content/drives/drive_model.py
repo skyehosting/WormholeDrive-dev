@@ -67,9 +67,10 @@ class DriveModel:
         if not {VORTEX, RING, STATUS} & set(mats):
             return s
         uv = [None] * len(s.faces) if not s.uv else list(s.uv); new = list(mats)
+        reach = self._reach(s, mats) if VORTEX in mats else 1
         for i, (f, m) in enumerate(zip(s.faces, mats)):
             if m == VORTEX:
-                uv[i] = tuple(place(LENS, *at) for at in uv[i])
+                uv[i] = tuple(place(LENS, *self._from_front(s.verts[c], reach)) for c in f)
             elif m == RING:
                 uv[i] = self._ring(s, f)
             elif m == STATUS:
@@ -77,11 +78,21 @@ class DriveModel:
             new[i] = LIGHT if m in (VORTEX, RING, STATUS) else m
         out = Cast(s.verts, s.faces, new, s.kind, uv, s.section, s.piece); out.display = s.material == STATUS; return out
 
+    @staticmethod
+    def _from_front(corner, radius):
+        """Upright for whoever stands before the drive and looks at it: their right is its -x."""
+        return -corner[0] / radius, corner[1] / radius
+
+    @staticmethod
+    def _reach(s, mats):
+        """How wide the mirror is by its own picture, whichever way that was laid on it: from the middle to where it ends."""
+        return max(math.hypot(*s.verts[c][:2]) / max(math.hypot(*at), 1e-9) for f, m, uv in zip(s.faces, mats, s.uv or []) if m == VORTEX for c, at in zip(f, uv) if math.hypot(*at) > .5)
+
     def _ring(self, s, face):
         """The ring round the lens is a gauge, each corner at its own angle; any other is a lamp that takes its turn along the drive."""
         radius, z = self.lens
         if abs(s.middle()[2] - z) < radius * .5 and np.hypot(*s.middle()[:2]) < .01:
-            return tuple(place(RING_PLACE, s.verts[i][0] / radius * .9, s.verts[i][1] / radius * .9) for i in face)
+            return tuple(place(RING_PLACE, *self._from_front(s.verts[i], radius / .9)) for i in face)
         along = s.middle()[2] / self.size[2]          # -.5 at the lens, .5 at the back
         return tuple(place(WAVE, 1.6 * along, 0) for _ in face)
 
