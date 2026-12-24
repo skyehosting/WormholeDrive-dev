@@ -132,7 +132,7 @@ internal sealed class WikiPage(string version)
         {
             WormholeConfig own = _rules.For(drive.Size);
             JumpQuote jump = JumpQuote.For(own, own.Drive.MaxKm, drive.Usual * own.MouthScale, 0);
-            html.Append($"<tr><td>{drive.Name}<br><small>{own.Drive.MaxKm:N0} km, a ship {drive.Usual:0} m wide</small></td><td>{own.TripSeconds(own.Drive.MaxKm):0} s</td><td>{One(jump.TotalKwh / 1000)} MWh</td>");
+            html.Append($"<tr><td>{drive.Name}<br><small>{own.Drive.MaxKm:N0} km, a ship {drive.Usual:0} m wide</small></td><td>{own.InsideSeconds(own.Drive.MaxKm):0} s</td><td>{One(jump.TotalKwh / 1000)} MWh</td>");
             html.Append($"<td>{One(60 * jump.TotalKwh / 1000 / own.Drive.ChargeMW)} min</td><td>{One(jump.Heat.Degrees / own.Drive.CoolingPerSecond / 60)} min</td><td>{Coolant(jump.Ice, jump.Hydrogen)}</td></tr>");
         }
         return html.Append("</table>").ToString();

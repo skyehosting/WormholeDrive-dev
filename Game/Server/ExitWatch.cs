@@ -23,7 +23,7 @@ internal sealed class ExitWatch(Session session, Func<WormholeConfig> config, Sp
     {
         foreach (Trip trip in trips)
             if (trip is { ExitMouth: { Waiting: true } exit, Hole.Goal: { } goal, Early: false, Voyage: { } voyage } && !_checks.ContainsKey(exit)
-                && voyage.Remaining(now) < new ExitCue(exit.Cycle.OpeningSeconds, config().ExitSpareSeconds).Lead + Before)
+                && voyage.Remaining(now) < config().CueFor(exit.Cycle.OpeningSeconds).Lead + Before)
             {
                 var arrival = new Arrival(goal.Where, exit.Cycle.Radius, trip.Width / 2, config(), _chance);
                 _checks[exit] = new Check(new ExitMove(exit.Door.Centre, exit.Door.Axis, arrival, _chance));

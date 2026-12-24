@@ -87,11 +87,10 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         WayRound path = mouth.Hole.Way(mouth, exit);
         bool dark = mouth.Hole.DarkSeconds != null;
         double grace = dark && !rules.DarkSteering ? double.PositiveInfinity : rules.GraceSeconds;
-        // (Not so short that its exit, only now opening, couldn't have formed by the end of it.)
-        double least = new ExitCue(exit.Cycle.OpeningSeconds, rules.ExitSpareSeconds).Least(exit.Age(now));
         Voyage voyage = mouth.Hole.DarkSeconds is { } dread
             ? new Voyage(path, now, double.MaxValue, dread, grace, rules.SteerHoldSeconds)
-            : new Voyage(path, now, double.MaxValue, Math.Max(rules.For(mouth.Hole.Kind).TripSeconds(path.Distance / 1000), least), grace, rules.SteerHoldSeconds);
+            // (Not so short that its exit, only now opening, couldn't have formed by the end of it.)
+            : new Voyage(path, now, double.MaxValue, rules.CueFor(exit.Cycle.OpeningSeconds).Inside(rules.For(mouth.Hole.Kind).TripSeconds(path.Distance / 1000), exit.Age(now)), grace, rules.SteerHoldSeconds);
         int lane = -1;
         List<Trip> shared = InTunnel(group, mouth, rules, voyage.Seconds, now);
         double speed = rules.ExitSpeedFor(group.Speed, exit.Kind == MouthKind.Gate);
@@ -577,7 +576,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         PassThroughLane(trip, now);
         Fly(trip, rules, now, 0);
         Guard(trip);
-        if (trip.ExitMouth is { Waiting: true } shut && !trip.Early && trip.Drop == null && trip.Voyage is { } bound && new ExitCue(shut.Cycle.OpeningSeconds, rules.ExitSpareSeconds).Due(bound.Remaining(now)))
+        if (trip.ExitMouth is { Waiting: true } shut && !trip.Early && trip.Drop == null && trip.Voyage is { } bound && rules.CueFor(shut.Cycle.OpeningSeconds).Due(bound.Remaining(now)))
             Nearing?.Invoke(shut);
         if (trip.Storm is { } storm && trip.Stage == TripStage.Riding)
             try

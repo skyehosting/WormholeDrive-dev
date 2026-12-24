@@ -26,6 +26,8 @@ public sealed record WormholeConfig
     public double StationMaxKm { get; init; } = 4000;
     /// <summary>Every trip takes this many times as long as its drive would have it: a whole server's travel, quicker or slower with one number.</summary>
     public double TravelTime { get; init; } = 1;
+    /// <summary>For testing: trips take a quarter of their time, and <see cref="TravelTime"/> stays what it is.</summary>
+    public bool QuickTrips { get; init; }
     /// <summary>How long the way between two stations takes for every 1,000 km, before <see cref="TravelTime"/>. (Ships' wormholes: <see cref="DriveRules.SecondsPer1000Km"/>.)</summary>
     public double GateSecondsPer1000Km { get; init; } = 10;
     public double MinTripSeconds { get; init; } = 6;
@@ -311,8 +313,14 @@ public sealed record WormholeConfig
     /// <param name="wanted">What its pilot has set; 0: nothing.</param>
     public double OpenFor(double wanted) => wanted > 0 && double.IsFinite(wanted) && MaxOpenSeconds > 0 ? Math.Clamp(wanted, LeastOpenSeconds, Math.Max(LeastOpenSeconds, MaxOpenSeconds)) : OpenSeconds;
 
-    /// <summary>How long a trip this far takes through a wormhole of the drive these rules are <see cref="For"/>.</summary>
-    public double TripSeconds(double kilometres) => Math.Max(MinTripSeconds, kilometres / 1000 * Drive.SecondsPer1000Km * TravelTime);
+    /// <summary>How long a trip this far takes through a wormhole of the drive these rules are <see cref="For"/>, once its exit is open.</summary>
+    public double TripSeconds(double kilometres) => Math.Max(MinTripSeconds, kilometres / 1000 * Drive.SecondsPer1000Km * TravelTime * (QuickTrips ? 0.25 : 1));
+
+    /// <summary>How long the first ship through is in the tunnel: its exit has to open meanwhile, unless both ends open together.</summary>
+    public double InsideSeconds(double kilometres) => CueFor(MouthCycle.ShipOpeningSeconds).Inside(TripSeconds(kilometres), ExitOpensLate ? 0 : MouthCycle.ShipOpeningSeconds);
+
+    /// <summary>When an exit has to open that takes this long to form.</summary>
+    public ExitCue CueFor(double openingSeconds) => new(openingSeconds, ExitSpareSeconds);
 
     public bool NeedsCooling(bool station) => Cooling != "off" && (!station || StationCooling);
 

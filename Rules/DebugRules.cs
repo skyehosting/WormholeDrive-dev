@@ -15,7 +15,7 @@ public static class DebugRules
         [nameof(WormholeConfig.WaitsForShips)] = (c => c.WaitsForShips, (c, on) => c with { WaitsForShips = on }),
         [nameof(WormholeConfig.DarkPassage)] = (c => c.DarkPassage, (c, on) => c with { DarkPassage = on }),
         [nameof(WormholeConfig.OneDrivePerShip)] = (c => c.OneDrivePerShip, (c, on) => c with { OneDrivePerShip = on }),
-        ["QuickTrips"] = (c => c.TravelTime < 1, (c, on) => c with { TravelTime = on ? 0.25 : 1 }),
+        [nameof(WormholeConfig.QuickTrips)] = (c => c.QuickTrips, (c, on) => c with { QuickTrips = on }),
     };
 
     public static IEnumerable<string> Names => All.Keys;

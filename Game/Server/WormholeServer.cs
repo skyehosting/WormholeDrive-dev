@@ -833,7 +833,7 @@ internal sealed class WormholeServer
         return hole;
     }
 
-    private ExitCue Cue => new(MouthCycle.ShipOpeningSeconds, Rules.ExitSpareSeconds);
+    private ExitCue Cue => Rules.CueFor(MouthCycle.ShipOpeningSeconds);
 
     /// <summary>An exit opens now, or when a ship nears it, as the rules have it.</summary>
     private void ShowOrWait(Mouth exit)
@@ -1408,10 +1408,10 @@ internal sealed class WormholeServer
             {
                 text.AppendLine(goal);
                 if (next is { Aim: not JumpAim.Ahead, Reach: InReach.Yes })
-                    text.AppendLine($"About {rules.TripSeconds(next.Along):0} s inside.");
+                    text.AppendLine($"About {rules.InsideSeconds(next.Along):0} s inside.");
             }
             else
-                text.AppendLine($"Jump {km:N0} km, about {rules.TripSeconds(km):0} s inside.");
+                text.AppendLine($"Jump {km:N0} km, about {rules.InsideSeconds(km):0} s inside.");
             if (_quotes.GetValueOrDefault(drive) is { } quote)
             {
                 text.AppendLine($"A wormhole {quote.Metres:0} m wide for this ship: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");
