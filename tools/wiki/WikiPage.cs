@@ -95,7 +95,7 @@ internal sealed class WikiPage(string version)
 
     private string DriveData(string caption, ShipDrive[] drives)
     {
-        var html = new StringBuilder($"<table class=\"pair\"><caption>{Html(caption)}</caption><tr><th scope=\"col\"></th>");
+        var html = new StringBuilder($"<table class=\"pair classes\"><caption>{Html(caption)}</caption><tr><th scope=\"col\"></th>");
         foreach (ShipDrive drive in drives)
             html.Append($"<th scope=\"col\">{drive.Name}</th>");
         html.Append("</tr>");
