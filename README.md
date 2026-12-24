@@ -24,7 +24,8 @@ SE2 Online.
 - **On a ship** it tears a wormhole open just ahead, sized to fit. Fly through and the whole ship — and everyone
   aboard — rides a tunnel to the far end. Travel time is configurable.
 - **On a station** a station drive holds a gate open to another station's drive for as long as both can power it.
-- **A prebuilt gate network** (optional, server setting) stands wormholes between neighbouring NPC sectors on startup.
+- **A prebuilt gate network** stands wormholes between NPC stations in neighbouring sectors, for everyone to use. It is on for
+  whoever installs the mod now. A `config.json` from an older version has it off: set `StationGateNetwork` to true there.
 - It can replace the game's station-to-station fast travel.
 
 Built for game version **4.1.1.97**.

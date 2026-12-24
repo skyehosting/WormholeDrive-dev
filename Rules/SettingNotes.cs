@@ -87,7 +87,7 @@ public static class SettingNotes
             ("SharePlaces", "true = players can share places and signatures with their faction, and give a place to another player. false = everybody's list is theirs alone. What was shared is shared again if you turn it back on."),
             ("OwnGpsAsGoals", "true = players can pick their own GPS entries as goals, if they are switched on. They are only read, never changed. Others see only the name of one that is picked, and how far it is.")),
         Group("Gates the server creates", "Gates between stations that the game's own fast travel links. They need no drive, no power and no cooling.",
-            ("StationGateNetwork", "true = create these gates when the world starts (stations in neighbouring sectors only)."),
+            ("StationGateNetwork", "true = these gates stand between NPC stations in neighbouring sectors. Switching it works within seconds. A file from an older version says false and keeps it: set it to true to get them."),
             ("StationGateMetres", "Width of these gates, in metres."),
             ("StationGateFromCentreMetres", "Distance of each gate from the middle of its station, in metres. 0 = just outside the station's shield."),
             ("StationGateMarginMetres", "Distance from the station's shield, in metres. Only used when the setting above is 0."),

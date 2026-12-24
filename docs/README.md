@@ -240,8 +240,8 @@ comes home to a crater.
 An admin can let the players' gates off part of it: `GatePowerReduction` and `GateCoolantReduction` (percent). With `GateIdleSaving` a gate
 takes 75% less while nobody has been in it for half a minute, and the full amount again the moment someone flies up to it.
 
-**The gates a server stands between its own stations** (`StationGateNetwork`) have no drive. They never need power or coolant, whatever these
-settings say.
+**The gates between NPC stations** (`StationGateNetwork`, on in a new `config.json`; one from an older version has it off and keeps it so)
+have no drive. They never need power or coolant, whatever these settings say.
 
 ## Server rules: config.json
 

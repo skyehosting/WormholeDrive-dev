@@ -396,7 +396,7 @@
     <table class="num"><caption>Coolant for every hour: ice in tonnes, or below it the litres of hydrogen you can use instead</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.7<br><small>6,100</small></td><td>2.4<br><small>8,600</small></td><td>3.4<br><small>12,200</small></td></tr><tr><td>1,000 km</td><td>2.4<br><small>8,700</small></td><td>3.5<br><small>12,300</small></td><td>4.9<br><small>17,400</small></td></tr><tr><td>4,000 km</td><td>6.8<br><small>24,400</small></td><td>9.7<br><small>34,500</small></td><td>13.7<br><small>48,800</small></td></tr></table>
     <p>A gate with no coolant at either end shuts itself down before anything explodes.</p>
     <h3>Gates the server creates</h3>
-    <p>A server can stand gates between its own stations. They have no drive and never need power or coolant.</p>
+    <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
   </section>
 
   <section id="dark">
@@ -549,7 +549,7 @@
 <div class="setting"><dt>OwnGpsAsGoals<span>true</span></dt><dd>true = players can pick their own GPS entries as goals, if they are switched on. They are only read, never changed. Others see only the name of one that is picked, and how far it is.</dd></div>
 </dl></div>
 <div class="group" id="config-gates-the-server-creates"><h3>Gates the server creates</h3><p>Gates between stations that the game&#39;s own fast travel links. They need no drive, no power and no cooling.</p><dl class="settings">
-<div class="setting"><dt>StationGateNetwork<span>false</span></dt><dd>true = create these gates when the world starts (stations in neighbouring sectors only).</dd></div>
+<div class="setting"><dt>StationGateNetwork<span>true</span></dt><dd>true = these gates stand between NPC stations in neighbouring sectors. Switching it works within seconds. A file from an older version says false and keeps it: set it to true to get them.</dd></div>
 <div class="setting"><dt>StationGateMetres<span>50</span></dt><dd>Width of these gates, in metres.</dd></div>
 <div class="setting"><dt>StationGateFromCentreMetres<span>1000</span></dt><dd>Distance of each gate from the middle of its station, in metres. 0 = just outside the station&#39;s shield.</dd></div>
 <div class="setting"><dt>StationGateMarginMetres<span>30</span></dt><dd>Distance from the station&#39;s shield, in metres. Only used when the setting above is 0.</dd></div>
