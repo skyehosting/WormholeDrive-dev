@@ -124,7 +124,7 @@ class DefinitionFolder:
 
     def recipe(self, name, cost):
         c = self._costs[cost]; line = lambda part: [{"Key": G(name + part + n), "Value": {"Item": self._costs["items"][n], "Amount": a}} for n, a in c[part].items()]
-        self.write(name, CB + "CubeBlockRecipeDefinitionObjectBuilder", {"CriticalItems": line("critical"), "OptionalItems": line("optional"), "BuildTimePerItem": round(c["seconds"] * 1e6)})
+        self.write(name, CB + "CubeBlockRecipeDefinitionObjectBuilder", {"CriticalItems": line("critical"), "OptionalItems": line("optional"), "BuildTimePerItem": round(c["tenths"] * 1e6)})   # (in 100 ns)
 
     def composition(self, name, donor, own, extra):
         """own: slot of the donor -> our definition's name there. extra: components it gets besides: (slot, type, definition, tag)."""

@@ -1,7 +1,7 @@
 using Keen.VRage.DCS.Definitions; using Keen.VRage.DCS.ObjectBuilders; using Keen.Game2.Simulation.WorldObjects.CubeBlocks; using Keen.Game2.Simulation.WorldObjects.CubeBlocks.Production.ItemConverters; using Keen.Game2.Simulation.WorldObjects.CubeBlocks.ResourceDistribution.Resources;
 using Keen.Game2.Simulation.WorldObjects.Items; using Keen.VRage.Library.Definitions; using Keen.VRage.Library.Utils;
 /// What our drives cost beside the game's own dearest blocks, and what the game has to feed them with (WORMHOLE_BALANCE=1 bash run.sh).
-/// Raw: a block's parts taken apart by the cheapest recipe each, down to what no recipe makes out of something else.
+/// Raw: how much ore a block takes, its parts taken apart by the cheapest recipe each. What is dug counts as 1, also where the game could make it out of something else.
 static class BalanceReport {
   static readonly Dictionary<ItemDefinition, double> Known = new();
   static ILookup<ItemDefinition, ItemRecipeDefinition> Recipes;
@@ -20,6 +20,7 @@ static class BalanceReport {
     }
   }
   static double Raw(ItemDefinition item) {
+    if (item.DebugName.Contains("\\Ores\\")) return 1;
     if (Known.TryGetValue(item, out double raw)) return raw;
     Known[item] = double.PositiveInfinity;   // (a recipe that goes round in a circle is no way to make it)
     var made = Recipes[item].Where(r => r.Inputs.Length > 0).Select(r => r.Inputs.Sum(i => (double)i.Amount * Raw(i.Item)) / (double)r.Outputs.First(o => o.Item == item).Amount).Where(double.IsFinite).ToList();
