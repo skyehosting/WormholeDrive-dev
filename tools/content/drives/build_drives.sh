@@ -10,6 +10,7 @@ blender() { timeout 900 nice -n 10 "$BLENDER" -b --factory-startup --python-exit
 rm -rf "$OUT/DriveModels"; mkdir -p "$OUT/DriveParts"
 python -B "$HERE/textures.py" "$O/DriveParts"
 python -B "$HERE/blade_picture.py" "$O/DriveParts"
+python -B "$HERE/proto_pictures.py" "$O/DriveParts"
 blender cut_ports.py "$O/DriveParts/ports.json"
 blender make_models.py "$O/DriveModels"
 rm -rf "$OUT/DriveSurfaces"; python -B "$HERE/surfaces.py" "$O/DriveParts" "$O/DriveSurfaces"

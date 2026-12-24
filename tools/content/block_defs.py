@@ -10,7 +10,7 @@ ROT={'RotorMain':'9dee210b-81b9-4728-bfe4-0aa6196f817f','Rotor1':'a019e942-5b99-
 # THE ONE SWITCH between the big drive's two looks: 'needle' is our own model (needle/), 'jumpdrive' the makers' unused jump drive.
 # Ships don't notice: outside, cells, weight, price, mount faces and pieces are the same (tools/contentcheck proves it for either).
 LOOK=os.environ.get('WORMHOLE_MODEL','needle')
-defs=DefinitionFolder(OUT,json.load(open(os.path.join(H,'recipes.json'),encoding='utf-8'))); write,recipe=defs.write,defs.recipe
+defs=DefinitionFolder(OUT,json.load(open(os.path.join(H,'recipes.json'),encoding='utf-8')),SUBCATEGORY:=sys.argv[3]); write,recipe=defs.write,defs.recipe
 # --- our own model: its files, and each ring as a carriage that slides with a rotor in it that turns
 RING_AT={}
 if LOOK=='needle':
@@ -46,10 +46,10 @@ write('WormholeDrive_Breakable',CB+'BreakableBlockDefinitionObjectBuilder',{'Cri
 # --- build menu + recipe + block definition
 # A tile in the G menu is a block group, and its search reads the group's own name only: the drive needs a group of its own.
 # In it are the drives with models of their own (drives/line_up.py). The first two, large and small, have left the menu for them, and stay in the
-# game for what is built or saved with them: their kind is in no group, as the makers' own legacy blocks, but still unlocked.
-SUBCATEGORY=sys.argv[3]
+# game for what is built or saved with them: their kind is in no group of the menu, but still unlocked.
 write('WormholeDrive_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':'WormholeDrive','Order':0,'Subcategories':[{'Key':G('sub'),'Value':SUBCATEGORY}],'BlockKinds':[]})
-write('WormholeDrive_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':'WormholeDrive','Description':'WormholeDriveDescription','OrderingPriority':0,'BlockGroups':[]})
+write('WormholeDrive_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':'WormholeDrive','Description':'WormholeDriveDescription','OrderingPriority':0,'BlockGroups':[{'Key':G('grpOwn'),'Value':G('WormholeDrive_OwnGroup')}]})
+defs.own_group('WormholeDrive')
 recipe('WormholeDrive_Recipe','Large')
 b=base('b3c2c4c7-3ebe-44b7-9ebf-a9906897621f')
 b.update({'UIData':{'Name':'WormholeDrive','Icon':'{G}'+ICON},'Recipe':G('WormholeDrive_Recipe'),'BlockKind':G('WormholeDrive_BlockKind'),'PCU':100,

@@ -6,7 +6,7 @@ import os
 import numpy as np
 from PIL import Image
 from light_sheet import LightSheet
-from paints import PAINTS, STOCK
+from paints import INKS, LOOKS, PAINTS, STOCK
 
 PBR, STICKER = "28b46a4e-18ee-459f-a3b1-f268e7a20801", "e9645a16-2913-4c3a-a4be-b4caba113cd7"  # the game's ways to draw: solid; see-through where the picture is
 COLOUR, NORMAL, EXTRA, CUT_EXTRA = "b8c12ad6-a10b-4fdb-bbc0-8f2d655380f0", "91156de7-286c-4574-8b47-7ef12981f5a6", "aa524acf-9017-43ff-a5d8-48fcbc48cade", "b3ed5977-9015-4325-91a2-a5ef984e5cb9"
@@ -28,6 +28,7 @@ class SurfaceFolder:
             self._paint(name, paint)
         self._blades()
         self._labels()
+        self._signs()
         self._lights()
 
     def _picture(self, name, size=None):
@@ -60,9 +61,10 @@ class SurfaceFolder:
             self._extra = self._recipe("Plain_add", EXTRA, [self._save("Plain_ao", np.ones((4, 4))), 0, 0, 1])
         return self._extra
 
-    def _paint(self, name, p, size=512):
-        even = np.ones((size, size)); colour = np.array(p.colour) * (self._picture("paint_tone", size) if p.uneven else even)[..., None]
-        rough = (self._picture("paint_rough", size) - .40 if p.uneven else even * 0) + p.shine()
+    def _paint(self, name, p):
+        size = p.size; look = p.uneven
+        even = np.ones((size, size)); colour = np.array(p.colour) * (self._picture(look + "_tone", size) if look else even)[..., None]
+        rough = (self._picture(look + "_rough", size) - LOOKS[look] if look else even * 0) + p.shine()
         if p.worn:
             colour, metal, rubbed = self._rubbed(p, colour, self._picture("edge_wear", size))
             self._material(name, self._colour(name, to_screen(colour), self._save(name + "_metal", metal)), self._normal(name, self._flat(size), self._save(name + "_roughness", rough - rubbed)), self._plain_extra()); return
@@ -83,6 +85,12 @@ class SurfaceFolder:
         self._material(name, self._colour(name, self._picture("sheet_colour")[..., :3], self._save(name + "_metal", self._picture("sheet_metal"))),
                        self._normal(name, normal, self._save(name + "_roughness", self._picture("sheet_rough", 1024))),
                        self._recipe(name + "_add", CUT_EXTRA, [1, 0, 0, self._save(name + "_alphamask", self._picture("sheet_cover"))]), state=STICKER)
+
+    def _signs(self):
+        """A Prototech's signs in ink, cut out along their edge (proto_pictures.py)."""
+        cover = self._recipe("VesperProtoMarks_add", CUT_EXTRA, [1, 0, 0, self._save("VesperProtoMarks_alphamask", self._picture("proto_marks"))])
+        for name, ink in INKS.items():
+            self._material(name, self._colour(name, to_screen(np.full((4, 4, 3), ink)), 0), self._normal(name, self._flat(), .45), cover, state=STICKER)
 
     def far(self, picture):
         """What a drive wears far away (far_picture.py): one small picture of it, neither shiny nor rough."""

@@ -58,7 +58,7 @@ class BuildStages:
 
     def of(self, parts, skin, body, broken, torn):
         """skin: materials that are bare metal first; torn: hide wounds while it is only a frame."""
-        change, suffix = self._change, self.suffix; shell = [n for n in parts if suffix(n)[0] == "" and suffix(n)[1] in skin]; frame = [n for n in parts if suffix(n)[0] == "_Support"]
+        change, suffix = self._change, self.suffix; shell = [n for n in parts if suffix(n)[0] in ("", "_Lies") and suffix(n)[1] in skin]; frame = [n for n in parts if suffix(n)[0] == "_Support"]
         stages = [(0, broken, [change(n, 0, False) for n in parts if suffix(n)[0] == "_Hide" or suffix(n)[1] == "FracturedMaterial01" and torn] + [change(n, 0, None, self._bare) for n in shell] + [change(n, 0, None, self._frame) for n in frame])]
         for built, m in self.METAL.items():
             stages.append((built, None, [change(n, built, None, m) for n in shell] + ([change(n, built, None, self._frame_done) for n in frame] if built == 0.3 else [])))
@@ -68,8 +68,8 @@ class BuildStages:
 class DefinitionFolder:
     """The folder of the content project our definitions go to; each has the id its name always had."""
 
-    def __init__(self, folder, costs):
-        self.folder, self._costs, self.count = folder, costs, 0   # costs: recipes.json
+    def __init__(self, folder, costs, menu):
+        self.folder, self._costs, self._menu, self.count = folder, costs, menu, 0   # costs: recipes.json; menu: the part of the build menu our drives are in
         os.makedirs(folder, exist_ok=True)
 
     def write(self, name, typ, val):
@@ -101,6 +101,14 @@ class DefinitionFolder:
             inside = next(o["Value"] for o in p["_entity"]["ObjectBuilders"] if o["Key"] == slots["HierarchyComponent"])
             inside["Children"] = [{"Key": G(name + "child"), "Value": {"$ObjectId": 0, **child["_entity"], "DebugName": "Rotor"}}]
         self.write(name, PREFAB, p); return p
+
+    def own_group(self, name):
+        """A group nobody sees in the menu, for one kind of block. A terminal shows the text of the first kind in the first group of a block's kind:
+        without a group of its own that would be the first of all drives in the menu's tile, or none at all. Every group has to be somewhere in the
+        menu, but one whose first kind has no blocks is left out there: so the first in it is a kind that is nothing but the text."""
+        self.write(name + "_OwnText", CATEGORIES + "BlockKindDefinitionObjectBuilder", {"Name": name, "Description": name + "Description", "OrderingPriority": 0, "BlockGroups": []})
+        self.write(name + "_OwnGroup", CATEGORIES + "BlockGroupDefinitionObjectBuilder", {"Name": name, "Order": 0, "Subcategories": [{"Key": G("sub" + name + "_OwnGroup"), "Value": self._menu}],
+            "BlockKinds": [{"Key": G(name + "_OwnText1"), "Value": G(name + "_OwnText")}]})
 
     def recipe(self, name, cost):
         c = self._costs[cost]; line = lambda part: [{"Key": G(name + part + n), "Value": {"Item": self._costs["items"][n], "Amount": a}} for n, a in c[part].items()]

@@ -2,6 +2,7 @@
 import json
 import os
 import blender_mesh as mesh
+from model_groups import WITH_PIECE
 
 
 class ModelFiles:
@@ -21,7 +22,7 @@ class ModelFiles:
             if section:
                 about["SECTION"] = section
             if group.startswith("Fracture_") and "_" not in group[9:]:  # the piece itself says which groups fall with it
-                about["ColliderMeshGroups"] = "|".join(g for g in (group, *(f"{group}_{k}" for k in ("Frame", "Hide", "Support"))) if g in names)
+                about["ColliderMeshGroups"] = "|".join(g for g in (group, *(f"{group}_{k}" for k in WITH_PIECE)) if g in names)
             mesh.make_object((group or "Whole") + ("_" + section if section else ""), members, about)
         file = f"{name}_LOD{level}.fbx"; mesh.save_fbx(os.path.join(self._folder, file))
         used = lambda s: set(getattr(s, "mats", None) or [s.material]); parts = {(g + "-" if g else "") + m for (g, _), members in groups.items() for s in members for m in used(s)}

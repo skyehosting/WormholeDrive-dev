@@ -9,6 +9,9 @@ STOCK = {
     "BraidedSteel": "98b87954-45fb-4e50-8073-73bb126eb159", "CarbonFiber": "051014be-4744-4a6c-8f95-bfd9d651c9e7", "FracturedMaterial01": "0f2772fd-72d6-4ee9-9211-38d1781ba8b9"}
 
 
+LOOKS = {"paint": .40, "ceramic": .36, "machine": .42}     # pictures <name>_tone and <name>_rough (textures.py, proto_pictures.py), and how rough the middle of the second is
+
+
 @dataclass(frozen=True)
 class Paint:
     """colour as light is reckoned with (not as a screen shows it); coat: how much clear lacquer lies on it, how smooth that is."""
@@ -18,7 +21,8 @@ class Paint:
     grain: str = "paint_normal"
     depth: float = 0.30              # of the grain
     coat: tuple = (0.0, 0.3)
-    uneven: bool = True              # tone and shine vary a little over it, as on sprayed paint
+    uneven: str = "paint"            # tone and shine vary a little over it, as on what is sprayed, ground or milled (LOOKS); none: they don't
+    size: int = 512                  # of its pictures
     worn: tuple = None               # an edge: how light the bare metal is that shows, how far it is rubbed
 
     def shine(self):
@@ -37,6 +41,11 @@ PAINTS = {
     "VesperIron": Paint(*IRON, grain="cast_grain", depth=.55), "VesperIronEdge": Paint(*IRON, worn=(.30, 1.0)), "VesperGunmetal": Paint(*GUN, grain="cast_grain", depth=.55), "VesperGunmetalEdge": Paint(*GUN, worn=(.34, .85)),
     "VesperOlive": Paint(*OLIVE), "VesperOliveEdge": Paint(*OLIVE, worn=(.26, .90)),
     "VesperFrame": Paint((.088, .088, .0867), .37, .65, grain="cast_grain", depth=.5), "VesperFrameEdge": Paint((.150, .150, .1478), .29, .80, worn=(.36, .60)),
-    "VesperGreyRub": Paint((.43, .42, .395), .40, metal=.25, uneven=False),
-    "VesperPlastic": Paint((.78, .775, .75), .46, grain="plastic_grain", depth=.35, uneven=False),
-    "VesperPlasticDark": Paint((.024, .025, .028), .38, grain="plastic_grain", depth=.35, uneven=False)}
+    "VesperGreyRub": Paint((.43, .42, .395), .40, metal=.25, uneven=""),
+    "VesperPlastic": Paint((.78, .775, .75), .46, grain="plastic_grain", depth=.35, uneven=""),
+    "VesperPlasticDark": Paint((.024, .025, .028), .38, grain="plastic_grain", depth=.35, uneven=""),
+    # Prototech: ceramic plates over a black machine, white or black, with a fine bright line along every edge
+    "VesperProtoPlate": Paint((.35, .38, .42), .38, .35, "ceramic_normal", .30, (.10, .12), "ceramic"), "VesperProtoPlateBlack": Paint((.0105, .0115, .0135), .30, .25, "ceramic_normal", .30, (.35, .12), "ceramic"),
+    "VesperProtoRim": Paint((.62, .65, .69), .30, depth=0, uneven="", size=4), "VesperProtoRimBlack": Paint((.42, .46, .52), .24, 1, depth=0, uneven="", size=4),
+    "VesperProtoFrame": Paint((.085, .090, .100), .30, .60, "ceramic_normal", .5, uneven="ceramic"), "VesperProtoMachine": Paint((.085, .090, .101), .38, .60, "machine_normal", .9, uneven="machine", size=1024)}
+INKS = {"VesperProtoMarks": (.035, .038, .045), "VesperProtoMarksBlack": (.42, .47, .54), "VesperProtoMarksPale": (.42, .46, .52)}     # the signs on it

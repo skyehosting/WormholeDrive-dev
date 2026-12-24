@@ -11,7 +11,7 @@ import math
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from light_places import EDGE, FIGURE, FIGURES, GAP, KM, LEDS, LENS, PANEL, RING, SIZE, SMALL, WAVE
+from light_places import BAR, EDGE, FIGURE, FIGURES, GAP, KM, LEDS, LENS, PANEL, RING, SIZE, SMALL, WAVE
 
 
 def from_labels(sheet_light, parts, name):
@@ -27,7 +27,7 @@ class LightSheet:
         self._panel(); self._put(from_labels(sheet_light, parts, "status"), SMALL); self._put(self._lens(), LENS); self._figures()
         for left, top, side in (RING, WAVE):
             self._pen.rectangle((left, top, left + side, top + side), fill=255)
-        self.picture = np.asarray(self._image, float) / 255
+        self._put(self._bar(), BAR); self.picture = np.asarray(self._image, float) / 255
 
     def _put(self, image, box):
         left, top, side = box; self._image.paste(image.resize((side, side), Image.LANCZOS), (left, top))
@@ -59,6 +59,10 @@ class LightSheet:
         for i in range(10):
             self._pen.text((x + w * (i + .5), y + h / 2), str(i), font=font, fill=255, anchor="mm")
         self._pen.text((KM[0] + KM[2] / 2, KM[1] + h / 2), "KM", font=font, fill=255, anchor="mm")
+
+    @staticmethod
+    def _bar(size=128):
+        across = np.abs(np.linspace(-1, 1, size)); return Image.fromarray(np.repeat((np.clip(.16 + .84 * np.clip(1 - across ** 2.2, 0, 1) ** 1.2, 0, 1) * 255).astype(np.uint8)[None], size, 0))
 
     @staticmethod
     def _lens(size=512):

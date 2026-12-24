@@ -4,11 +4,14 @@ import industrial
 import military
 import military_moving as warship
 import performance
+import prototech
 from drive_model import DriveModel, Lens, Port
 from kit import COPPER, RING, moved, on
 from moving_part import MovingPart, Place, sliding, turning
 from performance import inwards, bare, turned
+from proto_ends import EYE, Core, Eye
 from piece_layout import PieceLayout, Round
+from proto_shapes import MARKS, PLATE, RIM
 
 
 def performance_drive():
@@ -60,4 +63,20 @@ def military_drive():
                                                  "Blades": ((-2, 2), (-2, 2), (-3.32, -3.16)), "Fans": ((left - fan, right + fan), (high - fan, high + fan), (3.22, 3.44))}, critical=("Fracture_09",)))
 
 
-DRIVES = (performance_drive, industrial_drive, military_drive)
+def prototech_military_drive(black=False):
+    """Prototech P-3000, white or black. The plugin opens and shuts its plates of armour; two drums turn against each other in its core, and a ring round its eye."""
+    def armour(name, stand):
+        """Plates of one model, each at its places: its own, and for some the same on the other side."""
+        own = [Place(*map(float, p.pin), p.turned) for p, _ in stand]
+        return MovingPart(name, stand[0][0].own, None, tuple(at for at, (_, twice) in zip(own, stand) for at in ((at, at.other_side()) if twice else (at,))), way=stand[0][0].way)
+
+    (front, rear), drum, half, eye = Core.ROTORS, lambda level: Core(level).rotor(), Core.HALF, 1.43
+    moving = (MovingPart("DrumFront", drum, turning((0, 0, 1), 22.5), (Place(z=front),), piece="Drums"), MovingPart("DrumRear", "DrumFront", turning((0, 0, 1), -22.5), (Place(z=rear),), piece="Drums"),
+              MovingPart("EyeRing", lambda level: Eye(level).rotor(), turning((0, 0, 1), 22.5)), *(armour(name, stand) for name, stand in prototech.plates().items()))
+    return DriveModel("PrototechMilitary" + ("Black" if black else ""), prototech.SIZE, prototech.WHOLE, moving, lens=Lens(EYE, Eye.FACE), ports=[Port("ConveyorBack01", "large", "+z", (0, 0))],
+                      mounts=("Right", "Left", "Up", "Down", "Backward"), cost="PrototechMilitary", wears={m: m + "Black" for m in (PLATE, RIM, MARKS)} if black else None,
+                      pieces=PieceLayout(prototech.SIZE, planes=((0.0,), (), (-3.2, 0.0, 3.2)), rounds=(Round(1.75, -5, -4.35), Round(1.65, 4.3, 5), Round(1.72, -3.1, 3.1)),
+                                         moving={"Drums": ((-1.55, 1.55), (-1.55, 1.55), (front - half, rear + half)), "EyeRing": ((-eye, eye), (-eye, eye), (-4.77, -4.55))}, critical=("Fracture_11",)))
+
+
+DRIVES = (performance_drive, industrial_drive, military_drive, prototech_military_drive, functools.partial(prototech_military_drive, black=True))

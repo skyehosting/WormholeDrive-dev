@@ -5,12 +5,14 @@ from dataclasses import dataclass
 import numpy as np
 from far_picture import FarPicture
 from armour_kit import CORE
-from kit import HOLO, RING, STATUS, VORTEX, Cast, triangles, turn
-from light_places import LENS, SMALL, PANEL, WAVE, RING as RING_PLACE, place
+from kit import HOLO, RING, STATUS, VORTEX, Cast, triangles
+from model_groups import LIES
+from light_places import BAR, LENS, SMALL, PANEL, WAVE, RING as RING_PLACE, place
 from kit import _S as SHEET
 
 
-LIGHT, GLOWS = "VesperLight", {VORTEX, RING, STATUS, CORE}        # everything that glows in the colour of the state is one material (surfaces.py)
+BARS = "VesperProtoLight"                # bars and arcs of light, brightest along their middle
+LIGHT, GLOWS = "VesperLight", {VORTEX, RING, STATUS, CORE, BARS}  # everything that glows in the colour of the state is one material (surfaces.py)
 
 
 @dataclass(frozen=True)
@@ -31,9 +33,10 @@ class Lens:
 
 
 class DriveModel:
-    def __init__(self, name, size, still, moving, lens, pieces, ports, mounts):
-        """still: level -> solids. moving: its MovingParts. mounts: the sides other blocks can hang on to."""
-        self.name, self.size, self.moving, self.lens, self.pieces, self.ports, self.mounts = name, size, moving, lens, pieces, ports, mounts
+    def __init__(self, name, size, still, moving, lens, pieces, ports, mounts, wears=None, cost=None):
+        """still: level -> solids. moving: its MovingParts. mounts: the sides other blocks can hang on to. wears: the paints that take the place
+        of its design's. cost: its recipe's name (recipes.json), if it is not its own."""
+        self.cost, self._wears = cost or name, wears or {}; self.name, self.size, self.moving, self.lens, self.pieces, self.ports, self.mounts = name, size, moving, lens, pieces, ports, mounts
         self._still, self._looks = still, {p.name: p.solids for whole in moving for p in whole.with_riders() if p.model == p.name}
 
     LEVELS = 5
@@ -42,7 +45,7 @@ class DriveModel:
         """What stands still, at levels 0 to 3; the last is a box with a picture of the drive on every side."""
         if level == self.LEVELS - 1:
             return self.far().box()
-        return self._sections([self._lit(s) for s in self._still(level) if s.material != HOLO])
+        return self._sections([self._lit(s) for s in self._painted(self._still(level)) if s.material != HOLO])
 
     def models(self):
         """The moving parts that have a model of their own."""
@@ -52,12 +55,25 @@ class DriveModel:
         """How many levels of detail a moving part has: Keen's builder wants two of a small one."""
         return 3 if triangles(self.part(model, 0)) >= 300 else 2
 
-    def part(self, model, level): return [self._lit(s) for s in self._looks[model](level)]
+    def part(self, model, level): return [self._lit(s) for s in self._painted(self._looks[model](level))]
+
+    def _painted(self, solids):
+        if not self._wears:
+            return solids
+        out = []
+        for s in solids:
+            worn = Cast(s.verts, s.faces, [self._wears.get(m, m) for m in getattr(s, "mats", None) or [s.material] * len(s.faces)], s.kind, s.uv, s.section, s.piece); worn.material = self._wears.get(s.material, s.material); out.append(worn)
+        return out
 
     def resting(self, level):
         """The moving parts where they stand while the drive is off or broken."""
-        return [s.moved(turn("z", at.turned), at.at).of_piece(self.pieces.moved[whole.breaks_with]) for whole in self.moving for at in whole.places
-                for p in whole.with_riders() for s in self.part(p.model, min(level, 1))] if level < 3 else []
+        return [self._breaks_off(s.moved(at.way, at.at), whole, at) for whole in self.moving for at in whole.places
+                for p in whole.with_riders() for s in self.part(p.model, min(level, self.part_levels(p.model) - 1))] if level < 3 else []
+
+    def _breaks_off(self, solid, part, at):
+        """With the piece that is made of such parts, or with the piece of the outside it lies on."""
+        own = part.breaks_with in self.pieces.moved
+        solid = solid.of_piece(self.pieces.moved[part.breaks_with] if own else self.pieces.outside_of(at.at)); solid.kind = "" if own else LIES; return solid
 
     def port_place(self, port):
         """The middle of a port on its side, seen from the drive's middle."""
@@ -90,6 +106,8 @@ class DriveModel:
                 uv[i] = tuple(place(LENS, *self._from_front(s.verts[c], reach)) for c in f)
             elif m in (RING, CORE):
                 uv[i] = self._ring(s, f, m)
+            elif m == BARS:
+                uv[i] = tuple(place(BAR, 2 * at[0] - 1, 0) for at in uv[i] or [(.5, 0)] * len(f))
             elif m == STATUS:
                 uv[i] = tuple(self._display(*at) for at in uv[i])
             new[i] = LIGHT if m in GLOWS else m

@@ -1,5 +1,7 @@
 """A part of a drive that moves by itself while the drive works, most of them by the game's own hand."""
+import math
 from dataclasses import dataclass
+from kit import turn
 
 
 def turning(axis, speed):
@@ -15,14 +17,25 @@ def sliding(way, speed):
 
 @dataclass(frozen=True)
 class Place:
-    """Where a part's zero is, from the drive's middle in metres; turned: degrees round the line from front to back."""
+    """Where a part's zero is, from the drive's middle in metres; turned: degrees round the line from front to back; about: and then half a turn
+    round the upright line, as on the other long side."""
     x: float = 0
     y: float = 0
     z: float = 0
     turned: float = 0
+    about: bool = False
 
     @property
     def at(self): return self.x, self.y, self.z
+
+    @property
+    def way(self): return turn("y", 180) @ turn("z", self.turned) if self.about else turn("z", self.turned)
+
+    @property
+    def quaternion(self):
+        s, c = math.sin(math.radians(self.turned / 2)), math.cos(math.radians(self.turned / 2)); return (s, c, 0, 0) if self.about else (0, 0, s, c)
+
+    def other_side(self): return Place(-self.x, self.y, -self.z, self.turned, True)
 
 
 @dataclass(frozen=True)
@@ -30,8 +43,9 @@ class MovingPart:
     """One thing that moves, at each of its places.
 
     solids: level -> its solids round its own zero, or the name of another part it looks like. movement: turning(...) or
-    sliding(...); None: the plugin moves it, with the drive's state (Game/Client/BlastBlades.cs). begins: how far from its place
-    the game sets it off. rider: a MovingPart that is carried along. piece: which of the PieceLayout's it breaks off with."""
+    sliding(...); None: the plugin moves it, with the drive's state (Game/Client/BlastBlades.cs, ArmourPlates.cs). begins: how far from its place
+    the game sets it off. rider: a MovingPart that is carried along. piece: which of the PieceLayout's it breaks off with; if there
+    is none of that name, it goes with what it lies on. way: how the plugin opens it, for a plate of armour (proto_armour.py: Scale.way)."""
     name: str
     solids: object
     movement: tuple = None
@@ -39,6 +53,7 @@ class MovingPart:
     begins: tuple = (0, 0, 0)
     rider: object = None
     piece: str = None
+    way: tuple = None
 
     @property
     def model(self): return self.solids if isinstance(self.solids, str) else self.name
