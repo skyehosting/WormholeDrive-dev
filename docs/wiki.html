@@ -457,7 +457,7 @@
     <p><strong>Everything as it was before 0.9:</strong> <code>SwitchedOffCools</code> false, <code>TunnelShutdown</code> "off", <code>JumpToPlaces</code> false, <code>Signatures</code> false, <code>DiscoverKm</code> 0.</p>
     <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
     <h3>Updating</h3>
-    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players. Players with 0.8.20 or newer can stay on a newer server: they see less, but nothing breaks.</p>
+    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a drive their version doesn't have.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that is already in your files, even if the mod's own default has changed. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
   </section>
@@ -520,7 +520,7 @@
 <div class="setting"><dt>CooldownSeconds<span>120</span></dt><dd>Wait between two wormholes when a drive needs no cooling, in seconds.</dd></div>
 </dl></div>
 <div class="group" id="config-station-gates-built-by-players"><h3>Station gates built by players</h3><p>Two stations, each with a station drive, linked for as long as both can keep it up.</p><dl class="settings">
-<div class="setting"><dt>GateDefaultMetres<span>25</span></dt><dd>Width of a new gate, in metres.</dd></div>
+<div class="setting"><dt>GateDefaultMetres<span>25</span></dt><dd>Not used: the gate of a new station drive is 25 m wide, until its size is changed in the drive&#39;s panel.</dd></div>
 <div class="setting"><dt>GateMaxMetres<span>200</span></dt><dd>Largest width a player can set, in metres.</dd></div>
 <div class="setting"><dt>ShipDrivesMakeGates<span>false</span></dt><dd>true = a ship drive built on a station can open a gate too.</dd></div>
 <div class="setting"><dt>GatePowerReduction<span>0</span></dt><dd>Makes player gates cheaper to run, in percent. 0 = full price, 50 = half, 100 = free.</dd></div>
@@ -565,8 +565,8 @@
 <div class="setting"><dt>CoolantSizeExponent<span>0.5</span></dt><dd>How much a wider wormhole raises the coolant needed. 0 = width does not matter, 1 = twice as wide needs twice as much.</dd></div>
 <div class="setting"><dt>HeatBase<span>150</span></dt><dd>Heat from opening any wormhole, in degrees.</dd></div>
 <div class="setting"><dt>HeatPer1000Km<span>500</span></dt><dd>Extra opening heat for every 1,000 km, in degrees.</dd></div>
-<div class="setting"><dt>HoldHeatPerMW<span>0.1</span></dt><dd>Heat while a ship&#39;s wormhole is open: degrees per second for each MW it uses.</dd></div>
-<div class="setting"><dt>StationHoldHeatPerMW<span>0.005</span></dt><dd>The same for player station gates.</dd></div>
+<div class="setting"><dt>HoldHeatPerMW<span>0.1</span></dt><dd>Heat while a ship&#39;s wormhole is open, in degrees per second, for each MW of ShipHoldBaseMW and ShipHoldMWPer1000Km. Its width and PowerFactor do not count. Never more than coolant can take away.</dd></div>
+<div class="setting"><dt>StationHoldHeatPerMW<span>0.005</span></dt><dd>The same for player station gates, for each MW of GateHoldBaseMW and GateHoldMWPer1000Km.</dd></div>
 <div class="setting"><dt>SmallHeatFactor<span>1.1</span></dt><dd>Heat of the small drive compared to the large one. 1 = the same.</dd></div>
 <div class="setting"><dt>CriticalHeat<span>2000</span></dt><dd>Temperature at which a drive goes critical, in degrees.</dd></div>
 <div class="setting"><dt>OverloadSeconds<span>60</span></dt><dd>Least time a drive without coolant takes to go critical, in seconds.</dd></div>

@@ -54,7 +54,7 @@ and the dedicated server.
 ### Multiplayer (hosting or joining, SE2 Online)
 1. Do the single-player install above (SE2 Plugin Loader + the WormholeDrive plugin).
 2. Keep **SE2 Online** enabled in the loader as well — WormholeDrive runs alongside it.
-3. **Every player** on the world needs the same WormholeDrive version, loaded the same way.
+3. **Every player** on the world needs the same WormholeDrive version, loaded the same way. Update the server first, then every player.
 
 ### Dedicated server (SE2 Online's runner)
 SE2 Online's dedicated runner loads exactly one plugin (its own), so WormholeDrive goes in through a .NET startup hook.
@@ -115,7 +115,7 @@ To check any install, open the newest `WormholeDrive_*.log` in the plugin's data
 ## Contributing
 
 Contributions are welcome — issues and pull requests both. By contributing you agree your work is released under the
-same license as this project.
+same license as this project. How to build and check it is in [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 **Contributors**
 
