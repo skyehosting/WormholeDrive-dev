@@ -4,6 +4,9 @@ import industrial
 import military
 import military_moving as warship
 import performance
+import proto_industrial
+import proto_industrial_ends as industrial_ends
+import proto_performance
 import prototech
 from drive_model import DriveModel, Lens, Port
 from kit import COPPER, GREY, OLIVE, ORANGE, RING, moved, on
@@ -64,6 +67,26 @@ def military_drive():
                                                  "Blades": ((-2, 2), (-2, 2), (-3.32, -3.16)), "Fans": ((left - fan, right + fan), (high - fan, high + fan), (3.22, 3.44))}, critical=("Fracture_09",)))
 
 
+def prototech_performance_drive():
+    """Prototech P-750. The plugin opens and shuts its plates of armour; a slim turbine turns in each flank, and a ring round its mirror. Its plates break off with the piece of the hull they lie on."""
+    p = proto_performance; x, y, z = p.TURBINE; eye, back = p.mouth(0).turning[1], p.SIZE[2] / 2
+    moving = (MovingPart("Turbines", p.turbine, turning((0, 0, 1), 22.5), (Place(x, y, z),), piece="Turbines"), MovingPart("TurbineRight", "Turbines", turning((0, 0, 1), -22.5), (Place(-x, y, z),), piece="Turbines"),
+              MovingPart("EyeRing", lambda level: p.mouth(level).rotor(), turning((0, 0, 1), 22.5)), *(part for shell in p.shells() for part in shell.parts()))
+    return DriveModel("PrototechPerformance", p.SIZE, p.WHOLE, moving, layer=PaintLayer(PLATE), lens=Lens(p.GLASS, p.FACE), ports=[Port("ConveyorBack01", "small", "+z", (0, 0))], mounts=("Right", "Left", "Up", "Down", "Backward"),
+                      pieces=PieceLayout(p.SIZE, planes=((0.0,), (), (-.35, .45)), rounds=(Round(.50, -back, -.96), Round(.48, 1.04, back)),
+                                         moving={"Turbines": ((x - .08, -x + .08), (y - .08, y + .08), (z - .40, z + .40)), "EyeRing": ((-eye, eye), (-eye, eye), (p.FACE + .02, p.FACE + .08))}, critical=("Fracture_07",)))
+
+
+def prototech_industrial_drive():
+    """Prototech P-1875. The plugin draws its doors apart and tips its flanks out; two long drums turn against each other behind them, a ring round its mirror and the wheel in its intake."""
+    p, ends = proto_industrial, industrial_ends; (x, y), half, eye, back = p.DRUM, p.HALF, ends.mouth(0).turning[1], p.SIZE[2] / 2; drum = lambda x: ((x - .40, x + .40), (y - .40, y + .40), (-half, half)); fx, fy = ends.INTAKE
+    moving = (MovingPart("DrumLeft", p.drum, turning((0, 0, 1), 22.5), (Place(-x, y),)), MovingPart("DrumRight", "DrumLeft", turning((0, 0, 1), -22.5), (Place(x, y),)), MovingPart("EyeRing", lambda level: ends.mouth(level).rotor(), turning((0, 0, 1), 22.5), (Place(ends.SIDE),)),
+              MovingPart("Fan", ends.fan, turning((0, 0, 1), 90), (Place(fx, fy, -2.252),)), *(part for shell in p.shells() for part in shell.parts()))
+    return DriveModel("PrototechIndustrial", p.SIZE, p.WHOLE, moving, layer=PaintLayer(PLATE), lens=Lens(ends.GLASS, ends.FACE, ends.SIDE), ports=[Port("ConveyorBack01", "large", "+z", (0, 0))], mounts=("Right", "Left", "Up", "Down", "Backward"),
+                      pieces=PieceLayout(p.SIZE, planes=((0.0,), (), (-.95, .95)), rounds=(Round(1.0, -back, -2.09, (ends.SIDE, 0)), Round(1.40, 2.09, back)),
+                                         moving={"DrumLeft": drum(-x), "DrumRight": drum(x), "EyeRing": ((ends.SIDE - eye, ends.SIDE + eye), (-eye, eye), (ends.FACE + .04, ends.FACE + .18)), "Fan": ((fx - .23, fx + .23), (fy - .23, fy + .23), (-2.31, -2.22))}, critical=("Fracture_07",)))
+
+
 def prototech_military_drive():
     """Prototech P-3000. The plugin opens and shuts its plates of armour; two drums turn against each other in its core, and a ring round its eye."""
     def armour(name, stand):
@@ -80,4 +103,4 @@ def prototech_military_drive():
                                          moving={"Drums": ((-1.55, 1.55), (-1.55, 1.55), (front - half, rear + half)), "EyeRing": ((-eye, eye), (-eye, eye), (-4.77, -4.55))}, critical=("Fracture_11",)))
 
 
-DRIVES = (performance_drive, industrial_drive, military_drive, prototech_military_drive)
+DRIVES = (performance_drive, industrial_drive, military_drive, prototech_performance_drive, prototech_industrial_drive, prototech_military_drive)

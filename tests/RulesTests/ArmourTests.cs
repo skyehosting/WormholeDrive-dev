@@ -30,6 +30,28 @@ public class ArmourTests
         Assert.True((spot - new Vector3((float)toX, (float)toY, (float)toZ)).Length() < 0.0005f, $"{plate}: {spot}");
     }
 
+    /// <summary>The same for the two smaller ones, whose plates lie at any angle: their spots are from the designer's own sums, on the left and mirrored on the right.</summary>
+    /// <param name="plate">Its name; then how it moves; how it hangs on the drive (x, y, z, w), and where; how far it is open; where the spot is then.</param>
+    [Theory]
+    [InlineData("CowlLeft", 0, 0, 0.0601204, 0, 0.3, -0.003127, 0.004119, 0.822979, 0.568048, -0.18138, 0.54018, -0.59708, 0.5, -0.53262, 0.61678, -0.98614)]
+    [InlineData("CowlRight", 0, 0, 0.0601204, 0, 0.3, -0.004119, 0.003127, 0.568048, 0.822979, 0.43138, 0.54018, -0.59708, 1, 0.22164, 0.83004, -0.93987)]
+    [InlineData("ScoopLeft", 6, 0, 0, 0, 0.22, 0.397690, 0.832699, -0.382426, 0.046963, -0.34437, 0.28230, 0.49944, 0.37, -0.16806, 0.78986, 0.53555)]
+    [InlineData("FlapRight", 6.4, 0, 0, 0, 0.22, 0.848169, 0.529722, -0.000419, 0.001681, 0.57392, 0.27068, 1.00128, 1, 0.91069, 0.27896, 1.42142)]
+    [InlineData("SkirtLeft", 4.2, 0, 0, 0, 0.22, -0.426265, 0.896296, -0.112385, 0.048186, -0.14186, -0.17815, 0.98006, 1, -0.55074, -0.06029, 1.31011)]
+    [InlineData("BladeRight", 0, 0.024, 0, 0, 0.22, 0.000000, 0.000000, 0.000000, 1.000000, 0.78000, 0.12500, -1.00000, 1, 1.00400, 0.42500, -1.40000)]
+    [InlineData("DoorLeft", 0, 0, 0.42, 0, 0, 0.382683, 0.923880, 0.000000, 0.000000, -0.76651, 1.08320, -0.80000, 0.13, -0.69580, 1.43675, -0.41945)]
+    [InlineData("DoorRight", 0, 0, 0.42, 0, 0, 0.923880, 0.382683, 0.000000, 0.000000, 1.01651, 1.08320, -0.80000, 0.5, 1.37006, 1.01249, -0.61000)]
+    [InlineData("GateLeft", 0, 0, 0.42, 0, 0, 0.000000, 0.000000, 0.923880, 0.382683, -0.76651, 1.08320, 0.80000, 1, -1.12006, 1.01249, 0.82000)]
+    [InlineData("FlankRight", 4.4, 0, 0, 0, 0.22, 0.686498, -0.169470, 0.169470, -0.686498, 1.21500, -0.44808, -0.80000, 0.37, 1.19318, -0.89476, -1.10000)]
+    [InlineData("WingLeft", 4.4, 0, 0, 0, 0.22, -0.169470, 0.686498, 0.686498, -0.169470, -0.96500, -0.44808, 0.80000, 1, -0.92160, -0.89318, 1.10000)]
+    public void A_plate_at_an_angle_opens_the_way_it_was_designed(string plate, double swing, double lift, double slide, double turn, double late, double hungX, double hungY, double hungZ, double hungW, double x, double y, double z, double open, double toX, double toY, double toZ)
+    {
+        var hung = new Quaternion((float)hungX, (float)hungY, (float)hungZ, (float)hungW);
+        (Vector3 at, Quaternion lies) = new PlateWay(swing, lift, slide, turn, late).Open(new Vector3((float)x, (float)y, (float)z), hung, open);
+        Vector3 spot = at + lies * new Vector3(0.2f, 0.3f, -0.4f);
+        Assert.True((spot - new Vector3((float)toX, (float)toY, (float)toZ)).Length() < 0.0005f, $"{plate}: {spot}");
+    }
+
     [Fact]
     public void Shut_a_plate_lies_where_the_game_hung_it()
     {
@@ -42,10 +64,10 @@ public class ArmourTests
     }
 
     [Fact]
-    public void Every_plate_of_the_military_one_opens()
+    public void Every_plate_of_all_three_opens()
     {
-        Assert.Equal(15, PlateTable.Ways.Count);
-        Assert.DoesNotContain(new PlateWay(0, 0, 0, 0), PlateTable.Ways.Values);
+        Assert.Equal(12 + 8 + 15, PlateTable.Ways.Count); // (Performance, Industrial, Military)
+        Assert.All(PlateTable.Ways.Values, way => Assert.True(way.Swing != 0 || way.Lift != 0 || way.Slide != 0));
     }
 
     [Fact]

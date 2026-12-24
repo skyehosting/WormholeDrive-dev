@@ -1,6 +1,7 @@
 """A part of a drive that moves by itself while the drive works, most of them by the game's own hand."""
 import math
 from dataclasses import dataclass
+import numpy as np
 from kit import turn
 
 
@@ -39,6 +40,28 @@ class Place:
 
 
 @dataclass(frozen=True)
+class Stand:
+    """Where a part's zero is, from the drive's middle, and where its own x (out) and its own z (along) point: for one that lies at any angle."""
+    at: tuple
+    out: tuple
+    along: tuple
+
+    @property
+    def way(self): return np.column_stack((self.out, np.cross(self.along, self.out), self.along))
+
+    @property
+    def quaternion(self):
+        """Largest number first, so that none is reckoned from a nought."""
+        m = self.way; squares = 1 + np.array((m[0, 0] - m[1, 1] - m[2, 2], m[1, 1] - m[0, 0] - m[2, 2], m[2, 2] - m[0, 0] - m[1, 1], np.trace(m))); i = int(np.argmax(squares))
+        rows = ((None, m[0, 1] + m[1, 0], m[0, 2] + m[2, 0], m[2, 1] - m[1, 2]), (m[0, 1] + m[1, 0], None, m[1, 2] + m[2, 1], m[0, 2] - m[2, 0]), (m[0, 2] + m[2, 0], m[1, 2] + m[2, 1], None, m[1, 0] - m[0, 1]), (m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], None))
+        full = math.sqrt(squares[i]); return tuple(float(full / 2 if v is None else v / (2 * full)) for v in rows[i])
+
+    def other_hand(self):
+        """The same on the other side, as in a mirror: what stands there is itself the other hand, mirrored along its own y (which points the other way there)."""
+        return Stand(*(tuple(float(c) for c in np.multiply(v, (-1, 1, 1))) for v in (self.at, self.out, self.along)))
+
+
+@dataclass(frozen=True)
 class MovingPart:
     """One thing that moves, at each of its places.
 
@@ -64,7 +87,7 @@ class MovingPart:
     def opened(self, place, t):
         """How it stands and where, so far open (0 to 1) from that place: the sums of Rules/PlateWay.cs. Without a way: as the game hangs it."""
         if not self.way: return place.way, place.at
-        swing, lift, slide, turned = self.way; step = lambda x: (lambda c: c * c * (3 - 2 * c))(min(1, max(0, x))); go = step((t - .22) / .78); up = step(t / .7) if t > .2 else t * step(.2 / .7) / .2
+        swing, lift, slide, turned, late = (*self.way, .22)[:5]; step = lambda x: (lambda c: c * c * (3 - 2 * c))(min(1, max(0, x))); go = step((t - late) / (1 - late)); up = step(t / .7) if t > .2 else t * step(.2 / .7) / .2
         out = place.way @ (lift * up, 0, slide * go); round_ = turn("z", turned * go); return round_ @ place.way @ turn("y", swing * t), tuple(round_ @ [a + b for a, b in zip(place.at, out)])
 
     def with_riders(self): return [self] + (self.rider.with_riders() if self.rider else [])

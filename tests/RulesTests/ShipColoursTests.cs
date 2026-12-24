@@ -24,16 +24,19 @@ public class ShipColoursTests
 
     /// <summary>As bright as it looks on the plate: 0 black, 1 white.</summary>
     [Theory]
+    [InlineData(DriveSize.PrototechPerformance, 0.84f, 0.90f)]
+    [InlineData(DriveSize.PrototechIndustrial, 0.84f, 0.90f)]
     [InlineData(DriveSize.PrototechMilitary, 0.84f, 0.90f)]
     [InlineData(DriveSize.Performance, 0.45f, 0.55f)]
     [InlineData(DriveSize.Industrial, 0.75f, 0.85f)]
     [InlineData(DriveSize.Military, 0.28f, 0.36f)]
     public void A_drive_comes_as_bright_as_it_was_designed(DriveSize size, float from, float to) => Assert.InRange(ShipColours.Own[size].V - GameTakesOff + Ground, from, to);
 
-    [Fact]
-    public void A_prototech_comes_white()
+    [Theory]
+    [InlineData(DriveSize.PrototechPerformance), InlineData(DriveSize.PrototechIndustrial), InlineData(DriveSize.PrototechMilitary)]
+    public void A_prototech_comes_white(DriveSize size)
     {
-        ColorHSV own = ShipColours.Own[DriveSize.PrototechMilitary];
+        ColorHSV own = ShipColours.Own[size];
         Assert.True(own.S < 0.05f && own.V > 0.9f, $"{own}");
     }
 }

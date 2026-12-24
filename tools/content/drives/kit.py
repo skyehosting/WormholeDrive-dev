@@ -17,6 +17,7 @@ STATUS = "VesperStatus"   # displays that take the colour of the lens: blue read
 HOLO = "VesperHologram"   # the range as light on the glass of a mirror, in the colour of the state 
 PLASTIC, PLASTIC_DARK = "VesperPlastic", "VesperPlasticDark"   # moulded covers and grips: fine grain, soft sheen, no metal under it
 SHEET, GLASS, VORTEX, SCREEN = "VesperSheet", "ClearGlass", "Vortex", "Terminal"
+MARKS = "VesperProtoMarks"   # a Prototech's signs
 PAINTS = (GREY, PEARL, BLACK, ORANGE, IRON, OLIVE, GUN)
 STEPS = (64, 32, 16, 8)
 PARTS = os.environ.get("DRIVE_PARTS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../obj/DriveParts")   # what textures.py and cut_ports.py made
@@ -39,11 +40,11 @@ def moved(solids, turn=None, by=(0, 0, 0)): return [s.moved(turn, by) for s in s
 
 
 def mirror(solids, axis):
-    """The other hand. Labels (SHEET) keep reading the right way: their picture is turned back."""
+    """The other hand. Labels and displays keep reading the right way: their picture is turned back."""
     out = []
     for s in solids:
         v = s.verts.copy(); v[:, axis] *= -1; faces = [tuple(reversed(f)) for f in s.faces]; uv = [u and tuple(reversed(u)) for u in s.uv] if s.uv else None
-        if uv and s.material in (SHEET, STATUS):
+        if uv and s.material in (SHEET, STATUS, MARKS):
             us = [p[0] for u in s.uv for p in u]; lo, hi = min(us), max(us); uv = [tuple((lo + hi - p[0], p[1]) for p in u) for u in uv]
         out.append(Cast(v, faces, s.mats, s.kind, uv, s.section, s.piece) if isinstance(s, Cast) else Solid(v, faces, s.material, s.kind, uv, s.section, s.piece))
     return out

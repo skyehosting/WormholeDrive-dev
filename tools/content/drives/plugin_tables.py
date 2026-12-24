@@ -4,7 +4,7 @@ import os
 
 
 def write_plates(path, drives):
-    """drives: name -> {number of the model: (name, (swing, lift, slide, turn))}."""
+    """drives: name -> {number of the model: (name, (swing, lift, slide, turn), and with it when it begins to slide if not with the others)}."""
     lines = ["namespace WormholeDrive.Rules;", "", "/// <summary>How each plate of a Prototech drive opens, by its model. Written by tools/content/drives/plugin_tables.py while the content is made: not by hand.</summary>",
              "public static class PlateTable", "{", "    public static readonly IReadOnlyDictionary<Guid, PlateWay> Ways = new Dictionary<Guid, PlateWay>", "    {"]
     for drive, plates in drives.items():

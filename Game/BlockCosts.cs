@@ -29,8 +29,7 @@ internal static class BlockCosts
             foreach (DriveSize size in Enum.GetValues<DriveSize>())
                 try
                 {
-                    if (WormholeDriveComponent.BlockOf(size) is { } block)
-                        Set(block, size, recipes.For(size));
+                    Set(WormholeDriveComponent.BlockOf(size), size, recipes.For(size));
                 }
                 catch (Exception ex)
                 {

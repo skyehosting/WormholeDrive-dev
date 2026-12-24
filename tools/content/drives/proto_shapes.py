@@ -3,11 +3,10 @@ import json
 import math
 import os
 import numpy as np
-from kit import PARTS, Cast, Solid, _triangles, area, moved, plate, soft, turn
+from kit import MARKS, PARTS, Cast, Solid, _triangles, area, moved, plate, soft, turn
 from proto_skin import FACET
 
 PLATE, RIM, FRAME, SKIN, LIGHT = "VesperProtoPlate", "VesperProtoRim", "VesperProtoFrame", "VesperProtoMachine", "VesperProtoLight"
-MARKS = "VesperProtoMarks"
 # n of the axes of the hinges; of the inner and outer face of a plate
 PIN, UNDER, OUTER = .125, .225, .31
 with open(os.path.join(PARTS, "proto_marks.json"), encoding="utf-8") as f:
@@ -108,10 +107,10 @@ def lit(path, wide, n):
     left, right = ribbon(path, wide); k = len(path); return Solid([(*q, n) for q in right + left], [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], LIGHT, "Hide", [((.2, 0), (.8, 0), (.8, 1), (.2, 1))] * (k - 1))
 
 
-def lamp(path, wide, high, level=0, frame=.035, foot=0.0):
-    """A bar of light sunk in a dark frame of its own."""
+def lamp(path, wide, high, level=0, frame=.035, foot=0.0, sunk=.022):
+    """A bar of light sunk in a dark frame of its own. foot, high: from where to where the frame stands."""
     if level > 1: return [lit(path, wide, high)]
-    return [plate(band(path, wide + 2 * frame, frame), foot, high, FRAME, .012 if level == 0 else 0, [band(path, wide)]), lit(path, wide + .004, high - .022)]
+    return [plate(band(path, wide + 2 * frame, frame), foot, high, FRAME, min(.012, frame * .35) if level == 0 else 0, [band(path, wide)]), lit(path, wide + .004, high - sunk)]
 
 
 def mark(name, high, a, s, n, angle=0.0, material=MARKS):
@@ -132,6 +131,11 @@ def plaque(a, s, n, *signs, angle=0.0, room=.45, thick=.005):
     for q in out:
         q.stays = True          # a step further away too
     return out
+
+
+def rolled(solids, degrees):
+    """Flat parts (a along z, s round it, n = radius) put on a barrel round z."""
+    c, n = math.cos(math.radians(degrees)), math.sin(math.radians(degrees)); return moved(solids, np.array(((0, n, c), (0, -c, n), (1.0, 0, 0))))
 
 
 BACK = turn("y", 180)

@@ -33,6 +33,14 @@ def cut(s, axis, at):
     return Cast(v, faces, mats, s.kind, uvs if s.uv else None)
 
 
+def pictured(s, tile):
+    """With its picture laid on flat, from the side a face looks to most. tile: pictures per metre."""
+    uv = []
+    for f in s.faces:
+        p = s.verts[list(f)]; n = np.abs(np.sum(np.cross(p[1:-1] - p[0], p[2:] - p[0]), axis=0)); axis = 2 if n[2] >= .5 * n.max() else int(np.argmax(n)); i, j = ((1, 2), (0, 2), (0, 1))[axis]; uv.append(tuple((q[i] * tile, q[j] * tile) for q in p))
+    return Cast(s.verts, s.faces, getattr(s, "mats", None) or [s.material] * len(s.faces), s.kind, uv)
+
+
 class Skin:
     """The faceted hull as a place to build on; its radius follows a line from end to end. Every fold is a narrow chamfer."""
     TILE = .8                            # pictures per metre on whatever is folded
@@ -60,7 +68,7 @@ class Skin:
         out = []
         for s in solids:
             lo, hi = s.verts.min(0), s.verts.max(0)
-            if not s.uv: s = self._pictured(s)
+            if not s.uv: s = pictured(s, self.TILE)
             for at in sorted({round(q, 6) for q in self.folds}):
                 if lo[0] < at < hi[0]: s = cut(s, 0, at)
             for i in range(math.floor(lo[1] / self.facet) - 1, math.ceil(hi[1] / self.facet) + 1):
@@ -68,12 +76,6 @@ class Skin:
                     if lo[1] < at < hi[1]: s = cut(s, 1, at)
             out.append(Cast(self.place(s.verts), s.faces, getattr(s, "mats", None) or [s.material] * len(s.faces), s.kind, s.uv)); out[-1].material = s.material
         return out
-
-    def _pictured(self, s):
-        uv = []
-        for f in s.faces:
-            p = s.verts[list(f)]; n = np.abs(np.sum(np.cross(p[1:-1] - p[0], p[2:] - p[0]), axis=0)); axis = 2 if n[2] >= .5 * n.max() else int(np.argmax(n)); i, j = ((1, 2), (0, 2), (0, 1))[axis]; uv.append(tuple((q[i] * self.TILE, q[j] * self.TILE) for q in p))
-        return Cast(s.verts, s.faces, getattr(s, "mats", None) or [s.material] * len(s.faces), s.kind, uv)
 
 
 def line_of(front, back):

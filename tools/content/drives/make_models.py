@@ -16,8 +16,9 @@ files, about = ModelFiles(out), {}
 
 def make(drive):
     broken = Breakage(drive.pieces, drive.size); last = drive.LEVELS - 1
-    for level in range(drive.LEVELS):
+    for level in range(drive.whole_levels()):
         files.save(drive.name + "_Whole", level, drive.solids(level))
+    for level in range(drive.LEVELS):
         dented = drive.solids(level) if level == last else broken.dented(drive.solids(level), .035)
         for s in dented:
             s.piece = None

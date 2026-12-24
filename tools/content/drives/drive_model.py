@@ -5,7 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from far_picture import FarPicture
 from armour_kit import CORE
-from kit import HOLO, RING, STATUS, VORTEX, Cast, triangles
+from builder_levels import levels
+from kit import HOLO, RING, STATUS, VORTEX, Cast
 from model_groups import LIES
 from paint_layer import materials
 from paints import SHIP
@@ -54,8 +55,12 @@ class DriveModel:
         return list(self._looks)
 
     def part_levels(self, model):
-        """How many levels of detail a moving part has: Keen's builder wants two of a small one."""
-        return 3 if triangles(self.part(model, 0)) >= 300 else 2
+        """How many levels of detail a moving part has."""
+        return levels(self.part(model, 0))
+
+    def whole_levels(self):
+        """And the drive itself, without its moving parts: a small one does without the box."""
+        return min(self.LEVELS, levels(self.solids(0)))
 
     def part(self, model, level): return [self._lit(s) for s in self.layer.worn(self._looks[model](level))]
 

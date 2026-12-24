@@ -66,7 +66,7 @@ def put_parts(folder, look, colour, drive, level, at, open_):
         for place in whole.places:
             way_, there = whole.opened(place, open_)
             for p in whole.with_riders():
-                BuiltModel(folder, f"{drive.name}_{p.model}_{level}").put(look, colour, np.array(at) + there, way_, 0)
+                BuiltModel(folder, f"{drive.name}_{p.model}_{min(level, drive.part_levels(p.model) - 1)}").put(look, colour, np.array(at) + there, way_, 0)
 
 
 def aim(thing, at, to=(0, 0, 0)):
@@ -78,8 +78,8 @@ def main(folder, surfaces, picture, models, view, samples="64", width="1400", la
     for one in models.split(","):
         one, _, colour = one.partition("#"); name, _, at = one.partition("@"); at = [float(v) for v in at.split("/")] if at else (0, 0, 0); places.append(at); drive, which, level = name.split("_"); drive = drives[drive]
         colour = ShipColour(*(float(v) for v in colour.split("/"))) if colour else drive.layer.colour; size = np.maximum(size, BuiltModel(folder, name).put(look, colour, at))
-        if which == "Whole" and int(level) < 2:
-            put_parts(folder, look, colour, drive, level, at, lamp == "Active")
+        if which == "Whole" and int(level) < 3:
+            put_parts(folder, look, colour, drive, int(level), at, lamp == "Active")
     k = max(size) / 5; middle = np.mean(places, 0); far = 1 + np.ptp(np.array(places), 0).max() / max(size) * .62; scene = bpy.context.scene
     for i, (at, watts, wide) in enumerate(LAMPS):
         lamp = bpy.data.lights.new(f"lamp{i}", "AREA"); lamp.shape, lamp.energy, lamp.size = "DISK", watts * (k * far) ** 2, wide * k * far; o = bpy.data.objects.new(lamp.name, lamp); aim(o, [v * k * far for v in at]); o.visible_glossy = at[2] > -6

@@ -10,14 +10,17 @@ public sealed record DriveLook(double Deep, bool OnGlass, double Hum, double Hea
 {
     private static readonly DriveLook Performance = new(Deep: 4.55, OnGlass: true, Hum: 0.35, Heard: 30), Industrial = new(Deep: 6.67, OnGlass: false, Hum: 0.6, Heard: 60),
         Military = new(Deep: 6.52, OnGlass: true, Hum: 0.75, Heard: 90, Blades: true),
+        PrototechPerformance = new(Deep: 7.4, OnGlass: true, Hum: 0.4, Heard: 35, Armour: 2.5), PrototechIndustrial = new(Deep: 6.4, OnGlass: true, Hum: 0.65, Heard: 65, Armour: 5),
         PrototechMilitary = new(Deep: 7.9, OnGlass: true, Hum: 0.8, Heard: 100, Armour: 10);
 
-    /// <summary>Null for one of the first three, whose models have no such lights, and for one that has no model yet.</summary>
+    /// <summary>Null for one of the first three, whose models have no such lights.</summary>
     public static DriveLook? Of(DriveSize size) => size switch
     {
         DriveSize.Performance => Performance,
         DriveSize.Industrial => Industrial,
         DriveSize.Military => Military,
+        DriveSize.PrototechPerformance => PrototechPerformance,
+        DriveSize.PrototechIndustrial => PrototechIndustrial,
         DriveSize.PrototechMilitary => PrototechMilitary,
         _ => null,
     };
