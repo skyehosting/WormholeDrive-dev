@@ -75,19 +75,20 @@ dummies=[dummy(r,G('WormholeDrive_'+r+'_DummyType'),RING_AT.get(r,(0.125,0.125,0
 SKIN=('PaintedMetalColorable','PaintedMetalDarker','BrushedMetal','Chrome','MetalDull')
 def change(n,stage,show=None,mat=None,dmg=False): return {'Key':G(f'{stage}{n}{show}{mat}'),'Value':{'MeshPart':n,'ShowPart':show,'SetMaterial':mat,'ResetToSkinMaterial':False,'ApplyOnlyWhenDamaged':dmg}}
 def suffix(n): m=re.match(r'Fracture_\d\d(_[A-Za-z]+)?-(.*)',n); return m.group(1) or '',m.group(2).replace('_Subpart','')
-shell=[n for n in names if suffix(n)[0]=='' and suffix(n)[1] in SKIN]
 metal={0.1:'d5d7f641-9756-4776-abb5-ffd52f2f80a8',0.2:'9f97552e-a56c-4f5a-8c6c-3be96ab453f5',0.3:'857c023a-0cbb-43e0-9af4-5ce18d9ab587',0.5333:'f49fee87-8abf-4faf-89d1-d49b9ef46a0b',0.7667:'851d4d6e-9ec8-467f-87a5-06ef06e97336'}
 flatm=json.load(open('C:/Program Files (x86)/Steam/steamapps/common/SpaceEngineers2/GameData/Vanilla/Content/Blocks/Reactor/Reactor/750/Reactor750_BlockModelDefinition.def',encoding='utf-8-sig'))['$Value']
 st0=flatm['BuildProgressModels'][0]['Value']['PartChanges']['_data']
 m0=next(d['Value']['SetMaterial'] for d in st0 if (d['Value']['SetMaterial'] or '').startswith('2a8225c1')); sup0=next(d['Value']['SetMaterial'] for d in st0 if (d['Value']['SetMaterial'] or '').startswith('4050183d'))
 st3=flatm['BuildProgressModels'][3]['Value']['PartChanges']['_data']; sup3=next(d['Value']['SetMaterial'] for d in st3 if (d['Value']['SetMaterial'] or '').startswith('0c3be477'))
-sup=[n for n in names if suffix(n)[0]=='_Support']
-stages=[(0,FRACT,[change(n,0,False) for n in names if suffix(n)[0]=='_Hide' or suffix(n)[1]=='FracturedMaterial01' and LOOK=='needle']+[change(n,0,None,m0) for n in shell]+[change(n,0,None,sup0) for n in sup])]
-for r,m in metal.items(): stages.append((r,None,[change(n,r,None,m) for n in shell]+([change(n,r,None,sup3) for n in sup] if r==0.3 else [])))
-stages.append((1,BODY,[]))
+def build_stages(names,skin,body,broken,torn):
+    """How a drive looks while it is built, from its broken model's parts. skin: materials that are bare metal first; torn: hide wounds while it is only a frame."""
+    shell=[n for n in names if suffix(n)[0]=='' and suffix(n)[1] in skin]; sup=[n for n in names if suffix(n)[0]=='_Support']
+    stages=[(0,broken,[change(n,0,False) for n in names if suffix(n)[0]=='_Hide' or suffix(n)[1]=='FracturedMaterial01' and torn]+[change(n,0,None,m0) for n in shell]+[change(n,0,None,sup0) for n in sup])]
+    for r,m in metal.items(): stages.append((r,None,[change(n,r,None,m) for n in shell]+([change(n,r,None,sup3) for n in sup] if r==0.3 else [])))
+    return [{'Key':G('stage%s'%r),'Value':{'BuildRatioLowerBound':r,'Model':m,'PartChanges':{'_data':c}}} for r,m,c in stages+[(1,body,[])]]
 write('WormholeDrive_BlockModel','Game2:Keen.Game2.Simulation.WorldObjects.CubeBlocks.Models.BlockModelComponentDefinitionObjectBuilder',
  {'Model':BODY,'Dummies':dummies,'FractureModel':FRACT,'DamagedModel':DEFORM,
-  'BuildProgressModels':[{'Key':G('stage%s'%r),'Value':{'BuildRatioLowerBound':r,'Model':m,'PartChanges':{'_data':c}}} for r,m,c in stages],
+  'BuildProgressModels':build_stages(names,SKIN,BODY,FRACT,LOOK=='needle'),
   'DamagedReplacementModels':[],'FractureReplacementModels':[]})
 write('WormholeDrive_Breakable',CB+'BreakableBlockDefinitionObjectBuilder',{'CriticalFractures':[{'Id':'Fracture_14'},{'Id':'Fracture_15'}]})
 # --- build menu + recipe + block definition
@@ -155,4 +156,4 @@ def variant(name,cost,kind,donor):
 variant('WormholeDriveSmall','Small','WormholeDrive_BlockKind',('eb548712-a5ee-4816-88fc-363be4ca2a27','467d7f80-fa63-4dfe-8c20-eabd29d0778d','4fe29788-1c11-4cf5-922e-ced377b7482d','4465b025-4193-407f-9a2e-b04f0e51271c','44b6257b-7d9f-41e4-bbfc-0257a52719ca'))
 variant('WormholeDriveStation','Station',STATION+'_BlockKind',('7e25572d-dd59-41a4-be37-39c0ff481a14','6ed8c36c-a9db-49f7-b8db-682d0b702a47','5b4610ba-e79b-45f5-bd17-f3c01ab0e76c','ab50f673-55e2-4888-afc5-84e8e8a63e22','e85957ec-ab65-47f7-8be1-990f972173f2'))
 print('blocks:',{n:G(n+'_Block') for n in ('WormholeDrive','WormholeDriveSmall','WormholeDriveStation')})
-print('drive slot',OURS); print(len(names),'mesh parts',len(shell),'shell',len(sup),'support',len(rotorParts),'rotor;',len(index),'files')
+print('drive slot',OURS); print(len(names),'mesh parts',len(rotorParts),'rotor;',len(index),'files')
