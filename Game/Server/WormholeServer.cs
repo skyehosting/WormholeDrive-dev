@@ -383,9 +383,9 @@ internal sealed class WormholeServer
         Guard("one drive", OneEach);
         Guard("shared gates", CloseUnshared);
         foreach (WormholeDriveComponent drive in _drives)
-            if (_opener.Next(drive).Kilometres is var next && (!_priced.TryGetValue(drive, out var last) || PriceMoves(drive, last.Km, next) || last.Open != drive.OpenSeconds || GateLinks.OnStation(drive) || now - last.At > PriceEvery))
+            if (_opener.Next(drive).Kilometres is var next && (!_priced.TryGetValue(drive, out var last) || PriceMoves(drive, last.Km, next) || last.Open != drive.OpenSeconds || last.Wide != drive.WormholeScale || GateLinks.OnStation(drive) || now - last.At > PriceEvery))
             {
-                _priced[drive] = (next, drive.OpenSeconds, now - PriceEvery * 0.5 * Seeds.NextDouble()); // (not all of them in the same frame)
+                _priced[drive] = (next, drive.OpenSeconds, drive.WormholeScale, now - PriceEvery * 0.5 * Seeds.NextDouble()); // (not all of them in the same frame)
                 Guard("price", () => drive.NeededKwh = Needed(drive));
             }
         // A gate whose drive was unloaded, ground down or replaced is closed; ships already inside still come out.
@@ -411,7 +411,7 @@ internal sealed class WormholeServer
     }
 
     /// <summary>When each drive's jump was last priced, and for how far. Measuring a ship goes through all that is docked to it.</summary>
-    private readonly Dictionary<WormholeDriveComponent, (double Km, float Open, double At)> _priced = new();
+    private readonly Dictionary<WormholeDriveComponent, (double Km, float Open, float Wide, double At)> _priced = new();
     /// <summary>What the wormhole each ship's drive is set to costs.</summary>
     private readonly Dictionary<WormholeDriveComponent, JumpQuote> _quotes = new();
     private const double PriceEvery = 5;
@@ -784,7 +784,7 @@ internal sealed class WormholeServer
         FlightGoal? goal = backwards || straight ? null : _opener.GoalOf(drive);
         JumpQuote quote = _opener.Quote(drive, straight: goal == null);
         double needs = quote.Heat.Degrees * quote.Heat.Load, has = _coolant.Holds(drive, Plan(drive), Rules, _now, refresh: true);
-        if (has >= needs || _warned.Confirms(drive, goal != null ? $"pick {goal.Pick}" : $"{(backwards ? "backwards" : "ahead")} {drive.JumpKm} km", _now))
+        if (has >= needs || _warned.Confirms(drive, goal != null ? $"pick {goal.Pick}" : $"{(backwards ? "backwards" : "ahead")} {drive.JumpKm} km, {drive.WormholeScale} wide", _now))
             return null;
         return $"NOT ENOUGH COOLANT: this jump takes {CoolantFor(drive, quote)}, and the ship has {Math.Floor(100 * has / needs):0}% of it. {(Rules.CriticalExplodes ? "The core will overheat and may blow up" : "The core will overheat and shut down")}{(Rules.SwitchedOffCools ? ", unless you switch the drive off after you have arrived" : "")}. Open again within {OverrideWithin:0} s to go anyway.";
     }
@@ -1424,7 +1424,7 @@ internal sealed class WormholeServer
                 text.AppendLine($"Jump {km:N0} km, about {rules.InsideSeconds(km):0} s inside.");
             if (_quotes.GetValueOrDefault(drive) is { } quote)
             {
-                text.AppendLine($"A wormhole {quote.Metres:0} m wide for this ship: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");
+                text.AppendLine($"A wormhole {quote.Metres:0} m wide, {quote.Metres / Math.Max(1, quote.ShipMetres):0.0} times the ship{(quote.Metres > rules.MaxMouthMetres - 0.5 ? " and the widest this drive opens" : "")}: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");
                 if (quote.Heat.Hot)
                     text.AppendLine($"Cooling it: {CoolantFor(drive, quote)}.{(power.Free ? "" : $" This ship has {Math.Min(999, Math.Floor(100 * _coolant.Holds(drive, Plan(drive), Rules, _now, roughly: !drive.Watched) / Math.Max(1e-6, quote.Heat.Degrees * quote.Heat.Load))):0}% of that.")}{(CoolantPlan.Chosen(Rules.Cooling) ? "" : " (This server allows nothing else.)")}");
                 if (Rules.Signatures && hole == null)
@@ -1516,7 +1516,9 @@ internal sealed class WormholeServer
         }
         if (_quotes.GetValueOrDefault(drive) is not { } quote)
             return "";
-        needs.Add(power.Free ? Need.Power(quote.TotalKwh, power.AvailableKwh, 0) : Need.Power(quote.TotalKwh, power.OwnKwh, power.BatteryKwh));
+        if (Need.Fit(quote.ShipMetres, quote.Metres, Rules.For(drive.Size)) is { } fit)
+            needs.Add(fit);
+        needs.Add(power.Free ? Need.Power(quote.TotalKwh, power.AvailableKwh, 0) : Need.Power(quote.TotalKwh, power.OwnKwh, power.BatteryKwh, power.StoreKwh));
         if (quote.Heat.Hot)
             needs.AddRange(Need.Coolant(plan, Amounts(quote.Heat.Degrees * quote.Heat.Load), aboard, "to cool it fully"));
         return $"Needed for this jump ({quote.Kilometres:N0} km, {quote.Metres:0} m wide, {quote.OpenSeconds:0} s open)";

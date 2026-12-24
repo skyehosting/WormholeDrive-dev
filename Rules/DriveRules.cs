@@ -8,8 +8,8 @@ public record DriveRules
     public double MaxKm { get; init; }
     /// <summary>How long its trips take for every 1,000 km, before <see cref="WormholeConfig.TravelTime"/>.</summary>
     public double SecondsPer1000Km { get; init; }
-    /// <summary>The widest ship it can open a wormhole for, as seen from the front, docked craft included.</summary>
-    public double MaxShipMetres { get; init; }
+    /// <summary>The widest wormhole it can open. Its store holds what that takes over its longest jump (<see cref="PowerPrice.Store"/>).</summary>
+    public double MaxWormholeMetres { get; init; }
     public double ChargeMW { get; init; }
     public double CapacitorMWh { get; init; }
     /// <summary>What a wormhole costs it (<see cref="PowerPrice"/>), and how hot it gets, against the prices the rules have for all.</summary>
@@ -21,7 +21,7 @@ public record DriveRules
     /// <summary>The rules of a world as they are for this drive.</summary>
     public WormholeConfig In(WormholeConfig world) => world with
     {
-        Drive = this, ShipMinKm = Math.Min(world.ShipMinKm, MaxKm), MaxMouthMetres = Math.Max(world.MinMouthMetres, Math.Min(world.MaxMouthMetres, MaxShipMetres * world.MouthScale)),
+        Drive = this, ShipMinKm = Math.Min(world.ShipMinKm, MaxKm), MaxMouthMetres = Math.Max(world.MinMouthMetres, Math.Min(world.MaxMouthMetres, MaxWormholeMetres)),
         HeatBase = world.HeatBase * HeatFactor, HeatPer1000Km = world.HeatPer1000Km * HeatFactor, HoldHeatPerMW = world.HoldHeatPerMW * HeatFactor,
     };
 
@@ -32,7 +32,7 @@ public record DriveRules
         return this with
         {
             MaxKm = Within(MaxKm, 1, 100_000, made.MaxKm), SecondsPer1000Km = Within(SecondsPer1000Km, 0.1, 3600, made.SecondsPer1000Km),
-            MaxShipMetres = Within(MaxShipMetres, 2, 5000, made.MaxShipMetres),
+            MaxWormholeMetres = Within(MaxWormholeMetres, 5, 5000, made.MaxWormholeMetres),
             ChargeMW = Within(ChargeMW, 0.1, 10_000, made.ChargeMW), CapacitorMWh = Within(CapacitorMWh, 0, 10_000, made.CapacitorMWh),
             PowerFactor = Within(PowerFactor, 0, 100, made.PowerFactor), HeatFactor = Within(HeatFactor, 0, 100, made.HeatFactor),
             CoolingPerSecond = Within(CoolingPerSecond, 0.01, 1e5, made.CoolingPerSecond),

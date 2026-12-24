@@ -82,8 +82,8 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         ShipProfile ship = group.Measure(forward);
         double width = Math.Max(ship.Width, 2);
         if (!rules.LetsThrough(ship.Width))
-            return Fail($"The ship is too large for this drive: it needs a wormhole {width * rules.MouthScale:0} m wide, and {rules.MaxMouthMetres:0} m is the most it can open.", out why);
-        double radius = MouthRadius(ship, rules);
+            return Fail(TooLarge(width, rules), out why);
+        double radius = rules.MouthFor(ship.Width, drive.WormholeScale) / 2;
         FlightGoal? goal = backwards || straight ? null : GoalOf(drive);
         double km = (goal == null ? NextJump.Ahead(drive.JumpKm, rules) : Next(drive)).Kilometres;
 
@@ -98,9 +98,9 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
 
         if (!Apart.Clear(path.Entrance, radius, Standing()))
             return Fail("Another wormhole stands too near. Move on a little or wait until it has closed.", out why);
-        JumpQuote quote = JumpQuote.For(rules, km, radius * 2, drive.OpenSeconds);
+        JumpQuote quote = JumpQuote.For(rules, km, radius * 2, drive.OpenSeconds, ship.Width);
         if (power.AvailableKwh < quote.TotalKwh)
-            return Fail($"Not enough charge: needs {Energy(quote.TotalKwh)}, has {Energy(power.AvailableKwh)}.", out why);
+            return Fail(NotCharged(quote, power), out why);
 
         if (lastly() is { } wait)
             return Fail(wait, out why);
@@ -132,9 +132,9 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             return Fail($"{goal.Name} is too near for a jump: {RoughKm.Text(next.Whole)}. Fly there.", out why);
         if (!Apart.Clear(entrance, radius, Standing()))
             return Fail("Another wormhole stands too near. Move on a little or wait until it has closed.", out why);
-        JumpQuote quote = JumpQuote.For(rules, next.Kilometres, radius * 2, drive.OpenSeconds);
+        JumpQuote quote = JumpQuote.For(rules, next.Kilometres, radius * 2, drive.OpenSeconds, ship.Width);
         if (power.AvailableKwh < quote.TotalKwh)
-            return Fail($"Not enough charge: needs {Energy(quote.TotalKwh)}, has {Energy(power.AvailableKwh)}.", out why);
+            return Fail(NotCharged(quote, power), out why);
         if (lastly() is { } wait)
             return Fail(wait, out why);
 
@@ -179,7 +179,13 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     /// <summary>How far each drive has to its place, as it was worked out a moment ago.</summary>
     private readonly Dictionary<WormholeDriveComponent, (FlightGoal Goal, Vector3D From, double Km, double At)> _ways = new();
 
-    private static double MouthRadius(ShipProfile ship, WormholeConfig rules) => Math.Max(rules.MinMouthMetres, Math.Max(ship.Width, 2) * rules.MouthScale) / 2;
+    /// <summary>What a pilot is told whose ship doesn't go through the widest wormhole of its drive.</summary>
+    internal static string TooLarge(double shipMetres, WormholeConfig rules) =>
+        $"The ship is too large for this drive: {shipMetres:0} m wide takes a wormhole of {Math.Ceiling(shipMetres * rules.TightestScale):0} m at least, and {rules.MaxMouthMetres:0} m is the most it can open.";
+
+    private static string NotCharged(JumpQuote quote, DrivePower power) => quote.TotalKwh > power.StoreKwh + power.BatteryKwh
+        ? $"This jump takes {Energy(quote.TotalKwh)}. {Need.TooMuch(power.StoreKwh)}."
+        : $"Not enough charge: needs {Energy(quote.TotalKwh)}, has {Energy(power.AvailableKwh)}.";
 
     /// <summary>What the jump a ship's drive is set to costs now.</summary>
     /// <param name="straight">What one straight ahead costs, whatever place is picked.</param>
@@ -188,7 +194,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         WormholeConfig rules = config().For(drive.Size);
         // (The ship and what is joined to it: looking for whoever floats about aboard means going through every grid in the world.)
         ShipProfile ship = Travellers.Joined(session, drive.Grid.Entity).Measure(Heading(drive));
-        return JumpQuote.For(rules, (straight ? NextJump.Ahead(drive.JumpKm, rules) : Next(drive)).Kilometres, Math.Min(rules.MaxMouthMetres, 2 * MouthRadius(ship, rules)), drive.OpenSeconds);
+        return JumpQuote.For(rules, (straight ? NextJump.Ahead(drive.JumpKm, rules) : Next(drive)).Kilometres, rules.MouthFor(ship.Width, drive.WormholeScale), drive.OpenSeconds, ship.Width);
     }
 
     /// <summary>Plans whose far end is ready. Each is opened by the caller, or dropped if the ship can't pay any more.</summary>
@@ -282,7 +288,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             _ways.Remove(plot.Drive);
             // (By the place it was opened for: someone may have picked another, or pulled the slider, while the exit was looked for.)
             NextJump next = Next(plot.Drive, goal);
-            return new Opening(plot, way, ahead, exit.Axis, JumpQuote.For(rules, next.Kilometres, plot.Radius * 2, plot.Drive.OpenSeconds));
+            return new Opening(plot, way, ahead, exit.Axis, JumpQuote.For(rules, next.Kilometres, plot.Radius * 2, plot.Drive.OpenSeconds, plot.Quote.ShipMetres));
         }
     }
 
@@ -300,7 +306,8 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             why = "Undock from the station first.";
         else if (planets.All(now).FirstOrDefault(p => (ship.Centre - p.Centre).Length() < p.GravityRadius) is { Name: not null } planet)
             why = $"Can't open a wormhole inside {planet.Name}'s gravity.";
-        else if (Math.Max(Travellers.Joined(session, plot.Drive.Grid.Entity).Measure(plot.Forward).Width, 2) * config().MouthScale > 2 * plot.Radius * 1.02)
+        else if (Travellers.Joined(session, plot.Drive.Grid.Entity).Measure(plot.Forward).Width is var width && config().For(plot.Drive.Size) is var rules
+            && (!rules.LetsThrough(width) || rules.MouthFor(width) > 2 * plot.Radius * 1.02))
             why = "The ship has grown while the wormhole was being plotted. Open again."; // (something docked to it, or was built on)
         return why.Length == 0;
     }

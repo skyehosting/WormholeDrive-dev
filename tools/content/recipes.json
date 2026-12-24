@@ -118,19 +118,19 @@
   "PrototechPerformance": {
     "tenths": 3.0,
     "critical": {
-      "Ultra-Resistant Plate": 12,
-      "Gravity Core": 28,
-      "Mainframe": 16,
-      "Ion Accelerator": 12,
-      "Advanced Compressor": 6,
-      "Laser": 14,
-      "Superconductor": 8,
-      "Enriched Uranium": 20,
-      "Reactor Core": 8
+      "Ultra-Resistant Plate": 8,
+      "Gravity Core": 13,
+      "Mainframe": 9,
+      "Ion Accelerator": 6,
+      "Advanced Compressor": 3,
+      "Laser": 8,
+      "Superconductor": 4,
+      "Enriched Uranium": 11,
+      "Reactor Core": 4
     },
     "optional": {
-      "Ultra-Resistant Plate": 6,
-      "Superconductor": 42
+      "Ultra-Resistant Plate": 4,
+      "Superconductor": 24
     }
   },
   "PrototechIndustrial": {

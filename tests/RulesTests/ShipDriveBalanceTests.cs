@@ -25,6 +25,7 @@ public class ShipDriveBalanceTests
         foreach (DriveSize[] line in new[] { Classes, Prototechs })
         {
             Climbs(line.Select(d => Of(d).MaxKm), "reach");
+            Climbs(line.Select(d => Of(d).MaxWormholeMetres), "size");
             Climbs(line.Select(d => Rules.For(d).TripSeconds(1000)), "trip");
             Climbs(line.Select(d => Of(d).CapacitorMWh / Of(d).ChargeMW), "time to charge");
             Climbs(line.Select(d => 1 / Of(d).CoolingPerSecond), "time to cool");
@@ -38,10 +39,11 @@ public class ShipDriveBalanceTests
         foreach ((DriveSize plain, DriveSize proto) in Classes.Zip(Prototechs))
         {
             (DriveRules a, DriveRules b) = (Of(plain), Of(proto));
-            Assert.All(new[] { b.MaxKm / a.MaxKm, b.ChargeMW / a.ChargeMW, b.CapacitorMWh / a.CapacitorMWh, b.CoolingPerSecond / a.CoolingPerSecond }, better => Assert.Equal(1.5, better, 9));
+            Assert.All(new[] { b.MaxKm / a.MaxKm, b.ChargeMW / a.ChargeMW, b.MaxWormholeMetres / a.MaxWormholeMetres, b.CoolingPerSecond / a.CoolingPerSecond }, better => Assert.Equal(1.5, better, 9));
             Assert.Equal(0.9, b.PowerFactor / a.PowerFactor, 9);
             Assert.InRange(b.SecondsPer1000Km / a.SecondsPer1000Km, 0.8, 0.86);
-            Assert.Equal((a.HeatFactor, a.MaxShipMetres), (b.HeatFactor, b.MaxShipMetres)); // (as hot for every kilometre, and for the same ships)
+            Assert.True(b.CapacitorMWh >= 1.5 * a.CapacitorMWh - 1e-9);
+            Assert.Equal(a.HeatFactor, b.HeatFactor); // (as hot for every kilometre)
         }
     }
 
@@ -66,16 +68,22 @@ public class ShipDriveBalanceTests
         Assert.True(hottest < 0.95 * rules.CriticalHeat, $"{hottest:0} degrees");
     }
 
-    /// <summary>A usual ship's longest jump is paid from the drive's own store. (That grows for a wider one.)</summary>
-    [Theory]
-    [InlineData(DriveSize.Performance, 40), InlineData(DriveSize.Industrial, 60), InlineData(DriveSize.Military, 100)]
-    [InlineData(DriveSize.PrototechPerformance, 40), InlineData(DriveSize.PrototechIndustrial, 60), InlineData(DriveSize.PrototechMilitary, 100)]
-    public void A_full_drive_makes_its_longest_jump(DriveSize size, double shipMetres)
+    /// <summary>What a drive stores and how wide it opens belong together: a full one makes its widest wormhole over its longest jump, and holds little more than that.</summary>
+    [Theory, MemberData(nameof(Six))]
+    public void A_full_drive_makes_its_widest_wormhole_over_its_longest_jump(DriveSize size)
     {
         WormholeConfig rules = Rules.For(size);
-        double needs = JumpQuote.For(rules, rules.Drive.MaxKm, shipMetres * rules.MouthScale, 0).TotalKwh;
-        Assert.True(needs <= 1000 * rules.Drive.CapacitorMWh, $"{needs:0} kWh");
+        double needs = JumpQuote.For(rules, rules.Drive.MaxKm, rules.MaxMouthMetres, 0).TotalKwh;
+        Assert.Equal((rules.Drive.MaxWormholeMetres, 1000 * rules.Drive.CapacitorMWh), (rules.MaxMouthMetres, new PowerPrice(rules).Store()));
+        Assert.InRange(1000 * rules.Drive.CapacitorMWh, 1.02 * needs, 1.5 * needs);
     }
+
+    /// <summary>The ship each is made for can have its wormhole as wide as the slider goes.</summary>
+    [Theory]
+    [InlineData(DriveSize.Performance, 20), InlineData(DriveSize.Industrial, 50), InlineData(DriveSize.Military, 120)]
+    [InlineData(DriveSize.PrototechPerformance, 30), InlineData(DriveSize.PrototechIndustrial, 75), InlineData(DriveSize.PrototechMilitary, 180)]
+    public void A_drive_opens_five_times_as_wide_as_the_ship_it_is_made_for(DriveSize size, double shipMetres) =>
+        Assert.Equal(5 * shipMetres, Rules.For(size).MouthFor(shipMetres, 5), 9);
 
     /// <summary>The numbers the balance was settled by, for a few ships.</summary>
     [Theory]
@@ -131,7 +139,7 @@ public class ShipDriveBalanceTests
     {
         foreach (DriveSize[] line in new[] { Classes, Prototechs })
         {
-            var jumps = line.Where(d => Of(d).MaxKm >= km && Of(d).MaxShipMetres >= shipMetres).Select(d => Jump(d, km, shipMetres)).ToList();
+            var jumps = line.Where(d => Of(d).MaxKm >= km && Rules.For(d).LetsThrough(shipMetres)).Select(d => Jump(d, km, shipMetres)).ToList();
             Assert.True(jumps.Count >= 2);
             foreach ((var light, var heavy) in jumps.Zip(jumps.Skip(1)))
             {
@@ -140,7 +148,7 @@ public class ShipDriveBalanceTests
                     Assert.True(light.Inside < heavy.Inside && light.Charge < heavy.Charge && light.Cool < heavy.Cool, $"{light} against {heavy}");
             }
         }
-        foreach ((DriveSize plain, DriveSize proto) in Classes.Zip(Prototechs).Where(p => Of(p.First).MaxKm >= km && Of(p.First).MaxShipMetres >= shipMetres))
+        foreach ((DriveSize plain, DriveSize proto) in Classes.Zip(Prototechs).Where(p => Of(p.First).MaxKm >= km && Rules.For(p.First).LetsThrough(shipMetres)))
         {
             (var its, var twins) = (Jump(proto, km, shipMetres), Jump(plain, km, shipMetres));
             Assert.True(its.Charge < twins.Charge && its.Cool < twins.Cool, $"{its} against {twins}");

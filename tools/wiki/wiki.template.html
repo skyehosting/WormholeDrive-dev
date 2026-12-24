@@ -274,7 +274,7 @@
     <p>The middle of the panel is where you set things; the right side only tells you how the drive is doing. The settings are in groups: <strong>Known Signatures</strong> (where to go), <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong>, <strong>Alarm</strong> and <strong>Visuals</strong> (your screen only). Click a group's title to fold it.</p>
     <h3>On a ship</h3>
     <div class="beside">
-    <figure><img src="wiki/panel-ship.jpg" width="887" height="1258" alt="The panel of a ship drive with Known Signatures, Wormhole, Cooling and Alarm" loading="lazy"><figcaption>A ship drive set to fly to a station.</figcaption></figure>
+    <figure><img src="wiki/panel-ship.jpg" width="887" height="1314" alt="The panel of a ship drive with Known Signatures, Wormhole, Cooling and Alarm" loading="lazy"><figcaption>A ship drive set to fly to a station.</figcaption></figure>
     <div><table class="pair">
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
       <tr><td>Known Signatures</td><td>The field says where the wormhole leads; click it to open the list. <strong>Blind</strong>, at the top of the list, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
@@ -282,6 +282,7 @@
       <tr><td>Shut down tunnel</td><td>Shuts it. Everybody inside <a href="#off">comes out where they are</a>.</td></tr>
       <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
       <tr><td>Stays open</td><td>How long it stays open, in seconds. Longer costs more power and coolant.</td></tr>
+      <tr><td>Wormhole size</td><td>How many times as wide as your ship the wormhole is, from {{MouthScale}} to {{MaxMouthScale}}, as far as the drive can. Wider lets others fly through with you, but costs more power and coolant.</td></tr>
       <tr><td>Close after one ship</td><td>It starts to close when a ship is through. Unused power comes back.</td></tr>
       <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
       <tr><td>Cool with</td><td>Ice or hydrogen. A new drive picks what it finds first, ice before hydrogen.</td></tr>
@@ -323,7 +324,7 @@
     <figure><a href="wiki/sizes.jpg" title="Open the picture in full size"><picture><source media="(max-width:640px)" srcset="wiki/sizes-phone.jpg" width="1188" height="1388"><img src="wiki/sizes.jpg" width="2400" height="1129" alt="Front and side of all six drives on a grid of one metre, with their sizes" loading="lazy"></picture></a><figcaption>All six to scale. One square is 1 m.</figcaption></figure>
     {{drive-data}}
     <h3>Prototech</h3>
-    <p>Each class has a Prototech drive, a smaller block, white until you paint it. It reaches half as far again as the drive of its class and is a little quicker. It charges and cools one and a half times as fast, so a jump over its whole reach takes about the same wait. Even the smallest costs more to build than a Military.</p>
+    <p>Each class has a Prototech drive, a smaller block, white until you paint it. It reaches half as far again as the drive of its class and is a little quicker. It charges and cools one and a half times as fast, so the same ship waits about as long for a jump over its whole reach. It also opens wormholes half as wide again. It costs four to five times as much to build.</p>
     {{prototech-data}}
     <h3>Painting them</h3>
     <figure><a href="wiki/paint.jpg" title="Open the picture in full size"><img src="wiki/paint.jpg" width="1800" height="1409" alt="The six drives as they come and in white, black, red and blue" loading="lazy"></a><figcaption>Each drive as it comes, then painted white, black, red and blue. The small picture shows it from far away.</figcaption></figure>
@@ -350,6 +351,9 @@
     <h3>Which generator</h3>
     {{drive-longest}}
     <p>Coolant: ice in tonnes, or below it the litres of hydrogen you can use instead. The charging time is with all the power the drive can take. For comparison: the game's 2.5 m reactor makes 20 MW and the 7.5 m one 160 MW. With less it only takes longer. A wider ship can jump as far, but it pays more and charges longer.</p>
+    <h3>How wide each opens</h3>
+    <p>Every drive has a widest wormhole, and a store that fits it: a full drive has the power to open its widest wormhole over its longest jump, for as long as wormholes usually stay open. A small ship can have its wormhole up to {{MaxMouthScale}} times as wide as itself. A large one gets the widest the drive can open, as long as that is at least one and a half times as wide as the ship. The panel says "a tight fit" then: keep to the middle. It costs as much power as a wormhole of the usual width would, so a very large ship may have to jump less far, or add batteries. If even that is too narrow, the drive does not open, and the panel says why. Build the next class then, or a Prototech.</p>
+    <p>If a jump costs more than the drive can store, for example because it stays open for two minutes, the panel says so. Jump less far, or open it less wide or less long.</p>
     <p>For a way longer than one jump, the wait between the jumps counts more than the trips. To a place at the end of a Military's reach a Military is there first, as it needs only one. Over far longer ways the three classes take about as long, and their Prototech drives little more than half of that.</p>
     <h3>The two older ones</h3>
     <p>The Wormhole Jump Drive (7.5 m) and its small version (2.5 m) are no longer in the G menu. The Military and the Performance have taken their places. Ships that have an old one keep it: it works by the same rules as the drive that took its place. A blueprint with one can still be built.</p>
@@ -359,7 +363,7 @@
     <h2>Power</h2>
     <p class="short">Give your ship more power than it uses. The drive takes the rest and fills up by itself.</p>
     <p>The price depends on three things: <strong>how far</strong> you go, <strong>how wide</strong> the wormhole must be for your ship, and <strong>how long</strong> it stays open. Weight does not matter.</p>
-    <p>The wormhole is {{MouthScale}} times as wide as your ship. A ship 24 m wide needs a 60 m wormhole.</p>
+    <p>The wormhole is {{MouthScale}} times as wide as your ship, or up to {{MaxMouthScale}} times if you set it wider. A ship 24 m wide gets a 60 m wormhole. Twice as wide costs about 1.7 times the power.</p>
     {{ship-power}}
     {{ship-hold}}
     <p>That is what a Military pays (3,000 km is for its Prototech alone). The others pay less for the same: {{power-shares}} of it.</p>

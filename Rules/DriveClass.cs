@@ -27,5 +27,5 @@ public static class DriveClass
     /// <summary>One line for its panel, with the limits as this world has them.</summary>
     /// <param name="rules">Those for a drive of this size.</param>
     public static string Line(DriveSize size, WormholeConfig rules) =>
-        $"{Name(size)} class: {GoodAt(size)}. Up to {rules.Drive.MaxKm:N0} km, for ships up to {rules.MaxMouthMetres / rules.MouthScale:0} m wide.";
+        $"{Name(size)} class: {GoodAt(size)}. Up to {rules.Drive.MaxKm:N0} km, wormholes up to {rules.MaxMouthMetres:0} m wide, ships up to {Math.Floor(rules.WidestShip):0} m.";
 }

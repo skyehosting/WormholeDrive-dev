@@ -43,8 +43,8 @@ public sealed record Recipes
     public DriveRecipe Military { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 12, ["Gravity Core"] = 12, ["Mainframe"] = 9, ["Ion Accelerator"] = 6, ["Advanced Compressor"] = 5, ["Laser"] = 8, ["Superconductor"] = 30, ["Titanium Blades"] = 8, ["Radiation Shielding"] = 12, ["Enriched Uranium"] = 12, ["Reactor Core"] = 2 },
         Finishing = new() { ["Ultra-Resistant Plate"] = 48 } };
 
-    public DriveRecipe PrototechPerformance { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 12, ["Gravity Core"] = 28, ["Mainframe"] = 16, ["Ion Accelerator"] = 12, ["Advanced Compressor"] = 6, ["Laser"] = 14, ["Superconductor"] = 8, ["Enriched Uranium"] = 20, ["Reactor Core"] = 8 },
-        Finishing = new() { ["Ultra-Resistant Plate"] = 6, ["Superconductor"] = 42 } };
+    public DriveRecipe PrototechPerformance { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 8, ["Gravity Core"] = 13, ["Mainframe"] = 9, ["Ion Accelerator"] = 6, ["Advanced Compressor"] = 3, ["Laser"] = 8, ["Superconductor"] = 4, ["Enriched Uranium"] = 11, ["Reactor Core"] = 4 },
+        Finishing = new() { ["Ultra-Resistant Plate"] = 4, ["Superconductor"] = 24 } };
 
     public DriveRecipe PrototechIndustrial { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 24, ["Gravity Core"] = 32, ["Mainframe"] = 26, ["Ion Accelerator"] = 24, ["Advanced Compressor"] = 12, ["Laser"] = 24, ["Superconductor"] = 15, ["Titanium Blades"] = 6, ["Radiation Shielding"] = 10, ["Enriched Uranium"] = 36, ["Reactor Core"] = 16 },
         Finishing = new() { ["Ultra-Resistant Plate"] = 12, ["Superconductor"] = 75 } };

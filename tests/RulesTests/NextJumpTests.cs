@@ -82,7 +82,7 @@ public class NextJumpTests
         {
             JumpQuote quote = JumpQuote.For(Large, next.Kilometres, 125, 20);
             Assert.Equal(next.Kilometres, quote.Kilometres);
-            Assert.True(new PowerPrice(Large).Capacity(quote.TotalKwh) >= quote.TotalKwh);
+            Assert.True(new PowerPrice(Large).Store() >= quote.TotalKwh);
             Assert.Equal(new CoreHeat(Large).ToOpen(next.Kilometres) + new CoreHeat(Large).Holding(next.Kilometres) * 20, quote.Heat.Degrees, 9);
         }
     }

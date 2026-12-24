@@ -52,4 +52,6 @@ public partial class WormholeDriveObjectBuilder
     public bool NoLightFlicker;
     /// <summary>Which alarm it sounds (Rules/AlarmSounds.cs).</summary>
     public string Alarm = "";
+    /// <summary>How many times as wide as the ship its wormholes are; 0: as the server's rules have it.</summary>
+    public float WormholeScale;
 }

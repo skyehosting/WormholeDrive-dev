@@ -90,7 +90,7 @@ internal sealed class WikiPage(string version)
     private string Reach(ShipDrive drive)
     {
         WormholeConfig own = _rules.For(drive.Size);
-        return $"{own.Drive.MaxKm:N0} km, for ships up to {own.MaxMouthMetres / own.MouthScale:0} m wide";
+        return $"{own.Drive.MaxKm:N0} km, with a wormhole up to {own.MaxMouthMetres:0} m wide";
     }
 
     private string DriveData(string caption, ShipDrive[] drives)
@@ -104,11 +104,12 @@ internal sealed class WikiPage(string version)
         Row("Made by", d => d.Maker);
         Row("Wide, high, long", d => d.Metres + " m");
         Rules("Longest jump", own => $"{own.Drive.MaxKm:N0} km");
-        Rules("Widest ship", own => $"{own.MaxMouthMetres / own.MouthScale:0} m");
+        Rules("Widest wormhole", own => $"{own.MaxMouthMetres:0} m");
+        Rules("Ships up to", own => $"{Math.Floor(own.WidestShip):0} m wide");
         Rules("Time in the tunnel, for 1,000 km", own => $"{own.TripSeconds(1000):0} s");
         Rules("Charges with", own => $"{own.Drive.ChargeMW:0.#} MW");
-        Rules("Stores", own => $"{own.Drive.CapacitorMWh:0.##} MWh");
-        Rules("From empty to full", own => $"{60 * own.Drive.CapacitorMWh / own.Drive.ChargeMW:0} min");
+        Rules("Stores", own => $"{new PowerPrice(own).Store() / 1000:0.##} MWh");
+        Rules("From empty to full", own => $"{60 * new PowerPrice(own).Store() / 1000 / own.Drive.ChargeMW:0} min");
         Rules("Cools", own => $"{own.Drive.CoolingPerSecond:0.#} degrees a second");
         Row("Conveyor ports", d => d.Ports);
         Row("Parts", d => _rules.Recipes.For(d.Size) is var parts ? $"{parts.Needed.Values.Sum()} + {parts.Finishing.Values.Sum()}" : "");

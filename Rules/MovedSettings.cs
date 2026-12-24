@@ -13,8 +13,8 @@ public static class MovedSettings
 {
     /// <param name="AsItCame">What it was by default in any version there has been: a file that says so was never touched.</param>
     /// <param name="Now">Where it stands now: "Setting" or "Section.Setting".</param>
-    /// <param name="Turned">What becomes of the number on its way there; null: nothing.</param>
-    private sealed record Move(string Was, double[] AsItCame, string Now, Func<double, double>? Turned = null);
+    /// <param name="Turned">What becomes of the number on its way there, with the file's own <see cref="WormholeConfig.MouthScale"/>; null: nothing.</param>
+    private sealed record Move(string Was, double[] AsItCame, string Now, Func<double, double, double>? Turned = null);
 
     /// <summary>A server that had set its own travel time keeps it for its gates and for an Industrial drive, and the others lie round that as they were made to.</summary>
     private static readonly double Usual = new IndustrialRules().SecondsPer1000Km;
@@ -25,7 +25,7 @@ public static class MovedSettings
         new("ChargeMW", [20], "MilitaryDrive.ChargeMW"),
         new("CapacitorMWh", [4], "MilitaryDrive.CapacitorMWh"),
         new("SmallMaxKm", [500], "PerformanceDrive.MaxKm"),
-        new("SmallMaxShipMetres", [40], "PerformanceDrive.MaxShipMetres"),
+        new("SmallMaxShipMetres", [40], "PerformanceDrive.MaxWormholeMetres", (ship, scale) => Math.Round(ship * scale, 2)),
         new("SmallChargeMW", [5], "PerformanceDrive.ChargeMW"),
         new("SmallCapacitorMWh", [0.75], "PerformanceDrive.CapacitorMWh"),
         new("SmallPowerFactor", [0.6], "PerformanceDrive.PowerFactor"),
@@ -34,8 +34,8 @@ public static class MovedSettings
         new("CoolingPerSecond", [10], "MilitaryDrive.CoolingPerSecond"),
         new("CoolingPerSecond", [10], "PerformanceDrive.CoolingPerSecond"),
         new("CoolingPerSecond", [10], "StationCoolingPerSecond"),
-        new("SecondsPer1000Km", [10], "TravelTime", seconds => Math.Round(Math.Clamp(seconds, 0.1, 3600) / Usual, 6)),
-        new("SecondsPer1000Km", [10], "GateSecondsPer1000Km", _ => Usual),
+        new("SecondsPer1000Km", [10], "TravelTime", (seconds, _) => Math.Round(Math.Clamp(seconds, 0.1, 3600) / Usual, 6)),
+        new("SecondsPer1000Km", [10], "GateSecondsPer1000Km", (_, _) => Usual),
     ];
 
     /// <summary>The first file that has a section for each drive.</summary>
@@ -67,7 +67,7 @@ public static class MovedSettings
             {
                 List<(string Now, string Text)> put = [];
                 foreach (Move move in old)
-                    if (Put(file, made, move.Now, move.Turned?.Invoke(value) ?? value) is { } written)
+                    if (Put(file, made, move.Now, move.Turned?.Invoke(value, Scale(file)) ?? value) is { } written)
                         put.Add((move.Now, written));
                 if (old.Key == "SecondsPer1000Km")
                     travel.AddRange(Travel(value, file, put.Select(p => p.Now).ToList()));
@@ -79,9 +79,9 @@ public static class MovedSettings
                 said.Add($"{old.Key} was no number and is left out");
             file.Remove(old.Key);
         }
-        if (wide is { } metres && Put(file, made, "MilitaryDrive.MaxShipMetres", metres) is { } most)
+        if (wide is { } metres && Put(file, made, "MilitaryDrive.MaxWormholeMetres", metres) is { } most)
         {
-            said.Add($"MilitaryDrive.MaxShipMetres is {most} now, as MaxMouthMetres and MouthScale let ships that wide through before");
+            said.Add($"MilitaryDrive.MaxWormholeMetres is {most} now, as MaxMouthMetres let the large drive open one that wide before");
             drives = true;
         }
         if (!gone && said.Count == 0)
@@ -118,15 +118,17 @@ public static class MovedSettings
             yield return $"GateSecondsPer1000Km is {Text(Usual)} now, before TravelTime.";
     }
 
-    /// <summary>The widest ship the large drive took, where a server had allowed more than the Military comes with: how wide an opening may be was all that
-    /// counted then. Null: no more than that.</summary>
+    /// <summary>The widest wormhole the large drive opened, where a server let wider ships through than the mod did as it came (400 m): how wide an opening may
+    /// be was all that counted then. Null: no wider than that.</summary>
     private static double? Wider(JsonObject file)
     {
         var made = new WormholeConfig();
         double Is(string name, double low, double high, double otherwise) => Math.Clamp(Number(file[name]) is { } set && double.IsFinite(set) ? set : otherwise, low, high);
-        double metres = Is(nameof(WormholeConfig.MaxMouthMetres), 5, 5000, made.MaxMouthMetres) / Is(nameof(WormholeConfig.MouthScale), 1.1, 10, made.MouthScale);
-        return metres > made.MilitaryDrive.MaxShipMetres + 0.01 ? Math.Round(metres, 2) : null;
+        double metres = Is(nameof(WormholeConfig.MaxMouthMetres), 5, 5000, made.MaxMouthMetres);
+        return metres / Scale(file) > 400.01 ? Math.Round(metres, 2) : null;
     }
+
+    private static double Scale(JsonObject file) => Math.Clamp(Number(file[nameof(WormholeConfig.MouthScale)]) is { } set && double.IsFinite(set) ? set : new WormholeConfig().MouthScale, 1.1, 10);
 
     /// <summary>The file by its names, however they are written; one written twice counts as it stands last, as everywhere. Null if it can't be read.</summary>
     private static JsonObject? Read(string json)

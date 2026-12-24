@@ -107,7 +107,7 @@ public class DriveSizeTests
         Assert.Equal((500, 12, 100), (small.Drive.MaxKm, small.Drive.ChargeMW, small.MaxMouthMetres));
         Assert.True(new PowerPrice(small).ToOpen(500, 50) < new PowerPrice(rules.For(DriveSize.Large)).ToOpen(500, 50));
         Assert.Equal(new PowerPrice(rules).ToOpenGate(500, 50), new PowerPrice(small).ToOpenGate(500, 50)); // (a gate costs what it costs)
-        Assert.True(new PowerPrice(small).Capacity(new PowerPrice(small).ToOpen(500, 100)) >= new PowerPrice(small).ToOpen(500, 100));
+        Assert.True(new PowerPrice(small).Store() >= new PowerPrice(small).ToOpen(500, 100));
         Assert.Equal(440, new CoreHeat(small).ToOpen(500), 6);
         Assert.Equal((80, 12), rules.For(DriveSize.Station) is var station ? (station.Drive.ChargeMW, station.Drive.CapacitorMWh) : default);
     }

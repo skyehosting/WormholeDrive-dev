@@ -17,12 +17,12 @@ SE2 Online.
 
 | Block | Size | Reach |
 |---|---|---|
-| **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | up to 500 km, ships up to 40 m wide |
-| **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | up to 1,250 km, ships up to 100 m wide |
-| **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | up to 2,000 km, ships up to 400 m wide |
-| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | up to 750 km, ships up to 40 m wide |
-| **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | up to 1,875 km, ships up to 100 m wide |
-| **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | up to 3,000 km, ships up to 400 m wide |
+| **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | up to 500 km, wormholes up to 100 m wide |
+| **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | up to 1,250 km, wormholes up to 250 m wide |
+| **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | up to 2,000 km, wormholes up to 600 m wide |
+| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | up to 750 km, wormholes up to 150 m wide |
+| **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | up to 1,875 km, wormholes up to 375 m wide |
+| **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | up to 3,000 km, wormholes up to 900 m wide |
 | **Wormhole Station Drive** | 5 m | station-to-station, up to 4,000 km |
 
 ### The ship drives
@@ -30,19 +30,21 @@ SE2 Online.
 Only one works on a ship at a time. Their conveyor ports are the game's own, and take the ice a drive is cooled with.
 
 Three classes, each for a kind of ship: quick and short, far and slow, and one between the two. Each has a Prototech drive, a smaller
-block, white until you paint it, that does the same half as far again, charges and cools one and a half times as fast, and costs far more to build.
+block, white until you paint it, that does the same half as far again and opens half as wide again, charges and cools one and a half times as fast, and costs far more to build.
 Each comes in its own colour. Paint takes to its big outer plates only: labels, lights, edges and the machine inside stay as they are.
 
 | | Made for | 1,000 km take | Charges with | Stores | Cools, a second | Ports | Parts |
 |---|---|---|---|---|---|---|---|
 | **Performance** (Vesper Driveworks) | fighters, scouts | 24 s | 12 MW | 0.8 MWh | 14° | one small, back | 14 + 6 |
-| **Industrial** (Karrow Heavy Works) | haulers, miners | 35 s | 20 MW | 3.6 MWh | 10° | one large, back | 44 + 18 |
-| **Military** (Halberd Ordnance) | warships | 48 s | 24 MW | 12 MWh | 8° | two large, back and right | 116 + 48 |
-| **Prototech Performance** | fighters, scouts | 20 s | 18 MW | 1.2 MWh | 21° | one small, back | 124 + 48 |
-| **Prototech Industrial** | haulers, miners | 30 s | 30 MW | 5.4 MWh | 15° | one large, back | 225 + 87 |
-| **Prototech Military** | warships | 40 s | 36 MW | 18 MWh | 12° | one large, back | 422 + 175 |
+| **Industrial** (Karrow Heavy Works) | haulers, miners | 35 s | 20 MW | 5.4 MWh | 10° | one large, back | 44 + 18 |
+| **Military** (Halberd Ordnance) | warships | 48 s | 24 MW | 22 MWh | 8° | two large, back and right | 116 + 48 |
+| **Prototech Performance** | fighters, scouts | 20 s | 18 MW | 1.2 MWh | 21° | one small, back | 66 + 28 |
+| **Prototech Industrial** | haulers, miners | 30 s | 30 MW | 10 MWh | 15° | one large, back | 225 + 87 |
+| **Prototech Military** | warships | 40 s | 36 MW | 42 MWh | 12° | one large, back | 422 + 175 |
 
 Parts: what it needs to work + what completes it. No trip takes less than about 12 s: its exit has to open first.
+A wormhole is 2.5 times as wide as the ship, or up to 5 times if the pilot wants it, as far as the drive can. A large ship gets the widest
+the drive can open, as long as that is at least 1.5 times as wide as the ship, for the power of one 2.5 times as wide. A full drive has the power for its widest wormhole over its longest jump.
 
 Every one of these numbers is a setting, for each drive on its own; `TravelTime` makes every trip longer or shorter.
 

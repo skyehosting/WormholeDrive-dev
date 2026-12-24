@@ -77,11 +77,11 @@ public class MovedSettingsTests
         double Is(string drive, string name) => (double)after[drive]![name]!;
         Assert.Equal((Was("ShipMaxKm"), Was("ChargeMW"), Was("CapacitorMWh"), Was("CoolingPerSecond")),
             (Is("MilitaryDrive", "MaxKm"), Is("MilitaryDrive", "ChargeMW"), Is("MilitaryDrive", "CapacitorMWh"), Is("MilitaryDrive", "CoolingPerSecond")));
-        Assert.Equal((Was("SmallMaxKm"), Was("SmallMaxShipMetres"), Was("SmallChargeMW"), Was("SmallCapacitorMWh"), Was("SmallPowerFactor"), Was("SmallHeatFactor"), Was("CoolingPerSecond")),
-            (Is("PerformanceDrive", "MaxKm"), Is("PerformanceDrive", "MaxShipMetres"), Is("PerformanceDrive", "ChargeMW"), Is("PerformanceDrive", "CapacitorMWh"),
+        Assert.Equal((Was("SmallMaxKm"), Math.Round(Was("SmallMaxShipMetres") * Was("MouthScale"), 2), Was("SmallChargeMW"), Was("SmallCapacitorMWh"), Was("SmallPowerFactor"), Was("SmallHeatFactor"), Was("CoolingPerSecond")),
+            (Is("PerformanceDrive", "MaxKm"), Is("PerformanceDrive", "MaxWormholeMetres"), Is("PerformanceDrive", "ChargeMW"), Is("PerformanceDrive", "CapacitorMWh"),
                 Is("PerformanceDrive", "PowerFactor"), Is("PerformanceDrive", "HeatFactor"), Is("PerformanceDrive", "CoolingPerSecond")));
         Assert.Equal(Was("CoolingPerSecond"), (double)after["StationCoolingPerSecond"]!);
-        Assert.Equal((48, 400), (Is("MilitaryDrive", "SecondsPer1000Km"), Is("MilitaryDrive", "MaxShipMetres"))); // (nobody could set those: as they come)
+        Assert.Equal((48, 600), (Is("MilitaryDrive", "SecondsPer1000Km"), Is("MilitaryDrive", "MaxWormholeMetres"))); // (nobody could set those: as they come)
         StaysAsItIs(now);
     }
 
@@ -103,7 +103,7 @@ public class MovedSettingsTests
         WormholeConfig rules = WormholeConfig.Parse(both);
         Assert.Equal((900, 25), (rules.MilitaryDrive.MaxKm, rules.MilitaryDrive.ChargeMW)); // (24 is what it comes with: nobody has set that)
         Assert.Equal((3, 35), (rules.TravelTime, rules.GateSecondsPer1000Km));
-        Assert.Equal(12, rules.MilitaryDrive.CapacitorMWh);
+        Assert.Equal(22, rules.MilitaryDrive.CapacitorMWh);
     }
 
     [Fact]
@@ -126,24 +126,27 @@ public class MovedSettingsTests
 
     /// <summary>How wide an opening may be was all that held a large drive back: a server that let wider ships through than the Military takes goes on doing so.</summary>
     [Theory]
-    [InlineData(2500, 2.5, 1000), InlineData(1000, 1.5, 666.67), InlineData(9000, 1, 4545.45)]
-    [InlineData(1000, 2.5, 400), InlineData(800, 2.5, 400), InlineData(1000, 4, 400)]
-    public void Ships_as_wide_as_a_server_allowed_still_pass(double mouth, double scale, double ship)
+    [InlineData(2500, 2.5, 2500, 1000), InlineData(1000, 1.5, 1000, 666.6), InlineData(9000, 1, 5000, 4545), InlineData(1000, 2, 1000, 500)]
+    [InlineData(1000, 2.5, 600, 400), InlineData(800, 2.5, 600, 320), InlineData(1000, 4, 600, 250)]
+    public void Ships_as_wide_as_a_server_allowed_still_pass(double mouth, double scale, double widest, double ship)
     {
         string N(double v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        bool wider = widest > 600;
         foreach (string more in new[] { ", \"ShipMaxKm\": 2000", "" }) // (with an old setting in the file, and with none)
         {
             string old = $$"""{ "FileVersion": 24, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}}{{more}} }""", now = Started(old, out _);
             MovedSettings.Carry(old, out string told);
-            Assert.Equal(ship, WormholeConfig.Parse(now).MilitaryDrive.MaxShipMetres);
-            Assert.Equal(new IndustrialRules().MaxShipMetres, WormholeConfig.Parse(now).IndustrialDrive.MaxShipMetres);
-            Assert.Equal(ship > 400, told.Contains($"MilitaryDrive.MaxShipMetres is {N(ship)} now"));
-            Assert.Equal(ship > 400, told.Contains("look at IndustrialDrive"));
+            WormholeConfig rules = WormholeConfig.Parse(now);
+            Assert.Equal(widest, rules.MilitaryDrive.MaxWormholeMetres);
+            Assert.True(rules.For(DriveSize.Military).LetsThrough(ship) && rules.For(DriveSize.Large).LetsThrough(ship));
+            Assert.Equal(new IndustrialRules().MaxWormholeMetres, rules.IndustrialDrive.MaxWormholeMetres);
+            Assert.Equal(wider, told.Contains($"MilitaryDrive.MaxWormholeMetres is {N(widest)} now"));
+            Assert.Equal(wider, told.Contains("look at IndustrialDrive"));
             StaysAsItIs(now);
         }
         // A file of today that says so means it, and what somebody has set for the drive itself stays.
-        Assert.Equal(400, WormholeConfig.Parse($$"""{ "FileVersion": 26, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}} }""").MilitaryDrive.MaxShipMetres);
-        Assert.Equal(300, WormholeConfig.Parse($$"""{ "FileVersion": 24, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}}, "MilitaryDrive": { "MaxShipMetres": 300 } }""").MilitaryDrive.MaxShipMetres);
+        Assert.Equal(600, WormholeConfig.Parse($$"""{ "FileVersion": 27, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}} }""").MilitaryDrive.MaxWormholeMetres);
+        Assert.Equal(300, WormholeConfig.Parse($$"""{ "FileVersion": 24, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}}, "MilitaryDrive": { "MaxWormholeMetres": 300 } }""").MilitaryDrive.MaxWormholeMetres);
     }
 
     /// <summary>Second audit, 24 Dec: a list the mod doesn't know, written with a comment and a comma too many, kept everything from being carried over.</summary>

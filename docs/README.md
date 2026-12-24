@@ -4,12 +4,12 @@ New blocks that open wormholes:
 
 | | Size | Reach | Built from |
 |---|---|---|---|
-| **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | 500 km, ships up to 40 m wide | 20 parts |
-| **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | 1,250 km, ships up to 100 m wide | 62 parts |
-| **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | 2,000 km, ships up to 400 m wide | 164 parts |
-| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | 750 km, ships up to 40 m wide | 172 parts |
-| **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | 1,875 km, ships up to 100 m wide | 312 parts |
-| **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | 3,000 km, ships up to 400 m wide | 597 parts |
+| **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | 500 km, wormholes up to 100 m wide | 20 parts |
+| **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | 1,250 km, wormholes up to 250 m wide | 62 parts |
+| **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | 2,000 km, wormholes up to 600 m wide | 164 parts |
+| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | 750 km, wormholes up to 150 m wide | 94 parts |
+| **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | 1,875 km, wormholes up to 375 m wide | 312 parts |
+| **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | 3,000 km, wormholes up to 900 m wide | 597 parts |
 | **Wormhole Station Drive** | 5 m | 4,000 km, station to station | 166 parts |
 
 Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeDrive/wiki.html#parts) lists them all.
@@ -86,6 +86,7 @@ Open the block's control panel (K):
 |---|---|
 | **Jump distance**: how far the wormhole reaches | **Size**: how wide the gate is |
 | **Stays open**: for how many seconds, 5 to 120 | |
+| **Wormhole size**: how many times as wide as the ship, 2.5 to 5, as far as the drive can | |
 | **Close after one ship**: it starts to close as soon as a ship is through | |
 | **Cool with** / **Backup coolant**: ice or hydrogen, and whether the other takes over | (the same, on servers that have station drives cooled) |
 | **Open wormhole**: opens it 100 m ahead | **Link to station**: other station drives you share, with the distance |
@@ -109,7 +110,9 @@ you have the panel open (`PanelCheckSeconds`), so ice that a generator eats mean
 coolant will last.
 
 **A ship's wormhole** opens 100 m in front of where the pilot looks (further ahead if the ship is moving fast, so it
-can't overshoot while it forms). It is 2.5 times as wide as the ship, docked craft included, as seen from the front. It
+can't overshoot while it forms). It is 2.5 times as wide as the ship, docked craft included, as seen from the front, or up to
+5 times if you set **Wormhole size**. No drive opens wider than its own limit: a large ship then gets that, down to 1.5 times its width
+("a tight fit": keep to the middle; it costs the power of one 2.5 times as wide), and one that is wider still is refused. It
 opens slowly, over 10 s: space warps and gathers for about 4 s, rips with a horn blast, then the ring is torn open point by
 point, unevenly and in jerks, with lightning lashing off it. Ships can fly in as soon as it has torn open; where its edge touches the
 hull, that part is blasted. It stays open for as long as you set (20 s at first), then gives way over 10 s, unevenly, and pinches shut with a flash; space where it was wobbles for a few seconds more. Ships that still fit can race through
@@ -158,8 +161,8 @@ loaded.
 
 ## Power and balance
 
-A drive has a store of its own, 0.8 to 18 MWh by its class, that it fills from the grid at 12 to 36 MW (a station drive 12 MWh and 80 MW). Opening
-takes the whole cost at once, first from the drive and then, if that isn't enough, from the ship's batteries. Everything that makes
+A drive has a store of its own, 0.8 to 42 MWh by its class, that it fills from the grid at 12 to 36 MW (a station drive 12 MWh and 80 MW). Opening
+takes the whole cost at once (a full drive has enough for its widest wormhole over its longest jump, open for 20 s), first from the drive and then, if that isn't enough, from the ship's batteries. Everything that makes
 power on the ship charges the drive, reactors, engines and solar panels as well as batteries.
 
 "The ship" is all that hangs together: docked craft, and what rotors, pistons and hinges carry. Out of their batteries, tanks and
@@ -198,8 +201,8 @@ the first ship, what wasn't used goes back into the drive.
 That is what a Military pays (3,000 km is for its Prototech alone). A Performance pays 40% of it, an Industrial 80%, and each Prototech a tenth less than the drive of its class.
 
 A drive fills up like a battery set to charge: at a steady rate, from what the ship's other systems leave over. Full from empty takes a
-Performance 4 minutes, an Industrial 11 and a Military 30, with all the power they can take (12, 20 and 24 MW). The Prototechs take as long
-for half as much again, at half as much power again. Big ships on long jumps need batteries as well as the drive.
+Performance 4 minutes, an Industrial 16 and a Military 55, with all the power they can take (12, 20 and 24 MW); a jump only needs what it costs, so a
+Military is ready for 2,000 km with a ship 40 m wide after 13. The Prototechs take in half as much power again. Big ships on long jumps need batteries as well as the drive.
 
 **Heat.** A drive's core heats up with the power that goes through it: at once as the wormhole tears open (150° and 500° for each 1,000 km),
 and then on and on for as long as it is held open (3° a second at 1,000 km, 5° at 2,000 km). Coolant takes it away again, 8 to 21° a

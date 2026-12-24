@@ -77,6 +77,10 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
             // (Where pilots can't set it, the slider has nowhere to go.)
             MaxOpenSeconds = (float)Math.Max(Rules.WormholeConfig.LeastOpenSeconds + 1, view.Rules.MaxOpenSeconds > 0 ? view.Rules.MaxOpenSeconds : view.Rules.OpenSeconds);
             if (view.Rules.OpenFor(_drive.OpenSeconds) is var open && Math.Abs(OpenSeconds - open) > 0.01) OpenSeconds = (float)open;
+            // (The same for how wide: a hundredth over, as a slider needs somewhere to go.)
+            MinWormholeScale = (float)view.Rules.MouthScale;
+            MaxWormholeScale = (float)Math.Max(view.Rules.MouthScale + 0.01, view.Rules.MaxMouthScale);
+            if (view.Rules.ScaleFor(_drive.WormholeScale) is var wide && Math.Abs(WormholeScale - wide) > 0.001) WormholeScale = (float)wide;
             if (CloseBehind != _drive.CloseBehind) CloseBehind = _drive.CloseBehind;
             if (LightFlicker != _drive.LightFlicker) LightFlicker = _drive.LightFlicker;
             CanOpen = view.CanOpen;
@@ -165,6 +169,9 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
                 break;
             case nameof(OpenSeconds):
                 _drive.OpenSeconds = float.IsFinite(OpenSeconds) ? Math.Clamp(OpenSeconds, (float)Rules.WormholeConfig.LeastOpenSeconds, MaxOpenSeconds) : _drive.OpenSeconds;
+                break;
+            case nameof(WormholeScale):
+                _drive.WormholeScale = float.IsFinite(WormholeScale) ? Math.Clamp(WormholeScale, MinWormholeScale, MaxWormholeScale) : _drive.WormholeScale;
                 break;
             case nameof(CloseBehind):
                 _drive.CloseBehind = CloseBehind;

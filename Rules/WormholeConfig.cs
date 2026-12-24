@@ -9,7 +9,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 26;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds, 25: PerformanceDrive, IndustrialDrive. 26: each drive its own rules (MovedSettings), TravelTime
+    private const int Newest = 27;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds, 25: PerformanceDrive, IndustrialDrive. 26: each drive its own rules (MovedSettings), TravelTime, 27: MaxMouthScale, MaxWormholeMetres
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -60,8 +60,10 @@ public sealed record WormholeConfig
     public double ExitSpareSeconds { get; init; } = 2;
     /// <summary>How far in front of the ship's nose the wormhole opens.</summary>
     public double MetresAhead { get; init; } = 100;
-    /// <summary>A ship's wormhole is this many times as wide as the ship.</summary>
+    /// <summary>A ship's wormhole is this many times as wide as the ship, unless its pilot wants it wider (<see cref="MouthFor"/>).</summary>
     public double MouthScale { get; init; } = 2.5;
+    /// <summary>The most a pilot can set. Width costs power and coolant. No more than <see cref="MouthScale"/>: nobody can, it is always that.</summary>
+    public double MaxMouthScale { get; init; } = 5;
     public double MinMouthMetres { get; init; } = 20;
     public double MaxMouthMetres { get; init; } = 1000;
     public double CooldownSeconds { get; init; } = 120;
@@ -294,8 +296,25 @@ public sealed record WormholeConfig
     [JsonIgnore]
     public DriveRules Drive { get => _drive ?? MilitaryDrive; init => _drive = value; }
 
+    /// <summary>A drive at its limit opens its widest wormhole for a ship that would like a wider one, but never one tighter than this many times the ship:
+    /// then there is still a quarter of its width free on every side.</summary>
+    [JsonIgnore]
+    public double TightestScale => Math.Min(1.5, MouthScale);
+
+    /// <summary>The widest ship that goes through a wormhole these rules allow.</summary>
+    [JsonIgnore]
+    public double WidestShip => MaxMouthMetres / TightestScale;
+
     /// <summary>Whether a ship that wide goes through a wormhole these rules allow.</summary>
-    public bool LetsThrough(double shipMetres) => Math.Max(shipMetres, 2) * MouthScale <= MaxMouthMetres;
+    public bool LetsThrough(double shipMetres) => Math.Max(shipMetres, 2) <= WidestShip;
+
+    /// <summary>How many times as wide as the ship a wormhole gets.</summary>
+    /// <param name="wanted">What its pilot has set; 0: nothing.</param>
+    public double ScaleFor(double wanted) => wanted > 0 && double.IsFinite(wanted) ? Math.Clamp(wanted, MouthScale, Math.Max(MouthScale, MaxMouthScale)) : MouthScale;
+
+    /// <summary>How wide a wormhole a ship gets, in metres: as wide as its pilot has set it, as far as the drive can. Whether the ship goes through that: <see cref="LetsThrough"/>.</summary>
+    /// <param name="wantedScale">As for <see cref="ScaleFor"/>.</param>
+    public double MouthFor(double shipMetres, double wantedScale = 0) => Math.Min(MaxMouthMetres, Math.Max(MinMouthMetres, Math.Max(shipMetres, 2) * ScaleFor(wantedScale)));
 
     /// <summary>The rules as they are for one kind of drive.</summary>
     public WormholeConfig For(DriveSize size) => size switch
@@ -460,6 +479,7 @@ public sealed record WormholeConfig
             ShipHoldSizeExponent = In(ShipHoldSizeExponent, 0, 5, d.ShipHoldSizeExponent),
             MetresAhead = In(MetresAhead, 20, 5000, d.MetresAhead),
             MouthScale = In(MouthScale, 1.1, 10, d.MouthScale),
+            MaxMouthScale = In(MaxMouthScale, 1, 10, d.MaxMouthScale),
             MinMouthMetres = mouthMin,
             MaxMouthMetres = Math.Max(mouthMin, In(MaxMouthMetres, 5, 5000, d.MaxMouthMetres)),
             CooldownSeconds = In(CooldownSeconds, 0, 86_400, d.CooldownSeconds),

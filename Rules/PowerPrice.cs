@@ -26,10 +26,17 @@ public sealed class PowerPrice(WormholeConfig config)
     public double ToHold(double kilometres, double mouthMetres, double seconds) => ToHold(kilometres, mouthMetres) * Math.Max(0, seconds) / 3600;
 
     /// <summary>
-    /// How much a drive holds: the rules' figure, or what it is set to do if that takes more, with a little over for a ship that
-    /// measures a touch wider when it jumps. So a full drive can always make the jump it is set to.
+    /// How much a ship's drive holds: the rules' figure, but never less than its widest wormhole takes over its longest jump. So a full drive
+    /// can always make any jump it is built for, whatever a server charges for it, and never holds more for a pilot who wants more.
     /// </summary>
-    public double Capacity(double neededKwh) => Math.Max(1000 * config.Drive.CapacitorMWh, double.IsFinite(neededKwh) ? 1.05 * neededKwh : 0);
+    public double Store()
+    {
+        double km = config.Drive.MaxKm, metres = config.MaxMouthMetres;
+        return Math.Max(1000 * config.Drive.CapacitorMWh, 1.02 * (ToOpen(km, metres) + ToHold(km, metres, config.OpenFor(0))));
+    }
+
+    /// <summary>How much one holds that opens a gate: the rules' figure, or what it is set to do if that takes more, with a little over.</summary>
+    public double GateStore(double neededKwh) => Math.Max(1000 * config.Drive.CapacitorMWh, double.IsFinite(neededKwh) ? 1.05 * neededKwh : 0);
 
     /// <summary>Taken at once as a gate to another station opens, from its two drives together (<see cref="SharedLoad"/>).</summary>
     public double ToOpenGate(double kilometres, double gateMetres) => Opening(kilometres, gateMetres) * config.GateOpenCostFactor * new GateThrift(config).Power;

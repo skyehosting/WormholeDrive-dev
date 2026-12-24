@@ -94,6 +94,9 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Stays open (s)"), Slider, Range(5f, nameof(MaxOpenSeconds)), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
     public float OpenSecondsShown { get => OpenSeconds; set => OpenSeconds = value; }
 
+    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Wormhole size (x ship)"), Slider, Range(nameof(MinWormholeScale), nameof(MaxWormholeScale)), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
+    public float WormholeScaleShown { get => WormholeScale; set => WormholeScale = value; }
+
     [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Main), Label("Close after one ship"), ShowForceWritableInInspectorWhen(nameof(IsStation), ShowWhen.False)]
     public bool CloseBehindShown { get => CloseBehind; set => CloseBehind = value; }
 
@@ -233,6 +236,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
         nameof(Destination) => nameof(LinkPicked),
         nameof(JumpKm) => nameof(JumpKmShown),
         nameof(OpenSeconds) => nameof(OpenSecondsShown),
+        nameof(WormholeScale) => nameof(WormholeScaleShown),
         nameof(CloseBehind) => nameof(CloseBehindShown),
         nameof(LightFlicker) => nameof(LightFlickerShown),
         nameof(GateMetres) => nameof(GateMetresShown),
@@ -420,4 +424,14 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
 
     [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _alarmPresses;
+
+    [Notify, InheritAllToProperty, HideInInspector]
+    private float _minWormholeScale = 2.5f;
+
+    [Notify, InheritAllToProperty, HideInInspector]
+    private float _maxWormholeScale = 5f;
+
+    // How many times as wide as the ship.
+    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, Label("Wormhole size (x ship)"), Slider, Range(nameof(MinWormholeScale), nameof(MaxWormholeScale))]
+    private float _wormholeScale = 2.5f;
 }

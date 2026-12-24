@@ -17,7 +17,9 @@ internal sealed class DrivePower(WormholeDriveComponent drive, WormholeConfig co
     /// <summary>Whether what it does costs nothing.</summary>
     public bool Free => _free;
 
-    public double CapacityKj => new PowerPrice(config).Capacity(drive.NeededKwh) * PowerPrice.KilojoulesPerKwh;
+    /// <summary>The most it holds.</summary>
+    public double StoreKwh => new PowerPrice(config) is var price && GateLinks.OnStation(drive) ? price.GateStore(drive.NeededKwh) : price.Store();
+    public double CapacityKj => StoreKwh * PowerPrice.KilojoulesPerKwh;
     public double OwnKwh => drive.StoredKj / PowerPrice.KilojoulesPerKwh;
     public double BatteryKwh => config.DrainBatteries ? Batteries().Sum(b => (double)b.CurrentChargeValue) / PowerPrice.KilojoulesPerKwh : 0;
     public double AvailableKwh => _free ? double.PositiveInfinity : OwnKwh + BatteryKwh;

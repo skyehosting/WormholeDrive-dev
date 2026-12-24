@@ -22,8 +22,8 @@ public class SettingsFileTests
     [Fact]
     public void One_wrong_value_in_a_section_costs_only_itself_and_is_named()
     {
-        var rules = WormholeConfig.Parse("""{ "industrialdrive": { "MaxKm": 900, "ChargeMW": "18", "MaxShipMetres": 60, "CapacitorMWh": [] }, "MilitaryDrive": 7, "PerformanceDrive": { "MaxKm": 450 } }""", out _, out var wrong);
-        Assert.Equal((900, new IndustrialRules().ChargeMW, 60, new IndustrialRules().CapacitorMWh), (rules.IndustrialDrive.MaxKm, rules.IndustrialDrive.ChargeMW, rules.IndustrialDrive.MaxShipMetres, rules.IndustrialDrive.CapacitorMWh));
+        var rules = WormholeConfig.Parse("""{ "industrialdrive": { "MaxKm": 900, "ChargeMW": "18", "MaxWormholeMetres": 60, "CapacitorMWh": [] }, "MilitaryDrive": 7, "PerformanceDrive": { "MaxKm": 450 } }""", out _, out var wrong);
+        Assert.Equal((900, new IndustrialRules().ChargeMW, 60, new IndustrialRules().CapacitorMWh), (rules.IndustrialDrive.MaxKm, rules.IndustrialDrive.ChargeMW, rules.IndustrialDrive.MaxWormholeMetres, rules.IndustrialDrive.CapacitorMWh));
         Assert.Equal((new MilitaryRules(), 450), (rules.MilitaryDrive, rules.PerformanceDrive.MaxKm));
         Assert.Equal(["\"ChargeMW\": \"18\" in \"industrialdrive\" is not what that setting takes, so it is at its default",
             "\"CapacitorMWh\": [] in \"industrialdrive\" is not what that setting takes, so it is at its default",
