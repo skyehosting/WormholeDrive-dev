@@ -354,20 +354,22 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
             Finish(empty, now);
         Coast(now);
         Emerge(now);
-        foreach (var item in _landing.ToList())
+        EachAlone.Step(_landing, item =>
         {
             item.Crew.Keep(now, seconds);
             if (now < item.Until && item.Crew.Group.Alive)
-                continue;
-            _landing.Remove(item);
+                return false;
             if (item.Crew.PutBack > 0)
                 Log.Write($"Trip {item.Trip}: after the exit, someone aboard was put back in their place {item.Crew.PutBack} times (the furthest from {item.Crew.Furthest:0.00} m).");
-        }
-        foreach (var item in _releasing.Where(r => r.Until <= now).ToList())
+            return true;
+        }, (item, ex) => Log.Write($"Trip {item.Trip}: after the exit, those aboard couldn't be kept on their feet: {ex}"));
+        EachAlone.Step(_releasing, item =>
         {
+            if (item.Until > now)
+                return false;
             item.Landing.Dispose();
-            _releasing.Remove(item);
-        }
+            return true;
+        }, (_, ex) => Log.Write($"The place where a ship came out couldn't be let go of: {ex.Message}"));
         if (_carried.Count > 0 && now - _carriedAt > 1)
         {
             _carriedAt = now;
@@ -1039,7 +1041,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
     /// <summary>Ships on their way out of an opening: says when the nose breaks its surface, and when the stern is out.</summary>
     private void Emerge(double now)
     {
-        foreach (Emerging e in _emerging.ToList())
+        EachAlone.Step(_emerging, e =>
         {
             if (e.Group.Alive)
                 untouched.Let(e.Mouth.Key, e.Group.Members.Concat(e.Adrift), now);
@@ -1059,13 +1061,17 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                     e.SaidAt = now;
                     news.ToAll(new News { Passing = Leaving(e.Mouth) });
                 }
-                continue;
+                return false;
             }
-            _emerging.Remove(e);
             e.Trip?.Seat.Leave();
-            if (!_emerging.Any(o => o.Mouth == e.Mouth))
+            if (!_emerging.Any(o => !ReferenceEquals(o, e) && o.Mouth == e.Mouth))
                 news.ToAll(new News { Passing = new MouthPassing(e.Mouth.Id, On: false) });
-        }
+            return true;
+        }, (e, ex) =>
+        {
+            e.Trip?.Seat.Leave(); // (else its wormhole would stand open for ever)
+            Log.Write($"A ship on its way out of wormhole {e.Mouth.Hole.Id} couldn't be followed any further: {ex}");
+        });
     }
 
     private void Coast(double now)
