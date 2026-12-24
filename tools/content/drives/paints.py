@@ -57,8 +57,8 @@ PAINTS = {
     "VesperGreyRub": Paint((.43, .42, .395), .40, metal=.25, uneven=""),
     "VesperPlastic": Paint((.78, .775, .75), .46, grain="plastic_grain", depth=.35, uneven=""),
     "VesperPlasticDark": Paint((.024, .025, .028), .38, grain="plastic_grain", depth=.35, uneven=""),
-    # Prototech: ceramic plates over a black machine, which players can paint, with a fine bright line along every edge
-    "VesperProtoPlate": Paint((.35, .38, .42), .38, .35, "ceramic_normal", .30, (.10, .12), "ceramic"),
+    # Prototech: white ceramic plates over a black machine, which players can paint, with a fine bright line along every edge
+    "VesperProtoPlate": Paint((.745, .768, .798), .38, .28, "ceramic_normal", .30, (.10, .12), "ceramic"),
     "VesperProtoRim": Paint((.55, .58, .62), .28, .85, depth=0, uneven="", size=4),
     "VesperProtoFrame": Paint((.085, .090, .100), .30, .60, "ceramic_normal", .5, uneven="ceramic"), "VesperProtoMachine": Paint((.085, .090, .101), .38, .60, "machine_normal", .9, uneven="machine", size=1024)}
 INKS = {"VesperProtoMarks": (.55, .60, .66)}     # the signs on it, on dark plaques of their own

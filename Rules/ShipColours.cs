@@ -10,6 +10,6 @@ public static class ShipColours
         [DriveSize.Performance] = new(0.1235f, 0.0549f, 0.5657f, 1f),
         [DriveSize.Industrial] = new(0.0765f, 0.8784f, 0.8716f, 1f),
         [DriveSize.Military] = new(0.2098f, 0.1569f, 0.3775f, 1f),
-        [DriveSize.PrototechMilitary] = new(0.5941f, 0.0863f, 0.7069f, 1f),
+        [DriveSize.PrototechMilitary] = new(0.5941f, 0.0314f, 0.9265f, 1f),
     };
 }
