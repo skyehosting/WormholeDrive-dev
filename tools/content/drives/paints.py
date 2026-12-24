@@ -25,6 +25,10 @@ class Paint:
         """The game's surfaces have no lacquer: it is reckoned into the roughness."""
         return self.rough - self.coat[0] * 0.5 * (self.rough - self.coat[1])
 
+    def afar(self):
+        """How light it looks in the picture for far away (far_picture.py), which is painted: metal mostly mirrors the dark around it."""
+        return tuple(c * (1 - .7 * self.metal) for c in self.colour)
+
 
 ORANGE, IRON, GUN, OLIVE = ((.70, .165, .012), .40), ((.026, .026, .027), .48), ((.052, .052, .051), .38, .6), ((.085, .092, .066), .52)      # colour, roughness, metal
 PAINTS = {

@@ -1,17 +1,18 @@
 using Keen.VRage.Core.Game.Definitions; using Keen.VRage.Library.Definitions; using Keen.VRage.Library.Utils;
 /// One of our drives as it is found in the content: its name there, in recipes.json and in the plugin (Rules/DriveSize.cs), its two prefabs, and how many conveyor ports it has.
-/// Mirror: it has a model of our own with one, whole, dented and broken. InMenu: not one of those that are only there for what is built with them.
-record OurDrive(string Name, string Size, Guid Server, Guid Client, int Ports = 0, bool Mirror = false, bool InMenu = true) {
+/// Mirror: it has a model of our own with one, whole, dented and broken. Moving: how many parts of it move.
+/// InMenu: not one of those that are only there for what is built with them.
+record OurDrive(string Name, string Size, Guid Server, Guid Client, int Ports = 0, bool Mirror = false, int Moving = 0, bool InMenu = true) {
   public static readonly OurDrive[] All = {
     new("WormholeDrive", "Large", new("79b66adb-326f-5271-8891-5c82d8894afb"), new("c0e949ea-d2ab-5c3d-bc64-085889734dec"), InMenu: false),
     new("WormholeDriveSmall", "Small", new("6d3463ab-a799-51eb-af2d-65174a75a7ae"), new("3d57559e-d1eb-5ec2-8370-73a960833755"), InMenu: false),
     new("WormholeDriveStation", "Station", new("7be2c7b1-8340-5658-99bd-9d287bc7e67f"), new("0ebc074e-5949-5d09-854a-cdb1a93abc43")),
-    new("WormholeDrivePerformance", "Performance", new("e7fb6114-ec20-5209-87e9-62bb68f564cc"), new("361b062a-d03e-588b-aac9-0f6dd7d00f54"), Ports: 1, Mirror: true),
-    new("WormholeDriveIndustrial", "Industrial", new("3c849d4d-2e31-5223-8403-71a645b1ea34"), new("51e964de-c445-5229-9d03-d555ec4bfea5"), Ports: 1, Mirror: true),
-    new("WormholeDriveMilitary", "Military", new("4bd21a69-15b6-525a-94ee-4515b365dec7"), new("ace42188-2127-5448-974f-d34a1665df2d"), Ports: 2, Mirror: true) };
+    new("WormholeDrivePerformance", "Performance", new("e7fb6114-ec20-5209-87e9-62bb68f564cc"), new("361b062a-d03e-588b-aac9-0f6dd7d00f54"), Ports: 1, Mirror: true, Moving: 1),
+    new("WormholeDriveIndustrial", "Industrial", new("3c849d4d-2e31-5223-8403-71a645b1ea34"), new("51e964de-c445-5229-9d03-d555ec4bfea5"), Ports: 1, Mirror: true, Moving: 7),
+    new("WormholeDriveMilitary", "Military", new("4bd21a69-15b6-525a-94ee-4515b365dec7"), new("ace42188-2127-5448-974f-d34a1665df2d"), Ports: 2, Mirror: true, Moving: 19) };
 
-  /// How many lines of each check there have to be (tools/package.sh): one for each drive, one for each port on either side, one for each model with a mirror.
-  public static void Count() => Console.WriteLine($"OURS {All.Length} {All.Sum(d => 2 * d.Ports)} {All.Count(d => d.Mirror) * 3}");
+  /// How many lines of each check there have to be (tools/package.sh): one for each drive, one for each port on either side, one for each model with a mirror, one for each drive with moving parts.
+  public static void Count() => Console.WriteLine($"OURS {All.Length} {All.Sum(d => 2 * d.Ports)} {All.Count(d => d.Mirror) * 3} {All.Count(d => d.Moving > 0)}");
 
   public bool Load(out PrefabDefinition server, out PrefabDefinition client) =>
     Singleton<DefinitionManager>.Instance.TryGetDefinition(Server, out server) & Singleton<DefinitionManager>.Instance.TryGetDefinition(Client, out client);

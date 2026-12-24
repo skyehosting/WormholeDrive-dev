@@ -3,7 +3,7 @@ import numpy as np
 from solids import SIDES, Solid
 
 CELL, ACROSS = 128, 3                       # pixels of one side's picture; pictures beside one another
-SEEN = {"Copper": (.60, .30, .18), "Rubber": (.05, .05, .05), "MetalDull": (.20, .20, .21), "BrushedMetal": (.44, .45, .47), "Chrome": (.7, .7, .72),
+SEEN = {"Copper": (.60, .30, .18), "Rubber": (.05, .05, .05), "MetalDull": (.07, .07, .074), "BrushedMetal": (.14, .145, .15), "Chrome": (.21, .21, .216),
         "ConveyorsAtlas": (.03, .03, .03), "PaintedMetalYellow": (.62, .31, .012)}
 CLEAR = {"ClearGlass", "VesperHologram"}
 SIZE = (512, 256)

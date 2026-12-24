@@ -51,9 +51,9 @@ awk '/ compiled, 0 failed/ {good++; done += $1} /^part .* out of / {all = $NF} E
 # Nothing is released with a hook that doesn't fit the game.
 sed -n 's/^INSIDE|//p' obj/patchcheck.txt   # (what Keen changed inside the methods we use: to be looked at, it stops nothing)
 tail -1 obj/patchcheck.txt; grep -q "ALL CHECKS PASSED" obj/patchcheck.txt || { grep -E "OFF|FAIL|on=False" obj/patchcheck.txt | head; echo "NOT RELEASED"; exit 1; }
-grep -E "G MENU|BLASTS|DRIVE OK|BLUEPRINT OK|BLOCK SAFE|PORT OK|MIRROR OK|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
+grep -E "G MENU|BLASTS|DRIVE OK|BLUEPRINT OK|BLOCK SAFE|PORT OK|MIRROR OK|MOVING OK|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
 # So many drives, ports (each on the server and in the player's game) and mirrors we have (tools/contentcheck/OurDrives.cs): every one of them has to come through.
-read -r DRIVES PORTS MIRRORS < <(sed -n 's/^OURS //p' obj/contentcheck-shown.txt)
+read -r DRIVES PORTS MIRRORS MOVING < <(sed -n 's/^OURS //p' obj/contentcheck-shown.txt)
 all() { [ "${2:-0}" -gt 0 ] && [ "$(grep -c "^$1" obj/contentcheck-shown.txt)" = "$2" ] || { echo "NOT RELEASED: $3"; exit 1; }; }
 # Nor with a drive that has another shape, weight or mount face than the ones on players' ships: they would fall apart on loading.
 all "BLOCK SAFE" "$DRIVES" "a drive block is no longer the one players have (tools/contentcheck/BlockSheet.cs)"
@@ -62,6 +62,7 @@ all "BLUEPRINT OK" "$DRIVES" "a blueprint of a drive brings its charge along (to
 # Nor with one whose conveyor port joins less than the game's own does, or whose mirror would show its lights the wrong way.
 all "PORT OK" "$PORTS" "a drive's conveyor port doesn't fit the game's (tools/contentcheck/PortProbe.cs)"
 all "MIRROR OK" "$MIRRORS" "a drive's mirror lies wrong (tools/contentcheck/MirrorProbe.cs)"
+all "MOVING OK" "$MOVING" "a part of a drive doesn't move or hangs wrong (tools/contentcheck/MovingProbe.cs)"
 ! grep -q "FAIL|" obj/contentcheck-shown.txt || { echo "NOT RELEASED: something of the content failed its check"; exit 1; }
 # The server's start command: the game's own plugin loader must find us through it.
 dotnet build tools/startcheck -c Release --nologo -v q >/dev/null

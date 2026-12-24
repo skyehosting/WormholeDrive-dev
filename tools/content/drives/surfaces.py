@@ -87,7 +87,7 @@ class SurfaceFolder:
     def far(self, picture):
         """What a drive wears far away (far_picture.py): one small picture of it, neither shiny nor rough."""
         if picture.material not in self.ids:
-            name, seen = picture.material, picture.picture({n: p.colour for n, p in PAINTS.items()}); self._material(name, self._colour(name, to_screen(seen), 0), self._normal(name, self._flat(), .5), self._plain_extra())
+            name, seen = picture.material, picture.picture({n: p.afar() for n, p in PAINTS.items()}); self._material(name, self._colour(name, to_screen(seen), 0), self._normal(name, self._flat(), .5), self._plain_extra())
 
     def _flat(self, size=4):
         """The surface of what is smooth, as large as the picture it is put together with: Keen's builder wants them alike."""
