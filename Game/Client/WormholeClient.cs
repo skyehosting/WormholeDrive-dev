@@ -500,7 +500,7 @@ internal sealed class WormholeClient : IDisposable
                 double away = (eye - mouth.View.Centre).Length() / Math.Max(1, mouth.View.Radius);
                 bool knock = (_effects.Current.ShockHit <= 0 || away > ShockWave.Furthest) && Crossed(age, seconds, mouth.Cycle.EndsAt - 0.1);
                 if (!mouth.Lingering && (Crossed(age, seconds, mouth.Cycle.TearsAt) || Crossed(age, seconds, mouth.Cycle.OpeningSeconds) || knock))
-                    _screen.Shake(camera, mouth.View.Centre, mouth.View.Radius);
+                    _screen.Shake(camera, mouth.View.Centre, mouth.View.Radius, _effects.Current);
                 // As it collapses, its wave runs out over everyone round it: it shakes the view as its front goes by.
                 double stage = mouth.Cycle.Stage(age);
                 if (!mouth.Lingering && _effects.Current.ShockHit > 0 && ShockWave.Hits(mouth.LastStage, stage, away) is { } strength)

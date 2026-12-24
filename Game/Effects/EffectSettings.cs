@@ -49,9 +49,9 @@ public sealed class EffectSettings
     public float TearBend { get; set; } = 1f;
     /// <summary>Thin streaks of dark dust drawn in out of the space round an entrance, 0 to 2. 0 turns them off.</summary>
     public float Dust { get; set; } = 0f; // (off unless asked for: the operator, 21 Dec)
-    /// <summary>How much the view kicks wider as you pass a mouth and while you race through the tunnel, 0 to 1. 0 keeps your own field of view.</summary>
+    /// <summary>How much the view kicks wider as you pass a mouth and while you race through the tunnel, 0 to 2. 0 keeps your own field of view.</summary>
     public float ViewStretch { get; set; } = 1f;
-    /// <summary>How much the view shakes in the tunnel and as you pass a mouth, 0 to 3. 0 keeps it still.</summary>
+    /// <summary>How much the view shakes: in the tunnel, as you pass a mouth, and near one that tears open or falls shut, 0 to 3. 0 keeps it still.</summary>
     public float Rumble { get; set; } = 1f;
     /// <summary>Light, uneven bumps of the view now and then while you travel in a tunnel, 0 to 3. 0 keeps it to the steady rumble.</summary>
     public float TunnelBumps { get; set; } = 1f;
@@ -69,7 +69,7 @@ public sealed class EffectSettings
     public bool HullStrain { get; set; } = true;
     /// <summary>The lights of ships near a wormhole flicker and dim as it tears open (if its drive's panel allows it). false keeps them steady on this PC.</summary>
     public bool LightFlicker { get; set; } = true;
-    /// <summary>The faint blue light as you pass a mouth, 0 to 1. Lower it if flashes bother you.</summary>
+    /// <summary>The faint blue light as you pass a mouth, 0 to 2. Lower it if flashes bother you.</summary>
     public float Flash { get; set; } = 1f;
     /// <summary>Draws wormholes into the scene itself first, so nothing on their far side is left in the picture, not even by a station's shield.</summary>
     public bool HideOutside { get; set; } = true;
