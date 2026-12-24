@@ -35,26 +35,26 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
     public Vector3D Place => block.Data.GetWorldTransform().Position;
 
     /// <param name="picture">What it wears for a state while the <paramref name="shader"/> can't be used (null).</param>
-    /// <param name="near">Near enough to see its plates move.</param>
-    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now, bool near)
+    /// <param name="seen">Near enough to see its plates move, and not behind the camera.</param>
+    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now, bool seen)
     {
-        _armour?.Move(light.Lamp, now, near);
+        _armour?.Move(light.Lamp, now, seen);
         if (look.Blades)
             light = light with { Lamp = (_blades ??= new BlastBlades(block, light.Lamp)).Move(light.Lamp, now) };
         if (shader == null)
         {
-            Wear(picture(light.Lamp));
+            Wear(picture(light.Lamp), now);
             return;
         }
         RuntimeMaterialHandle<LCDMaterialDefinition> own = _own ??= shader.Make(look);
         LightShader.Show(own.Material, light, look);
-        Wear(own.Material);
+        Wear(own.Material, now);
     }
 
     /// <summary>Back to what its model has; what it wore is given back to the renderer.</summary>
     public void TakeOff()
     {
-        Wear(null);
+        Wear(null, 0);
         _armour?.LetGo();
         _blades?.LetGo();
         _blades = null;
@@ -62,9 +62,9 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
         _own = null;
     }
 
-    private void Wear(MaterialDefinition? material)
+    private void Wear(MaterialDefinition? material, double now)
     {
-        _parts.Wear(material);
+        _parts.Wear(material, now);
         if (ReferenceEquals(_worn, material) || Gone || block.TryGet<BlockRenderComponent>() is not { } drawn || block.TryGet<BlockModelComponent>() is not { } model)
             return;
         _worn = material;

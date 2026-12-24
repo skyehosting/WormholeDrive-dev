@@ -13,17 +13,23 @@ namespace WormholeDrive.Game.Client;
 
 /// <summary>
 /// The moving parts of a drive that glow. Each is a thing of its own for the game, drawn apart from the block, and it comes and goes:
-/// so they are looked through every time, and what is new is dressed.
+/// so they are looked through again and again, and what is new is dressed.
 /// </summary>
 internal sealed class LitParts(Entity block, StringId glows)
 {
     private const int Deep = 2; // a part, and one that it carries
+    private const double LooksEvery = 0.25; // seconds
 
     private readonly Dictionary<Entity, (ModelEntity Drawn, MaterialDefinition Worn)> _dressed = [];
+    private MaterialDefinition? _worn;
+    private double _look = double.NegativeInfinity;
 
     /// <param name="material">Null: back to what their models have.</param>
-    public void Wear(MaterialDefinition? material)
+    public void Wear(MaterialDefinition? material, double now)
     {
+        if (ReferenceEquals(material, _worn) && now - _look < LooksEvery && now >= _look)
+            return;
+        (_worn, _look) = (material, now);
         foreach (Entity gone in _dressed.Keys.Where(p => p.Gone()).ToList())
             _dressed.Remove(gone);
         if (block.Gone())

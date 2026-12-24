@@ -109,7 +109,9 @@ internal sealed class WormholeClient : IDisposable
     private (Landing Place, double Until)? _ahead;
     private RideView? _ride;
     private double _now;
-    private bool _greeted, _disposed, _answered, _versionTold;
+    private bool _greeted, _disposed, _answered, _versionTold, _serverChecked;
+    /// <summary>What the player is to read about the server's version, and when.</summary>
+    private (Notice Note, double At)? _olderServer;
     private double _soundsAt = double.NaN;
     private int _still;
     private double _askedAt = double.NegativeInfinity;
@@ -426,6 +428,11 @@ internal sealed class WormholeClient : IDisposable
             if (_asked == 12)
                 Log.Write("The server hasn't answered: it has no WormholeDrive, or another version. Wormholes won't be seen here.");
         }
+        if (_olderServer is { } older && now >= older.At && _session.Get<InGameUI>() is { } shown)
+        {
+            _olderServer = null;
+            shown.DisplayNotification(new NotificationViewModel(older.Note.Title, older.Note.Text, TimeSpan.FromSeconds(15)));
+        }
         if (changed)
         {
             Rebuild();
@@ -434,7 +441,7 @@ internal sealed class WormholeClient : IDisposable
         }
         while (ClientInbox.TryTake(out var item))
             if (ReferenceEquals(item.Session, _session))
-                Receive(item.News);
+                Hear(item.News);
         Measure(camera);
         _pictureTime = _picture.At(now, RenderEngineComponent.Instance.RenderFrameTime?.AnimationFrameTime.TotalSeconds ?? double.NaN);
         TunnelView.LeftOut = _detail.LeftOut(now, _effects.Current, _ride is { InTunnel: true }, _benchmark != null);
@@ -442,7 +449,7 @@ internal sealed class WormholeClient : IDisposable
         Ride(now, camera.Entity.Data.GetWorldTransform().Position);
         Strikes(camera, now);
         _alarms.Tick(now, _effects.Current.Volume);
-        _driveLights.Tick(now, _effects.Current.Volume, camera.Entity.Data.GetWorldTransform().Position);
+        _driveLights.Tick(now, _effects.Current.Volume, camera.Entity.Data.GetWorldTransform());
         _ways.Tick(camera.Entity.Data.GetWorldTransform().Position, now);
         _signatures.Tick(camera.Entity.Data.GetWorldTransform().Position, _effects.Current.SignatureMarks, now);
         if (_jolt)
@@ -597,6 +604,24 @@ internal sealed class WormholeClient : IDisposable
         _benchmark.Tick(place);
     }
 
+    /// <summary>One piece of news that can't be followed keeps neither the next one nor the rest of the frame from being shown.</summary>
+    private void Hear(string json)
+    {
+        try
+        {
+            Receive(json);
+        }
+        catch (Exception ex)
+        {
+            if (_now - _unheardAt < 60 && _now >= _unheardAt)
+                return;
+            _unheardAt = _now;
+            Log.Write($"Something the server said couldn't be followed: {ex}");
+        }
+    }
+
+    private double _unheardAt = double.NegativeInfinity;
+
     private void Receive(string json)
     {
         News? news;
@@ -722,6 +747,11 @@ internal sealed class WormholeClient : IDisposable
     private void Listen(RulesNews rules)
     {
         ServerRules.Knows = rules.Knows ?? [];
+        if (!_serverChecked && (_serverChecked = true) && VersionNotes.Lacks(rules.Plugin))
+        {
+            _olderServer = (VersionNotes.OfServer(rules.Plugin), _now + 10); // (by then the loading screen is gone)
+            Log.Write($"This server's WormholeDrive is older than {VersionNotes.Blocks}: the new ship drives don't work here.");
+        }
         if (rules.Knows == null || ServerLine.World == _session)
             return;
         ServerLine.World = _session;

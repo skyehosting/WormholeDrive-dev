@@ -27,6 +27,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         [Lamp.Active] = new("26dfe454-3b06-539e-be5c-d58fac55710d"), [Lamp.Recharging] = new("f681c6b9-f297-572b-ad68-71680690d902"),
     };
     private const double MovesWithin = 250; // m: from further off the few centimetres that plates breathe aren't seen
+    private const double Wide = 40; // m: behind the camera by more than this, nothing of a drive is in the picture
     private const double SamePlace = 0.3; // m in the grid: the smallest of these drives is five times as wide
 
     private sealed class Known
@@ -35,9 +36,13 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         public double Until;
         public LitDrive? Drive;
         public SoundBoard.Voice? Hum;
+        /// <summary>Its lights have failed: it keeps the dark ones of its model for as long as it is heard of.</summary>
+        public bool Failed;
     }
 
     private readonly Dictionary<string, Known> _all = new();
+    private readonly EachInTurn<string, Known> _inTurn = new(GiveUp);
+    private double _now;
     private LightShader? _shader;
     private bool _broken;
 
@@ -64,15 +69,22 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         if (!_all.TryGetValue(news.Drive, out Known? one))
             _all[news.Drive] = one = new Known { News = news };
         (one.News, one.Until) = (news, now + DriveLightNews.Lasts);
-        if (one.Drive is { Gone: false } || Find(news) is not { } drive || drive.Look is not { } look)
+        if (!one.Failed && one.Drive is not { Gone: false })
+            _inTurn.Do([new(news.Drive, one)], now, (_, _) => TakeHold(one));
+    }
+
+    private void TakeHold(Known one)
+    {
+        if (Find(one.News) is not { } drive || drive.Look is not { } look)
             return;
         one.Drive?.Dispose();
         one.Drive = new LitDrive(drive.Entity, look);
     }
 
-    /// <param name="eye">Where the player's camera is.</param>
-    public void Tick(double now, float volume, Vector3D eye)
+    /// <param name="eye">Where the player's camera is, and which way it looks.</param>
+    public void Tick(double now, float volume, WorldTransform eye)
     {
+        _now = now;
         try
         {
             _shader?.Ask(now);
@@ -81,20 +93,39 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         {
             Fail(ex);
         }
-        foreach ((string id, Known one) in _all.ToList())
+        Vector3D ahead = eye.Orientation.GetForward();
+        _inTurn.Do(_all.ToList(), now, (id, one) =>
         {
             if (now > one.Until || one.Drive is { Gone: true })
             {
-                Forget(one);
                 _all.Remove(id); // (one that is only out of sight for a moment is heard of again)
-                continue;
+                Forget(one);
+                return;
             }
             if (one.Drive is not { } drive)
-                continue;
+                return;
             var light = new DriveLight(one.News.Lamp, one.News.Full, one.News.Km);
-            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, (drive.Place - eye).LengthSquared() < MovesWithin * MovesWithin);
+            Vector3D there = drive.Place - eye.Position;
+            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, seen: there.LengthSquared() < MovesWithin * MovesWithin && Vector3D.Dot(there, ahead) > -Wide);
             Sound(one, drive, light.Lamp, volume);
+        });
+    }
+
+    /// <summary>A drive whose lights fail, after an update of the game perhaps, goes without: everything else is shown as before.</summary>
+    private static void GiveUp(string id, Known one, Exception why, bool says)
+    {
+        if (says)
+            Log.Write($"The lights of drive {id} can't be shown here, so it stays dark: {why}");
+        one.Failed = true;
+        try
+        {
+            Forget(one);
         }
+        catch (Exception)
+        {
+            // (what fails to be shown may fail to be taken off as well)
+        }
+        (one.Drive, one.Hum) = (null, null);
     }
 
     /// <summary>The drive the server speaks of, as this game has it. Its place in its grid is the same in both, wherever the ship is by now.</summary>
@@ -126,10 +157,10 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
         if (!_broken)
             Log.Write($"The mirrors of the drives show as still pictures here: {why.Message}.");
         _broken = true;
-        foreach (Known one in _all.Values)
-            one.Drive?.TakeOff();
-        _shader?.Dispose();
+        _inTurn.Do(_all, _now, (_, one) => one.Drive?.TakeOff());
+        LightShader? shader = _shader;
         _shader = null;
+        shader?.Dispose();
     }
 
     private static void Forget(Known one)
@@ -140,8 +171,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
 
     public void Dispose()
     {
-        foreach (Known one in _all.Values)
-            Forget(one);
+        _inTurn.Do(_all, _now, (_, one) => Forget(one));
         _all.Clear();
         _shader?.Dispose(); // (last: no drive may wear it any more)
         (_shader, _broken) = (null, true);

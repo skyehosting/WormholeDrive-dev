@@ -1,4 +1,5 @@
 using Keen.VRage.Core.Game.Data;
+using Keen.VRage.Library.Mathematics;
 using WormholeDrive.Game.Drive;
 using WormholeDrive.Rules;
 
@@ -23,15 +24,22 @@ internal sealed class LightsTold(ServerNews news, Func<WormholeDriveComponent, D
         if (now - _at < Every)
             return;
         _at = now;
+        IReadOnlyList<Vector3D> people = news.Whereabouts();
         foreach (WormholeDriveComponent drive in drives)
         {
             if (drive.Look == null)
                 continue;
-            DriveLight light = DriveLight.Of(stands(drive) with { Cooled = Cooled(drive), Charged = Charged(drive, now) }, km(drive));
+            double cooled = Cooled(drive);
+            var at = drive.Entity.Data.GetWorldTransform().Position;
+            if (!people.Any(p => (p - at).LengthSquared() < Seen * Seen))
+            {
+                _told.Remove(drive); // (whoever comes near is told at once)
+                continue;
+            }
+            DriveLight light = DriveLight.Of(stands(drive) with { Cooled = cooled, Charged = Charged(drive, now) }, km(drive));
             if (_told.TryGetValue(drive, out var last) && last.Light == light && now - last.At < DriveLightNews.Again)
                 continue;
             _told[drive] = (light, now);
-            var at = drive.Entity.Data.GetWorldTransform().Position;
             news.ToNear(at, Seen, new News { Light = new DriveLightNews(drive.GateId, at, drive.InGrid, light.Lamp, light.Full, light.Km) });
         }
     }

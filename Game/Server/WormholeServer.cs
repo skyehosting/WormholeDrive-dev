@@ -432,8 +432,8 @@ internal sealed class WormholeServer
         return pick.Drive == null ? 0 : new PowerPrice(Rules).ToOpenGate(pick.Km, Math.Max(drive.GateMetres, pick.Drive.GateMetres));
     }
 
-    /// <summary>For a drive that has to stand by: the name of the one its ship uses.</summary>
-    private readonly Dictionary<WormholeDriveComponent, string> _otherDrive = new();
+    /// <summary>For a drive that has to stand by: the one its ship uses.</summary>
+    private readonly Dictionary<WormholeDriveComponent, WormholeDriveComponent> _otherDrive = new();
 
     /// <summary>Which drive counts on each ship that has several. Looked over once a second.</summary>
     private void OneEach()
@@ -455,7 +455,7 @@ internal sealed class WormholeServer
             if (ship.FirstOrDefault(d => d.GateId == active) is not { } used)
                 continue;
             foreach (WormholeDriveComponent d in ship.Where(d => d != used))
-                _otherDrive[d] = used.Name;
+                _otherDrive[d] = used;
         }
     }
 
@@ -748,7 +748,7 @@ internal sealed class WormholeServer
         if (!drive.Working)
             why = "The drive isn't working (no power, damaged or turned off).";
         else if (_otherDrive.GetValueOrDefault(drive) is { } other)
-            why = $"Only one drive works on a ship. {other} is the one in use.";
+            why = $"Only one drive works on a ship. {other.Name} is the one in use.";
         else if (drive.Heat.Tripped)
             why = "The core has shut down and has to cool off by itself.";
         else if (drive.Heat.Hot)
@@ -1294,6 +1294,7 @@ internal sealed class WormholeServer
     private RulesNews RulesToTell() => new(Rules.ReplaceFastTravel)
     {
         Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle, Knows = Knows().ToArray(), Gated = ServerRules.Gated?.ToArray(),
+        Plugin = PluginVersion.Text ?? "?", // (null would be an old one)
     };
 
     /// <summary>What this server can be asked for, by the rules as they are now.</summary>
@@ -1424,7 +1425,7 @@ internal sealed class WormholeServer
         if (InsideLine(drive, hole, station) is { Length: > 0 } inside)
             text.AppendLine(inside);
         if (_otherDrive.GetValueOrDefault(drive) is { } used)
-            text.AppendLine($"Standing by: only one drive works on a ship, and {used} is the one in use.");
+            text.AppendLine($"Standing by: only one drive works on a ship, and {used.Name} is the one in use.{(Holding(used) == null ? " Switch it off to use this one." : "")}");
         if (drive.Heat.Hot || HeatingBy(drive, out _) > 0)
             text.AppendLine(HeatLine(drive));
         else if (SwitchedOff(drive))

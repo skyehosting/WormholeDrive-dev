@@ -54,17 +54,54 @@ public class AskTests
         var games = new OlderGames();
         games.Greeted(1, 0);
         games.Greeted(2, 0);
-        games.SaidHello(2);
+        games.SaidHello(2, "0.10.0");
+        games.Greeted(2, 1);                        // the answer to its second question: it says hello only once
         Assert.Empty(games.Due(29));
-        Assert.Equal([1L], games.Due(31));
+        Assert.Equal([(1L, null)], games.Due(31.5));
+        Assert.Equal((true, false), (games.Silent(1), games.Silent(2)));
         games.Greeted(1, 32);                       // it asks again and again until it is answered
         Assert.Empty(games.Due(100));
         games.Forget(p => p == 2);
         games.Greeted(1, 200);                      // left and came back
-        Assert.Equal([1L], games.Due(231));
+        Assert.Equal([(1L, null)], games.Due(231));
         games.Greeted(3, 300);
         games.Forget(_ => false);
         Assert.Empty(games.Due(400));
+    }
+
+    /// <summary>Second audit, 24 Dec: a game fails at blocks it doesn't know, and nobody told its player why.</summary>
+    [Fact]
+    public void A_game_without_the_new_blocks_is_due_though_it_said_hello()
+    {
+        var games = new OlderGames();
+        (int, string)[] hellos = [(1, "0.9.9"), (2, "0.10.0"), (3, "1.0.0-beta2"), (4, "?")];
+        foreach ((int player, string version) in hellos)
+        {
+            games.Greeted(player, 0);
+            games.SaidHello(player, version);
+        }
+        Assert.Equal([(1L, "0.9.9")], games.Due(31));
+        Assert.False(games.Silent(1));
+        games.Forget(p => p != 1);
+        games.Greeted(1, 100);                      // back with the new one
+        games.SaidHello(1, "0.10.1");
+        Assert.Empty(games.Due(200));
+    }
+
+    [Theory]
+    [InlineData(null, true), InlineData("0.8.31", true), InlineData("0.9.9", true), InlineData("0.10.0", false), InlineData("0.11.2", false), InlineData("?", false), InlineData("", false)]
+    public void Versions_that_lack_blocks(string? version, bool lacks) => Assert.Equal(lacks, VersionNotes.Lacks(version));
+
+    [Fact]
+    public void Both_sides_are_told_plainly()
+    {
+        Assert.Equal("This server has blocks your version doesn't know. You have 0.9.9, the server has 0.10.0.", VersionNotes.ToPlayer("0.9.9", "0.10.0").Text);
+        Assert.Contains("You have one from before 0.9.0", VersionNotes.ToPlayer(null, "0.10.0").Text);
+        Assert.Equal("The six new ship drives don't work here until the server is updated to 0.10.0 or later.", VersionNotes.OfServer(null).Text);
+        Assert.False(VersionNotes.Lacks(File.ReadAllText(Path.Combine(AppContext.BaseDirectory.Split(Path.DirectorySeparatorChar + "tests" + Path.DirectorySeparatorChar)[0], "WormholeDrive.csproj")).Split("<Version>")[1].Split('<')[0])); // (ourselves)
+        // An old server's word has no version in it, and an old game reads past ours.
+        Assert.Null(News.Parse("""{"V":11,"Rules":{"ReplaceFastTravel":true}}""")!.Rules!.Plugin);
+        Assert.Equal("0.10.0", News.Parse(new News { Rules = new RulesNews(true) { Plugin = "0.10.0" } }.ToJson())!.Rules!.Plugin);
     }
 
     /// <summary>A server before 0.9.0 says nothing of what it knows; a game before 0.9.0 reads past it.</summary>

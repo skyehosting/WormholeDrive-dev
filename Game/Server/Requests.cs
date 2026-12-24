@@ -78,7 +78,10 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
     {
         if (!_limit.Allows(client.Id, now) || Request.Read(text) is not { Do: Request.Hello } hello)
             return;
-        _older.SaidHello(client.Id);
+        string version = hello.Name ?? "?"; // (a build that doesn't know its own: it is new enough to say hello)
+        _older.SaidHello(client.Id, version);
+        if (VersionNotes.Lacks(version))
+            news.To(client, new News { Notice = VersionNotes.ToPlayer(version, PluginVersion.Text) });
         if (_logged.Count < 500 && _logged.Add($"hello {client.Id} {PlaceBook.Clean(hello.Name)}"))
             Log.Write($"{NameOf(client)} plays with WormholeDrive {PlaceBook.Clean(hello.Name)}.");
     }
@@ -87,9 +90,9 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
     public void Greeted(ClientId client, double now) => _older.Greeted(client.Id, now);
 
     /// <summary>Whether a player's game is known to be older than 0.9.0.</summary>
-    public bool Older(ClientId client) => _older.Has(client.Id);
+    public bool Older(ClientId client) => _older.Silent(client.Id);
 
-    /// <summary>Every second: tells whoever plays with an older version, once.</summary>
+    /// <summary>Every second: tells whoever plays with a version that lacks blocks this server has, once.</summary>
     public void Tick(double now)
     {
         if (now - _lookedAt < 1 && now >= _lookedAt)
@@ -97,11 +100,12 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
         _lookedAt = now;
         HashSet<int> here = Identities.GetClientIds().Select(c => c.Id).ToHashSet();
         _older.Forget(p => here.Contains((int)p));
-        foreach (long player in _older.Due(now))
+        foreach ((long player, string? version) in _older.Due(now))
         {
             var client = new ClientId((int)player);
-            Log.Write($"{NameOf(client)} plays with an older WormholeDrive (before 0.9.0).");
-            news.To(client, new News { Notice = new Notice("WormholeDrive", "This server has a newer WormholeDrive. Update to get all of it.", Tone.Info) });
+            if (version == null)
+                Log.Write($"{NameOf(client)} plays with an older WormholeDrive (before 0.9.0).");
+            news.To(client, new News { Notice = VersionNotes.ToPlayer(version, PluginVersion.Text) });
         }
     }
 

@@ -21,11 +21,11 @@ internal sealed class ArmourPlates(Entity block, double length)
     private double _look = double.NegativeInfinity;
     private bool _lie = true;
 
-    /// <param name="near">Whether anybody could see it: the plates go on breathing where they would be, but are not moved.</param>
-    public void Move(Lamp lamp, double now, bool near)
+    /// <param name="seen">Whether the player could see it: else the plates go on breathing where they would be, but are not moved.</param>
+    public void Move(Lamp lamp, double now, bool seen)
     {
         _breath.Move(lamp, now);
-        if (!near || _breath.Still && _lie || block.Gone())
+        if (!seen || _breath.Still && _lie || block.Gone())
             return;
         if (now - _look >= LooksEvery || now < _look)
             Look(now);
