@@ -1,7 +1,7 @@
 # WormholeDrive — a jump-drive mod for Space Engineers 2
 
 **Tear open a wormhole, fly your ship through a living tunnel, and come out thousands of kilometres away.**
-WormholeDrive adds three buildable blocks that open cinematic wormholes — on a ship, between stations, and as a
+WormholeDrive adds buildable blocks that open cinematic wormholes — on a ship, between stations, and as a
 prebuilt gate network across the map — and it works in single player, when hosting, and on dedicated servers running
 SE2 Online.
 
@@ -17,9 +17,26 @@ SE2 Online.
 
 | Block | Size | Reach |
 |---|---|---|
-| **Wormhole Jump Drive** | 7.5 m | up to 2,000 km, ships up to 400 m wide |
-| **Wormhole Jump Drive (small)** | 2.5 m | up to 500 km, ships up to 40 m wide |
+| **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | up to 500 km, ships up to 40 m wide |
+| **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | up to 1,250 km, ships up to 100 m wide |
+| **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | up to 2,000 km, ships up to 400 m wide |
 | **Wormhole Station Drive** | 5 m | station-to-station, up to 4,000 km |
+
+### The ship drives
+
+Only one works on a ship at a time. Their conveyor ports are the game's own, and take the ice a drive is cooled with.
+
+| | Made for | Ports | Charges with | Stores | Parts |
+|---|---|---|---|---|---|
+| **Performance** (Vesper Driveworks) | fighters, scouts | one small, back | 5 MW | 0.75 MWh | 17 + 3 |
+| **Industrial** (Karrow Heavy Works) | haulers, miners | one large, back | 12.5 MW | 2.25 MWh | 52 + 10 |
+| **Military** (Halberd Ordnance) | warships | two large, back and right | 20 MW | 4 MWh | 108 + 18 |
+
+Mirror, displays and lamps show how a drive stands: **light blue** ready, **orange** opening a wormhole or holding one, **red** charging or
+cooling (the ring fills like a gauge), **dark** off. The older 7.5 m drive and its small version have left the G menu; ships and blueprints that have
+one keep working.
+
+### What they do
 
 - **On a ship** it tears a wormhole open just ahead, sized to fit. Fly through and the whole ship — and everyone
   aboard — rides a tunnel to the far end. Travel time is configurable.
@@ -50,7 +67,7 @@ and the dedicated server.
    together — the DLL loads `WormholeContent` and `Sounds` from next to it.
 3. In **[SE2 Plugin Loader](https://se2pl.dev/)**, choose **Add Plugin** and pick
    `C:\SE2Plugins\WormholeDrive\WormholeDrive.dll`.
-4. Launch the game. Search the **G menu** for `wormhole` — the **Wormhole Jump Drive** has its own tile under Movement.
+4. Launch the game. Search the **G menu** for `wormhole` — the drives share a tile of their own under Movement.
 
 ### Multiplayer (hosting or joining, SE2 Online)
 1. Do the single-player install above (SE2 Plugin Loader + the WormholeDrive plugin).

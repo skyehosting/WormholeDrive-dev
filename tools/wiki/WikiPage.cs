@@ -25,6 +25,8 @@ internal sealed class WikiPage(string version)
         {
             ["version"] = version,
             ["drives"] = Drives(),
+            ["drive-data"] = DriveData(),
+            ["drive-longest"] = LongestJumps(),
             ["ship-power"] = Ships($"Power to open a wormhole and keep it open for {_rules.OpenSeconds:0} seconds, in MWh", Jumps, (km, m) => Two(Quote(km, m).TotalKwh / 1000)),
             ["ship-hold"] = Ships("Each extra minute it stays open, in MWh", Jumps[1..], (km, m) => Two(new PowerPrice(_rules).ToHold(km, m, 60) / 1000)),
             ["ship-coolant"] = Ships("Coolant for one jump: ice in tonnes, or below it the litres of hydrogen you can use instead", Jumps[1..], (km, m) => Coolant(Quote(km, m).Ice, Quote(km, m).Hydrogen)),
@@ -78,16 +80,59 @@ internal sealed class WikiPage(string version)
 
     private string Drives() => $"""
         <table class="pair drives"><tr><th scope="col">Drive</th><th scope="col">Size</th><th scope="col">Reach</th></tr>
-        <tr><td>Wormhole Jump Drive</td><td>7.5 m, ship</td><td>{_rules.ShipMaxKm:N0} km, for ships up to {_rules.MaxMouthMetres / _rules.MouthScale:0} m wide</td></tr>
-        <tr><td>Wormhole Jump Drive (small)</td><td>2.5 m, ship</td><td>{_rules.SmallMaxKm:N0} km, for ships up to {_rules.SmallMaxShipMetres:0} m wide</td></tr>
+        {string.Join("\n", ShipDrive.All.Select(d => $"<tr><td>Wormhole Drive - {d.Name}</td><td>{d.Metres} m, ship</td><td>{Reach(d)}</td></tr>"))}
         <tr><td>Wormhole Station Drive</td><td>5 m, station</td><td>{_rules.StationMaxKm:N0} km, from one station to another</td></tr></table>
         """;
+
+    private string Reach(ShipDrive drive)
+    {
+        WormholeConfig own = _rules.For(drive.Size);
+        return $"{own.ShipMaxKm:N0} km, for ships up to {own.MaxMouthMetres / own.MouthScale:0} m wide";
+    }
+
+    private string DriveData()
+    {
+        var html = new StringBuilder("<table class=\"pair\"><caption>What each is like</caption><tr><th scope=\"col\"></th>");
+        foreach (ShipDrive drive in ShipDrive.All)
+            html.Append($"<th scope=\"col\">{drive.Name}</th>");
+        html.Append("</tr>");
+        Row("Made by", d => d.Maker);
+        Row("Made for", d => d.For);
+        Row("Wide, high, long", d => d.Metres + " m");
+        Row("Longest jump", d => $"{_rules.For(d.Size).ShipMaxKm:N0} km");
+        Row("Widest ship", d => $"{_rules.For(d.Size).MaxMouthMetres / _rules.MouthScale:0} m");
+        Row("Conveyor ports", d => d.Ports);
+        Row("Charges with", d => $"{_rules.For(d.Size).ChargeMW:0.#} MW");
+        Row("Stores", d => $"{_rules.For(d.Size).CapacitorMWh:0.##} MWh");
+        Row("Parts", d => _rules.Recipes.For(d.Size) is var parts ? $"{parts.Needed.Values.Sum()} + {parts.Finishing.Values.Sum()}" : "");
+        return html.Append("</table>").ToString();
+
+        void Row(string name, Func<ShipDrive, string> of)
+        {
+            html.Append($"<tr><td>{name}</td>");
+            foreach (ShipDrive drive in ShipDrive.All)
+                html.Append($"<td>{Html(of(drive))}</td>");
+            html.Append("</tr>");
+        }
+    }
+
+    private string LongestJumps()
+    {
+        var html = new StringBuilder("<table class=\"num\"><caption>The longest jump of each, for a ship of a usual width</caption><tr><th scope=\"col\">Drive</th><th scope=\"col\">Ship</th><th scope=\"col\">Power</th><th scope=\"col\">Charging takes</th><th scope=\"col\">Coolant</th></tr>");
+        foreach (ShipDrive drive in ShipDrive.All)
+        {
+            WormholeConfig own = _rules.For(drive.Size);
+            JumpQuote jump = JumpQuote.For(own, own.ShipMaxKm, drive.Usual, 0);
+            html.Append($"<tr><td>{drive.Name}, {own.ShipMaxKm:N0} km</td><td>{drive.Usual:0} m</td><td>{Two(jump.TotalKwh / 1000)} MWh</td><td>{Whole(60 * jump.TotalKwh / 1000 / own.ChargeMW)} min</td><td>{Coolant(jump.Ice, jump.Hydrogen)}</td></tr>");
+        }
+        return html.Append("</table>").ToString();
+    }
 
     private string Parts()
     {
         Recipes all = _rules.Recipes;
-        DriveRecipe[] drives = [all.Small, all.Large, all.Station];
-        var html = new StringBuilder("<table class=\"num\"><tr><th scope=\"col\">Part</th><th scope=\"col\">Small</th><th scope=\"col\">Large</th><th scope=\"col\">Station</th></tr>");
+        DriveRecipe[] drives = [.. ShipDrive.All.Select(d => all.For(d.Size)), all.Station];
+        var html = new StringBuilder($"<table class=\"num\"><tr><th scope=\"col\">Part</th>{string.Concat(ShipDrive.All.Select(d => $"<th scope=\"col\">{d.Name}</th>"))}<th scope=\"col\">Station</th></tr>");
         foreach (string part in drives.SelectMany(d => d.Needed.Keys.Concat(d.Finishing.Keys)).Distinct())
         {
             html.Append($"<tr><td>{Html(part)}</td>");
@@ -116,6 +161,7 @@ internal sealed class WikiPage(string version)
 
     private static string Default(string name, JsonNode? value) => value switch
     {
+        JsonObject drive when drive.ContainsKey("MaxKm") => Html(string.Join(", ", drive.Select(p => $"{p.Key} {p.Value}"))),
         JsonObject => "<a href=\"#parts\">see building costs</a>",
         JsonArray list => Html("[" + string.Join(", ", list.Select(v => v!.ToJsonString())) + "]"),
         _ => Html(value?.ToJsonString() ?? "null"),

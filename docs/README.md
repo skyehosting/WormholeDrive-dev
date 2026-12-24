@@ -1,14 +1,17 @@
 # WormholeDrive for Space Engineers 2
 
-Three new blocks that open wormholes:
+New blocks that open wormholes:
 
 | | Size | Reach | Built from |
 |---|---|---|---|
-| **Wormhole Jump Drive** | 7.5 m | 2,000 km, ships up to 400 m wide | 116 parts |
-| **Wormhole Jump Drive (small)** | 2.5 m | 500 km, ships up to 40 m wide | 23 parts |
+| **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | 500 km, ships up to 40 m wide | 20 parts |
+| **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | 1,250 km, ships up to 100 m wide | 62 parts |
+| **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | 2,000 km, ships up to 400 m wide | 126 parts |
 | **Wormhole Station Drive** | 5 m | 4,000 km, station to station | 166 parts |
 
 Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeDrive/wiki.html#parts) lists them all.
+
+The older Wormhole Jump Drives, large and small, have left the G menu. Ships and blueprints that have one keep working.
 
 - **On a ship** it tears a wormhole open 100 m ahead of the ship, sized to fit the ship. Fly through it, and the ship and
   everyone aboard ride a tunnel to a point up to 2,000 km away (the server's limit), at 10 seconds per 1,000 km.
@@ -32,7 +35,7 @@ joins, and a dedicated server. Update the server first, then every player.
    `;`. The game only reads the **first** `-plugins:` option, so put everything in one:
    `-plugins:C:\SE2Plugins\WormholeDrive\WormholeDrive.dll;C:\SE2Online\Y51_SE2Online.dll`
    (SE2 Online last: its own updater only recognises the option when it ends with its DLL.)
-4. Start the game. Search the G menu for `wormhole`: the block, **Wormhole Jump Drive**, has its own tile under Movement > Gravity, and is unlocked from the start in survival.
+4. Start the game. Search the G menu for `wormhole`: the drives share a tile, **Wormhole Jump Drive**, under Movement > Gravity, and are unlocked from the start in survival.
 
 To check it loaded, open `%APPDATA%\SpaceEngineers2\WormholeDrive\WormholeDrive_*.log` (the newest file). It names
 each part as ON or OFF.
