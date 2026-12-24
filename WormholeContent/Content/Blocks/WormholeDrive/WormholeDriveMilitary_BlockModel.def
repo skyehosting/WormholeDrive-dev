@@ -1098,6 +1098,16 @@
                 }
               },
               {
+                "Key": "3834fca9-a5a2-56c1-878d-b4fe15f1bea8",
+                "Value": {
+                  "MeshPart": "Fracture_01_Hide-VesperShipSheet",
+                  "ShowPart": false,
+                  "SetMaterial": null,
+                  "ResetToSkinMaterial": false,
+                  "ApplyOnlyWhenDamaged": false
+                }
+              },
+              {
                 "Key": "ceb910cc-71d5-5132-93fd-48843bcdf6dd",
                 "Value": {
                   "MeshPart": "Fracture_01_Support-FracturedMaterial01",
@@ -1238,6 +1248,16 @@
                 }
               },
               {
+                "Key": "83737d67-51f9-5bb5-98de-2daec02ffc91",
+                "Value": {
+                  "MeshPart": "Fracture_03_Hide-VesperShipSheet",
+                  "ShowPart": false,
+                  "SetMaterial": null,
+                  "ResetToSkinMaterial": false,
+                  "ApplyOnlyWhenDamaged": false
+                }
+              },
+              {
                 "Key": "c69cc213-4fab-5786-9e15-e80b8b024ae6",
                 "Value": {
                   "MeshPart": "Fracture_03_Support-FracturedMaterial01",
@@ -1328,6 +1348,16 @@
                 }
               },
               {
+                "Key": "17d6095d-48ff-5bb6-8aee-4dd8097cc5d5",
+                "Value": {
+                  "MeshPart": "Fracture_04_Hide-VesperShipSheet",
+                  "ShowPart": false,
+                  "SetMaterial": null,
+                  "ResetToSkinMaterial": false,
+                  "ApplyOnlyWhenDamaged": false
+                }
+              },
+              {
                 "Key": "725f0224-75eb-5b68-a31a-4bb2a5e89cf3",
                 "Value": {
                   "MeshPart": "Fracture_04_Support-FracturedMaterial01",
@@ -1401,6 +1431,16 @@
                 "Key": "61526ccf-76ac-51f2-925a-5770e4ed7724",
                 "Value": {
                   "MeshPart": "Fracture_05_Hide-VesperSheet",
+                  "ShowPart": false,
+                  "SetMaterial": null,
+                  "ResetToSkinMaterial": false,
+                  "ApplyOnlyWhenDamaged": false
+                }
+              },
+              {
+                "Key": "addbc02c-7c91-5cf3-ae0b-166e2bfdac1a",
+                "Value": {
+                  "MeshPart": "Fracture_05_Hide-VesperShipSheet",
                   "ShowPart": false,
                   "SetMaterial": null,
                   "ResetToSkinMaterial": false,
@@ -1498,6 +1538,16 @@
                 }
               },
               {
+                "Key": "750e32ad-9f84-5c74-a3bb-f6b27ca50de7",
+                "Value": {
+                  "MeshPart": "Fracture_06_Hide-VesperShipSheet",
+                  "ShowPart": false,
+                  "SetMaterial": null,
+                  "ResetToSkinMaterial": false,
+                  "ApplyOnlyWhenDamaged": false
+                }
+              },
+              {
                 "Key": "4afb21d1-d7b1-5713-a21d-f8334b4f10a8",
                 "Value": {
                   "MeshPart": "Fracture_06_Support-FracturedMaterial01",
@@ -1578,9 +1628,9 @@
                 }
               },
               {
-                "Key": "cb1b1750-1206-58ca-b22b-e53d99c14233",
+                "Key": "a5b939ba-8825-5ea2-8ead-3524f1ff4723",
                 "Value": {
-                  "MeshPart": "Fracture_08_Hide-VesperSheet",
+                  "MeshPart": "Fracture_08_Hide-VesperShipSheet",
                   "ShowPart": false,
                   "SetMaterial": null,
                   "ResetToSkinMaterial": false,
@@ -1598,9 +1648,9 @@
                 }
               },
               {
-                "Key": "e4333795-0efb-58ec-8521-2e0caf2ee625",
+                "Key": "f75e5237-2dce-5ceb-bc4a-bf54f576aa90",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOlive",
+                  "MeshPart": "Fracture_01-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1608,9 +1658,9 @@
                 }
               },
               {
-                "Key": "6161ab75-7802-540c-bd51-4c4f31d3c745",
+                "Key": "775d886d-75ab-5763-b2f8-9b77ae67f704",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOliveEdge",
+                  "MeshPart": "Fracture_01-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1638,9 +1688,9 @@
                 }
               },
               {
-                "Key": "22404104-290e-503d-b1b0-3c448ba521c7",
+                "Key": "41a89603-44e6-5397-983e-52313ae42a23",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOlive",
+                  "MeshPart": "Fracture_02-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1648,9 +1698,9 @@
                 }
               },
               {
-                "Key": "dae76cd8-f105-580f-b050-a00e27a1ab28",
+                "Key": "3bf6bb13-2c35-5f5c-9b96-d023509860a5",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOliveEdge",
+                  "MeshPart": "Fracture_02-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1678,9 +1728,9 @@
                 }
               },
               {
-                "Key": "11b93c6c-4d62-53d9-8814-b48f904fccb3",
+                "Key": "06f30f48-77b5-5a71-81f9-8b4a4235d571",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOlive",
+                  "MeshPart": "Fracture_03-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1688,9 +1738,9 @@
                 }
               },
               {
-                "Key": "2c393e7f-1603-5752-968a-ca0e14c27aff",
+                "Key": "23b6653b-04f2-5ff9-b609-0b37771ae73b",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOliveEdge",
+                  "MeshPart": "Fracture_03-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1718,9 +1768,9 @@
                 }
               },
               {
-                "Key": "d28f7d3d-f67a-541a-9b83-65f3d8a8d97e",
+                "Key": "44116e2f-b5e7-5064-b55f-fa720b610da5",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOlive",
+                  "MeshPart": "Fracture_04-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1728,9 +1778,9 @@
                 }
               },
               {
-                "Key": "91187509-4b63-559c-8d0e-48c3bf43f547",
+                "Key": "d5273f22-6524-5b75-a718-5ff07947ef1d",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOliveEdge",
+                  "MeshPart": "Fracture_04-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1758,9 +1808,9 @@
                 }
               },
               {
-                "Key": "33c982db-bf78-5ffb-8e74-5c7db5157fa7",
+                "Key": "20b6ce06-4c9c-561b-b5fc-e5b49316ed6f",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOlive",
+                  "MeshPart": "Fracture_05-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1768,9 +1818,9 @@
                 }
               },
               {
-                "Key": "3e8ee24a-f11f-5e38-a8cc-6b95e5fad438",
+                "Key": "184469dd-4675-550a-a34e-79c160e3b9ed",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOliveEdge",
+                  "MeshPart": "Fracture_05-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1788,9 +1838,9 @@
                 }
               },
               {
-                "Key": "e6c79368-aa69-56e0-bb25-0847cb41dcbe",
+                "Key": "a44a89e6-39d1-54a4-b041-e0cbf23995e9",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOlive",
+                  "MeshPart": "Fracture_06-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1798,9 +1848,9 @@
                 }
               },
               {
-                "Key": "cd8c6a7e-3962-5d49-ab92-0f2764751fe1",
+                "Key": "0a40b5ba-af05-53dd-beda-4e6fcebb7b04",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOliveEdge",
+                  "MeshPart": "Fracture_06-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1828,9 +1878,9 @@
                 }
               },
               {
-                "Key": "3c3526b3-5430-57ad-9364-a0ec996d2e45",
+                "Key": "e92321b6-2bd4-5f90-a8dd-8a9864a721ae",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOlive",
+                  "MeshPart": "Fracture_07-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1838,9 +1888,9 @@
                 }
               },
               {
-                "Key": "83231987-9d1d-56bb-8e23-2526a9b28a5e",
+                "Key": "3e2841b1-a05e-5a7c-9f1c-47b0e412aaac",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOliveEdge",
+                  "MeshPart": "Fracture_07-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1858,9 +1908,9 @@
                 }
               },
               {
-                "Key": "250c69d1-55c3-5900-a4ee-ad26df037b80",
+                "Key": "64b05a4a-d19c-5a4f-8e9a-0f4e0ff70b5a",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOlive",
+                  "MeshPart": "Fracture_08-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1868,9 +1918,9 @@
                 }
               },
               {
-                "Key": "8efca981-5b0b-56bb-bd9e-c3cbd9b444c6",
+                "Key": "e12da6f3-adf5-5ca1-b4ac-2509b3c107ad",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOliveEdge",
+                  "MeshPart": "Fracture_08-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1898,9 +1948,9 @@
                 }
               },
               {
-                "Key": "6c08f009-11c9-5934-8fa7-5bbc3d0d5f70",
+                "Key": "8a89da26-5a88-50ad-bed3-60b656fd6520",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOlive",
+                  "MeshPart": "Fracture_10-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1908,9 +1958,9 @@
                 }
               },
               {
-                "Key": "d975b8d8-ccee-540f-a843-fdea511e08ac",
+                "Key": "6af94b90-3fc3-5f86-ad93-8cf8920236fb",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOliveEdge",
+                  "MeshPart": "Fracture_10-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1928,9 +1978,9 @@
                 }
               },
               {
-                "Key": "7cade6a4-713a-5f0b-a302-d6e61274b665",
+                "Key": "65dcf753-5cdd-5d4b-85c9-8bbe4a05df1a",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOlive",
+                  "MeshPart": "Fracture_11-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1938,9 +1988,9 @@
                 }
               },
               {
-                "Key": "6a6e56cc-1643-518c-ab55-6dffd86966bd",
+                "Key": "9274d8e7-884c-59da-8a62-a11df4179dec",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOliveEdge",
+                  "MeshPart": "Fracture_11-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1958,9 +2008,9 @@
                 }
               },
               {
-                "Key": "a3ec37e7-ed44-568d-b6b9-d77a209f6ee5",
+                "Key": "ba11e084-c23d-5397-b592-2445c559f71e",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOlive",
+                  "MeshPart": "Fracture_12-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -1968,9 +2018,9 @@
                 }
               },
               {
-                "Key": "776a9611-1ea1-5dcd-8990-f783397f580d",
+                "Key": "b5824157-1262-51dd-bfa6-117b3c758a8d",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOliveEdge",
+                  "MeshPart": "Fracture_12-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
                   "ResetToSkinMaterial": false,
@@ -2429,9 +2479,9 @@
                 }
               },
               {
-                "Key": "9facbe79-b572-56cd-9a6d-5c119b0679fb",
+                "Key": "f8c61a05-7668-5129-80a7-70cfbd9ce00f",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOlive",
+                  "MeshPart": "Fracture_01-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2439,9 +2489,9 @@
                 }
               },
               {
-                "Key": "d2f0b67c-9a99-5fd0-803a-33e9f0960a90",
+                "Key": "2942b124-b8b0-5f82-a76d-fbfacded6eb6",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOliveEdge",
+                  "MeshPart": "Fracture_01-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2469,9 +2519,9 @@
                 }
               },
               {
-                "Key": "460723e0-3077-5dad-add9-73916e85ebb9",
+                "Key": "7f6153b2-6737-53e6-bbca-ed3f073cb9d5",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOlive",
+                  "MeshPart": "Fracture_02-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2479,9 +2529,9 @@
                 }
               },
               {
-                "Key": "9fd2bdad-3f8b-5eee-91d5-e8ae9c7657c9",
+                "Key": "2cb92eef-f269-5652-b5b3-1166a364baa1",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOliveEdge",
+                  "MeshPart": "Fracture_02-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2509,9 +2559,9 @@
                 }
               },
               {
-                "Key": "c32144ad-1ed0-55ce-82ba-7a663adc4a6e",
+                "Key": "ed722dc6-3d80-56e4-ad8d-e60e05d5cd69",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOlive",
+                  "MeshPart": "Fracture_03-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2519,9 +2569,9 @@
                 }
               },
               {
-                "Key": "32d643a6-38f0-57ed-9a65-6a1657dcbc5e",
+                "Key": "ab3a75f2-bc8c-516a-be44-4aa988f22ffe",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOliveEdge",
+                  "MeshPart": "Fracture_03-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2549,9 +2599,9 @@
                 }
               },
               {
-                "Key": "e30be28b-5ecb-59c1-bd80-45e71453879e",
+                "Key": "fe7b991f-8371-51af-ac1b-c7dc896b956b",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOlive",
+                  "MeshPart": "Fracture_04-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2559,9 +2609,9 @@
                 }
               },
               {
-                "Key": "3b253a5a-5bbf-5962-b419-4d21a4f574d5",
+                "Key": "31338656-cab4-5622-97a2-c2f5c0985de2",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOliveEdge",
+                  "MeshPart": "Fracture_04-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2589,9 +2639,9 @@
                 }
               },
               {
-                "Key": "8c611f2f-8d7f-564a-81e3-5b6210be37e5",
+                "Key": "30f16310-7c98-5e03-ab99-d0e8e710921d",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOlive",
+                  "MeshPart": "Fracture_05-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2599,9 +2649,9 @@
                 }
               },
               {
-                "Key": "ca4ca1d1-f0d1-5f91-9469-72e4dd3d7c32",
+                "Key": "ed8d564e-9959-50dd-b6ca-311fffabb4ef",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOliveEdge",
+                  "MeshPart": "Fracture_05-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2619,9 +2669,9 @@
                 }
               },
               {
-                "Key": "47ac2c00-ae79-5182-975e-1a0b0b793266",
+                "Key": "871fda32-0a30-543e-9599-709d155ef40c",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOlive",
+                  "MeshPart": "Fracture_06-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2629,9 +2679,9 @@
                 }
               },
               {
-                "Key": "93287ffb-ba7e-5ea8-897e-cfd9920e01f8",
+                "Key": "a68ad0f4-871a-5714-8c60-9fb78a1d884d",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOliveEdge",
+                  "MeshPart": "Fracture_06-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2659,9 +2709,9 @@
                 }
               },
               {
-                "Key": "0eee427e-dfdc-5668-9476-c05b063a9ec5",
+                "Key": "e389bf19-a1b2-5c10-8d65-b52f6bb443e5",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOlive",
+                  "MeshPart": "Fracture_07-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2669,9 +2719,9 @@
                 }
               },
               {
-                "Key": "52265fd6-67b7-5f23-aa54-39c5a0f407eb",
+                "Key": "734adba3-db21-5d2f-aebd-2bde517df816",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOliveEdge",
+                  "MeshPart": "Fracture_07-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2689,9 +2739,9 @@
                 }
               },
               {
-                "Key": "a395eabc-a8f8-5f73-8e7f-304d7211b8ad",
+                "Key": "fbcf8b8f-1994-5ee9-a8f6-9728a5e828e6",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOlive",
+                  "MeshPart": "Fracture_08-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2699,9 +2749,9 @@
                 }
               },
               {
-                "Key": "ff402a01-1204-5153-83d7-d171f36a65ad",
+                "Key": "54531291-fbd4-51ad-88bb-2b4905b2ab21",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOliveEdge",
+                  "MeshPart": "Fracture_08-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2729,9 +2779,9 @@
                 }
               },
               {
-                "Key": "2911b075-512c-5f17-a584-15f9c377916d",
+                "Key": "effd8d36-39d9-5fa6-b284-0161333c7d9e",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOlive",
+                  "MeshPart": "Fracture_10-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2739,9 +2789,9 @@
                 }
               },
               {
-                "Key": "46e1afa6-0f51-5064-b25f-62e7dca24aa0",
+                "Key": "2ee2d495-ec99-55f9-994b-47045a6de9f0",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOliveEdge",
+                  "MeshPart": "Fracture_10-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2759,9 +2809,9 @@
                 }
               },
               {
-                "Key": "0fab7476-98bf-58d8-874e-f45ff9aafa40",
+                "Key": "ef64b243-226e-52a7-994d-a6b87855230a",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOlive",
+                  "MeshPart": "Fracture_11-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2769,9 +2819,9 @@
                 }
               },
               {
-                "Key": "d0f9d81a-ff5f-51df-a18f-6f5fe60c27c6",
+                "Key": "ab589d47-02e8-5cdf-af06-72d431c6eba1",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOliveEdge",
+                  "MeshPart": "Fracture_11-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2789,9 +2839,9 @@
                 }
               },
               {
-                "Key": "1fd8b566-6ef5-5325-8780-5b0ee14e3a84",
+                "Key": "66e11413-bbcc-53e5-9f8f-1e13410dcb21",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOlive",
+                  "MeshPart": "Fracture_12-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2799,9 +2849,9 @@
                 }
               },
               {
-                "Key": "d7358caf-963a-5217-974f-627b80010bd8",
+                "Key": "363a787c-edf6-5a14-b9f2-bf3b0107bc56",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOliveEdge",
+                  "MeshPart": "Fracture_12-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
                   "ResetToSkinMaterial": false,
@@ -2830,9 +2880,9 @@
                 }
               },
               {
-                "Key": "0de8fb89-cc16-5456-93fa-df4a2567ea42",
+                "Key": "866c48e0-7443-5f33-84d7-bd073904280c",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOlive",
+                  "MeshPart": "Fracture_01-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2840,9 +2890,9 @@
                 }
               },
               {
-                "Key": "5bf5cced-ee49-5e2d-8e9d-5457d20465b1",
+                "Key": "e2d46d21-9837-5c89-a955-52e3dd13ca6c",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOliveEdge",
+                  "MeshPart": "Fracture_01-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2870,9 +2920,9 @@
                 }
               },
               {
-                "Key": "d8fb178e-cd6b-5b2d-bd47-e96653b9dfa6",
+                "Key": "b3114d23-8c5f-5654-881b-66413ab38725",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOlive",
+                  "MeshPart": "Fracture_02-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2880,9 +2930,9 @@
                 }
               },
               {
-                "Key": "98a411a3-c27f-5344-897f-76fbce8cf14c",
+                "Key": "05f457ff-67b5-5316-9949-8a5e7f8dd8ad",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOliveEdge",
+                  "MeshPart": "Fracture_02-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2910,9 +2960,9 @@
                 }
               },
               {
-                "Key": "0c69e825-0fc0-5321-baf9-5e2b7830a304",
+                "Key": "8a88627c-fd60-5a54-9840-d03a1f9161b7",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOlive",
+                  "MeshPart": "Fracture_03-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2920,9 +2970,9 @@
                 }
               },
               {
-                "Key": "a4ba181e-b367-5701-9996-2d2e43d021d7",
+                "Key": "70db9d56-e1b3-5d01-87ef-121fe016358e",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOliveEdge",
+                  "MeshPart": "Fracture_03-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2950,9 +3000,9 @@
                 }
               },
               {
-                "Key": "a2e7a8f3-8901-52ef-a559-fb6e38adeebd",
+                "Key": "b8be579b-ec7b-58b9-884d-a871eeb3c0f7",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOlive",
+                  "MeshPart": "Fracture_04-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2960,9 +3010,9 @@
                 }
               },
               {
-                "Key": "82611b2a-17bb-5d3c-bed6-04de1f1fe6a0",
+                "Key": "7df63e9d-8bd7-5ec7-af89-eec9c7b01ef1",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOliveEdge",
+                  "MeshPart": "Fracture_04-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -2990,9 +3040,9 @@
                 }
               },
               {
-                "Key": "74aa60e9-6b42-5d13-ae78-6692fac6d993",
+                "Key": "ff589ad2-01e5-5608-9c93-f5fbc826ed4b",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOlive",
+                  "MeshPart": "Fracture_05-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3000,9 +3050,9 @@
                 }
               },
               {
-                "Key": "29827987-1968-592d-b01f-125b1320908e",
+                "Key": "b5dc22e7-68ee-5da9-adcf-5287116bf4d3",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOliveEdge",
+                  "MeshPart": "Fracture_05-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3020,9 +3070,9 @@
                 }
               },
               {
-                "Key": "357f9f6f-767b-52ff-8c44-db6f36a5f2b8",
+                "Key": "05b0e1cd-30e5-5892-871e-e3536d42b10b",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOlive",
+                  "MeshPart": "Fracture_06-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3030,9 +3080,9 @@
                 }
               },
               {
-                "Key": "c6fbdc31-393c-559e-bb15-80b31b1899ce",
+                "Key": "20091c1d-a861-57d4-918d-3d61966d907a",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOliveEdge",
+                  "MeshPart": "Fracture_06-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3060,9 +3110,9 @@
                 }
               },
               {
-                "Key": "af0dccdd-c07b-5f22-9d0a-f675c32dc761",
+                "Key": "e38187de-5ea3-5770-b6a4-427520c7e88f",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOlive",
+                  "MeshPart": "Fracture_07-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3070,9 +3120,9 @@
                 }
               },
               {
-                "Key": "bb8ed011-5715-5f79-8ac6-4dea8506167c",
+                "Key": "733dc291-a3c0-55c8-ad79-0224bb96c444",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOliveEdge",
+                  "MeshPart": "Fracture_07-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3090,9 +3140,9 @@
                 }
               },
               {
-                "Key": "0f1212f4-2db4-540f-9af8-ab9f3292605d",
+                "Key": "20ae6cfb-d4a4-5f5d-aa7d-bab2f24b3c5c",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOlive",
+                  "MeshPart": "Fracture_08-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3100,9 +3150,9 @@
                 }
               },
               {
-                "Key": "2da2dc86-546d-5893-aae2-a6afd2c6f61e",
+                "Key": "bffc7316-da9f-51c5-970e-ef4ac8145af7",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOliveEdge",
+                  "MeshPart": "Fracture_08-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3130,9 +3180,9 @@
                 }
               },
               {
-                "Key": "6e075efb-b6b4-5a5a-a67e-54c49ee799f3",
+                "Key": "0d27b7b4-c0d0-54f9-8648-1a1943b17cd7",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOlive",
+                  "MeshPart": "Fracture_10-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3140,9 +3190,9 @@
                 }
               },
               {
-                "Key": "df1399ad-73c7-5fd2-a57a-c2bf0e1fe69a",
+                "Key": "f9b9bb3a-fdc5-5933-9286-fbc8dce90b87",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOliveEdge",
+                  "MeshPart": "Fracture_10-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3160,9 +3210,9 @@
                 }
               },
               {
-                "Key": "b2deedf8-7f60-5e2f-87f1-6bd4016fc415",
+                "Key": "1332ee3d-5ac9-5ce3-893b-1f9be060a73f",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOlive",
+                  "MeshPart": "Fracture_11-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3170,9 +3220,9 @@
                 }
               },
               {
-                "Key": "23b63d74-0dd9-5749-b95e-f81e55295d03",
+                "Key": "2a62274f-965d-5742-a71d-86e16f17cc7d",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOliveEdge",
+                  "MeshPart": "Fracture_11-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3190,9 +3240,9 @@
                 }
               },
               {
-                "Key": "00bcfdc5-0fd5-5acb-8501-525ef828e66a",
+                "Key": "9bd575e6-9de4-5dfd-accd-305852048e65",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOlive",
+                  "MeshPart": "Fracture_12-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3200,9 +3250,9 @@
                 }
               },
               {
-                "Key": "aed0a34a-ce65-53cb-a59b-ee7e8a7fa3fb",
+                "Key": "dd0411ac-fa62-5d33-a0dc-71018527f001",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOliveEdge",
+                  "MeshPart": "Fracture_12-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
                   "ResetToSkinMaterial": false,
@@ -3231,9 +3281,9 @@
                 }
               },
               {
-                "Key": "32376af5-612c-554d-bfd5-f176f12e00da",
+                "Key": "795bd638-56b4-5d75-9968-28df32c71413",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOlive",
+                  "MeshPart": "Fracture_01-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3241,9 +3291,9 @@
                 }
               },
               {
-                "Key": "99edf145-2c3a-59a9-bb9c-7c9048d1cb1d",
+                "Key": "7ffdcb43-a619-5e5b-b7da-fd31924e8941",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOliveEdge",
+                  "MeshPart": "Fracture_01-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3271,9 +3321,9 @@
                 }
               },
               {
-                "Key": "de233ecd-d60b-5f69-aef8-900c4957861c",
+                "Key": "e4c8dada-473f-5c18-9521-671c5e4fdf1e",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOlive",
+                  "MeshPart": "Fracture_02-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3281,9 +3331,9 @@
                 }
               },
               {
-                "Key": "72bcda62-7f43-58f1-b9ac-2c572c8980f9",
+                "Key": "a6c29803-4f3c-5f8f-b713-a83feac8db31",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOliveEdge",
+                  "MeshPart": "Fracture_02-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3311,9 +3361,9 @@
                 }
               },
               {
-                "Key": "0984608f-7353-57d1-81a7-e5233bde876c",
+                "Key": "c47ffedd-a90c-5031-9b16-8e6932eed902",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOlive",
+                  "MeshPart": "Fracture_03-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3321,9 +3371,9 @@
                 }
               },
               {
-                "Key": "caa97afd-d768-5489-8371-b4036e07fb61",
+                "Key": "d5ad80eb-b053-5ff9-815c-05e6c440d048",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOliveEdge",
+                  "MeshPart": "Fracture_03-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3351,9 +3401,9 @@
                 }
               },
               {
-                "Key": "eced9d4b-0124-58bf-b1b9-76f28f561cda",
+                "Key": "8b354451-3c0e-52c8-8fd4-7602e7a1b5d4",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOlive",
+                  "MeshPart": "Fracture_04-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3361,9 +3411,9 @@
                 }
               },
               {
-                "Key": "b361f04e-9aff-5498-9f9e-0301e8177435",
+                "Key": "71409eaa-e292-50f0-8779-6b8b3983fb7b",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOliveEdge",
+                  "MeshPart": "Fracture_04-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3391,9 +3441,9 @@
                 }
               },
               {
-                "Key": "bb5b5fe3-0604-5365-ae3f-f7f1846e9b61",
+                "Key": "60cf2a22-6b7b-58f4-a5f7-b9d40d22bb45",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOlive",
+                  "MeshPart": "Fracture_05-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3401,9 +3451,9 @@
                 }
               },
               {
-                "Key": "865c1e17-bd63-5811-a7fd-73c52cfe39cc",
+                "Key": "fae03b78-47ae-5f0c-a678-a8ef27bba7e7",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOliveEdge",
+                  "MeshPart": "Fracture_05-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3421,9 +3471,9 @@
                 }
               },
               {
-                "Key": "b9477b67-7dfc-567e-9ac8-13dc92e8590c",
+                "Key": "64746208-5b2b-5c4c-aeca-d4e3cece9efa",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOlive",
+                  "MeshPart": "Fracture_06-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3431,9 +3481,9 @@
                 }
               },
               {
-                "Key": "54ccc5e5-067d-55bd-ab84-95c391fb68a3",
+                "Key": "038d3bd3-1541-51df-8a6b-25b4b490b05f",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOliveEdge",
+                  "MeshPart": "Fracture_06-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3461,9 +3511,9 @@
                 }
               },
               {
-                "Key": "75024b55-ecaf-5b9d-b525-8668048e8f05",
+                "Key": "5a4a02dd-cd5d-55d2-af28-6fdb1b0edcf6",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOlive",
+                  "MeshPart": "Fracture_07-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3471,9 +3521,9 @@
                 }
               },
               {
-                "Key": "759c63c4-7b74-5e7c-89d5-80dab271217d",
+                "Key": "bb9942a5-47f9-59d1-bf09-b5fcb7494147",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOliveEdge",
+                  "MeshPart": "Fracture_07-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3491,9 +3541,9 @@
                 }
               },
               {
-                "Key": "43bec448-84ef-520c-9e5e-41396908061e",
+                "Key": "2369e36c-dccd-5beb-834f-b5bf3e1cda9d",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOlive",
+                  "MeshPart": "Fracture_08-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3501,9 +3551,9 @@
                 }
               },
               {
-                "Key": "24a43880-a565-57f6-a8b6-890961f7cea9",
+                "Key": "fdd65444-341e-53fa-8283-83a67e32bdac",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOliveEdge",
+                  "MeshPart": "Fracture_08-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3531,9 +3581,9 @@
                 }
               },
               {
-                "Key": "7ebd211a-ad7b-5d81-b7da-25e309b29635",
+                "Key": "74a64baa-975d-576e-8a2d-a03c5adbc14e",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOlive",
+                  "MeshPart": "Fracture_10-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3541,9 +3591,9 @@
                 }
               },
               {
-                "Key": "a2817af7-f6ba-53df-9ad4-57f10bccb4ec",
+                "Key": "d2bb4403-ecc2-563f-b4d7-66444206f07c",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOliveEdge",
+                  "MeshPart": "Fracture_10-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3561,9 +3611,9 @@
                 }
               },
               {
-                "Key": "fed9c189-80e2-5f96-a0e4-1977533ca1b4",
+                "Key": "c6c617f2-00a7-5ff7-b03b-9486d65a2042",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOlive",
+                  "MeshPart": "Fracture_11-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3571,9 +3621,9 @@
                 }
               },
               {
-                "Key": "48522947-9fe6-5244-ac19-2565e4717b26",
+                "Key": "fd2e983e-e06a-5ebd-8aa3-da86096c0e53",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOliveEdge",
+                  "MeshPart": "Fracture_11-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3591,9 +3641,9 @@
                 }
               },
               {
-                "Key": "a597f4c5-5d10-5e97-a3fc-65c32f5c2436",
+                "Key": "d790eb50-7aba-5aa9-9eab-ac700223a16e",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOlive",
+                  "MeshPart": "Fracture_12-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -3601,9 +3651,9 @@
                 }
               },
               {
-                "Key": "55d033f7-7c85-5b55-a494-7c4685ba4b9c",
+                "Key": "ef8e4647-b5e4-5f23-a60c-f74178aa8c85",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOliveEdge",
+                  "MeshPart": "Fracture_12-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
                   "ResetToSkinMaterial": false,
@@ -4062,9 +4112,9 @@
                 }
               },
               {
-                "Key": "176071a3-d937-5049-8a92-a939d9135b9f",
+                "Key": "9516f4ef-6f08-5619-a3ad-1d4a3e531e30",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOlive",
+                  "MeshPart": "Fracture_01-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4072,9 +4122,9 @@
                 }
               },
               {
-                "Key": "36b47acd-7f5a-520f-ac9d-1e49fcdea3ba",
+                "Key": "80702e59-75b8-518e-9c4e-7ca23de2aa74",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOliveEdge",
+                  "MeshPart": "Fracture_01-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4102,9 +4152,9 @@
                 }
               },
               {
-                "Key": "ad738d29-8140-56c4-9d2d-7dbee0d2d728",
+                "Key": "db3f7bd3-c7ca-50f6-a3f7-b1a83e1ab9a2",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOlive",
+                  "MeshPart": "Fracture_02-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4112,9 +4162,9 @@
                 }
               },
               {
-                "Key": "6f9cb311-ad0c-5c6a-a04e-9005a36980cb",
+                "Key": "0b283e55-dc0c-57c7-8ec8-61070e9173b7",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOliveEdge",
+                  "MeshPart": "Fracture_02-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4142,9 +4192,9 @@
                 }
               },
               {
-                "Key": "c03d6d0e-57e6-5963-95e4-04e694b3de23",
+                "Key": "466c1d8b-d8bc-55a6-9e28-b3386e3a7a7f",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOlive",
+                  "MeshPart": "Fracture_03-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4152,9 +4202,9 @@
                 }
               },
               {
-                "Key": "7dfd9dda-a314-5c19-a9c6-54284ec4ad80",
+                "Key": "8197246a-8e2f-5a91-902b-819ff8148ad1",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOliveEdge",
+                  "MeshPart": "Fracture_03-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4182,9 +4232,9 @@
                 }
               },
               {
-                "Key": "38044878-6112-5a2f-a70b-1608d0d0f5f8",
+                "Key": "888bd4f5-bff1-5aaf-9f16-99159c7ed525",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOlive",
+                  "MeshPart": "Fracture_04-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4192,9 +4242,9 @@
                 }
               },
               {
-                "Key": "c4ce26f2-69c3-5ed7-95dd-6495ee57b1ff",
+                "Key": "089937f6-69f5-5774-b5ff-fa49f48901f4",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOliveEdge",
+                  "MeshPart": "Fracture_04-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4222,9 +4272,9 @@
                 }
               },
               {
-                "Key": "dd62dc8a-a69c-54b8-9019-b0109e5d1503",
+                "Key": "b6ff0038-8e04-5589-928f-186419dc7b00",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOlive",
+                  "MeshPart": "Fracture_05-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4232,9 +4282,9 @@
                 }
               },
               {
-                "Key": "9bd14e0c-8df5-544f-b006-20770c734bbe",
+                "Key": "009811aa-2910-5898-b9d7-3fdf87a3913e",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOliveEdge",
+                  "MeshPart": "Fracture_05-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4252,9 +4302,9 @@
                 }
               },
               {
-                "Key": "be09ebbf-e62b-5ce1-91b9-38125b0b34f5",
+                "Key": "5a5fd0ae-ce78-53ae-bc23-d781953206c1",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOlive",
+                  "MeshPart": "Fracture_06-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4262,9 +4312,9 @@
                 }
               },
               {
-                "Key": "3e1d010b-6a27-5877-bdc1-f123232456e2",
+                "Key": "442c3be6-9a58-557a-8e88-1c02efb54047",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOliveEdge",
+                  "MeshPart": "Fracture_06-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4292,9 +4342,9 @@
                 }
               },
               {
-                "Key": "f0560878-4ea8-57fc-91c6-747651252ce3",
+                "Key": "31d61cf4-564a-5e4e-a09a-dc93bed6b90b",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOlive",
+                  "MeshPart": "Fracture_07-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4302,9 +4352,9 @@
                 }
               },
               {
-                "Key": "3753c7c4-31e2-53f4-8fe9-0b85d9931fc0",
+                "Key": "5e08d836-2845-5a03-bedd-be34d6cd9fe2",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOliveEdge",
+                  "MeshPart": "Fracture_07-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4322,9 +4372,9 @@
                 }
               },
               {
-                "Key": "ece68707-b119-5447-aac5-11d89114b26e",
+                "Key": "0e723df9-8398-5dc3-afe7-d2757f3fbc8d",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOlive",
+                  "MeshPart": "Fracture_08-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4332,9 +4382,9 @@
                 }
               },
               {
-                "Key": "18b5bf10-5d07-54dc-8414-674079e3f393",
+                "Key": "54d0dbb0-a640-5835-8b3a-713b64c9283b",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOliveEdge",
+                  "MeshPart": "Fracture_08-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4362,9 +4412,9 @@
                 }
               },
               {
-                "Key": "b58b0d01-6a0f-5952-8455-9f399d498bfb",
+                "Key": "0ae9f728-1c85-5c6a-b756-a7841d7483aa",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOlive",
+                  "MeshPart": "Fracture_10-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4372,9 +4422,9 @@
                 }
               },
               {
-                "Key": "90bec02c-3101-58ff-9121-be104d947d15",
+                "Key": "5e291a0e-c608-5f46-bcb3-06541323df2b",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOliveEdge",
+                  "MeshPart": "Fracture_10-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4392,9 +4442,9 @@
                 }
               },
               {
-                "Key": "2c6174a3-93fb-5f96-afe1-17fac0bf0ed0",
+                "Key": "43c20c0b-9f6b-505a-8e22-6c83c3c52a7e",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOlive",
+                  "MeshPart": "Fracture_11-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4402,9 +4452,9 @@
                 }
               },
               {
-                "Key": "9e428038-eaef-5cc3-876a-9cf2ebb9dfe1",
+                "Key": "99a487ed-399f-5abf-9aca-e05c84ea42d8",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOliveEdge",
+                  "MeshPart": "Fracture_11-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4422,9 +4472,9 @@
                 }
               },
               {
-                "Key": "d5e207ff-ec95-5a59-9482-96e3fc779ce7",
+                "Key": "9032dd62-1fc4-5964-8f65-e1fa65ea50cd",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOlive",
+                  "MeshPart": "Fracture_12-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4432,9 +4482,9 @@
                 }
               },
               {
-                "Key": "c9b853b9-75f7-5b03-9160-39ee7d7fa91b",
+                "Key": "2ae301d7-2be1-51ff-b68f-db8762100eb3",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOliveEdge",
+                  "MeshPart": "Fracture_12-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
                   "ResetToSkinMaterial": false,
@@ -4463,9 +4513,9 @@
                 }
               },
               {
-                "Key": "4dcbbcf0-19b0-5ff2-8b80-6741ee69e247",
+                "Key": "bc2ebe12-c6f3-5517-96f9-2b74b03d3860",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOlive",
+                  "MeshPart": "Fracture_01-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4473,9 +4523,9 @@
                 }
               },
               {
-                "Key": "a83ae615-f60a-587a-a61c-23229e60630e",
+                "Key": "383ce9ef-df16-5bf5-83b6-75ad113566cc",
                 "Value": {
-                  "MeshPart": "Fracture_01-VesperOliveEdge",
+                  "MeshPart": "Fracture_01-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4503,9 +4553,9 @@
                 }
               },
               {
-                "Key": "a9bb23e6-bae2-5258-acaf-f7aaa16c4c14",
+                "Key": "b5655b53-07de-573f-a60c-4b18ce85addd",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOlive",
+                  "MeshPart": "Fracture_02-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4513,9 +4563,9 @@
                 }
               },
               {
-                "Key": "cc26ada8-b4f0-5467-a8c8-de79287786a1",
+                "Key": "50c72a0f-b04a-52dd-9f31-a55412ae3eef",
                 "Value": {
-                  "MeshPart": "Fracture_02-VesperOliveEdge",
+                  "MeshPart": "Fracture_02-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4543,9 +4593,9 @@
                 }
               },
               {
-                "Key": "54cda9e6-51b2-58a5-9319-08a9d4fa3da7",
+                "Key": "c6cc7b6e-92df-5647-bd21-177b03ff1173",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOlive",
+                  "MeshPart": "Fracture_03-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4553,9 +4603,9 @@
                 }
               },
               {
-                "Key": "1fe451f3-1116-57ac-b6b4-978e6e23b22d",
+                "Key": "14278dae-76c3-528c-8a0d-292cdee58f03",
                 "Value": {
-                  "MeshPart": "Fracture_03-VesperOliveEdge",
+                  "MeshPart": "Fracture_03-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4583,9 +4633,9 @@
                 }
               },
               {
-                "Key": "5f42c9ae-41fc-50da-bf43-b67d4e46949e",
+                "Key": "e25c6940-92ce-53a7-a66e-67aff8d685f9",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOlive",
+                  "MeshPart": "Fracture_04-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4593,9 +4643,9 @@
                 }
               },
               {
-                "Key": "f86ba786-5331-5cc9-b62e-5435534c1922",
+                "Key": "30dcb63a-5d52-51b2-a44f-ecbae0b10a1c",
                 "Value": {
-                  "MeshPart": "Fracture_04-VesperOliveEdge",
+                  "MeshPart": "Fracture_04-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4623,9 +4673,9 @@
                 }
               },
               {
-                "Key": "59bcd663-2f08-57dd-bf7b-bd06d9b94374",
+                "Key": "f9668b7d-c22c-5173-9da8-9e74558fe095",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOlive",
+                  "MeshPart": "Fracture_05-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4633,9 +4683,9 @@
                 }
               },
               {
-                "Key": "f7aadfac-c42d-5c5a-b94c-61d9bcd1f038",
+                "Key": "7547870c-05db-5e69-a296-37cc2fd1a814",
                 "Value": {
-                  "MeshPart": "Fracture_05-VesperOliveEdge",
+                  "MeshPart": "Fracture_05-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4653,9 +4703,9 @@
                 }
               },
               {
-                "Key": "b549a960-3374-5c64-b6c0-79fd5016d304",
+                "Key": "5ea68384-180f-563f-95e7-67f8898a51d6",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOlive",
+                  "MeshPart": "Fracture_06-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4663,9 +4713,9 @@
                 }
               },
               {
-                "Key": "01d6659d-c649-5041-8d15-658318b31669",
+                "Key": "fc90ec4f-eed4-5775-a26a-ada174074aa2",
                 "Value": {
-                  "MeshPart": "Fracture_06-VesperOliveEdge",
+                  "MeshPart": "Fracture_06-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4693,9 +4743,9 @@
                 }
               },
               {
-                "Key": "aa9f25df-d2f5-51fc-a022-e76ac408d18e",
+                "Key": "37e1d323-ab47-5656-9dd7-eef9b6b0dcb1",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOlive",
+                  "MeshPart": "Fracture_07-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4703,9 +4753,9 @@
                 }
               },
               {
-                "Key": "e41dc550-a835-55d6-a7f9-907f5278632f",
+                "Key": "aee2bb8c-68e8-566f-bf27-16f7352c9f25",
                 "Value": {
-                  "MeshPart": "Fracture_07-VesperOliveEdge",
+                  "MeshPart": "Fracture_07-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4723,9 +4773,9 @@
                 }
               },
               {
-                "Key": "f345e1d5-2969-55f6-b1d7-a803cd90b5e5",
+                "Key": "053da310-45d9-50e7-a4e4-999d8aaf089b",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOlive",
+                  "MeshPart": "Fracture_08-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4733,9 +4783,9 @@
                 }
               },
               {
-                "Key": "7adeb1c5-f8e0-576b-a3f0-c145ef4cacff",
+                "Key": "88da8529-aab7-5a2f-911b-c519f266578b",
                 "Value": {
-                  "MeshPart": "Fracture_08-VesperOliveEdge",
+                  "MeshPart": "Fracture_08-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4763,9 +4813,9 @@
                 }
               },
               {
-                "Key": "1f968f64-cc1e-5137-bf41-b7d856f7f0ab",
+                "Key": "b539b5c4-c6d1-5e46-a06e-13592107ec2e",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOlive",
+                  "MeshPart": "Fracture_10-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4773,9 +4823,9 @@
                 }
               },
               {
-                "Key": "59629b9a-afa9-51d5-905a-3eb0bb1c8444",
+                "Key": "33c902bd-1950-5076-8273-c0013fba98e0",
                 "Value": {
-                  "MeshPart": "Fracture_10-VesperOliveEdge",
+                  "MeshPart": "Fracture_10-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4793,9 +4843,9 @@
                 }
               },
               {
-                "Key": "da455bd2-ef5e-5d44-90af-420911dc11f1",
+                "Key": "59394768-b03e-5d09-8451-5d76e76f4076",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOlive",
+                  "MeshPart": "Fracture_11-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4803,9 +4853,9 @@
                 }
               },
               {
-                "Key": "e3a21342-7dbe-5708-9283-719dc76b9186",
+                "Key": "7b3833ef-84a7-5fdb-80e7-8420ae2864de",
                 "Value": {
-                  "MeshPart": "Fracture_11-VesperOliveEdge",
+                  "MeshPart": "Fracture_11-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4823,9 +4873,9 @@
                 }
               },
               {
-                "Key": "c2b68c33-643a-5e5b-abef-d84d17a409af",
+                "Key": "f3d8935b-2559-5189-a59a-31b0ffca7fa7",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOlive",
+                  "MeshPart": "Fracture_12-VesperOliveEdgeShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,
@@ -4833,9 +4883,9 @@
                 }
               },
               {
-                "Key": "ed120f8f-0e94-5474-924e-f294a02182b5",
+                "Key": "36d46668-6fcb-56e8-92d0-71065473639f",
                 "Value": {
-                  "MeshPart": "Fracture_12-VesperOliveEdge",
+                  "MeshPart": "Fracture_12-VesperOliveShip",
                   "ShowPart": null,
                   "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
                   "ResetToSkinMaterial": false,

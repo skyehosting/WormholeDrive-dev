@@ -21,12 +21,12 @@
         "$Value": "970c6c3c-a8e1-4e0a-be76-5acc73782323"
       },
       {
-        "$Key": "ModelRenderBaseComponent",
-        "$Value": "270d533d-96ee-476e-af5e-510ecf1568c9"
-      },
-      {
         "$Key": "IRenderParent",
         "$Value": "5f721af6-ecb8-4aaf-a1fc-6b89e2a99bb1"
+      },
+      {
+        "$Key": "BlockSubpartRenderComponent",
+        "$Value": "270d533d-96ee-476e-af5e-510ecf1568c9"
       }
     ],
     "Components": [
@@ -45,24 +45,24 @@
         }
       },
       {
-        "Key": "970c6c3c-a8e1-4e0a-be76-5acc73782323",
+        "Key": "5f721af6-ecb8-4aaf-a1fc-6b89e2a99bb1",
         "Value": {
-          "Definition": "883c4b01-de59-56e0-bcdb-102e0ed61b72",
-          "Type": "VRage:Keen.VRage.Game.Components.Models.ModelComponent"
+          "Definition": null,
+          "Type": "Game2:Keen.Game2.Client.GameSystems.Render.ParentRenderAdapterComponent"
         }
       },
       {
         "Key": "270d533d-96ee-476e-af5e-510ecf1568c9",
         "Value": {
           "Definition": null,
-          "Type": "Game2:Keen.Game2.Client.GameSystems.Render.ModelRenderComponent"
+          "Type": "Game2:Keen.Game2.Client.WorldObjects.CubeBlocks.Render.BlockSubpartRenderComponent"
         }
       },
       {
-        "Key": "5f721af6-ecb8-4aaf-a1fc-6b89e2a99bb1",
+        "Key": "970c6c3c-a8e1-4e0a-be76-5acc73782323",
         "Value": {
-          "Definition": null,
-          "Type": "Game2:Keen.Game2.Client.GameSystems.Render.ParentRenderAdapterComponent"
+          "Definition": "883c4b01-de59-56e0-bcdb-102e0ed61b72",
+          "Type": "Game2:Keen.Game2.Simulation.WorldObjects.CubeBlocks.Models.BlockModelComponent"
         }
       }
     ]

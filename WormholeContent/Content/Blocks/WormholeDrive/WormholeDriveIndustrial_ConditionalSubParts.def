@@ -28,8 +28,8 @@
         "Value": "Fracture_12-VesperIron"
       },
       {
-        "Key": "84f1df6f-699b-558e-879f-2b31d344fce4",
-        "Value": "Fracture_12-VesperOrange"
+        "Key": "34d7af90-f93e-5b15-88a1-4fdac514f9c9",
+        "Value": "Fracture_12-VesperOrangeShip"
       },
       {
         "Key": "430f3670-a45f-5565-9e6a-003d1dd6a9f1",
@@ -44,8 +44,8 @@
         "Value": "Fracture_13-VesperIron"
       },
       {
-        "Key": "6f722ec6-f59a-565d-93d9-5b5e9287aa9f",
-        "Value": "Fracture_13-VesperOrange"
+        "Key": "882879a2-3162-5515-a4f9-c1742135e8d1",
+        "Value": "Fracture_13-VesperOrangeShip"
       },
       {
         "Key": "7649aff5-2643-5209-8ec1-0dd14b1dc011",
@@ -56,12 +56,12 @@
         "Value": "Fracture_14-MetalDull"
       },
       {
-        "Key": "1640d3ee-6777-55fd-a347-efa7e263ff0d",
-        "Value": "Fracture_14-VesperOrange"
+        "Key": "907fb105-8738-5803-8f31-b277e33c49b4",
+        "Value": "Fracture_14-VesperOrangeEdgeShip"
       },
       {
-        "Key": "11497971-2168-50fb-bc5f-ba26663efb31",
-        "Value": "Fracture_14-VesperOrangeEdge"
+        "Key": "60438547-ae8e-531e-90c5-d92e938b8a11",
+        "Value": "Fracture_14-VesperOrangeShip"
       },
       {
         "Key": "c8536c1e-b0a3-539b-a3da-feeaf26fb06f",
@@ -104,12 +104,12 @@
         "Value": "Moving-VesperIronEdge"
       },
       {
-        "Key": "bfbcb177-7a8a-58f5-968a-2f318ace6de1",
-        "Value": "Moving-VesperOrange"
+        "Key": "8d3d2850-4d59-5704-8979-96d8d950984d",
+        "Value": "Moving-VesperOrangeEdgeShip"
       },
       {
-        "Key": "61816824-72ce-58af-af02-80bbc17436de",
-        "Value": "Moving-VesperOrangeEdge"
+        "Key": "eeae5031-c33f-5cd2-85d7-fdb1a7864862",
+        "Value": "Moving-VesperOrangeShip"
       }
     ]
   }

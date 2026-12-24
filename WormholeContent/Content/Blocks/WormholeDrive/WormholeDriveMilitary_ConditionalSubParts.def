@@ -42,12 +42,12 @@
         "Value": "Fracture_10-VesperLight"
       },
       {
-        "Key": "be6bbbd0-c7ea-5ada-acd8-f3f0129daf14",
-        "Value": "Fracture_10-VesperOlive"
+        "Key": "7d356020-073c-552b-b640-3ac505bdcaa9",
+        "Value": "Fracture_10-VesperOliveEdgeShip"
       },
       {
-        "Key": "d1d4e205-8011-527f-933a-e93bf06ac0bc",
-        "Value": "Fracture_10-VesperOliveEdge"
+        "Key": "be430980-a864-5512-9e83-fef082d674a5",
+        "Value": "Fracture_10-VesperOliveShip"
       },
       {
         "Key": "e7713b08-e30e-55ed-a151-2c9008e74e0c",
@@ -70,12 +70,12 @@
         "Value": "Fracture_11-VesperLight"
       },
       {
-        "Key": "2a10d681-9b22-5d08-be85-61cc293a5cc0",
-        "Value": "Fracture_11-VesperOlive"
+        "Key": "fe013498-9903-549f-b987-fef9de77482a",
+        "Value": "Fracture_11-VesperOliveEdgeShip"
       },
       {
-        "Key": "ea5d1553-6f4b-5d70-bf41-1a42fbc1f418",
-        "Value": "Fracture_11-VesperOliveEdge"
+        "Key": "9555dda1-6e4c-5242-b786-c5cadbf4dcf0",
+        "Value": "Fracture_11-VesperOliveShip"
       },
       {
         "Key": "116d3706-141f-505a-86cd-2f6ea5f80d79",
@@ -98,12 +98,12 @@
         "Value": "Fracture_12-VesperLight"
       },
       {
-        "Key": "89c3952c-9819-5b49-b953-6cb3e71a03d6",
-        "Value": "Fracture_12-VesperOlive"
+        "Key": "845e324b-7f79-5595-a194-4e2b30445ce3",
+        "Value": "Fracture_12-VesperOliveEdgeShip"
       },
       {
-        "Key": "a1e31118-4f8f-5bad-a9c1-31080a448f13",
-        "Value": "Fracture_12-VesperOliveEdge"
+        "Key": "794a24ac-c17f-5916-9fb2-610acd89f55d",
+        "Value": "Fracture_12-VesperOliveShip"
       },
       {
         "Key": "770e8b3e-8d7b-523c-86bd-e3ada5e553aa",
@@ -146,12 +146,12 @@
         "Value": "Moving-VesperLight"
       },
       {
-        "Key": "663de4b2-a4be-55df-a603-f1df69193b3e",
-        "Value": "Moving-VesperOlive"
+        "Key": "7c58a419-0b74-5b73-9ff1-637ecadc44a9",
+        "Value": "Moving-VesperOliveEdgeShip"
       },
       {
-        "Key": "ff04dfb2-2e1f-57f5-bd8e-7520adbd7485",
-        "Value": "Moving-VesperOliveEdge"
+        "Key": "66942118-25e7-5e81-8890-397153d20384",
+        "Value": "Moving-VesperOliveShip"
       }
     ]
   }
