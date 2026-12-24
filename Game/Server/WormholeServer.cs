@@ -631,7 +631,7 @@ internal sealed class WormholeServer
         else
             drive.SetChargeRate(0); // switched off, broken, half built, or not the one that counts on this ship: it takes nothing
 
-        if (drive.ShowGate)
+        if (drive.ShowGate && drive.GatePace.Allows(_now)) // (else it stays wanted: where the slider is let go is always shown)
         {
             drive.ShowGate = false;
             if (GateLinks.OnStation(drive))
@@ -640,8 +640,9 @@ internal sealed class WormholeServer
                 _news.ToNear(centre, 1500, new News { Gate = new GateShown(drive.GateId, drive.Entity.Data.GetWorldTransform().Position, centre, axis, drive.GateMetres / 2, 30) });
             }
         }
-        DriveOrder order = drive.Order;
-        drive.Order = DriveOrder.None;
+        DriveOrder order = drive.Order == DriveOrder.None || drive.OrderPace.Allows(_now) ? drive.Order : DriveOrder.None; // (else it waits its turn)
+        if (order != DriveOrder.None)
+            drive.Order = DriveOrder.None;
         if (order == DriveOrder.Open)
             Open(drive, power);
         else if (order == DriveOrder.OpenAhead)

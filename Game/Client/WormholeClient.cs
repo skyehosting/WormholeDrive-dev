@@ -451,7 +451,7 @@ internal sealed class WormholeClient : IDisposable
         IReadOnlyList<Solid> solids = TransitLanes.LaneAt(eye) < 0 && _mouths.Count > 0 && _effects.Current.HideOutside ? _solids.All(now) : [];
         _tearing.Clear();
         float hush = 1f;
-        foreach ((long id, ShownMouth mouth) in _mouths.ToList())
+        EachMouth((id, mouth) =>
         {
             double age = now - mouth.OpenedAt;
             mouth.View.Shielded = shields.Count > 0 && ShieldCover.InFront(eye, mouth.View.Centre, mouth.View.Radius, shields);
@@ -490,10 +490,10 @@ internal sealed class WormholeClient : IDisposable
             if (mouth.Cycle.Gone(age))
             {
                 mouth.Hum?.FadeOut(0.3f);
-                mouth.View.Dispose();
                 _mouths.Remove(id);
                 _known.Remove(id);
                 _passing.Remove(id);
+                mouth.View.Dispose();
             }
             else
             {
@@ -507,7 +507,7 @@ internal sealed class WormholeClient : IDisposable
                     _screen.Hit(camera, strength, _effects.Current);
                 mouth.LastStage = stage;
             }
-        }
+        });
         _backdrop.Settle(id => _mouths.TryGetValue(id, out ShownMouth? m) && OutsideView(id, m, eye));
         _rushing = _ride?.Rush ?? 0;
         _shipLights.Tick(Hooks.Flicker?.On == true ? _tearing : [], now);
@@ -523,6 +523,25 @@ internal sealed class WormholeClient : IDisposable
         if (now != _soundsAt)
             _still = 0;
         _soundsAt = now;
+    }
+
+    /// <summary>Each opening on its own: one that fails stands as it last was, and neither the others nor the ride stop for it.</summary>
+    private void EachMouth(Action<long, ShownMouth> does) => (_eachMouth ??= new EachInTurn<long, ShownMouth>(Failed)).Do(_mouths.ToList(), _now, does);
+
+    private EachInTurn<long, ShownMouth>? _eachMouth;
+
+    private void Failed(long id, ShownMouth mouth, Exception ex, bool says)
+    {
+        if (says)
+            Log.Write($"Wormhole {id} couldn't be shown this frame, the others go on: {ex}");
+        if (!mouth.Cycle.Gone(_now - mouth.OpenedAt))
+            return;
+        // (Its time is over, and nothing else would take it away any more.)
+        mouth.Hum?.FadeOut(0.3f);
+        _mouths.Remove(id);
+        _known.Remove(id);
+        _passing.Remove(id);
+        Release("a mouth that failed", mouth.View);
     }
 
     /// <summary>
@@ -1002,7 +1021,7 @@ internal sealed class WormholeClient : IDisposable
         // (Before anything asks where somebody is seen. Out of a tunnel that was shut each came by an opening of their own: nobody is to be waited for at this one.)
         _fliesOn.Tick(now, eye, _followed, _ride, _mouths.Select(m => (m.Key, m.Value.View)), _effects.Current.ShipsFlyOn && _benchmark?.Hiding != true && _ride?.OutAlone != true);
         _who.Own = Own();
-        foreach ((long id, ShownMouth mouth) in _mouths)
+        EachMouth((id, mouth) =>
         {
             mouth.View.Shown = frame.Hidden != id && _benchmark?.Hiding != true;
             // (The ship may still be coming out when the ride is over for the eyes.)
@@ -1055,7 +1074,7 @@ internal sealed class WormholeClient : IDisposable
             // placed against the view as drawn: so none stops dead or starts from nothing on the frames the ship is moved.
             if (mouth.Hum != null)
                 mouth.Hum.Place = _ride == null ? mouth.View.Centre : _sounds.AgainstView(_ride.HeardAt(id) ?? mouth.View.Centre, eye);
-        }
+        });
         _who.Settle(id => _mouths.TryGetValue(id, out ShownMouth? m) && m.View.Passing);
         _probe.Settle(_mouths.ContainsKey);
         _laneSight.Tick(eye, now);
@@ -1362,7 +1381,7 @@ internal sealed class WormholeClient : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Write($"As the world closed, {what} couldn't be put away: {ex.Message}");
+            Log.Write($"{char.ToUpperInvariant(what[0])}{what[1..]} couldn't be put away: {ex.Message}");
         }
     }
 }
