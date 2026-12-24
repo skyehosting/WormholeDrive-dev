@@ -294,6 +294,9 @@ public sealed record WormholeConfig
     [JsonIgnore]
     public DriveRules Drive { get => _drive ?? MilitaryDrive; init => _drive = value; }
 
+    /// <summary>Whether a ship that wide goes through a wormhole these rules allow.</summary>
+    public bool LetsThrough(double shipMetres) => Math.Max(shipMetres, 2) * MouthScale <= MaxMouthMetres;
+
     /// <summary>The rules as they are for one kind of drive.</summary>
     public WormholeConfig For(DriveSize size) => size switch
     {

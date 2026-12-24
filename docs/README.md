@@ -192,7 +192,7 @@ For scale: the game's 2.5 m battery holds 4 MWh and gives 9.6 MW, its 2.5 m reac
 The power to hold it open is put by as it opens, so it never falls shut on a ship for want of power. Closed sooner, by hand or behind
 the first ship, what wasn't used goes back into the drive.
 
-That is what a Military pays. A Performance pays 40% of it, an Industrial 80%, and each Prototech a tenth less than the drive of its class.
+That is what a Military pays (3,000 km is for its Prototech alone). A Performance pays 40% of it, an Industrial 80%, and each Prototech a tenth less than the drive of its class.
 
 A drive fills up like a battery set to charge: at a steady rate, from what the ship's other systems leave over. Full from empty takes a
 Performance 4 minutes, an Industrial 11 and a Military 30, with all the power they can take (12, 20 and 24 MW). The Prototechs take as long

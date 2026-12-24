@@ -81,7 +81,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         Vector3D ahead = Heading(drive), forward = backwards ? -ahead : ahead;
         ShipProfile ship = group.Measure(forward);
         double width = Math.Max(ship.Width, 2);
-        if (width * rules.MouthScale > rules.MaxMouthMetres)
+        if (!rules.LetsThrough(ship.Width))
             return Fail($"The ship is too large for this drive: it needs a wormhole {width * rules.MouthScale:0} m wide, and {rules.MaxMouthMetres:0} m is the most it can open.", out why);
         double radius = MouthRadius(ship, rules);
         FlightGoal? goal = backwards || straight ? null : GoalOf(drive);
@@ -273,8 +273,6 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             if (!StillFine(plot, ship, now, out string why))
                 return No(why);
             Vector3D entrance = Entrance(ship, ahead, plot.Group.Root, rules);
-            if (Math.Max(ship.Width, 2) * rules.MouthScale > 2 * plot.Radius * 1.02)
-                return No("The ship has grown while the wormhole was being plotted. Open again."); // (something docked to it)
             if (!Apart.Clear(entrance, plot.Radius, Standing()))
                 return No("Another wormhole has opened too near. Move on a little or wait until it has closed.");
             if (finder.Way(entrance) is not { } way)
@@ -302,6 +300,8 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             why = "Undock from the station first.";
         else if (planets.All(now).FirstOrDefault(p => (ship.Centre - p.Centre).Length() < p.GravityRadius) is { Name: not null } planet)
             why = $"Can't open a wormhole inside {planet.Name}'s gravity.";
+        else if (Math.Max(Travellers.Joined(session, plot.Drive.Grid.Entity).Measure(plot.Forward).Width, 2) * config().MouthScale > 2 * plot.Radius * 1.02)
+            why = "The ship has grown while the wormhole was being plotted. Open again."; // (something docked to it, or was built on)
         return why.Length == 0;
     }
 

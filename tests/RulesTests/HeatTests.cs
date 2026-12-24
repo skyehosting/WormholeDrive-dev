@@ -79,6 +79,20 @@ public class HeatTests
         Assert.Null(OneDrive.Active([new("a", false, false, 0)]));
     }
 
+    [Fact]
+    public void A_docked_crafts_small_drive_does_not_push_the_ships_own_aside()
+    {
+        var world = new WormholeConfig();
+        OneDrive.Candidate Of(string id, DriveSize size, double stored, double metres, bool busy = false) =>
+            new(id, true, busy, stored, world.For(size).LetsThrough(metres), world.For(size).Drive.MaxKm);
+        Assert.False(world.For(DriveSize.Performance).LetsThrough(70));
+        Assert.True(world.For(DriveSize.Industrial).LetsThrough(70));
+        Assert.Equal("ship", OneDrive.Active([Of("craft", DriveSize.Performance, 0.8, 70), Of("ship", DriveSize.Industrial, 0.19, 70)]));   // just back from its longest jump
+        Assert.Equal("ship", OneDrive.Active([Of("craft", DriveSize.Performance, 0.8, 30), Of("ship", DriveSize.Military, 0, 30)]));         // it fits through both: the one that reaches further
+        Assert.Equal("ship", OneDrive.Active([Of("craft", DriveSize.PrototechMilitary, 18, 500), Of("ship", DriveSize.Military, 1, 500, busy: true)])); // a busy one still comes first
+        Assert.Equal("craft", OneDrive.Active([Of("craft", DriveSize.Industrial, 3, 70), Of("ship", DriveSize.Industrial, 1, 70)]));        // equals: the most charge, as ever
+    }
+
     [Theory]
     [InlineData("everyone", false, true), InlineData("Faction ", false, false), InlineData("faction", true, true), InlineData("private", true, false), InlineData("nonsense", false, true), InlineData(null, false, true)]
     public void Who_shares_a_tunnel(string? rule, bool allied, bool together) => Assert.Equal(together, Sharing.Together(rule!, allied));

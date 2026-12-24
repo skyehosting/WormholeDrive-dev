@@ -90,6 +90,22 @@ public class UpdateKeepsSettingsTests
     }
 
     [Fact]
+    public void Comments_of_an_older_version_are_written_anew_once_and_the_values_stay()
+    {
+        var format = new JsonSerializerOptions { WriteIndented = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+        string now = new EffectSettings { TunnelWeb = 5, Dust = 0.5f }.ToJson(format);
+        string old = now.Replace("How bright and blue the tunnel is", "How bright the Citizen tunnel is", StringComparison.Ordinal);
+        Assert.NotEqual(now, old);
+        Assert.True(NewSettings.OldNotesIn(old, now));
+        string after = JsonSerializer.Deserialize<EffectSettings>(old, format)!.ToJson(format);
+        Assert.Equal(now, after); // (5 and 0.5 as they had them)
+        Assert.False(NewSettings.OldNotesIn(after, now));
+        Assert.False(NewSettings.OldNotesIn(after.Replace("\n", "\r\n", StringComparison.Ordinal), now));
+        string bare = string.Join('\n', old.Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+        Assert.False(NewSettings.OldNotesIn(bare, now)); // whoever took them out keeps it so
+    }
+
+    [Fact]
     public void What_is_new_is_added_and_a_second_start_changes_nothing()
     {
         string once = WormholeConfig.Parse(From0725).ToJson();

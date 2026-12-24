@@ -106,7 +106,7 @@ internal sealed class EffectsFile
                 read.WebFromServer = false; // (a web of their own from before WebFromServer stays theirs, whatever else is wrong in the file)
             if (wrong.Count > 0)
                 Complain($"effects.json: {string.Join("; ", wrong)}. Everything else in it counts.");
-            else if (NewSettings.MissingFrom(text, SettingNotes.Effects))
+            else if (NewSettings.MissingFrom(text, SettingNotes.Effects) || first && NewSettings.OldNotesIn(text, read.ToJson(Format)))
             {
                 // From before there was as much to set: the new settings are written in beside what the player has chosen (as typed,
                 // and with whatever the mod doesn't know kept). If the file can't be written, what is in it counts all the same.

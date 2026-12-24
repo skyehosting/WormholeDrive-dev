@@ -38,6 +38,21 @@ public class OrderTests
         Assert.Equal(59, fields.Count);
     }
 
+    /// <summary>A press is a counter the server takes for an order: pasted onto another drive with the settings, it would open a wormhole there.</summary>
+    [Fact]
+    public void Presses_are_not_copied_with_a_drives_settings()
+    {
+        string[] lines = Source("Game/Drive/WormholeDriveDetailModel.cs").ToArray();
+        int presses = 0;
+        for (int i = 1; i < lines.Length; i++)
+            if (Regex.IsMatch(lines[i], @"^    private int _\w+Presses;"))
+            {
+                presses++;
+                Assert.Contains("NoCopyPaste", lines[i - 1]);
+            }
+        Assert.Equal(12, presses);
+    }
+
     [Fact]
     public void Messages_keep_their_order_and_what_they_carry()
     {

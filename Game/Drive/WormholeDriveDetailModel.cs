@@ -378,10 +378,11 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Notify, InheritAllToProperty, HideInInspector]
     private bool _canClose;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    // (Presses are counters the server takes for orders: pasted with the settings they would open a wormhole on the other drive.)
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _openPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _closePresses;
 
     [Notify, InheritAllToProperty, HideInInspector]
@@ -390,33 +391,33 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Notify, InheritAllToProperty, HideInInspector]
     private bool _canOpenBackwards;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _chargePresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _escortPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _blockPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _backwardsPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _showPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _heatPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _icePresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _hydrogenPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _drainPresses;
 
-    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    [Notify, SyncFromClients, NoCopyPaste, InheritAllToProperty, HideInInspector, NoToolbarAction]
     private int _alarmPresses;
 }

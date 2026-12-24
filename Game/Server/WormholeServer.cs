@@ -451,7 +451,9 @@ internal sealed class WormholeServer
             left.Remove(one);
             if (ship.Count < 2)
                 continue;
-            string? active = OneDrive.Active(ship.Select(d => new OneDrive.Candidate(d.GateId, d.Working, Holding(d) != null || _opener.Plotting(d) || d.Heat.Hot || d.CooldownLeft > 0, d.StoredKj)).ToList());
+            Travellers whole = Travellers.Joined(_session, one.Grid.Entity);
+            string? active = OneDrive.Active(ship.Select(d => new OneDrive.Candidate(d.GateId, d.Working, Holding(d) != null || _opener.Plotting(d) || d.Heat.Hot || d.CooldownLeft > 0, d.StoredKj,
+                Rules.For(d.Size).LetsThrough(whole.Measure(ShipOpener.Heading(d)).Width), Rules.For(d.Size).Drive.MaxKm)).ToList());
             if (ship.FirstOrDefault(d => d.GateId == active) is not { } used)
                 continue;
             foreach (WormholeDriveComponent d in ship.Where(d => d != used))
@@ -1108,6 +1110,11 @@ internal sealed class WormholeServer
                 Tell(r.Drive, "The drive is switched off: its wormhole doesn't build itself again.");
                 continue;
             }
+            if (!r.Drive.Working)
+            {
+                Tell(r.Drive, "The drive is damaged or has no power: its wormhole doesn't build itself again.");
+                continue;
+            }
             if (!Apart.Clear(r.Path.Entrance, r.Radius, Standing()) || !Apart.Clear(r.Path.Exit, r.Radius, Standing()))
             {
                 Tell(r.Drive, "The wormhole can't build itself again: another stands in its place now.");
@@ -1265,6 +1272,8 @@ internal sealed class WormholeServer
     {
         if (!_rideAsks.Allows(client.Id, _now))
             return;
+        if (!_people.All(_now).Any(p => p.Client.Equals(client) && p.At is { } at && TransitLanes.LaneAt(at) == lane))
+            return; // (only whoever is in there hears of it: where a trip comes out is nobody else's business before its exit opens)
         if (_trips.RideIn(lane, _now, group => _news.Aboard(client, group.People)) is { } ride)
             _news.To(client, new News { Ride = ride });
     }
