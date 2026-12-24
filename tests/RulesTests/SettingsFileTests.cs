@@ -18,6 +18,28 @@ public class SettingsFileTests
         Assert.Contains("lots", wrong[0]);
     }
 
+    /// <summary>Second audit, 24 Dec: one wrong number in a drive's section put all of its numbers back.</summary>
+    [Fact]
+    public void One_wrong_value_in_a_section_costs_only_itself_and_is_named()
+    {
+        var rules = WormholeConfig.Parse("""{ "industrialdrive": { "MaxKm": 900, "ChargeMW": "18", "MaxShipMetres": 60, "CapacitorMWh": [] }, "MilitaryDrive": 7, "PerformanceDrive": { "MaxKm": 450 } }""", out _, out var wrong);
+        Assert.Equal((900, new IndustrialRules().ChargeMW, 60, new IndustrialRules().CapacitorMWh), (rules.IndustrialDrive.MaxKm, rules.IndustrialDrive.ChargeMW, rules.IndustrialDrive.MaxShipMetres, rules.IndustrialDrive.CapacitorMWh));
+        Assert.Equal((new MilitaryRules(), 450), (rules.MilitaryDrive, rules.PerformanceDrive.MaxKm));
+        Assert.Equal(["\"ChargeMW\": \"18\" in \"industrialdrive\" is not what that setting takes, so it is at its default",
+            "\"CapacitorMWh\": [] in \"industrialdrive\" is not what that setting takes, so it is at its default",
+            "\"MilitaryDrive\": 7 is not what that setting takes, so it is at its default"], wrong);
+    }
+
+    /// <summary>A recipe counts as it is written or not at all, or a drive would cost less for a slip of the pen. The others stay as they are.</summary>
+    [Fact]
+    public void One_wrong_amount_in_a_recipe_costs_that_recipe()
+    {
+        var rules = WormholeConfig.Parse("""{ "Recipes": { "Small": { "Needed": { "Steel Plate": 5, "Laser": "two" } }, "Large": { "Needed": { "Steel Plate": 9 } } } }""", out _, out var wrong);
+        Assert.Equal((new Recipes().Small, 9), (rules.Recipes.Small, rules.Recipes.Large.Needed["Steel Plate"]));
+        Assert.StartsWith("\"Small\": {", Assert.Single(wrong));
+        Assert.Contains("in \"Recipes\"", wrong[0]);
+    }
+
     [Fact]
     public void A_missing_comma_says_where_it_is()
     {

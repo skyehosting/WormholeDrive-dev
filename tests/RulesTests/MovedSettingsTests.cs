@@ -81,28 +81,28 @@ public class MovedSettingsTests
             (Is("PerformanceDrive", "MaxKm"), Is("PerformanceDrive", "MaxShipMetres"), Is("PerformanceDrive", "ChargeMW"), Is("PerformanceDrive", "CapacitorMWh"),
                 Is("PerformanceDrive", "PowerFactor"), Is("PerformanceDrive", "HeatFactor"), Is("PerformanceDrive", "CoolingPerSecond")));
         Assert.Equal(Was("CoolingPerSecond"), (double)after["StationCoolingPerSecond"]!);
-        Assert.Equal((30, 400), (Is("MilitaryDrive", "SecondsPer1000Km"), Is("MilitaryDrive", "MaxShipMetres"))); // (nobody could set those: as they come)
+        Assert.Equal((48, 400), (Is("MilitaryDrive", "SecondsPer1000Km"), Is("MilitaryDrive", "MaxShipMetres"))); // (nobody could set those: as they come)
         StaysAsItIs(now);
     }
 
     [Theory]
-    [InlineData(120), InlineData(33), InlineData(1.5), InlineData(22)]
+    [InlineData(120), InlineData(33), InlineData(1.5), InlineData(35)]
     public void A_servers_own_travel_time_stays_for_its_gates_and_the_drives_lie_round_it(double seconds)
     {
         WormholeConfig rules = WormholeConfig.Parse($$"""{ "FileVersion": 24, "SecondsPer1000Km": {{seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "MinTripSeconds": 1 }""");
         double Trip(DriveSize size) => rules.For(size).TripSeconds(2000);
         Assert.Equal(2 * seconds, Trip(DriveSize.Station), 3);
         Assert.Equal(2 * seconds, Trip(DriveSize.Industrial), 3);
-        Assert.Equal(2 * seconds * 30 / 22, Trip(DriveSize.Military), 3);
+        Assert.Equal(2 * seconds * 48 / 35, Trip(DriveSize.Military), 3);
     }
 
     [Fact]
     public void What_somebody_set_in_the_new_place_stays()
     {
-        const string both = """{ "FileVersion": 26, "MilitaryDrive": { "MaxKm": 900, "ChargeMW": 36 }, "ShipMaxKm": 1500, "chargemw": 25, "TravelTime": 3, "SecondsPer1000Km": 44 }""";
+        const string both = """{ "FileVersion": 26, "MilitaryDrive": { "MaxKm": 900, "ChargeMW": 24 }, "ShipMaxKm": 1500, "chargemw": 25, "TravelTime": 3, "SecondsPer1000Km": 44 }""";
         WormholeConfig rules = WormholeConfig.Parse(both);
-        Assert.Equal((900, 25), (rules.MilitaryDrive.MaxKm, rules.MilitaryDrive.ChargeMW)); // (36 is what it comes with: nobody has set that)
-        Assert.Equal((3, 22), (rules.TravelTime, rules.GateSecondsPer1000Km));
+        Assert.Equal((900, 25), (rules.MilitaryDrive.MaxKm, rules.MilitaryDrive.ChargeMW)); // (24 is what it comes with: nobody has set that)
+        Assert.Equal((3, 35), (rules.TravelTime, rules.GateSecondsPer1000Km));
         Assert.Equal(12, rules.MilitaryDrive.CapacitorMWh);
     }
 
@@ -110,10 +110,50 @@ public class MovedSettingsTests
     public void The_log_says_in_one_line_what_went_where()
     {
         MovedSettings.Carry("""{ "FileVersion": 24, "SmallMaxKm": 650, "ShipMaxKm": 2000, "SecondsPer1000Km": 120, "ChargeMW": "lots" }""", out string told);
-        Assert.Equal("Each drive has its own settings now. Carried over: ChargeMW was no number and is left out, SmallMaxKm 650 is PerformanceDrive.MaxKm 650 now, "
-            + "SecondsPer1000Km 120 is TravelTime 5.454545 now, SecondsPer1000Km 120 is GateSecondsPer1000Km 22 now.", told);
+        Assert.Equal("Each drive has its own settings now. Carried over: ChargeMW was no number and is left out, SmallMaxKm 650 is PerformanceDrive.MaxKm 650 now. "
+            + "Trips here take 3.43 times as long as the drives are made for (TravelTime), because this file had 120 s for each 1,000 km. Gates take as long as before (GateSecondsPer1000Km). "
+            + "Set TravelTime to 1 for the drives' own speeds. The new drives have their own numbers: look at IndustrialDrive and the three Prototech sections.", told);
+        MovedSettings.Carry("""{ "FileVersion": 24, "SecondsPer1000Km": 12 }""", out told); // (what the quick trips of 0.9.9 left behind)
+        Assert.Equal("Each drive has its own settings now. Trips here take 0.34 times as long as the drives are made for (TravelTime), because this file had 12 s for each 1,000 km. "
+            + "Gates take as long as before (GateSecondsPer1000Km). Set TravelTime to 1 for the drives' own speeds.", told);
+        MovedSettings.Carry("""{ "FileVersion": 24, "SecondsPer1000Km": 35 }""", out told);
+        Assert.Equal("Each drive has its own settings now. Gates take as long as before (GateSecondsPer1000Km).", told);
+        MovedSettings.Carry("""{ "FileVersion": 24, "SecondsPer1000Km": 44, "TravelTime": 3 }""", out told);
+        Assert.Equal("Each drive has its own settings now. GateSecondsPer1000Km is 35 now, before TravelTime.", told);
         MovedSettings.Carry("""{ "FileVersion": 24, "ShipMaxKm": 2000 }""", out told);
         Assert.Contains("None of the old ones had been changed", told);
+    }
+
+    /// <summary>How wide an opening may be was all that held a large drive back: a server that let wider ships through than the Military takes goes on doing so.</summary>
+    [Theory]
+    [InlineData(2500, 2.5, 1000), InlineData(1000, 1.5, 666.67), InlineData(9000, 1, 4545.45)]
+    [InlineData(1000, 2.5, 400), InlineData(800, 2.5, 400), InlineData(1000, 4, 400)]
+    public void Ships_as_wide_as_a_server_allowed_still_pass(double mouth, double scale, double ship)
+    {
+        string N(double v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        foreach (string more in new[] { ", \"ShipMaxKm\": 2000", "" }) // (with an old setting in the file, and with none)
+        {
+            string old = $$"""{ "FileVersion": 24, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}}{{more}} }""", now = Started(old, out _);
+            MovedSettings.Carry(old, out string told);
+            Assert.Equal(ship, WormholeConfig.Parse(now).MilitaryDrive.MaxShipMetres);
+            Assert.Equal(new IndustrialRules().MaxShipMetres, WormholeConfig.Parse(now).IndustrialDrive.MaxShipMetres);
+            Assert.Equal(ship > 400, told.Contains($"MilitaryDrive.MaxShipMetres is {N(ship)} now"));
+            Assert.Equal(ship > 400, told.Contains("look at IndustrialDrive"));
+            StaysAsItIs(now);
+        }
+        // A file of today that says so means it, and what somebody has set for the drive itself stays.
+        Assert.Equal(400, WormholeConfig.Parse($$"""{ "FileVersion": 26, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}} }""").MilitaryDrive.MaxShipMetres);
+        Assert.Equal(300, WormholeConfig.Parse($$"""{ "FileVersion": 24, "MaxMouthMetres": {{N(mouth)}}, "MouthScale": {{N(scale)}}, "MilitaryDrive": { "MaxShipMetres": 300 } }""").MilitaryDrive.MaxShipMetres);
+    }
+
+    /// <summary>Second audit, 24 Dec: a list the mod doesn't know, written with a comment and a comma too many, kept everything from being carried over.</summary>
+    [Fact]
+    public void A_list_with_a_comment_in_it_is_no_trouble()
+    {
+        const string file = "{ \"FileVersion\": 24, \"Mine\": [ 1, /* two */ 2, ], \"SmallMaxKm\": 300 }";
+        JsonObject after = Object(Started(file, out _));
+        Assert.Equal((300, 2), ((double)after["PerformanceDrive"]!["MaxKm"]!, after["Mine"]!.AsArray().Count));
+        Assert.False(after.ContainsKey("SmallMaxKm"));
     }
 
     [Fact]
@@ -131,7 +171,7 @@ public class MovedSettingsTests
     {
         const string file = "{ // mine\n \"FileVersion\": 24, \"SmallMaxKm\": 300, \"SmallMaxKm\": 400, \"ShipMaxKms\": 9000, \"SmallPowerFactor\": 0.6, }";
         JsonObject after = Object(Started(file, out _));
-        Assert.Equal((400, 9000, 0.5), ((double)after["PerformanceDrive"]!["MaxKm"]!, (double)after["ShipMaxKms"]!, (double)after["PerformanceDrive"]!["PowerFactor"]!));
+        Assert.Equal((400, 9000, 0.4), ((double)after["PerformanceDrive"]!["MaxKm"]!, (double)after["ShipMaxKms"]!, (double)after["PerformanceDrive"]!["PowerFactor"]!));
         Assert.False(after.ContainsKey("SmallMaxKm"));
     }
 }

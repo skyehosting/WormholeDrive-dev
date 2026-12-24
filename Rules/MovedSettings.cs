@@ -38,6 +38,9 @@ public static class MovedSettings
         new("SecondsPer1000Km", [10], "GateSecondsPer1000Km", _ => Usual),
     ];
 
+    /// <summary>The first file that has a section for each drive.</summary>
+    private const int Sections = 26;
+
     /// <summary>The names that are gone.</summary>
     public static IEnumerable<string> Gone => All.Select(m => m.Was).Distinct();
 
@@ -48,22 +51,81 @@ public static class MovedSettings
     public static string Carry(string json, out string told)
     {
         told = "";
-        if (Read(json) is not { } file || !Gone.Any(file.ContainsKey))
+        if (Read(json) is not { } file)
+            return json;
+        bool gone = Gone.Any(file.ContainsKey);
+        double? wide = gone || (Number(file[nameof(WormholeConfig.FileVersion)]) ?? 1) < Sections ? Wider(file) : null;
+        if (!gone && wide == null)
             return json;
         JsonObject made = JsonSerializer.SerializeToNode(new WormholeConfig(), WormholeConfig.FileFormat)!.AsObject();
         var said = new List<string>();
+        var travel = new List<string>();
+        bool drives = false; // whether a number of a drive's has been carried over
         foreach (IGrouping<string, Move> old in All.GroupBy(m => m.Was))
         {
             if (Number(file[old.Key]) is { } value && !Same(value, old.First().AsItCame))
+            {
+                List<(string Now, string Text)> put = [];
                 foreach (Move move in old)
                     if (Put(file, made, move.Now, move.Turned?.Invoke(value) ?? value) is { } written)
-                        said.Add($"{old.Key} {Text(value)} is {move.Now} {written} now");
+                        put.Add((move.Now, written));
+                if (old.Key == "SecondsPer1000Km")
+                    travel.AddRange(Travel(value, file, put.Select(p => p.Now).ToList()));
+                else
+                    said.AddRange(put.Select(p => $"{old.Key} {Text(value)} is {p.Now} {p.Text} now"));
+                drives |= put.Any(p => p.Now.Contains('.'));
+            }
             if (file[old.Key] is { } odd && Number(odd) == null)
                 said.Add($"{old.Key} was no number and is left out");
             file.Remove(old.Key);
         }
-        told = said.Count > 0 ? $"Each drive has its own settings now. Carried over: {string.Join(", ", said)}." : "Each drive has its own settings now. None of the old ones had been changed, so the new drives' numbers count.";
+        if (wide is { } metres && Put(file, made, "MilitaryDrive.MaxShipMetres", metres) is { } most)
+        {
+            said.Add($"MilitaryDrive.MaxShipMetres is {most} now, as MaxMouthMetres and MouthScale let ships that wide through before");
+            drives = true;
+        }
+        if (!gone && said.Count == 0)
+            return json;
+        var line = new List<string> { "Each drive has its own settings now." };
+        if (said.Count > 0)
+            line.Add($"Carried over: {string.Join(", ", said)}.");
+        line.AddRange(travel);
+        if (drives)
+            line.Add("The new drives have their own numbers: look at IndustrialDrive and the three Prototech sections.");
+        if (line.Count == 1)
+            line.Add("None of the old ones had been changed, so the new drives' numbers count.");
+        told = string.Join(" ", line);
         return file.ToJsonString(WormholeConfig.FileFormat);
+    }
+
+    /// <summary>What becomes of the one travel time there was, in words.</summary>
+    /// <param name="put">What has been written for it. (What somebody had set in the new place already stayed.)</param>
+    private static IEnumerable<string> Travel(double seconds, JsonObject file, List<string> put)
+    {
+        bool gates = put.Contains(nameof(WormholeConfig.GateSecondsPer1000Km));
+        if (put.Contains(nameof(WormholeConfig.TravelTime)))
+        {
+            double times = Number(file[nameof(WormholeConfig.TravelTime)])!.Value;
+            bool other = !Same(times, [1]);
+            if (other)
+                yield return $"Trips here take {times.ToString("0.##", CultureInfo.InvariantCulture)} times as long as the drives are made for (TravelTime), because this file had {Text(seconds)} s for each 1,000 km.";
+            if (gates)
+                yield return "Gates take as long as before (GateSecondsPer1000Km).";
+            if (other)
+                yield return "Set TravelTime to 1 for the drives' own speeds.";
+        }
+        else if (gates)
+            yield return $"GateSecondsPer1000Km is {Text(Usual)} now, before TravelTime.";
+    }
+
+    /// <summary>The widest ship the large drive took, where a server had allowed more than the Military comes with: how wide an opening may be was all that
+    /// counted then. Null: no more than that.</summary>
+    private static double? Wider(JsonObject file)
+    {
+        var made = new WormholeConfig();
+        double Is(string name, double low, double high, double otherwise) => Math.Clamp(Number(file[name]) is { } set && double.IsFinite(set) ? set : otherwise, low, high);
+        double metres = Is(nameof(WormholeConfig.MaxMouthMetres), 5, 5000, made.MaxMouthMetres) / Is(nameof(WormholeConfig.MouthScale), 1.1, 10, made.MouthScale);
+        return metres > made.MilitaryDrive.MaxShipMetres + 0.01 ? Math.Round(metres, 2) : null;
     }
 
     /// <summary>The file by its names, however they are written; one written twice counts as it stands last, as everywhere. Null if it can't be read.</summary>
@@ -71,7 +133,7 @@ public static class MovedSettings
     {
         try
         {
-            using JsonDocument text = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            using JsonDocument text = JsonDocument.Parse(json, AsPeopleWrite);
             return text.RootElement.ValueKind == JsonValueKind.Object ? Lenient(text.RootElement) : null;
         }
         catch (JsonException)
@@ -80,11 +142,13 @@ public static class MovedSettings
         }
     }
 
+    private static readonly JsonDocumentOptions AsPeopleWrite = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
     private static JsonObject Lenient(JsonElement from)
     {
         var all = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
         foreach (JsonProperty p in from.EnumerateObject())
-            all[p.Name] = p.Value.ValueKind == JsonValueKind.Object ? Lenient(p.Value) : JsonNode.Parse(p.Value.GetRawText());
+            all[p.Name] = p.Value.ValueKind == JsonValueKind.Object ? Lenient(p.Value) : JsonNode.Parse(p.Value.GetRawText(), documentOptions: AsPeopleWrite);
         return all;
     }
 
