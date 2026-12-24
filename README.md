@@ -30,7 +30,8 @@ SE2 Online.
 Only one works on a ship at a time. Their conveyor ports are the game's own, and take the ice a drive is cooled with.
 
 Three classes, each for a kind of ship: quick and short, far and slow, and one between the two. Each has a Prototech drive, a smaller
-block in white or black that does the same half as far again, charges and cools one and a half times as fast, and costs far more to build.
+block, white until you paint it, that does the same half as far again, charges and cools one and a half times as fast, and costs far more to build.
+Each comes in its own colour. Paint takes to its big outer plates only: labels, lights, edges and the machine inside stay as they are.
 
 | | Made for | 1,000 km take | Charges with | Stores | Cools, a second | Ports | Parts |
 |---|---|---|---|---|---|---|---|
