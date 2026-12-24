@@ -9,7 +9,7 @@
     "Guid": "d6af3e70-1048-5b43-9f3f-96a0eb4dd15a",
     "Name": "WormholeDrivePrototechMilitary",
     "Description": "WormholeDrivePrototechMilitaryDescription",
-    "OrderingPriority": 4,
+    "OrderingPriority": 6,
     "BlockGroups": [
       {
         "Key": "534d87f5-0bd9-529c-9228-7384a10c050a",
