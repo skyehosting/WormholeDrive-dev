@@ -22,18 +22,13 @@ internal sealed class ArmourPlates(Entity block, double length, Vector3? heart)
     private double _look = double.NegativeInfinity;
     private bool _lie = true;
 
-    /// <summary>Where on the block a plate's motor has started in this frame, to hold it against the pressure; null: none has.</summary>
-    public Vector3? Corrected { get; private set; }
-
     /// <param name="pressure">How hard it is pressed from inside (<see cref="CorePressure"/>).</param>
     /// <param name="seen">Whether the player could see it: else the plates go on breathing where they would be, but are not moved.</param>
     public void Move(Lamp lamp, double pressure, double now, bool seen)
     {
         _breath.Move(lamp, now);
-        Corrected = null;
-        foreach ((Entity plate, (RelativeTransform shut, _, PlateHold? hold)) in _plates)
-            if (hold?.Move(pressure, now) == true)
-                Corrected = shut.Position;
+        foreach ((_, _, PlateHold? hold) in _plates.Values)
+            hold?.Move(pressure, now);
         if (!seen || _breath.Still && _lie || block.Gone())
             return;
         if (now - _look >= LooksEvery || now < _look)

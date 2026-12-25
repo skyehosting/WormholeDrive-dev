@@ -12,6 +12,8 @@ class Vessel(Machine):
     SIZE, HEART, BALL, ARMOUR = (5, 7.5, 5), (0, 3.72, .10), 1.18, 1.58
     GLASS = 1.385                                     # the globe: outside the ribs that hold it, inside the armour when that is shut
 
+    RIM = .865                                        # and how far the window's rim reaches from its middle
+
     LAT, HOLD, ARM = 21, 9, 2.60                      # where the middle of a plate is, where a rod holds it, and how far out the arm is that the rod slides in
     PLATES = (                                        # name; paint, what is written on it, whether it has a slot of light; how far it lifts; where: above (1) or below (-1) the middle, and at which eighth. (Those at odd ones are before a clamp.)
         ("PlateVesper", (GREY, ("vesper_out", .52)), .40, ((1, 1),)), ("PlateHalberd", (OLIVE, ("halberd_out", .52), True), .45, ((1, 2),)), ("PlateKarrow", (ORANGE, ("karrow_out", .52)), .43, ((1, 5),)), ("PlateSeven", (GREY, ("seven_red", .34)), .47, ((1, 7),)),
@@ -29,15 +31,19 @@ class Vessel(Machine):
         return out
 
     # ------------------------------------------------ the armour: what moves. Built round the ball's middle; each part's own x points out of the ball, its zero lies on it
-    def plate(self, paint, name=None, lamp=False, clamped=True):
-        """One plate, as all of them are shaped: a thick inner tray, the plate, a raised field on it, bolts, a handle or a slot of light, and what it is held by. name: what is written on it."""
-        lat0, lat1, lon0, lon1, R = 2.8, 39.2, -21.6, 21.6, self.ARMOUR; a, b, dl, dn = (lat0 + lat1) / 2, 0, lat1 - lat0, lon1 - lon0
-        out = self.patch(R - .16, R - .03, lat0 + 1, lat1 - 1, lon0 + 1.2, lon1 - 1.2, IRON, .02, cut=3) + self.patch(R - .04, R + .04, lat0, lat1, lon0, lon1, paint, .022, cut=4.5) + self.patch(R + .035, R + .062, lat0 + dl * .20, lat1 - dl * .20, lon0 + dn * .16, lon1 - dn * .30, paint, .010, cut=3)
-        for x in (lon0 + dn * .09, lon1 - dn * .09):
-            for y in (lat0 + dl * .13, lat1 - dl * .13): out += on_ball(x, y, R + .04, self.k.hex_bolt(0, 0, 0, .026, sunk=True))
-        x = lon1 - dn * .19; slot = [self.k.block((.055, .34, .02), (0, 0, 0), FLOW, .006), self.k.plate(K.soft(K.rect(-.055, .055, -.21, .21), .02, 2), -.004, .012, BLACK, .003, [K.rect(-.03, .03, -.17, .17)])]
-        out += on_ball(x, a, R + .042, slot if lamp else [self.k.tube(K.smooth([(0, -.11, 0), (0, -.11, .07), (0, .11, .07), (0, .11, 0)], .03), .016, STEEL, 12)] + [self.k.block((.06, .06, .02), (0, y, 0), IRON, .008) for y in (-.11, .11)])
-        return self._armour(out + (on_ball(b - dn * .07, a, R + .066, self.mark(*name)) if name else []) + (self.rod() if clamped else self.pin()), 0, a)
+    def plate(self, paint, name=None, lamp=False, clamped=True, beside=0):
+        """One plate, as all of them are shaped: a thick inner tray, the plate, a raised field on it, bolts, a handle or a slot of light, and what it is held by. name: what is
+        written on it. beside: the window's rim is at that side of it (-1, 1), so it is cut round there, and what is fixed on it keeps clear."""
+        lat0, lat1, lon0, lon1, R = 2.8, 39.2, -21.6, 21.6, self.ARMOUR; a, dl, dn = (lat0 + lat1) / 2, lat1 - lat0, lon1 - lon0; way = 1 if beside <= 0 else -1
+        clear = lambda more: {"hole": (45 * beside, self.RIM + .045 + more), "fine": 2.6} if beside else {}; field = sorted((way * (lon0 + dn * .16), way * (lon1 - dn * .30)))
+        out = (self.patch(R - .16, R - .03, lat0 + 1, lat1 - 1, lon0 + 1.2, lon1 - 1.2, IRON, .02, cut=3, **clear(.035)) + self.patch(R - .04, R + .04, lat0, lat1, lon0, lon1, paint, .022, cut=4.5, **clear(0))
+               + self.patch(R + .035, R + .062, lat0 + dl * .20, lat1 - dl * .20, *field, paint, .010, cut=3, **clear(.11)))
+        for x in (-1, 1):
+            for y in (-1, 1): out += on_ball(x * (9 if x == beside and y < 0 else dn * .41), a + y * dl * .37, R + .04, self.k.hex_bolt(0, 0, 0, .026, sunk=True))
+        slot = [self.k.block((.055, .34, .02), (0, 0, 0), FLOW, .006), self.k.plate(K.soft(K.rect(-.055, .055, -.21, .21), .02, 2), -.004, .012, BLACK, .003, [K.rect(-.03, .03, -.17, .17)])]
+        out += on_ball(way * dn * .31, a, R + .042, slot if lamp else [self.k.tube(K.smooth([(0, -.11, 0), (0, -.11, .07), (0, .11, .07), (0, .11, 0)], .03), .016, STEEL, 12)] + [self.k.block((.06, .06, .02), (0, y, 0), IRON, .008) for y in (-.11, .11)])
+        if name and beside: name = (name[0], name[1] * .9, *name[2:])
+        return self._armour(out + (on_ball(-way * (1 if beside else dn * .07), a, R + .066, self.mark(*name)) if name else []) + (self.rod() if clamped else self.pin()), 0, a)
 
     @classmethod
     def line(cls, way=1):
@@ -64,13 +70,14 @@ class Vessel(Machine):
         R, side = self.ARMOUR, lambda a, b: self.patch(self.ARMOUR - .16, self.ARMOUR - .02, -38, 38, a, b, IRON, .02); out = side(-23.2, -21.4) + side(21.4, 23.2)
         out += at([self.k.turned([(.60, -.30), (.84, -.30), (.86, -.10), (.82, .02), (.74, .08), (.64, .08), (.60, .04)], STEEL, steps=80, worn=(2, 3)), self.k.turned([(.575, -.30), (.61, -.30), (.61, .02), (.575, -.02)], BLACK, steps=80)] + [self.k.turned([(.585, -.03), (.60, -.03), (.60, .01), (.585, -.005)], RING, start=90 * i + 12, end=90 * i + 78, steps=80) for i in range(4)], 0, 0, R)
         out += at([t for i in range(8) for t in K.moved([self.k.block((.12, .17, .10), (.80, 0, .05), IRON, .02)] + self.bolts([(.80, 0)], .10, .030), turn("z", 45 * i + 22.5))] + [t for i in range(16) for t in K.moved(self.k.hex_bolt(.69, 0, .08, .018), turn("z", 22.5 * i))], 0, 0, R)
-        return self._armour(out + [t for s in (-1, 1) for t in self.patch(R - .10, R + .03, *sorted((s * 29.5, s * 40)), -21, 21, PEARL if s > 0 else GREY, .022, cut=3)], 0, 0)
+        for s in (-1, 1): out += self.patch(R - .14, R - .09, *sorted((s * 27, s * 39)), -19, 19, IRON, .012) + self.patch(R - .10, R + .03, *sorted((s * 29.5, s * 40)), -21, 21, PEARL if s > 0 else GREY, .022, cut=3, hole=(0, self.RIM + .012), fine=2.6)
+        return self._armour(out, 0, 0)
 
     def cap(self):
         """The cap over a pole: six sectors."""
         R = self.ARMOUR
         if self.level > 2: return self._armour(up([K.turned([(.74, 1.25), (1.18, 1.06), (.74, 1.42)], GUN, steps=8)]), 0, 90)
-        return self._armour([t for i in range(6) for t in self.patch(R - .14, R + .02, 42, 62, 60 * i - 29, 60 * i + 29, GUN if i % 2 else STEEL, .022, cut=3) + on_ball(60 * i, 52, R + .02, self.k.hex_bolt(0, 0, 0, .04, sunk=True) + self.k.decal("dash_orange", .20, .03, .28, 0, .003))], 0, 90)
+        return self._armour([t for i in range(6) for t in self.patch(R - .14, R + .02, 42, 60, 60 * i - 29, 60 * i + 29, GUN if i % 2 else STEEL, .022, cut=3) + on_ball(60 * i, 51, R + .02, self.k.hex_bolt(0, 0, 0, .04, sunk=True) + self.k.decal("dash_orange", .20, .03, .28, 0, .003))], 0, 90)
 
     def _armour(self, solids, lon, lat):
         """What was built over that spot of the ball, seen from there."""

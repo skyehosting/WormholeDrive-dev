@@ -15,8 +15,8 @@ public sealed record DriveLook(double Deep, bool OnGlass, double Hum, double Hea
         Military = new(Deep: 6.52, OnGlass: true, Hum: 0.75, Heard: 90, Blades: true),
         PrototechPerformance = new(Deep: 7.4, OnGlass: true, Hum: 0.4, Heard: 35, Armour: 2.5), PrototechIndustrial = new(Deep: 6.4, OnGlass: true, Hum: 0.65, Heard: 65, Armour: 5),
         PrototechMilitary = new(Deep: 7.9, OnGlass: true, Hum: 0.8, Heard: 100, Armour: 10),
-        StationCage = new(Deep: 0, OnGlass: false, Hum: 0.55, Heard: 80) { Core = CoreTable.Cores[DriveSize.StationCage] },
-        StationVessel = new(Deep: 0, OnGlass: false, Hum: 0.55, Heard: 80, Armour: 5) { Core = CoreTable.Cores[DriveSize.StationVessel] },
+        StationCage = new(Deep: 0, OnGlass: false, Hum: 0.6, Heard: 80) { Core = CoreTable.Cores[DriveSize.StationCage] },
+        StationVessel = new(Deep: 0, OnGlass: false, Hum: 0.6, Heard: 80, Armour: 5) { Core = CoreTable.Cores[DriveSize.StationVessel] },
         StationWall = new(Deep: 1.45, OnGlass: false, Hum: 0.8, Heard: 80);
 
     /// <summary>Null for one of the first three, whose models have no such lights.</summary>

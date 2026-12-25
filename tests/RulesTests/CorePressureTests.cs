@@ -164,7 +164,9 @@ public class CorePressureTests
         for (double now = 0; now < 60; now += Picture, pictures++)
         {
             pressure.Move(Lamp.Active, false, now);
-            starts += hold.Move(pressure.Now, now) ? 1 : 0;
+            bool ran = hold.Corrects;
+            hold.Move(pressure.Now, now);
+            starts += hold.Corrects && !ran ? 1 : 0;
             runs += hold.Corrects ? 1 : 0;
         }
         Assert.InRange(starts, 3, 40);

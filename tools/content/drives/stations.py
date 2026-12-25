@@ -44,8 +44,9 @@ def vessel_drive():
         """Where a plate lies on the ball. about -1: turned half round, as those below its middle are."""
         out, along = Vessel.facing_out(lon, lat); return Stand(tuple(at + ABOUT @ out * Vessel.ARMOUR), tuple(ABOUT @ out), tuple(ABOUT @ along * about))
 
+    beside = lambda way, i: way * {1: -1, 7: 1}.get(i, 0)   # at which side of a plate the window is, if it is next to it
     lat = Vessel.LAT; between = [(way, i) for *_, places in Vessel.PLATES for way, i in places if i % 2 == 0]
-    plates = [MovingPart(name, lambda level, look=look, held=places[0][1] % 2: Vessel(level).plate(*look, **{"clamped": bool(held)}), places=tuple(lies(45 * i, lat * way, way) for way, i in places), way=(0, lift, 0, 0)) for name, look, lift, places in Vessel.PLATES]
+    plates = [MovingPart(name, lambda level, look=look, held=places[0][1] % 2, beside=beside(*places[0]): Vessel(level).plate(*look, **{"clamped": bool(held), "beside": beside}), places=tuple(lies(45 * i, lat * way, way) for way, i in places), way=(0, lift, 0, 0)) for name, look, lift, places in Vessel.PLATES]
     moving = (*plates, MovingPart("Slide", lambda level: Vessel(level).slide(), places=tuple(lies(45 * i, lat * way, way) for way, i in between), way=(0, .22, 0, 0)), MovingPart("Front", lambda level: Vessel(level).front(), places=(lies(0, 0),), way=(0, .20, 0, 0)), MovingPart("Pole", lambda level: Vessel(level).cap(), places=(lies(0, 90), lies(0, -90)), way=(0, .18, 0, 0)))
     return DriveModel("StationVessel", Vessel.SIZE, lambda level: Vessel(level).solids(), moving, layer=PaintLayer(GREY), lens=None, ports=[Port(f"Conveyor{name}01", "large", side, spot) for name, side, spot in (("Back", "+z", (0, -2.75)), ("Right", "+x", (-2.75, 0)), ("Left", "-x", (-2.75, 0)))],
                       mounts=("Right", "Left", "Down", "Backward"), walls=-2.0, cost="StationMachine", core=core(Vessel),

@@ -7,7 +7,7 @@ BLENDER="${BLENDER:-C:/Program Files (x86)/Steam/steamapps/common/Blender/blende
 fresh() { cat "$HERE"/*.py "$HERE"/../needle/{solids,blender_mesh}.py | sha256sum | cut -c1-32; }
 NOW="$(fresh)"; [ "$(cat "$OUT/DriveModels/made_from" 2>/dev/null)" = "$NOW" ] && { echo "drives unchanged"; exit 0; }
 # (LOG: where it writes, when several run at once.)
-blender() { local log="$OUT/${LOG:-blender}.log"; timeout 900 nice -n 10 "$BLENDER" -b --factory-startup --python-exit-code 1 -t 6 -P "$W/$1" -- "${@:2}" > "$log" 2>&1 || true; grep -aE "^MADE|^DONE|Error|error|line [0-9]+" "$log" || true; grep -aq "^DONE\|^PORT" "$log" && ! grep -aq "script failed" "$log"; }
+blender() { local log="$OUT/${LOG:-blender}.log"; timeout 900 nice -n 10 "$BLENDER" -b --factory-startup --python-exit-code 1 -t 6 -P "$W/$1" -- "${@:2}" > "$log" 2>&1 || true; grep -aE "^MADE|^DONE|^TOUCH|Error|error|line [0-9]+" "$log" || true; grep -aq "^DONE\|^PORT" "$log" && ! grep -aq "script failed" "$log"; }
 rm -rf "$OUT/DriveModels"; mkdir -p "$OUT/DriveParts"
 python -B "$HERE/textures.py" "$O/DriveParts"
 python -B "$HERE/blade_picture.py" "$O/DriveParts"
@@ -18,7 +18,8 @@ python -B "$HERE/screen_pictures.py" "$O/DriveParts"
 blender cut_ports.py "$O/DriveParts/ports.json"
 mkdir -p "$OUT/DriveModels"; SHARES=()
 for i in 0 1 2 3; do LOG=blender$i blender make_models.py "$O/DriveModels" $i/4 & SHARES+=($!); done
-for share in "${SHARES[@]}"; do wait "$share" || { echo "FAILED: a share of the models (obj/blender*.log)"; exit 1; }; done
+LOG=blender_plates blender check_plates.py 1 & SHARES+=($!)
+for share in "${SHARES[@]}"; do wait "$share" || { echo "FAILED: a share of the models, or plates that touch (obj/blender*.log)"; exit 1; }; done
 python -B "$HERE/join_meshes.py" "$O/DriveModels"
 rm -rf "$OUT/DriveSurfaces"; python -B "$HERE/surfaces.py" "$O/DriveParts" "$O/DriveModels" "$O/DriveSurfaces"
 blender make_icons.py "$O/DriveSurfaces" "$O/DriveModels"

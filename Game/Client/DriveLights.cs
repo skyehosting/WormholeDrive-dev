@@ -87,7 +87,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds, Func<Effec
             Forget(none);
             (none.Drive, none.Hum) = (null, null);
         }
-        one.Drive = new LitDrive(drive.Entity, drive.Look!, sounds);
+        one.Drive = new LitDrive(drive.Entity, drive.Look!);
         one.Hum = new HeldSound(sounds, "hum", near: 1.5f, reach: (float)drive.Look!.Heard);
     }
 
@@ -121,7 +121,8 @@ internal sealed class DriveLights(Session session, SoundBoard sounds, Func<Effec
             var light = new DriveLight(one.News.Lamp, one.News.Full, one.News.Km);
             Vector3D there = drive.Place - eye.Position;
             drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, seen: there.LengthSquared() < MovesWithin * MovesWithin && Vector3D.Dot(there, ahead) > -Wide, there.Length(), pressed.Contains(one), settings());
-            Sound(one, drive, light.Lamp, volume, eye.Position);
+            // (Heard from where the view is drawn: on the frame a ship is moved across the world its own drive must not drop out. From silent to its loudest within a second.)
+            one.Hum?.Play(sounds.AgainstView(drive.Place, eye.Position), (float)drive.Look.Loud(light.Lamp) * volume, perSecond: MathF.Max(0.02f, volume), now);
         });
     }
 
@@ -154,13 +155,6 @@ internal sealed class DriveLights(Session session, SoundBoard sounds, Func<Effec
 
     private static PBRMaterialDefinition? Picture(Lamp lamp) =>
         Singleton<DefinitionManager>.Instance.TryGetDefinition<PBRMaterialDefinition>(Pictures[lamp], out PBRMaterialDefinition? picture) ? picture : null;
-
-    /// <param name="eye">Where the view is drawn from: on the frame a ship is moved across the world its own drive must not drop out.</param>
-    private void Sound(Known one, LitDrive drive, Lamp lamp, float volume, Vector3D eye)
-    {
-        one.Hum?.Play(sounds.AgainstView(drive.Place, eye), (float)drive.Look.Loud(lamp) * volume, perSecond: MathF.Max(0.02f, volume), _now); // (from silent to its loudest within a second)
-        drive.Speak(lamp, _now, place => sounds.AgainstView(place, eye), (drive.Place - eye).Length(), volume);
-    }
 
     /// <summary>The drives stay lit, by the content's own pictures.</summary>
     private void Fail(Exception why)

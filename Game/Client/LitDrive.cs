@@ -15,7 +15,7 @@ using WormholeDrive.Rules;
 namespace WormholeDrive.Game.Client;
 
 /// <summary>One drive whose lights we have hold of: what they wear in place of the dark ones its model has.</summary>
-internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) : IDisposable
+internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
 {
     /// <summary>What our models call the part that glows, and what it is called in each piece of a broken one. (Names a model doesn't have are passed over.)</summary>
     private const string Part = "VesperLight";
@@ -25,7 +25,7 @@ internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) 
 
     private readonly LitParts _parts = new(block, StringId.Get(Part));
     private readonly ArmourPlates? _armour = look.Armour > 0 ? new ArmourPlates(block, look.Armour, look.Core?.Heart) : null;
-    private readonly LiveCore? _core = look.Core is { } core ? new LiveCore(block, core, new CoreVoice(sounds, look)) : null;
+    private readonly LiveCore? _core = look.Core is { } core ? new LiveCore(block, core) : null;
     private BlastBlades? _blades;
     private RuntimeMaterialHandle<LCDMaterialDefinition>? _own;
     private MaterialDefinition? _worn;
@@ -54,14 +54,6 @@ internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) 
         RuntimeMaterialHandle<LCDMaterialDefinition> own = _own ??= shader.Make(look);
         LightShader.Show(own.Material, light, look, _core?.Shown ?? 0);
         Wear(own.Material, now);
-    }
-
-    /// <summary>What is heard of it beside its hum; once a frame, after <see cref="Show"/>.</summary>
-    /// <param name="heardAt">Where a sound is put so that it is heard from a place in the world.</param>
-    public void Speak(Lamp lamp, double now, Func<Vector3D, Vector3D> heardAt, double away, float volume)
-    {
-        if (!Gone)
-            _core?.Speak(lamp, now, heardAt, _armour?.Corrected, away, volume);
     }
 
     /// <summary>Back to what its model has; what it wore is given back to the renderer.</summary>

@@ -17,7 +17,7 @@ dotnet run -c Release --no-build --project tools/crossings -- all only=spaced > 
 WRITTEN=$(cat tests/RulesTests/*.cs | grep -cE '^\s*\[(Fact|Theory)\b')
 for try in 1 2 3; do
   began=$(date +%s)
-  if VSTEST_CONNECTION_TIMEOUT=200 timeout 180 dotnet test tests/RulesTests -c Release --no-build --nologo -v q > obj/tests.txt 2>&1; then
+  if VSTEST_CONNECTION_TIMEOUT=200 timeout 180 dotnet test tests/RulesTests -c Release --no-build --nologo > obj/tests.txt 2>&1; then
     grep -E "Passed!|Failed!" obj/tests.txt
     # (A run cut short has been seen to say "Passed!" for the few tests it came to: there have to be at least as many as are written.)
     ran=$(sed -nE 's/.*Passed: +([0-9]+).*/\1/p' obj/tests.txt | tail -1); [ "${ran:-0}" -ge "$WRITTEN" ] && break

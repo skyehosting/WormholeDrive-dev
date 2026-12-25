@@ -30,8 +30,7 @@ public sealed class PlateHold(Vector3 fromHeart, Quaternion lies)
     /// <summary>How hard it holds, 0 to about 1: as hard as it was pressed when its motor last stopped.</summary>
     public double Held => _held;
 
-    /// <summary>True on the frame its motor starts.</summary>
-    public bool Move(double pressure, double seconds)
+    public void Move(double pressure, double seconds)
     {
         double since = double.IsNaN(_last) ? 0 : Math.Clamp(seconds - _last, 0, 0.25);
         _last = seconds;
@@ -39,12 +38,10 @@ public sealed class PlateHold(Vector3 fromHeart, Quaternion lies)
         double around = _eighth * Math.PI / 4 + _row * 0.9, wanted = pressure * (0.82 + 0.18 * Math.Sin(around - 2 * Math.PI * 0.31 * seconds));
         _shake = Shakes * pressure * pressure * Math.Sin(2 * Math.PI * ShakesOften * seconds + 5 * around);
         double off = wanted - _held;
-        bool starts = !Corrects && Math.Abs(off) > Slack;
-        Corrects = (Corrects || starts) && Math.Abs(off) > Good;
+        Corrects = Math.Abs(off) > (Corrects ? Good : Slack);
         if (Corrects)
             _held += Math.Clamp(off, -Pace * since, Pace * since);
         _over = wanted - _held;
-        return starts;
     }
 
     /// <summary>Where it is, turned about its rod and trembling under the load.</summary>

@@ -180,14 +180,22 @@ class Machine:
             for s in (0, 180): out += K.moved(K.on("+x", [self.k.turned([(0, r1 - .01), (.105, r1 - .01), (.105, r1 + .04), (.066, r1 + .06), (.066, trunnion), (0, trunnion)], CHROME, steps=28), self.k.turned([(0, r1 - .02), (.13, r1 - .02), (.13, r1 + .028), (0, r1 + .028)], IRON, steps=28)]), turn("z", s))
         return out
 
-    def patch(self, r0, r1, lat0, lat1, lon0, lon1, material, bevel=.02, fine=5.0, cut=0.0):
-        """A plate of a ball's shell between two parallels and two meridians, bevelled and worn at its edges. cut: its corners are cut off by so many degrees."""
+    def patch(self, r0, r1, lat0, lat1, lon0, lon1, material, bevel=.02, fine=5.0, cut=0.0, hole=None):
+        """A plate of a ball's shell between two parallels and two meridians, bevelled and worn at its edges. cut: its corners are cut off by so many degrees.
+        hole: (at which meridian on the equator, metres across half of it) something round stands before the ball there, and the plate ends where that begins."""
         fine = max(fine, (0, 11, 21, 45)[self.level])
         def ring(r, inn):
+            wide = math.cos(math.asin((hole[1] + inn) / r)) if hole else 0; spares = lambda degrees: math.degrees(math.acos(min(1, wide / math.cos(math.radians(degrees)))))
             d = math.degrees(inn / r); a0, a1 = lat0 + d, lat1 - d; least = 2 if self.level < 2 else 1; ny = max(least, round((lat1 - lat0) / fine)); nx = max(least, round((lon1 - lon0) / fine)); rows = []
             for j in range(ny + 1):
                 la = a0 + (a1 - a0) * j / ny; k = d / max(.15, math.cos(math.radians(la))); near = min(la - a0, a1 - la); less = max(0, cut - near) / max(.15, math.cos(math.radians(la))) if cut else 0; o0, o1 = lon0 + k + less, lon1 - k - less
-                rows.append([(r * math.sin(math.radians(o)) * math.cos(math.radians(la)), r * math.sin(math.radians(la)), r * math.cos(math.radians(o)) * math.cos(math.radians(la))) for o in (o0 + (o1 - o0) * i / nx for i in range(nx + 1))])
+                if hole and hole[0] < lon0: o0 = max(o0, hole[0] + spares(la))
+                if hole and hole[0] > lon1: o1 = min(o1, hole[0] - spares(la))
+                spots = [(o, la) for o in (o0 + (o1 - o0) * i / nx for i in range(nx + 1))]
+                if hole and lon0 < hole[0] < lon1:   # (it is above or below: every column ends there instead of every row)
+                    ends = lambda o: (max(a0, spares(o - hole[0])), a1) if a0 > 0 else (a0, min(a1, -spares(o - hole[0])))
+                    spots = [(o, low + (high - low) * j / ny) for o, _ in spots for low, high in (ends(o),)]
+                rows.append([(r * math.sin(math.radians(o)) * math.cos(math.radians(b)), r * math.sin(math.radians(b)), r * math.cos(math.radians(o)) * math.cos(math.radians(b))) for o, b in spots])
             return rows, nx, ny
         v, f, m = [], [], []; layers = [ring(r0, 0), ring(r1 - bevel, 0), ring(r1, bevel)] if self.level < 2 else [ring(r0, 0), ring(r1, 0)]; top = len(layers) - 1; nx, ny = layers[0][1:]; w = nx + 1
         for rows, _, _ in layers: v += [p for row in rows for p in row]

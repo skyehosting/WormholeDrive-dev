@@ -57,10 +57,6 @@ internal sealed class SoundBoard : IDisposable
         internal float Volume;
         internal float Target;
         internal float FadePerSecond = 4f;
-        internal float Pitched = 1f; // as it plays now
-
-        /// <summary>How much higher than it was made it plays (2 is an octave), for one of our own files.</summary>
-        public float Pitch { get; set; } = 1f;
 
         public void SetVolume(float volume) => Target = volume;
         /// <param name="perSecond">How much louder or quieter it gets in a second. Without it, a sound goes on as it was faded in.</param>
@@ -78,8 +74,7 @@ internal sealed class SoundBoard : IDisposable
 
     /// <param name="place">Where in the world it is, or null for a sound that is all around.</param>
     /// <param name="reach">How far away it can be heard, in metres.</param>
-    /// <param name="pitch">How much higher than it was made (2 is an octave), for one of our own files.</param>
-    public Voice? Play(string name, Vector3D? place, float volume, bool loop = false, float near = 40f, float reach = 2000f, float fadeIn = 0f, float pitch = 1f)
+    public Voice? Play(string name, Vector3D? place, float volume, bool loop = false, float near = 40f, float reach = 2000f, float fadeIn = 0f)
     {
         if (name.StartsWith("event:", StringComparison.Ordinal))
             return PlayEvent(name, place, volume, loop, reach);
@@ -88,12 +83,10 @@ internal sealed class SoundBoard : IDisposable
         {
             Connect();
             Check(_core.playSound(Load(name, place != null, loop), _effects, true, out channel));
-            var voice = new Voice { Channel = channel, Place = place, Target = volume, Volume = fadeIn > 0 ? 0 : volume, Pitch = pitch, Pitched = pitch };
+            var voice = new Voice { Channel = channel, Place = place, Target = volume, Volume = fadeIn > 0 ? 0 : volume };
             if (fadeIn > 0)
                 voice.FadePerSecond = volume / fadeIn;
             Check(channel.setVolume(voice.Volume));
-            if (pitch != 1f)
-                Check(channel.setPitch(pitch));
             if (place is { } at)
             {
                 Check(channel.set3DMinMaxDistance(near, reach));
@@ -201,8 +194,6 @@ internal sealed class SoundBoard : IDisposable
                 continue;
             }
             voice.Channel.setVolume(voice.Volume);
-            if (voice.Pitch != voice.Pitched)
-                voice.Channel.setPitch(voice.Pitched = voice.Pitch);
             if (paused != _paused)
                 voice.Channel.setPaused(paused);
             if (voice.Place is { } at)
