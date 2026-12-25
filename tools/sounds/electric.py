@@ -116,23 +116,21 @@ def zap(seed):
 
 
 def clamps():
-    """The rods of the vessel, pulling its plates off or laying them back: brakes let go, a small geared motor on each rod winds the plate along for the second it
-    takes (Rules/ArmourBreath.cs), and the weight comes to rest. Two of them are near enough to hear tooth by tooth; the others chatter behind them."""
-    t = clock(1.6)
+    """The rods of the vessel, pulling its plates off or laying them back: a small geared motor on each winds its plate along a rail for the second it takes
+    (Rules/ArmourBreath.cs), and it clicks home. All of it is light and quick: what is heavy is the machine under it. Two of them are near enough to hear
+    tooth by tooth; the others chatter behind them."""
+    t = clock(1.5)
     wound = np.zeros_like(t)
     local = np.random.default_rng(41)
     for rod, loud in enumerate((1.0, 0.72, 0.3, 0.26, 0.22, 0.2)):
         late, ratio = 0.011 * rod + 0.01 * local.random(), 1 + 0.22 * (local.random() - 0.5)
         speed = pace((t - late) / 0.99)
-        pinion = gear(t, 128 * ratio * speed, 420 + rod, low=1000, high=5200, dies=0.0011, teeth=12)
-        wheel = gear(t, 31 * ratio * speed, 440 + rod, low=380, high=3000, dies=0.0032, teeth=8)
-        wound += loud * (0.34 * even(pinion) + 0.80 * even(wheel) + 0.07 * motor(t, speed, 460 + rod, top=520 * ratio) + click(t, late, 480 + rod, 0.5) + click(t, late + 1.0, 500 + rod, 0.4))
-    speed = pace(t)
-    air = np.random.default_rng(43).standard_normal(len(t))
-    mass = even(band(air, 48, 190)) * speed * (0.7 + 0.3 * drift(t, 14, 44))
-    scrape = even(moving_band(air, 260 + 240 * speed, 0.25, 12)) * speed
-    mix = 1.5 * even(wound) + 0.36 * mass + 0.10 * scrape + seat(t, 0.0, 45, 0.24) + seat(t, 1.03, 46, 0.46)
-    return hall(np.tanh(1.2 * mix), 1.0, 0.16)
+        pinion = gear(t, 150 * ratio * speed, 420 + rod, low=1400, high=6000, dies=0.0009, teeth=12)
+        wheel = gear(t, 36 * ratio * speed, 440 + rod, low=520, high=3600, dies=0.0026, teeth=8)
+        wound += loud * (0.36 * even(pinion) + 0.80 * even(wheel) + 0.08 * motor(t, speed, 460 + rod, top=980 * ratio) + click(t, late, 480 + rod, 0.4) + click(t, late + 1.0, 500 + rod, 0.6))
+    rollers = even(band(np.random.default_rng(43).standard_normal(len(t)), 1600, 5200) * (0.6 + 0.4 * drift(t, 45, 44))) * pace(t)
+    mix = band(1.4 * even(wound) + 0.10 * rollers + click(t, 1.05, 46, 0.5), 240, 9000)
+    return hall(np.tanh(1.2 * mix), 0.6, 0.08)
 
 
 def pace(x):
@@ -149,4 +147,4 @@ if __name__ == "__main__":
     save(out, "coil_down", powering_down(), -7)
     for i in range(5):
         save(out, f"zap{i + 1}", zap(900 + i * 41), -6)
-    save(out, "clamps", clamps(), -4)
+    save(out, "clamps", clamps(), -6)
