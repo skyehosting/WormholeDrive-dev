@@ -27,10 +27,27 @@ public class PriceTests
         using var made = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tools", "content", "recipes.json")));
         foreach (DriveSize size in Enum.GetValues<DriveSize>())
         {
-            var drive = made.RootElement.GetProperty(size.ToString());
+            var drive = made.RootElement.GetProperty(size.IsStation() && size != DriveSize.Station ? "StationMachine" : size.ToString());
             Dictionary<string, int> Of(string part) => drive.GetProperty(part).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
             Assert.Equal(new DriveRecipe { Needed = Of("critical"), Finishing = Of("optional") }, Defaults.Recipes.For(size));
         }
+    }
+
+    [Fact]
+    public void The_newer_station_drives_cost_what_the_server_says_and_work_a_little_sooner()
+    {
+        Assert.Equal(118 / 166.0, Share(Defaults.Recipes.For(DriveSize.StationCage)), 6);
+        Recipes own = WormholeConfig.Parse("""{ "Recipes": { "Station": { "Needed": { "Ultra-Resistant Plate": 90, "Motor": 10 } } } }""").Recipes;
+        foreach (DriveSize machine in new[] { DriveSize.StationCage, DriveSize.StationVessel, DriveSize.StationWall })
+        {
+            Assert.Equal(Total(own.For(DriveSize.Station)), Total(own.For(machine)));
+            Assert.InRange(Share(own.For(machine)), 0.68, 0.75);
+        }
+        Recipes few = WormholeConfig.Parse("""{ "Recipes": { "Station": { "Needed": { "Motor": 10 } } } }""").Recipes;
+        Assert.Equal(few.Station, few.For(DriveSize.StationVessel)); // (no plates in it that could finish it)
+
+        static int Total(DriveRecipe r) => r.Needed.Values.Sum() + r.Finishing.Values.Sum();
+        static double Share(DriveRecipe r) => (double)r.Needed.Values.Sum() / Total(r);
     }
 
     [Fact]
@@ -130,7 +147,7 @@ public class PriceTests
     [InlineData(1, 1), InlineData(5, 1), InlineData(1, 0.01), InlineData(20, 0)]
     public void A_ships_drive_always_holds_its_widest_wormhole_over_its_longest_jump(double dearer, double store)
     {
-        foreach (DriveSize size in Enum.GetValues<DriveSize>().Where(s => s != DriveSize.Station))
+        foreach (DriveSize size in Enum.GetValues<DriveSize>().Where(s => !s.IsStation()))
         {
             DriveRules own = Defaults.For(size).Drive;
             WormholeConfig rules = Defaults.For(size) with { Drive = own with { PowerFactor = own.PowerFactor * dearer, CapacitorMWh = own.CapacitorMWh * store } };

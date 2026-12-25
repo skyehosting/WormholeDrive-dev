@@ -84,7 +84,8 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
         [Rules.DriveSize.Station] = new("8ba92829-7cc3-5733-a75e-ef09be0d8435"), [Rules.DriveSize.Performance] = new("49f5f641-f303-5286-8034-8a0a2451903f"),
         [Rules.DriveSize.Industrial] = new("fd34c178-cd22-5962-b370-a7785504a5d8"), [Rules.DriveSize.Military] = new("b974a323-838b-5060-a5ba-2109d213a8da"),
         [Rules.DriveSize.PrototechPerformance] = new("5d086a02-97d8-5e13-90e7-40f3ce03391e"), [Rules.DriveSize.PrototechIndustrial] = new("29c38b30-5e5e-57df-86b3-f85dfe254c58"),
-        [Rules.DriveSize.PrototechMilitary] = new("97efdf15-b14d-56ff-bc0a-0f61d38a217d"),
+        [Rules.DriveSize.PrototechMilitary] = new("97efdf15-b14d-56ff-bc0a-0f61d38a217d"), [Rules.DriveSize.StationCage] = new("99096d42-36ec-5b7c-8543-e2ca52176460"),
+        [Rules.DriveSize.StationVessel] = new("c90e7182-8b7c-5327-afbc-9cf63ffa2959"), [Rules.DriveSize.StationWall] = new("1d897d5e-73ea-51c4-9024-a828eba75f91"),
     };
     private static readonly Dictionary<Guid, Rules.DriveSize> Sizes = Blocks.ToDictionary(b => b.Value, b => b.Key);
 

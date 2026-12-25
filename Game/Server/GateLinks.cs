@@ -25,7 +25,7 @@ internal sealed class GateLinks(Session session, Func<WormholeConfig> config, Pl
     public Func<IReadOnlyCollection<(Vector3D Centre, double Radius)>> Standing { get; set; } = () => [];
 
     /// <summary>Whether this kind of drive may hold a gate at all.</summary>
-    public static bool CanGate(WormholeDriveComponent drive, WormholeConfig rules) => drive.Size == DriveSize.Station || rules.ShipDrivesMakeGates;
+    public static bool CanGate(WormholeDriveComponent drive, WormholeConfig rules) => drive.Size.IsStation() || rules.ShipDrivesMakeGates;
 
     public static bool OnStation(WormholeDriveComponent drive) => Travellers.IsStatic(drive.Grid.Entity);
 

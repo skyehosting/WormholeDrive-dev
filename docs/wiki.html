@@ -163,7 +163,7 @@
   <header>
     <h1>Wiki</h1>
     <p>How to build, power and fly a wormhole drive, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
-    <p class="ver">For version 0.10.2</p>
+    <p class="ver">For version 0.11.0</p>
   </header>
 
   <section id="start">
@@ -172,7 +172,7 @@
     <figure><a href="wiki/six-drives.jpg" title="Open the picture in full size"><picture><source media="(max-width:640px)" srcset="wiki/six-drives-phone.jpg" width="1200" height="1159"><img src="wiki/six-drives.jpg" width="2400" height="794" alt="The six ship drives next to one another, with a person beside them"></picture></a><figcaption>The six drives for ships. From the left: Performance and its Prototech, Industrial and its Prototech, Military and its Prototech. The person is 1.8 m tall; the small drives stand nearer to you. Rendered from the models.</figcaption></figure>
     <ul class="plain">
       <li><strong>Install it:</strong> follow the <a href="#install">install steps</a>. Everyone on the same world needs the same version.</li>
-      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code>, or for a class such as <code>military</code> or <code>prototech</code>. There are six for ships, on two tiles, and one for stations. See <a href="#drives">The ship drives</a>.</li>
+      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code>, or for a class such as <code>military</code> or <code>prototech</code>. There are six for ships, on two tiles, and two for stations, on one. See <a href="#drives">The ship drives</a> and <a href="#machines">The two station drives</a>.</li>
       <li><strong>Open its panel:</strong> look at the block and press <code>K</code>.</li>
     </ul>
     <table class="pair drives"><tr><th scope="col">Drive</th><th scope="col">Size</th><th scope="col">Reach</th></tr>
@@ -182,7 +182,7 @@
 <tr><td>Wormhole Drive - Prototech Performance</td><td>1.5 x 1 x 2.5 m, ship</td><td>750 km, with a wormhole up to 150 m wide</td></tr>
 <tr><td>Wormhole Drive - Prototech Industrial</td><td>2.5 x 2.5 x 5 m, ship</td><td>1,875 km, with a wormhole up to 375 m wide</td></tr>
 <tr><td>Wormhole Drive - Prototech Military</td><td>5 x 5 x 10 m, ship</td><td>3,000 km, with a wormhole up to 900 m wide</td></tr>
-<tr><td>Wormhole Station Drive</td><td>5 m, station</td><td>4,000 km, from one station to another</td></tr></table>
+<tr><td>Wormhole Station Drive</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>4,000 km, from one station to another</td></tr></table>
   </section>
 
   <section id="install">
@@ -495,10 +495,21 @@
     <h2>Station gates</h2>
     <p class="short">Two stations with a station drive each can be linked by a gate that stays open and works both ways.</p>
     <ol class="plain">
-      <li>Build a <strong>Wormhole Station Drive</strong> on both stations.</li>
+      <li>Build a <strong>Wormhole Station Drive</strong> on both stations: the Cage or the Vessel, they do the same.</li>
       <li>In each panel, set the size and place of the gate.</li>
       <li>Pick the other station under <strong>Link to station</strong> and press <strong>Open wormhole</strong>.</li>
     </ol>
+    <h3 id="machines">The two station drives</h3>
+    <div class="grid">
+      <figure><img src="wiki/station-cage-ready.jpg" width="960" height="900" alt="The Cage, ready: a ball of glass with a blue light in it, in three rings" loading="lazy"><figcaption><strong>The Cage</strong>, ready.</figcaption></figure>
+      <figure><img src="wiki/station-cage-active.jpg" width="960" height="900" alt="The Cage at work: the ball burns orange" loading="lazy"><figcaption>The Cage while its gate is open.</figcaption></figure>
+      <figure><img src="wiki/station-vessel-ready.jpg" width="960" height="900" alt="The Vessel, ready: a ball of armour plates held by four clamps" loading="lazy"><figcaption><strong>The Vessel</strong>, ready.</figcaption></figure>
+      <figure><img src="wiki/station-vessel-active.jpg" width="960" height="900" alt="The Vessel at work: its plates have lifted off a globe of glass and orange light comes out" loading="lazy"><figcaption>The Vessel while its gate is open.</figcaption></figure>
+    </div>
+    <p>Pick the one you like: they cost the same, reach as far and take the same power and coolant. Two linked stations can have one of each. Each keeps a small wormhole in its ball. It glows light blue while the drive is ready, orange while the gate is open and red while it charges or cools. The more it works, the brighter it burns and the more lightning runs into it.</p>
+    <p>You can hear it too: the coils spin up when a gate is summoned, buzz for as long as it is open, crack with each bolt, and run down when it shuts.</p>
+    <table class="pair classes"><caption>What is different</caption><tr><th scope="col"></th><th scope="col">Cage</th><th scope="col">Vessel</th></tr><tr><td>Wide, high, long</td><td>5 x 5 x 5 m</td><td>5 x 7.5 x 5 m</td></tr><tr><td>What moves</td><td>three rings turn round the ball</td><td>rods pull the armour plates off a globe of glass</td></tr><tr><td>Conveyor ports</td><td>one large at the back, two small on the left and on the right</td><td>three large: at the back, on the left and on the right</td></tr><tr><td>Other blocks fit on</td><td>every side but the front</td><td>the bottom, and the back and both sides of its foot</td></tr></table>
+    <p>Only their grey plates take paint. The older station drive is no longer in the G menu, but a station that has one keeps it, and it can be linked with the new ones.</p>
     <h3>Who can link</h3>
     <p>You see stations you own, stations of your faction, and stations whose drive is shared with everyone. If two stations stop sharing, their gate closes after 30 seconds.</p>
     <h3>Who can find this gate</h3>
@@ -544,7 +555,7 @@
   <section id="parts">
     <h2>Building costs</h2>
     <p>Some parts need a Fabricator. The second number completes the block and is not needed for it to work.</p>
-    <table class="num"><tr><th scope="col">Part</th><th scope="col">Performance</th><th scope="col">Industrial</th><th scope="col">Military</th><th scope="col">Station</th></tr><tr><td>Ultra-Resistant Plate</td><td>3 + 6</td><td>14 + 18</td><td>12 + 48</td><td>36 + 20</td></tr><tr><td>Gravity Core</td><td>1</td><td>3</td><td>12</td><td>12</td></tr><tr><td>Mainframe</td><td>2</td><td>4</td><td>9</td><td>10</td></tr><tr><td>Ion Accelerator</td><td>1</td><td>2</td><td>6</td><td>6</td></tr><tr><td>Advanced Compressor</td><td>1</td><td>3</td><td>5</td><td>8</td></tr><tr><td>Laser</td><td>2</td><td>4</td><td>8</td><td>10</td></tr><tr><td>Superconductor</td><td>4</td><td>12</td><td>30</td><td>32</td></tr><tr><td>Titanium Blades</td><td></td><td>2</td><td>8</td><td>6</td></tr><tr><td>Radiation Shielding</td><td></td><td></td><td>12</td><td>10</td></tr><tr><td>Enriched Uranium</td><td></td><td></td><td>12</td><td>12</td></tr><tr><td>Reactor Core</td><td></td><td></td><td>2</td><td>4</td></tr></table>
+    <table class="num"><tr><th scope="col">Part</th><th scope="col">Performance</th><th scope="col">Industrial</th><th scope="col">Military</th><th scope="col">Station</th></tr><tr><td>Ultra-Resistant Plate</td><td>3 + 6</td><td>14 + 18</td><td>12 + 48</td><td>8 + 48</td></tr><tr><td>Gravity Core</td><td>1</td><td>3</td><td>12</td><td>12</td></tr><tr><td>Mainframe</td><td>2</td><td>4</td><td>9</td><td>10</td></tr><tr><td>Ion Accelerator</td><td>1</td><td>2</td><td>6</td><td>6</td></tr><tr><td>Advanced Compressor</td><td>1</td><td>3</td><td>5</td><td>8</td></tr><tr><td>Laser</td><td>2</td><td>4</td><td>8</td><td>10</td></tr><tr><td>Superconductor</td><td>4</td><td>12</td><td>30</td><td>32</td></tr><tr><td>Titanium Blades</td><td></td><td>2</td><td>8</td><td>6</td></tr><tr><td>Radiation Shielding</td><td></td><td></td><td>12</td><td>10</td></tr><tr><td>Enriched Uranium</td><td></td><td></td><td>12</td><td>12</td></tr><tr><td>Reactor Core</td><td></td><td></td><td>2</td><td>4</td></tr></table>
     <table class="num"><tr><th scope="col">Part</th><th scope="col">Prototech Performance</th><th scope="col">Prototech Industrial</th><th scope="col">Prototech Military</th></tr><tr><td>Ultra-Resistant Plate</td><td>8 + 4</td><td>24 + 12</td><td>50 + 25</td></tr><tr><td>Gravity Core</td><td>13</td><td>32</td><td>56</td></tr><tr><td>Mainframe</td><td>9</td><td>26</td><td>44</td></tr><tr><td>Ion Accelerator</td><td>6</td><td>24</td><td>40</td></tr><tr><td>Advanced Compressor</td><td>3</td><td>12</td><td>22</td></tr><tr><td>Laser</td><td>8</td><td>24</td><td>40</td></tr><tr><td>Superconductor</td><td>4 + 24</td><td>15 + 75</td><td>10 + 150</td></tr><tr><td>Enriched Uranium</td><td>11</td><td>36</td><td>80</td></tr><tr><td>Reactor Core</td><td>4</td><td>16</td><td>36</td></tr><tr><td>Titanium Blades</td><td></td><td>6</td><td>14</td></tr><tr><td>Radiation Shielding</td><td></td><td>10</td><td>30</td></tr></table>
   </section>
 

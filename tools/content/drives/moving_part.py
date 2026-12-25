@@ -68,7 +68,8 @@ class MovingPart:
     solids: level -> its solids round its own zero, or the name of another part it looks like. movement: turning(...) or
     sliding(...); None: the plugin moves it, with the drive's state (Game/Client/BlastBlades.cs, ArmourPlates.cs). begins: how far from its place
     the game sets it off. rider: a MovingPart that is carried along. piece: which of the PieceLayout's it breaks off with; if there
-    is none of that name, it goes with what it lies on. way: how the plugin opens it, for a plate of armour (proto_armour.py: Scale.way)."""
+    is none of that name, it goes with what it lies on. way: how the plugin opens it, for a plate of armour (proto_armour.py: Scale.way).
+    turns: what it is of a ball in rings, which the plugin turns (Rules/Gimbal.cs, GimbalPart)."""
     name: str
     solids: object
     movement: tuple = None
@@ -77,6 +78,7 @@ class MovingPart:
     rider: object = None
     piece: str = None
     way: tuple = None
+    turns: str = None
 
     @property
     def model(self): return self.solids if isinstance(self.solids, str) else self.name

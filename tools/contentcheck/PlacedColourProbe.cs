@@ -9,7 +9,7 @@ static class PlacedColourProbe {
     try {
       var plugin = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetType("WormholeDrive.Game.Client.PlacedColour") != null); var way = plugin.GetType("WormholeDrive.Game.Client.PlacedColour"); SwitchOn(plugin);
       var own = ((System.Collections.IEnumerable)plugin.GetType("WormholeDrive.Rules.ShipColours").GetField("Own").GetValue(null)).Cast<object>().ToDictionary(p => p.GetType().GetProperty("Key").GetValue(p).ToString(), p => (ColorHSV)p.GetType().GetProperty("Value").GetValue(p));
-      foreach (var drive in OurDrive.All) { drive.Load(out PrefabDefinition server, out _); Look(way, drive.Name, server, own.TryGetValue(drive.Size, out ColorHSV colour) ? colour : null, drive.Mirror); }
+      foreach (var drive in OurDrive.All) { drive.Load(out PrefabDefinition server, out _); Look(way, drive.Name, server, own.TryGetValue(drive.Size, out ColorHSV colour) ? colour : null, drive.Mirror || drive.Core); }
       var reactor = Singleton<DefinitionManager>.Instance.GetDefinitionsOfTypeAndDescendants<PrefabDefinition>().First(p => p.DebugName.Contains("Reactor750_Server")); Look(way, "a reactor of the game's", reactor, null, false);
     } catch (Exception e) { Console.WriteLine("FAIL|colour of placed blocks: " + e.ToString()[..Math.Min(1500, e.ToString().Length)]); }
   }

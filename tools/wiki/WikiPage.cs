@@ -35,7 +35,7 @@ internal sealed class WikiPage(string version)
             ["gate-open"] = Gates("Power to open a gate, in MWh", (km, m) => One(new PowerPrice(_rules).ToOpenGate(km, m) / 1000)),
             ["gate-power"] = Gates("Power to keep it open, in MW", (km, m) => Whole(new PowerPrice(_rules).ToHoldGate(km, m) / 1000)),
             ["gate-coolant"] = Gates("Coolant for every hour: ice in tonnes, or below it the litres of hydrogen you can use instead", GateCoolant),
-            ["recipes"] = Parts([.. ShipDrive.Classes.Select(d => (d.Name, _rules.Recipes.For(d.Size))), ("Station", _rules.Recipes.Station)]),
+            ["recipes"] = Parts([.. ShipDrive.Classes.Select(d => (d.Name, _rules.Recipes.For(d.Size))), ("Station", _rules.Recipes.For(DriveSize.StationCage))]),
             ["prototech-recipes"] = Parts([.. ShipDrive.Prototechs.Select(d => (d.Name, _rules.Recipes.For(d.Size)))]),
             ["config"] = Settings(SettingNotes.Config, config, "config-"),
             ["config-contents"] = string.Concat(SettingNotes.Config.Select(g => $"<li><a href=\"#config-{Slug(g.Title)}\">{Html(g.Title)}</a></li>")),
@@ -84,7 +84,7 @@ internal sealed class WikiPage(string version)
     private string Drives() => $"""
         <table class="pair drives"><tr><th scope="col">Drive</th><th scope="col">Size</th><th scope="col">Reach</th></tr>
         {string.Join("\n", ShipDrive.All.Select(d => $"<tr><td>Wormhole Drive - {d.Name}</td><td>{d.Metres} m, ship</td><td>{Reach(d)}</td></tr>"))}
-        <tr><td>Wormhole Station Drive</td><td>5 m, station</td><td>{_rules.StationMaxKm:N0} km, from one station to another</td></tr></table>
+        <tr><td>Wormhole Station Drive</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>{_rules.StationMaxKm:N0} km, from one station to another</td></tr></table>
         """;
 
     private string Reach(ShipDrive drive)

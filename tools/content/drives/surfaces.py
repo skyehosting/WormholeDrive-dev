@@ -32,7 +32,9 @@ class SurfaceFolder:
         self._blades()
         self._labels()
         self._signs()
+        self._by_hand()
         self._lights()
+        if "VesperScreens" in worn: self._screens()
 
     def _picture(self, name, size=None):
         im = Image.open(os.path.join(self.parts, name + ".png"))
@@ -101,6 +103,15 @@ class SurfaceFolder:
         cover = self._recipe("VesperProtoMarks_add", CUT_EXTRA, [1, 0, 0, self._save("VesperProtoMarks_alphamask", self._picture("proto_marks"))])
         for name, ink in INKS.items():
             self._material(name, self._colour(name, to_screen(np.full((4, 4, 3), ink)), 0), self._normal(name, self._flat(), .45), cover, state=STICKER)
+
+    def _by_hand(self):
+        """What was painted on the station machines by hand, cut out where the paint has gone (site_pictures.py)."""
+        name = "VesperSiteMarks"; sheet = self._picture("site_marks"); self._material(name, self._colour(name, sheet[..., :3], 0), self._normal(name, self._flat(), .62), self._recipe(name + "_add", CUT_EXTRA, [1, 0, 0, self._save(name + "_alphamask", sheet[..., 3])]), state=STICKER)
+
+    def _screens(self):
+        """The control wall's displays (screen_pictures.py): blue, as what is ready."""
+        name = "VesperScreens"; sheet = self._picture("screens"); lit = np.array(STATES["Ready"]) * sheet[..., None] + .004; glow = self._recipe(name + "_add", EXTRA, [1, self._save(name + "_emissive", sheet), 0, 1])
+        self._material(name, self._colour(name, to_screen(lit), 0), self._normal(name, self._flat(), .12), glow, glow=10)
 
     def far(self, drive):
         """What a drive wears far away (far_picture.py): one small picture of it, neither shiny nor rough, whose plates take a ship's colour too."""

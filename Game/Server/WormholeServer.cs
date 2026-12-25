@@ -757,7 +757,7 @@ internal sealed class WormholeServer
             why = $"The core is still hot: {drive.Heat.Degrees:N0}°.";
         else if (Holding(drive) != null || _opener.Plotting(drive))
             why = "Already open.";
-        else if (drive.Size == DriveSize.Station && !GateLinks.OnStation(drive))
+        else if (drive.Size.IsStation() && !GateLinks.OnStation(drive))
             why = "This is a station drive. It only works on a station.";
         else if (GateLinks.OnStation(drive) && !GateLinks.CanGate(drive, Rules))
             why = "A station gate takes a station drive.";

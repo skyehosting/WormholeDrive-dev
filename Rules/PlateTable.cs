@@ -43,5 +43,21 @@ public static class PlateTable
         [new("7838b8e7-74bc-5fcd-855d-2f2d97a2bbcf")] = new(4.1, 0, 0, 0), // SpineFront
         [new("06e654ac-dbe1-5544-96bd-4e0751e36f65")] = new(4.1, 0, 0, 0), // SpineMiddle
         [new("d5e000b1-3224-50f5-8fa8-743f80daf0e2")] = new(4.1, 0, 0, 0), // SpineBack
+        // StationVessel
+        [new("56b4608d-646a-5af7-8a75-1ec8920cd53d")] = new(0, 0.4, 0, 0), // PlateVesper
+        [new("c878ed16-6f1a-5ba2-81cb-76d41309b018")] = new(0, 0.45, 0, 0), // PlateHalberd
+        [new("9ce4fa25-c1b7-5116-8e64-343e384b164c")] = new(0, 0.43, 0, 0), // PlateKarrow
+        [new("3ab43d88-4858-5634-9f97-37aec0301dbf")] = new(0, 0.47, 0, 0), // PlateSeven
+        [new("d4b4ef60-9cfe-536e-9b26-1040f67d8245")] = new(0, 0.47, 0, 0), // PlateTony
+        [new("cf03ec95-c5dc-59b7-9c3c-21b3a5b58d52")] = new(0, 0.4, 0, 0), // PlateRuns
+        [new("c2e73469-2bb7-5ac9-a821-25cb3b45d2a5")] = new(0, 0.45, 0, 0), // PlateFused
+        [new("2375c63b-6b47-5f23-8158-fc0dbf33409b")] = new(0, 0.43, 0, 0), // PlatePulls
+        [new("b1b11c02-a964-599e-9bc1-86924681fcfe")] = new(0, 0.43, 0, 0), // PlatePearl
+        [new("f6607e63-e229-5082-a41b-e6f919822af8")] = new(0, 0.43, 0, 0), // PlateWhite
+        [new("965a02a6-71c0-5e3c-916a-c9ae0e774eb0")] = new(0, 0.42, 0, 0), // PlateGrey
+        [new("a159ff64-4db7-5912-b73b-20d992febc6a")] = new(0, 0.46, 0, 0), // PlateOrange
+        [new("86be8d45-6aaf-557a-bd0b-66e80fd0b3f4")] = new(0, 0.22, 0, 0), // Slide
+        [new("bb33e3ca-2e4e-526d-8394-0de60e9cab1c")] = new(0, 0.2, 0, 0), // Front
+        [new("c95596bf-752d-5c52-8b5d-f0492d4d05e7")] = new(0, 0.18, 0, 0), // Pole
     };
 }

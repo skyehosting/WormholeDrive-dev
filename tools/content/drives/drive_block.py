@@ -9,7 +9,7 @@ SMALL, LARGE = (.5, .5, .05), (1.5, 1.5, .05)
 HALF = .5 ** .5
 FACING = {"-z": (0, 0, 0, 1), "+z": (0, 1, 0, 0), "-x": (0, HALF, 0, HALF), "+x": (0, -HALF, 0, HALF), "+y": (HALF, 0, 0, HALF), "-y": (-HALF, 0, 0, HALF)}
 SKIN = {"VesperGrey", "VesperPearl", "VesperBlack", "VesperOrange", "VesperOrangeEdge", "VesperPlastic", "VesperPlasticDark",
-        "VesperGreyShip", "VesperOrangeShip", "VesperOrangeEdgeShip", "VesperOliveShip", "VesperOliveEdgeShip", "VesperProtoPlateShip", "VesperProtoRim"}   # bare metal until the drive is built
+        "VesperGreyShip", "VesperOrangeShip", "VesperOrangeEdgeShip", "VesperOliveShip", "VesperOliveEdgeShip", "VesperProtoPlateShip", "VesperProtoRim", "VesperPrimer"}   # bare metal until the drive is built
 
 
 class DriveBlock:
@@ -23,7 +23,9 @@ class DriveBlock:
     def kind(self): return G(self.name + "_BlockKind")
 
     @property
-    def tile(self): return G("WormholePrototech_BlockGroup" if self._drive.name.startswith("Prototech") else "WormholeDrive_BlockGroup")   # (block_defs.py)
+    def tile(self):
+        """Which tile of the build menu it is in (block_defs.py), unless it is on standby."""
+        return G(next((group for start, group in (("Prototech", "WormholePrototech"), ("Station", "WormholeStation")) if self._drive.name.startswith(start)), "WormholeDrive") + "_BlockGroup")
 
     def _moving_parts(self):
         models = {name: self._files.moving(name) for name in self._drive.models()}
@@ -31,6 +33,7 @@ class DriveBlock:
         for part in self._drive.moving:
             self._defs.write(f"{self.name}_{part.name}_DummyType", "VRage:Keen.VRage.Core.Model.DummyTypeDefinitionObjectBuilder", {}); write(part)
         self.plates = {G(f"{self.name}_{p.name}_Model"): (p.name, p.way) for p in self._drive.moving if p.way}   # what the plugin opens (plugin_tables.py)
+        self.gimbal = {G(f"{self.name}_{p.name}_Model"): p.turns for p in self._drive.moving if p.turns}   # and what it turns
         self._defs.write(self.name + "_ConditionalSubParts", "Game2:Keen.Game2.Client.WorldObjects.CubeBlocks.Effects.ConditionalSubPartsDefinitionObjectBuilder", {
             "SubParts": {G(f"{self.name}_{p.name}_DummyType"): G(f"{self.name}_{p.name}") for p in self._drive.moving},
             "MeshPartsToHideWhenActive": [{"Key": G("hide" + n), "Value": n} for n in self._files.resting]})
@@ -54,7 +57,7 @@ class DriveBlock:
         self._defs.write(self.name + "_Breakable", CB + "BreakableBlockDefinitionObjectBuilder", {"CriticalFractures": [{"Id": n} for n in self._drive.pieces.critical]})
 
     def _block(self):
-        self._defs.own_group(self.name); self._defs.write(self.name + "_BlockKind", CATEGORIES + "BlockKindDefinitionObjectBuilder", {"Name": self.name, "Description": self.name + "Description", "OrderingPriority": self._order, "BlockGroups": [{"Key": G("grpOwn"), "Value": G(self.name + "_OwnGroup")}, {"Key": G("grp"), "Value": self.tile}]})
+        self._defs.own_group(self.name); self._defs.write(self.name + "_BlockKind", CATEGORIES + "BlockKindDefinitionObjectBuilder", {"Name": self.name, "Description": self.name + "Description", "OrderingPriority": self._order, "BlockGroups": [{"Key": G("grpOwn"), "Value": G(self.name + "_OwnGroup")}] + ([] if self._drive.standby else [{"Key": G("grp"), "Value": self.tile}])})
         self._defs.recipe(self.name + "_Recipe", self._drive.cost); block = base(REACTOR)
         block.update({"UIData": {"Name": self.name, "Icon": self._files.icon()}, "Recipe": G(self.name + "_Recipe"), "BlockKind": self.kind, "PCU": 100,
                       "ConsumedResource": {"Type": ELECTRICITY, "Amount": 50}, "ConsumptionPriority": {"Priority": 4}, "MountPointsGroupsPerDirection": {}})

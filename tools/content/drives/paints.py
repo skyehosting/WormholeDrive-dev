@@ -57,6 +57,8 @@ PAINTS = {
     "VesperGreyRub": Paint((.43, .42, .395), .40, metal=.25, uneven=""),
     "VesperPlastic": Paint((.78, .775, .75), .46, grain="plastic_grain", depth=.35, uneven=""),
     "VesperPlasticDark": Paint((.024, .025, .028), .38, grain="plastic_grain", depth=.35, uneven=""),
+    # the station machines: brown glazed porcelain, and red primer nobody ever painted over
+    "VesperCeramic": Paint((.115, .030, .018), .22, coat=(1.0, .05), uneven=""), "VesperPrimer": Paint((.20, .050, .028), .72, grain="cast_grain", depth=.40),
     # Prototech: white ceramic plates over a black machine, which players can paint, with a fine bright line along every edge
     "VesperProtoPlate": Paint((.745, .768, .798), .38, .28, "ceramic_normal", .30, (.10, .12), "ceramic"),
     "VesperProtoRim": Paint((.55, .58, .62), .28, .85, depth=0, uneven="", size=4),

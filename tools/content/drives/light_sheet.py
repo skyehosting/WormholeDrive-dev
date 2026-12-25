@@ -11,7 +11,7 @@ import math
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from light_places import BAR, EDGE, FIGURE, FIGURES, GAP, KM, LEDS, LENS, PANEL, RING, SIZE, SMALL, WAVE
+from light_places import BALL, BALL_SIDES, BAR, EDGE, FIGURE, FIGURES, GAP, KM, LEDS, LENS, PANEL, RING, SIZE, SMALL, WAVE
 
 
 def from_labels(sheet_light, parts, name):
@@ -27,6 +27,8 @@ class LightSheet:
         self._panel(); self._put(from_labels(sheet_light, parts, "status"), SMALL); self._put(self._lens(), LENS); self._figures()
         for left, top, side in (RING, WAVE):
             self._pen.rectangle((left, top, left + side, top + side), fill=255)
+        for i, side in enumerate(BALL_SIDES):
+            self._put(self._ball(*side), (BALL[0] + BALL[2] * (i % 2), BALL[1] + BALL[2] * (i // 2), BALL[2]))
         self._put(self._bar(), BAR); self.picture = np.asarray(self._image, float) / 255
 
     def _put(self, image, box):
@@ -59,6 +61,14 @@ class LightSheet:
         for i in range(10):
             self._pen.text((x + w * (i + .5), y + h / 2), str(i), font=font, fill=255, anchor="mm")
         self._pen.text((KM[0] + KM[2] / 2, KM[1] + h / 2), "KM", font=font, fill=255, anchor="mm")
+
+    @staticmethod
+    def _ball(out, right, up, size=64):
+        """One side of the ball with a wormhole in it, as it is without the shader: a black middle to the front and to the back, streams of light round it, a few threads over the rest."""
+        y, x = np.mgrid[1:-1:size * 1j, -1:1:size * 1j]; p = np.multiply.outer(np.ones_like(x), np.array(out, float)) + np.multiply.outer(x, np.array(right, float)) + np.multiply.outer(y, np.array(up, float)); p /= np.linalg.norm(p, axis=2, keepdims=True)
+        far = np.degrees(np.arccos(np.clip(np.abs(p[..., 2]), 0, 1))); round_ = np.arctan2(p[..., 1], p[..., 0]); streams = .72 + .28 * np.sin(far * .75 + round_ * 2) * np.sin(far * 1.9 - round_ * 3)
+        light = np.exp(-(far - 27) ** 2 / 45) + .55 * np.exp(-np.clip(far - 27, 0, 90) / 14) * (far > 27); threads = np.exp(-30 * np.abs(np.sin(p @ (3.1, 5.3, 2.2) + 1.7 * np.sin(p @ (4.4, -2.6, 3.9)))))
+        return Image.fromarray((np.clip(light * streams + .16 * threads * (far > 40) + .03 * (far > 24), 0, 1) * 255).astype(np.uint8))
 
     @staticmethod
     def _bar(size=128):

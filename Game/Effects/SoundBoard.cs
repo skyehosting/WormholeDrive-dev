@@ -74,7 +74,8 @@ internal sealed class SoundBoard : IDisposable
 
     /// <param name="place">Where in the world it is, or null for a sound that is all around.</param>
     /// <param name="reach">How far away it can be heard, in metres.</param>
-    public Voice? Play(string name, Vector3D? place, float volume, bool loop = false, float near = 40f, float reach = 2000f, float fadeIn = 0f)
+    /// <param name="pitch">How much higher than it was made (2 is an octave), for one of our own files.</param>
+    public Voice? Play(string name, Vector3D? place, float volume, bool loop = false, float near = 40f, float reach = 2000f, float fadeIn = 0f, float pitch = 1f)
     {
         if (name.StartsWith("event:", StringComparison.Ordinal))
             return PlayEvent(name, place, volume, loop, reach);
@@ -87,6 +88,8 @@ internal sealed class SoundBoard : IDisposable
             if (fadeIn > 0)
                 voice.FadePerSecond = volume / fadeIn;
             Check(channel.setVolume(voice.Volume));
+            if (pitch != 1f)
+                Check(channel.setPitch(pitch));
             if (place is { } at)
             {
                 Check(channel.set3DMinMaxDistance(near, reach));

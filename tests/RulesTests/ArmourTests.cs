@@ -64,9 +64,9 @@ public class ArmourTests
     }
 
     [Fact]
-    public void Every_plate_of_all_three_opens()
+    public void Every_plate_opens()
     {
-        Assert.Equal(12 + 8 + 15, PlateTable.Ways.Count); // (Performance, Industrial, Military)
+        Assert.Equal(12 + 8 + 15 + 15, PlateTable.Ways.Count); // (Prototech Performance, Industrial, Military; the vessel)
         Assert.All(PlateTable.Ways.Values, way => Assert.True(way.Swing != 0 || way.Lift != 0 || way.Slide != 0));
     }
 

@@ -10,21 +10,36 @@ static class HungProbe {
     try {
       var plugin = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetType("WormholeDrive.Game.Client.HungPart") != null); var wrong = new List<string>(); int parts = 0; double most = 0;
       var read = plugin.GetType("WormholeDrive.Game.Client.HungPart").GetMethod("OnBlock"); var ways = (System.Collections.IDictionary)plugin.GetType("WormholeDrive.Rules.PlateTable").GetField("Ways").GetValue(null);
+      var rings = (System.Collections.IDictionary)plugin.GetType("WormholeDrive.Rules.GimbalTable").GetField("Parts").GetValue(null);
       var blades = (HashSet<Guid>)plugin.GetType("WormholeDrive.Game.Client.BlastBlades").GetField("Models", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
       foreach (var drive in OurDrive.All.Where(d => d.Moving > 0)) {
         drive.Load(out _, out PrefabDefinition client); var model = client.Composition.TryGetDefinition<ModelComponent, ModelComponentDefinition>();
         using var hung = Keen.VRage.Library.Memory.Buffer.Inline16<EntityObjectBuilder>("HungProbe"); client.Composition.TryGetDefinition<ConditionalSubPartsComponent, ConditionalSubPartsDefinition>().CollectSubparts(model, hung);
+        var whole = Rings(plugin, rings, hung.ToArray().Where(p => rings.Contains(Model(p))).ToDictionary(p => rings[Model(p)].ToString() + Model(p) + Lies(p).Orientation, p => (rings[Model(p)], Lies(p).Orientation)));
         foreach (var part in hung) {
-          var looks = part.Definition<ModelComponent, ModelComponentDefinition>(); object way = ways[looks.Guid]; if (way == null && !blades.Contains(looks.Guid)) continue;
+          var looks = part.Definition<ModelComponent, ModelComponentDefinition>(); object plate = ways[looks.Guid], ring = rings[looks.Guid]; if (plate == null && ring == null && !blades.Contains(looks.Guid)) continue;
+          Func<RelativeTransform, double, (Vector3, Quaternion)> way = plate != null ? (h, open) => ((Vector3, Quaternion))plate.GetType().GetMethod("Open").Invoke(plate, [h.Position, h.Orientation, open]) : ring != null ? (h, open) => whole(ring, h, open) : (h, _) => (h.Position, h.Orientation);
           parts++; var lies = part.OBsOfType<ChildTransformComponentObjectBuilder>().First().Transform;
           foreach (var place in Places) if (Off(lies, place, read, way, ref most) is { } fault) { wrong.Add($"{drive.Name} {looks.DebugName} at {place}: {fault}"); break; }
         }
       }
-      if (parts != ways.Count + blades.Count && parts < ways.Count) wrong.Add($"only {parts} parts were tried");
+      if (parts < ways.Count + rings.Count) wrong.Add($"only {parts} parts were tried");
       Console.WriteLine(wrong.Count == 0 && parts > 0 ? $"HUNG OK: {parts} parts the plugin moves stay on their drives at {Places.Length} places on a ship, {most:0.00} m at most from where they lie" : $"FAIL|{wrong.Count} of {parts} parts leave their drives: {string.Join("; ", wrong.Take(4))}");
     } catch (Exception e) { Console.WriteLine($"FAIL|where moving parts hang: {(e.InnerException ?? e).GetType().Name} {(e.InnerException ?? e).Message}"); }
   }
-  static string Off(RelativeTransform lies, Vector3 place, MethodInfo read, object way, ref double most) {
+  static Guid Model(EntityObjectBuilder part) => part.Definition<ModelComponent, ModelComponentDefinition>().Guid;
+  static RelativeTransform Lies(EntityObjectBuilder part) => part.OBsOfType<ChildTransformComponentObjectBuilder>().First().Transform;
+  /// The ball in its rings, as the plugin turns it (Rules/Gimbal.cs): where one of its parts stands after it has worked for so many times four seconds; at 0 it hasn't begun.
+  static Func<object, RelativeTransform, double, (Vector3, Quaternion)> Rings(Assembly plugin, System.Collections.IDictionary rings, Dictionary<string, (object Which, Quaternion Lies)> hung) {
+    if (hung.Count == 0) return null;
+    Type kind = plugin.GetType("WormholeDrive.Rules.Gimbal"); object active = Enum.Parse(plugin.GetType("WormholeDrive.Rules.Lamp"), "Active"); var move = kind.GetMethod("Move"); var stand = kind.GetMethod("Stand");
+    object[] ways = [.. new[] { "Outer", "Middle", "Inner", "Ball" }.Select(n => (object)hung.Values.First(h => h.Which.ToString() == n).Lies)];
+    return (which, h, open) => {
+      object ball = Activator.CreateInstance(kind, ways); for (double now = 0; now < 4 * open; now += 1 / 60.0) move.Invoke(ball, [active, now]);
+      return ((Vector3, Quaternion))stand.Invoke(ball, [which, h.Position, h.Orientation]);
+    };
+  }
+  static string Off(RelativeTransform lies, Vector3 place, MethodInfo read, Func<RelativeTransform, double, (Vector3, Quaternion)> way, ref double most) {
     using var scene = new Keen.VRage.DCS.Scenes.Scene([], [], []); var sits = new RelativeTransform(place, Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2)); var at = new WorldTransform(new Vector3D(4_000, -250, 90_000), Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.7f));
     DEntityContext ship = scene.AddEntity(at), drive = scene.AddEntity(new ParentData { ParentEntity = ship }, sits), plate = scene.AddEntity(new ParentData { ParentEntity = drive }, lies); scene.DoSync();
     // (A scene that mixes things up must not pass for a good one.)
@@ -32,7 +47,7 @@ static class HungProbe {
     if ((lay - should).Length() > 0.01) return $"the scene is wrong by {(lay - should).Length():0.00} m";
     var hung = (RelativeTransform)read.Invoke(null, [plate]);
     foreach (double open in new[] { 0, 0.13, 0.5, 1, 0 }) {
-      (Vector3 to, Quaternion turned) = way == null ? (hung.Position, hung.Orientation) : ((Vector3, Quaternion))way.GetType().GetMethod("Open").Invoke(way, [hung.Position, hung.Orientation, open]);
+      (Vector3 to, Quaternion turned) = way(hung, open);
       plate.Set(new RelativeTransform(to, turned)); scene.DoSync(); double off = (plate.GetWorldTransform().Position - lay).Length(); most = Math.Max(most, off);
       if (off > (open == 0 ? 0.01 : 0.6)) return $"{off:0.00} m off when {open:0.00} open";
     }

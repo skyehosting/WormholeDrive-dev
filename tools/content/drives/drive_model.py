@@ -29,17 +29,27 @@ class Port:
 
 @dataclass(frozen=True)
 class Lens:
-    """The mirror of a drive: radius of its glass, how far to the back the front of its rim is, how far to the side its middle."""
+    """The mirror of a drive: radius of its glass, how far to the back the front of its rim is, how far to the side and how high its middle."""
     radius: float
     z: float
     x: float = 0
+    y: float = 0
+
+
+@dataclass(frozen=True)
+class Core:
+    """The ball of a station machine: its middle, its radius, and where lightning jumps on the machine, from where to where. The plugin lights it (Rules/DriveCore.cs)."""
+    at: tuple
+    radius: float
+    arcs: tuple
 
 
 class DriveModel:
-    def __init__(self, name, size, still, moving, layer, lens, pieces, ports, mounts, cost=None):
+    def __init__(self, name, size, still, moving, layer, lens, pieces, ports, mounts, cost=None, walls=None, core=None, standby=False):
         """still: level -> solids. moving: its MovingParts. mounts: the sides other blocks can hang on to. layer: what of it takes
-        the colour a player gives it (PaintLayer). cost: its recipe's name (recipes.json), if it is not its own."""
-        self.cost, self.layer = cost or name, layer; self.name, self.size, self.moving, self.lens, self.pieces, self.ports, self.mounts = name, size, moving, lens, pieces, ports, mounts
+        the colour a player gives it (PaintLayer). cost: its recipe's name (recipes.json), if it is not its own. lens: None, where there is no mirror.
+        walls: up to what height its sides carry other blocks; None: all the way. core: its Core, if it has one. standby: it is in the game, but in no tile of the build menu and not unlocked."""
+        self.cost, self.layer, self.walls, self.core, self.standby = cost or name, layer, walls, core, standby; self.name, self.size, self.moving, self.lens, self.pieces, self.ports, self.mounts = name, size, moving, lens, pieces, ports, mounts
         self._still, self._looks = still, {p.name: p.solids for whole in moving for p in whole.with_riders() if p.model == p.name}
 
     LEVELS = 5
@@ -116,16 +126,16 @@ class DriveModel:
 
     def _from_front(self, corner, radius):
         """Upright for whoever stands before the drive and looks at it: their right is its -x."""
-        return (self.lens.x - corner[0]) / radius, corner[1] / radius
+        return (self.lens.x - corner[0]) / radius, (corner[1] - self.lens.y) / radius
 
     def _reach(self, s, mats):
         """How wide the mirror is by its own picture, whichever way that was laid on it: from the middle to where it ends."""
-        return max(math.hypot(s.verts[c][0] - self.lens.x, s.verts[c][1]) / max(math.hypot(*at), 1e-9) for f, m, uv in zip(s.faces, mats, s.uv or []) if m == VORTEX for c, at in zip(f, uv) if math.hypot(*at) > .5)
+        return max(math.hypot(s.verts[c][0] - self.lens.x, s.verts[c][1] - self.lens.y) / max(math.hypot(*at), 1e-9) for f, m, uv in zip(s.faces, mats, s.uv or []) if m == VORTEX for c, at in zip(f, uv) if math.hypot(*at) > .5)
 
     def _ring(self, s, face, glows):
         """The ring round the lens is a gauge, each corner at its own angle; any other is a lamp that takes its turn along the drive."""
         lens = self.lens; x, y, z = s.middle()
-        if abs(z - lens.z) < lens.radius * .5 and math.hypot(x - lens.x, y) < .01:
+        if abs(z - lens.z) < lens.radius * .5 and math.hypot(x - lens.x, y - lens.y) < .01:
             return tuple(place(RING_PLACE, *self._from_front(s.verts[i], lens.radius / .9)) for i in face)
         along = lambda at: place(WAVE, 1.6 * at / self.size[2], 0)          # -.5 at the lens, .5 at the back
         return tuple(along(s.verts[i][2] if glows == CORE else z) for i in face)      # (a lamp is lit as a whole, a shaft of light has the wave run through it)

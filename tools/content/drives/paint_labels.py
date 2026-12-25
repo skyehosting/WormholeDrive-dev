@@ -12,7 +12,7 @@ from paints import PAINTS
 SIZE, GAP, SHEET = 1024, 4, "VesperSheet"
 AROUND = .10         # how much more there is of a plaque than of its label on every side, in heights of the label
 LABELS = {
-    "VesperGrey": ("vesper_ink", "driveworks_ink", "perf", "s500", "lifthere", "small1", "st1", "st2", "st3"),
+    "VesperGrey": ("vesper_ink", "driveworks_ink", "perf", "s500", "lifthere", "small1", "small2", "nostep", "maxload", "st1", "st2", "st3"),
     "VesperOrange": ("karrow", "heavyworks", "industrial", "m1250", "maxload", "small2", "st2", "st3", "unit1", "unit2", "arrow"),
     "VesperOlive": ("halberd", "military", "h2000", "nostep", "small3", "st1", "stA", "stB", "warn_stencil")}
 PLAIN = {"double_stripe", "dash", "dash_orange", "dash_pale", "hazard", "grime_edge", "soot", "scratches", "weld", "seam", "screw", "slots", "mesh", "hatch", "tread",

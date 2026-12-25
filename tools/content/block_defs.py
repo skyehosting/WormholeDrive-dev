@@ -46,8 +46,8 @@ write('WormholeDrive_Breakable',CB+'BreakableBlockDefinitionObjectBuilder',{'Cri
 # --- build menu + recipe + block definition
 # A tile in the G menu is a block group. Its search reads the group's own name and the names of the blocks of its first kind, no others: so the
 # drives need groups of their own, and what players type for one of them has to be in its group's name (make_content.py). In them are the drives
-# with models of their own (drives/line_up.py): one tile for the three classes, one for their Prototechs. The first two, large and small, have left the menu for them, and stay in the
-# game for what is built or saved with them: their kind is in no group of the menu, but still unlocked.
+# with models of their own (drives/line_up.py): one tile for the three classes, one for their Prototechs, one for the station machines. The first three, large, small and station, have left the menu for them, and stay in the
+# game for what is built or saved with them: their kinds are in no group of the menu, but still unlocked.
 write('WormholeDrive_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':'WormholeDriveTile','Order':0,'Subcategories':[{'Key':G('sub'),'Value':SUBCATEGORY}],'BlockKinds':[]})
 write('WormholePrototech_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':'WormholePrototechTile','Order':0,'Subcategories':[{'Key':G('subWormholePrototech'),'Value':SUBCATEGORY}],'BlockKinds':[]})
 write('WormholeDrive_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':'WormholeDrive','Description':'WormholeDriveDescription','OrderingPriority':0,'BlockGroups':[{'Key':G('grpOwn'),'Value':G('WormholeDrive_OwnGroup')}]})
@@ -68,8 +68,9 @@ defs.prefab('WormholeDrive_Client','57ffe0a6-678c-4090-afc8-b344b970f474','Wormh
 defs.binding('WormholeDrive')
 # --- the small and the station drive: two blocks of the game's own, whole, with what they do taken out and the drive put in
 STATION='WormholeStation'
-write(STATION+'_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':STATION,'Order':0,'Subcategories':[{'Key':G('sub'+STATION),'Value':SUBCATEGORY}],'BlockKinds':[]})
-write(STATION+'_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':STATION,'Description':STATION+'Description','OrderingPriority':0,'BlockGroups':[{'Key':G('grp'+STATION),'Value':G(STATION+'_BlockGroup')}]})
+write(STATION+'_BlockGroup',CATEGORIES+'BlockGroupDefinitionObjectBuilder',{'Name':STATION+'Tile','Order':0,'Subcategories':[{'Key':G('sub'+STATION),'Value':SUBCATEGORY}],'BlockKinds':[]})
+write(STATION+'_BlockKind',CATEGORIES+'BlockKindDefinitionObjectBuilder',{'Name':STATION,'Description':STATION+'Description','OrderingPriority':0,'BlockGroups':[{'Key':G('grp'+STATION),'Value':G(STATION+'_OwnGroup')}]})
+defs.own_group(STATION)
 OUT_OF_IT=('.GyroscopeComponent','.GravityGeneratorComponent','.LcdMultiPanelComponent','.LcdPanelSurfaceRenderComponent')
 def variant(name,cost,kind,donor):
     block,server,client,serverPrefab,clientPrefab=donor

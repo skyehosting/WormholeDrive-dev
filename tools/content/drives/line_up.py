@@ -16,6 +16,7 @@ from performance import inwards, bare, turned
 from proto_ends import EYE, Core, Eye
 from piece_layout import PieceLayout, Round
 from proto_shapes import PLATE
+from stations import cage_drive, vessel_drive, wall_drive
 
 
 def performance_drive():
@@ -103,4 +104,4 @@ def prototech_military_drive():
                                          moving={"Drums": ((-1.55, 1.55), (-1.55, 1.55), (front - half, rear + half)), "EyeRing": ((-eye, eye), (-eye, eye), (-4.77, -4.55))}, critical=("Fracture_11",)))
 
 
-DRIVES = (performance_drive, industrial_drive, military_drive, prototech_performance_drive, prototech_industrial_drive, prototech_military_drive)
+DRIVES = (performance_drive, industrial_drive, military_drive, prototech_performance_drive, prototech_industrial_drive, prototech_military_drive, cage_drive, vessel_drive, wall_drive)

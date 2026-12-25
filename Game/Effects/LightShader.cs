@@ -13,7 +13,7 @@ using WormholeDrive.Rules;
 namespace WormholeDrive.Game.Effects;
 
 /// <summary>
-/// The lights of our drives: the mirror, the ring round it, the lamps along the side and the displays, all by one shader (DriveLight.hlsl).
+/// The lights of our drives: the mirror, the ring round it, the lamps along the side and the displays, and the ball of a station machine, all by one shader (DriveLight.hlsl).
 /// It is drawn as the game draws its LCD panels, which are made to have a material each that changes as they run. What a drive is to show goes
 /// to the shader in that material (<see cref="Show"/>).
 /// <para>Made as a world is shown and put away before it unloads, as <see cref="CutGlass"/> is, for the same reasons.</para>
@@ -24,6 +24,7 @@ internal sealed class LightShader : IDisposable
     private static readonly ShaderFileHandle PanelsShader = new(@"geometry\materials\lcdpixel.hlsl");
     /// <summary>How much of what was there a frame ago is trusted less by the game's upscaler: what is in the mirror moves otherwise than the glass.</summary>
     private const float Moves = 0.5f;
+    private const double Finest = 0.004; // of a core's power: less isn't seen
 
     private readonly RenderContracts _render = RenderEngineComponent.Instance.RenderContracts;
     private readonly MaterialStateDefinition _state;
@@ -66,7 +67,7 @@ internal sealed class LightShader : IDisposable
         var material = RuntimeDefinitionHelper.Create<LCDMaterialDefinition>(DefinitionHelper.CreateObjectBuilder<LCDMaterialDefinitionObjectBuilder>(), null, keepBuilderGuid: true);
         material.SetRuntimeState(_state);
         _sheet.AssignToDefinition(material);
-        material.EmissivityMultiplier = (float)look.Deep; // (the shader has its own strength: this carries how deep the mirror is)
+        material.EmissivityMultiplier = (float)look.Deep; // (the shader has its own strength: this carries how deep the mirror is, or how hard a core works)
         material.ScreenAspectRatio = 1;
         material.FSRMaskAmount = Moves;
         material.Orientation = default(DriveLight).Told(look.OnGlass);
@@ -74,8 +75,11 @@ internal sealed class LightShader : IDisposable
     }
 
     /// <summary>Has a drive's lights show this.</summary>
-    public static void Show(LCDMaterialDefinition material, DriveLight light, DriveLook look)
+    /// <param name="power">How hard its core works, 0 to 1, for one that has a core and no mirror.</param>
+    public static void Show(LCDMaterialDefinition material, DriveLight light, DriveLook look, double power)
     {
+        if (look.Core != null && Math.Abs(material.EmissivityMultiplier - power) > Finest)
+            material.EmissivityMultiplier = (float)power;
         int told = light.Told(look.OnGlass);
         if (material.Orientation != told)
             material.Orientation = told; // (the material goes to the renderer again by itself)

@@ -36,11 +36,24 @@ class GameLook:
         with open(path, encoding="utf-8-sig") as f:
             return json.load(f)["$Value"]
 
+    def _glass(self, tight, least):
+        """As the game's shader has it (BRDF/SpecularGGX.hlsli, FSchlickFastOpacity): seen straight on it is hardly there, towards its edge it mirrors and hides what is behind it."""
+        t = self._tree; new, link = t.nodes.new, t.links.new; clear, mirror, both = new("ShaderNodeBsdfTransparent"), new("ShaderNodeBsdfGlossy"), new("ShaderNodeMixShader"); mirror.inputs["Roughness"].default_value = .02
+        def sum_(how, a, b):
+            n = new("ShaderNodeMath"); n.operation = how
+            for i, v in enumerate((a, b)):
+                if isinstance(v, (int, float)): n.inputs[i].default_value = v
+                else: link(v, n.inputs[i])
+            return n.outputs[0]
+        side = new("ShaderNodeLayerWeight"); side.inputs["Blend"].default_value = .5; ahead = sum_("SUBTRACT", 1.0, side.outputs["Facing"])
+        rim = sum_("POWER", 2.0, sum_("MULTIPLY", sum_("ADD", sum_("MULTIPLY", ahead, -5.55473 / tight), -6.98316), sum_("MULTIPLY", ahead, tight)))
+        link(sum_("ADD", sum_("MULTIPLY", rim, 1 - least), least), both.inputs[0]); link(clear.outputs[0], both.inputs[1]); link(mirror.outputs[0], both.inputs[2]); link(both.outputs[0], next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
+
     def _dress(self, into, about):
         recipe = lambda key: self._read(self._files[about[key][3:]])["PresetModel"]["TextureSourceModels"] if about.get(key) else None
         colour, normal, extra = recipe("ColorMetalTexture"), recipe("NormalRoughnessTexture"), recipe("ExtensionsTexture"); link = self._tree.links.new
         if "FresnelTightness" in about:     # see-through glass
-            into["Transmission Weight"].default_value, into["Roughness"].default_value, into["IOR"].default_value = 1, .03, 1.1; return
+            self._glass(max(.001, about["FresnelTightness"]), self._value(extra[3]) if not extra[3].get("Texture") else .1); return
         seen = self._painted(colour, extra[2]) if self._ship and extra and (extra[2].get("Texture") or self._value(extra[2])) else self._colour(colour); link(seen, into["Base Color"]); self._number(colour[3], into["Metallic"])
         if normal:
             self._number(normal[3], into["Roughness"])

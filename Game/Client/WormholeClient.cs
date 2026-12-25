@@ -122,7 +122,7 @@ internal sealed class WormholeClient : IDisposable
         FirstRun.Prepare("WormholeDrive.Rules", "WormholeDrive.Game.Client", "WormholeDrive.Game.Effects");
         _session = session;
         _alarms = new Alarms(session, _sounds);
-        _driveLights = new DriveLights(session, _sounds);
+        _driveLights = new DriveLights(session, _sounds, () => _effects.Current);
         _ways = new WayMarks(session);
         _signatures = new SignatureMarks(session);
         _solids = new Solids(session);

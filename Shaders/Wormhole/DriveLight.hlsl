@@ -1,4 +1,5 @@
-// Everything on a drive that glows in the colour of its state: the mirror, the ring round it, the lamps along it, the displays.
+// Everything on a drive that glows in the colour of its state: the mirror, the ring round it, the lamps along it, the displays; and on a
+// station machine the ball with a small wormhole in it (DriveCore.hlsli).
 //
 // The mirror is an infinity mirror: one ring of lights that is seen again and again, each deeper, smaller and darker, until it fades to
 // black just before the other end of the machine. Nothing is there but a flat glass. Which light a pixel shows is worked out from the way
@@ -17,10 +18,12 @@
 #undef PASS_PIXEL_H__
 
 #include <Common/TimeSpan.hlsli>
+#include <Wormhole/DriveCore.hlsli>
 
 // The sheet, in pixels: left, top, side (tools/content/drives/light_places.py has the same numbers).
 #define SHEET 1024.0f
 static const float3 PANEL = float3(0, 0, 768), SMALL = float3(768, 0, 256), LENS = float3(768, 256, 256), RING = float3(768, 512, 256), WAVE = float3(768, 768, 256);
+static const float3 BALL = float3(640, 768, 64);        // six sides of a cube, two next to one another, three high
 static const float2 FIGURE = float2(64, 112);   // 0 to 9 from (0, 768), and under them KM, 144 wide
 #define LEDS 40.0f
 #define GAP 0.26f
@@ -164,6 +167,28 @@ float3 Mirror(LCDMaterial material, Told told, float2 p, float2 lean, float blur
     return seen;
 }
 
+// The ball of a station machine: the place on it and the way it is looked through, by the axes of the machine itself. The sheet says which
+// spot of the ball a pixel is; how that spot lies in the view, its normal and tangent do: so together they say how the ball is turned.
+float3 Ball(float2 at, float3 look, float3 normal, float3 tangent, uint lamp, float power, float pixel)
+{
+    // Each side: which way it looks, and its picture's right and up (light_places.py, BALL_SIDES).
+    const float3 OUT[6] = { float3(1, 0, 0), float3(-1, 0, 0), float3(0, 1, 0), float3(0, -1, 0), float3(0, 0, 1), float3(0, 0, -1) };
+    const float3 RIGHT[6] = { float3(0, 0, -1), float3(0, 0, 1), float3(1, 0, 0), float3(1, 0, 0), float3(1, 0, 0), float3(-1, 0, 0) };
+    float2 field = (at - BALL.xy) / BALL.z, spot = frac(field) * 2.0f - 1.0f;
+    uint side = min((uint)field.x + 2u * (uint)field.y, 5u);
+    float3 out_ = OUT[side], right = RIGHT[side], q = normalize(out_ + right * spot.x - cross(out_, right) * spot.y);
+    float3 along = normalize(right - q * dot(right, q)), up = cross(q, along);
+    tangent = normalize(tangent - normal * dot(tangent, normal));
+    float3 way = normalize(along * dot(look, tangent) + up * dot(look, cross(normal, tangent)) + q * min(dot(look, normal), -0.01f));
+    // The disc lies across the spindle its caps turn round (gimbal.py, seen from the machine's front).
+    const float3 SPINDLE = normalize(float3(-0.30f, 0.84f, 0.45f)), ACROSS = normalize(cross(float3(0, 1, 0), SPINDLE)), OTHER = cross(SPINDLE, ACROSS);
+    float round_ = lamp == ACTIVE ? 11.0f : 32.0f, turn = GetPeriodicTimeInSeconds(Engine_.AnimationFrameTimeSpan, round_) * (6.2831853f / round_);
+    float2 seen = Core(float3(dot(q, ACROSS), dot(q, OTHER), dot(q, SPINDLE)), float3(dot(way, ACROSS), dot(way, OTHER), dot(way, SPINDLE)), power, turn, pixel * 2.0f / BALL.z);
+    if (lamp == ACTIVE) seen *= 1.0f + 0.10f * sin(Clock() * 47.0f) * sin(Clock() * 31.0f) * sin(Clock() * 5.0f);     // it strains
+    float3 colour = ColourOf(lamp), hot = lerp(colour, 1.0f, 0.55f);
+    return (lerp(colour * colour, colour, saturate(seen.x * 1.3f)) * seen.x + hot * seen.y + hot * max(seen.x - 1.6f, 0.0f) * 0.35f) * 1.25f;
+}
+
 bool In(float3 box, float2 at) { return all(at >= box.xy) && all(at < box.xy + box.z); }
 
 void __MaterialPixel(
@@ -197,6 +222,11 @@ void __MaterialPixel(
         {
             float along = (at.x - WAVE.x) / WAVE.z;             // 0 at the mirror, 1 at the other end
             light = ColourOf(told.Lamp) * 3.2f * Running(told.Lamp, along * 9.0f) * Gauge(told, along);
+        }
+        else if (at.x >= BALL.x && at.x < BALL.x + 2.0f * BALL.z && at.y >= BALL.y && at.y < BALL.y + 3.0f * BALL.z)
+        {
+            float3 look = normalize(ComputeScreenRay(ScreenToUV(input.PositionScreenSpace.xy)));
+            light = Ball(at, look, normalize(input.Custom.NormalView), input.Custom.TangentView.xyz, told.Lamp, saturate(materialInstance.EmissivityMultiplier), pixel);
         }
         else
         {

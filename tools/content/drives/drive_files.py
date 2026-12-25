@@ -17,7 +17,7 @@ class DriveFiles(ModelFolder):
     def __init__(self, folder, drive, made, meshes, materials):
         """made: the folder make_models.py wrote to; meshes: its list of what is in it. materials: name -> id."""
         super().__init__(AssetFolder(folder, "drives/" + drive.name), made, materials)
-        self._drive, self._meshes = drive, meshes; box = [("Whole", drive.pieces.whole())] + drive.pieces.mount_helpers(drive.mounts)
+        self._drive, self._meshes = drive, meshes; box = drive.pieces.whole() + drive.pieces.mount_helpers(drive.mounts, up_to=drive.walls)
         write_collision(os.path.join(made, drive.name + "_Whole_Collision.gltf"), box); write_collision(os.path.join(made, drive.name + "_Broken_Collision.gltf"), drive.pieces.bodies())
         self.whole, self.dented, self.broken = self._look("Whole", "Whole"), self._look("Dented", "Whole"), self._look("Broken", "Broken")
         self.parts = self._parts("Broken"); moving = tuple(drive.pieces.moved.values())

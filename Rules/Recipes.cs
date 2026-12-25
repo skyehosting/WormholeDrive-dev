@@ -19,6 +19,21 @@ public sealed record DriveRecipe
     public bool Equals(DriveRecipe? other) => other != null && Needed.Count == other.Needed.Count && Finishing.Count == other.Finishing.Count
         && Needed.All(p => other.Needed.GetValueOrDefault(p.Key) == p.Value) && Finishing.All(p => other.Finishing.GetValueOrDefault(p.Key) == p.Value);
 
+    /// <summary>
+    /// The same parts, but it works once about 0.7 of them are in: plates of those it needs finish it instead. The station drives with models of our
+    /// own are built so, whatever a server has set for station drives (the older one stays as it is on players' stations).
+    /// </summary>
+    public DriveRecipe Eased()
+    {
+        const string Plate = "Ultra-Resistant Plate";
+        const double Works = 0.71;
+        int all = Needed.Values.Sum() + Finishing.Values.Sum(), over = (int)Math.Ceiling(Needed.Values.Sum() - Works * all - 0.5);
+        int moved = Math.Clamp(over, 0, Math.Max(0, Needed.GetValueOrDefault(Plate) - 1));
+        if (moved == 0)
+            return this;
+        return new DriveRecipe { Needed = new(Needed) { [Plate] = Needed[Plate] - moved }, Finishing = new(Finishing) { [Plate] = Finishing.GetValueOrDefault(Plate) + moved } };
+    }
+
     public override int GetHashCode() => HashCode.Combine(Needed.Count, Finishing.Count, Needed.Values.Sum(), Finishing.Values.Sum());
 }
 
@@ -52,9 +67,9 @@ public sealed record Recipes
     public DriveRecipe PrototechMilitary { get; init; } = new() { Needed = new() { ["Ultra-Resistant Plate"] = 50, ["Gravity Core"] = 56, ["Mainframe"] = 44, ["Ion Accelerator"] = 40, ["Advanced Compressor"] = 22, ["Laser"] = 40, ["Superconductor"] = 10, ["Titanium Blades"] = 14, ["Radiation Shielding"] = 30, ["Enriched Uranium"] = 80, ["Reactor Core"] = 36 },
         Finishing = new() { ["Ultra-Resistant Plate"] = 25, ["Superconductor"] = 150 } };
 
-    public DriveRecipe For(DriveSize size) => size switch { DriveSize.Small => Small, DriveSize.Station => Station, DriveSize.Performance => Performance,
+    public DriveRecipe For(DriveSize size) => size switch { DriveSize.Small => Small, DriveSize.Performance => Performance,
         DriveSize.Industrial => Industrial, DriveSize.Military => Military,
-        DriveSize.PrototechPerformance => PrototechPerformance, DriveSize.PrototechIndustrial => PrototechIndustrial, DriveSize.PrototechMilitary => PrototechMilitary, _ => Large };
+        DriveSize.PrototechPerformance => PrototechPerformance, DriveSize.PrototechIndustrial => PrototechIndustrial, DriveSize.PrototechMilitary => PrototechMilitary, DriveSize.Station => Station, _ when size.IsStation() => Station.Eased(), _ => Large };
 
     public Recipes Sane()
     {

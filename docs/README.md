@@ -10,7 +10,7 @@ New blocks that open wormholes:
 | **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | 750 km, wormholes up to 150 m wide | 94 parts |
 | **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | 1,875 km, wormholes up to 375 m wide | 312 parts |
 | **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | 3,000 km, wormholes up to 900 m wide | 597 parts |
-| **Wormhole Station Drive** | 5 m | 4,000 km, station to station | 166 parts |
+| **Wormhole Station Drive** (Cage or Vessel, the same with two looks) | 5 m | 4,000 km, station to station | 166 parts |
 
 Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeDrive/wiki.html#parts) lists them all.
 
@@ -39,7 +39,7 @@ joins, and a dedicated server. Update the server first, then every player.
    `-plugins:C:\SE2Plugins\WormholeDrive\WormholeDrive.dll;C:\SE2Online\Y51_SE2Online.dll`
    (SE2 Online last: its own updater only recognises the option when it ends with its DLL.)
 4. Start the game. Search the G menu for `wormhole`, or for a class: `performance`, `industrial`, `military`, `prototech`. Under Movement > Gravity one tile has the three
-   classes, one their Prototech drives and one the station drive. All are unlocked from the start in survival.
+   classes, one their Prototech drives and one the two station drives. All are unlocked from the start in survival.
 
 To check it loaded, open `%APPDATA%\SpaceEngineers2\WormholeDrive\WormholeDrive_*.log` (the newest file). It names
 each part as ON or OFF.
@@ -329,6 +329,8 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   the air sucked out into the rip and a horn blast, a huge low hit as the ring completes, distant thunder echoing now and
   then while it holds, heavy discharges for the lightning, and a sagging collapse into an implosion as it closes. In the
   tunnel the hum of the mouth you went in by falls away behind you with it, and the exit's swells as it comes up ahead.
+  The station drives have sounds of their own, high voltage: a spark gap that spins up as a gate is summoned, its buzz while the gate is
+  open, a crack for each bolt, clamps that let go of the armour, and the coils running down.
 
 ## Known limits
 
@@ -345,4 +347,4 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 `0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). WormholeDrive itself is under the GNU GPL v3 (see
 LICENSE); its source is at https://github.com/skyehosting/WormholeDrive. The ship drives' models and icons are our own,
 all but their conveyor ports. Those, the materials and the other models are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
-`tools\sounds\make_sounds.py`.
+`tools\sounds\make_sounds.py` and, for the station drives, `tools\sounds\electric.py`.

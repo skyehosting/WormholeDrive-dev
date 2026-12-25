@@ -15,7 +15,7 @@ using WormholeDrive.Rules;
 namespace WormholeDrive.Game.Client;
 
 /// <summary>One drive whose lights we have hold of: what they wear in place of the dark ones its model has.</summary>
-internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
+internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) : IDisposable
 {
     /// <summary>What our models call the part that glows, and what it is called in each piece of a broken one. (Names a model doesn't have are passed over.)</summary>
     private const string Part = "VesperLight";
@@ -25,6 +25,7 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
 
     private readonly LitParts _parts = new(block, StringId.Get(Part));
     private readonly ArmourPlates? _armour = look.Armour > 0 ? new ArmourPlates(block, look.Armour) : null;
+    private readonly LiveCore? _core = look.Core is { } core ? new LiveCore(block, core, new CoreVoice(sounds, look)) : null;
     private BlastBlades? _blades;
     private RuntimeMaterialHandle<LCDMaterialDefinition>? _own;
     private MaterialDefinition? _worn;
@@ -36,8 +37,11 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
 
     /// <param name="picture">What it wears for a state while the <paramref name="shader"/> can't be used (null).</param>
     /// <param name="seen">Near enough to see its plates move, and not behind the camera.</param>
-    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now, bool seen)
+    /// <param name="away">How far the camera is from it, in metres.</param>
+    /// <param name="settings">How this player wants effects to look.</param>
+    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now, bool seen, double away, EffectSettings settings)
     {
+        _core?.Move(light.Lamp, now, seen, away, shader != null ? settings : null);
         _armour?.Move(light.Lamp, now, seen);
         if (look.Blades)
             light = light with { Lamp = (_blades ??= new BlastBlades(block, light.Lamp)).Move(light.Lamp, now) };
@@ -47,8 +51,16 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
             return;
         }
         RuntimeMaterialHandle<LCDMaterialDefinition> own = _own ??= shader.Make(look);
-        LightShader.Show(own.Material, light, look);
+        LightShader.Show(own.Material, light, look, _core?.Power ?? 0);
         Wear(own.Material, now);
+    }
+
+    /// <summary>What is heard of it beside its hum; once a frame, after <see cref="Show"/>.</summary>
+    /// <param name="heardAt">Where a sound is put so that it is heard from a place in the world.</param>
+    public void Speak(Lamp lamp, double now, Func<Vector3D, Vector3D> heardAt, double away, float volume)
+    {
+        if (!Gone)
+            _core?.Speak(lamp, now, heardAt, away, volume);
     }
 
     /// <summary>Back to what its model has; what it wore is given back to the renderer.</summary>
@@ -56,6 +68,7 @@ internal sealed class LitDrive(Entity block, DriveLook look) : IDisposable
     {
         Wear(null, 0);
         _armour?.LetGo();
+        _core?.LetGo();
         _blades?.LetGo();
         _blades = null;
         _own?.Dispose();

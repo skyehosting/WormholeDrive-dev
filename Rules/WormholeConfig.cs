@@ -319,7 +319,7 @@ public sealed record WormholeConfig
     /// <summary>The rules as they are for one kind of drive.</summary>
     public WormholeConfig For(DriveSize size) => size switch
     {
-        DriveSize.Station => this with { Drive = new DriveRules { MaxKm = StationMaxKm, SecondsPer1000Km = GateSecondsPer1000Km, ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh, CoolingPerSecond = StationCoolingPerSecond } },
+        _ when size.IsStation() => this with { Drive = new DriveRules { MaxKm = StationMaxKm, SecondsPer1000Km = GateSecondsPer1000Km, ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh, CoolingPerSecond = StationCoolingPerSecond } },
         DriveSize.Small or DriveSize.Performance => PerformanceDrive.In(this),
         DriveSize.Industrial => IndustrialDrive.In(this),
         DriveSize.PrototechPerformance => PrototechPerformanceDrive.In(this),

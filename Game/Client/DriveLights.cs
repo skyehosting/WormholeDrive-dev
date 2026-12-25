@@ -18,7 +18,7 @@ namespace WormholeDrive.Game.Client;
 /// each drive it speaks of wears a material of its own that does (<see cref="LightShader"/>). Until the shader for it is compiled, and where
 /// it can't be, a drive wears one of the content's own, a picture in the colour of its state; and with no word from the server the dark one.
 /// </summary>
-internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposable
+internal sealed class DriveLights(Session session, SoundBoard sounds, Func<EffectSettings> settings) : IDisposable
 {
     /// <summary>What a drive's lights wear without the shader (tools/content/drives/surfaces.py).</summary>
     private static readonly Dictionary<Lamp, Guid> Pictures = new()
@@ -28,15 +28,13 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
     };
     private const double MovesWithin = 250; // m: from further off the few centimetres that plates breathe aren't seen
     private const double Wide = 40; // m: behind the camera by more than this, nothing of a drive is in the picture
-    private const double TryAgain = 2; // s until a hum that couldn't be played is tried again
 
     private sealed class Known
     {
         public required DriveLightNews News;
         public double Until;
         public LitDrive? Drive;
-        public SoundBoard.Voice? Hum;
-        public double HumTriedAt = double.NegativeInfinity;
+        public HeldSound? Hum;
         /// <summary>Its lights have failed: it keeps the dark ones of its model for as long as it is heard of.</summary>
         public bool Failed;
     }
@@ -89,7 +87,8 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
             Forget(none);
             (none.Drive, none.Hum) = (null, null);
         }
-        one.Drive = new LitDrive(drive.Entity, drive.Look!);
+        one.Drive = new LitDrive(drive.Entity, drive.Look!, sounds);
+        one.Hum = new HeldSound(sounds, "hum", near: 1.5f, reach: (float)drive.Look!.Heard);
     }
 
     private Known? HolderOf(WormholeDriveComponent drive) => _all.Values.FirstOrDefault(k => k.Drive?.Block == drive.Entity);
@@ -119,7 +118,7 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
                 return;
             var light = new DriveLight(one.News.Lamp, one.News.Full, one.News.Km);
             Vector3D there = drive.Place - eye.Position;
-            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, seen: there.LengthSquared() < MovesWithin * MovesWithin && Vector3D.Dot(there, ahead) > -Wide);
+            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, seen: there.LengthSquared() < MovesWithin * MovesWithin && Vector3D.Dot(there, ahead) > -Wide, there.Length(), settings());
             Sound(one, drive, light.Lamp, volume, eye.Position);
         });
     }
@@ -147,18 +146,8 @@ internal sealed class DriveLights(Session session, SoundBoard sounds) : IDisposa
     /// <param name="eye">Where the view is drawn from: on the frame a ship is moved across the world its own drive must not drop out.</param>
     private void Sound(Known one, LitDrive drive, Lamp lamp, float volume, Vector3D eye)
     {
-        float loud = (float)drive.Look.Loud(lamp) * volume;
-        if (one.Hum is { Over: true })
-            one.Hum = null; // (a headset plugged in, say: the game has made its sound engine anew)
-        if (one.Hum == null && loud > 0 && _now - one.HumTriedAt > TryAgain)
-        {
-            one.HumTriedAt = _now;
-            one.Hum = sounds.Play("hum", sounds.AgainstView(drive.Place, eye), loud, loop: true, near: 1.5f, reach: (float)drive.Look.Heard, fadeIn: 1f);
-        }
-        if (one.Hum == null)
-            return;
-        one.Hum.Place = sounds.AgainstView(drive.Place, eye);
-        one.Hum.SetVolume(loud, perSecond: MathF.Max(0.02f, volume)); // (from silent to its loudest within a second)
+        one.Hum?.Play(sounds.AgainstView(drive.Place, eye), (float)drive.Look.Loud(lamp) * volume, perSecond: MathF.Max(0.02f, volume), _now); // (from silent to its loudest within a second)
+        drive.Speak(lamp, _now, place => sounds.AgainstView(place, eye), (drive.Place - eye).Length(), volume);
     }
 
     /// <summary>The drives stay lit, by the content's own pictures.</summary>

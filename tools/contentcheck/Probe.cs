@@ -29,7 +29,7 @@ static class Probe {
   }
   /// What players type to find our drives, and which tile each has to bring: the three classes', their Prototechs', the station's.
   static readonly (string Search, bool Classes, bool Prototech, bool Station)[] Words = [("wormhole", true, true, true), ("drive", true, true, true), ("jump", true, true, false), ("jump drive", true, true, false), ("wormhole drive", true, true, true),
-    ("performance", true, true, false), ("industrial", true, true, false), ("military", true, true, false), ("prototech", false, true, false), ("prototech military", false, true, false), ("gravity", false, false, false)];
+    ("performance", true, true, false), ("industrial", true, true, false), ("military", true, true, false), ("prototech", false, true, false), ("prototech military", false, true, false), ("station", false, false, true), ("cage", false, false, true), ("vessel", false, false, true), ("gravity", false, false, false)];
   /// Whether the game's own search box, with this typed into it, shows a tile that goes by these names.
   static bool Finds(string typed, string names) {
     object Bare(Type t) => System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(t); const System.Reflection.BindingFlags Own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -50,7 +50,7 @@ static class Probe {
       if (!drive.Load(out var server, out _)) { good = false; continue; }
       var kind = server.Composition.TryGetDefinition<Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent, Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockDefinition>()?.BlockKind;
       bool there = tiles.Any(t => t.Tile.BlockKinds.Contains(kind)), open = dm.GetPostProcessor<ProgressionInitialUnlockPostProcessor>().AllBlocks.Contains(server.Composition);
-      Console.WriteLine($"  {drive.Name}: {(there ? "in the menu" : "not in the menu")}, {(open ? "can be built from the start" : "LOCKED in survival")}"); good &= open && there == drive.InMenu;
+      Console.WriteLine($"  {drive.Name}: {(there ? "in the menu" : "not in the menu")}, {(open ? "can be built from the start" : drive.Standby ? "on standby" : "LOCKED in survival")}"); good &= open != drive.Standby && there == drive.InMenu;
       string own = tm.GetText(kind.Description), terminal = kind.BlockGroups.FirstOrDefault()?.BlockKinds.FirstOrDefault()?.Description is { } text ? tm.GetText(text) : ""; // (as the game's own terminal looks it up: ControlPanelViewModel)
       if (terminal != own || own.Length < 60 || own.Contains("Description")) { Console.WriteLine($"FAIL|the terminal says of {drive.Name}: '{terminal}'"); good = false; }
       else Console.WriteLine($"    in a terminal: {terminal}");
@@ -101,13 +101,13 @@ static class DriveProbe {
     var dm = Singleton<DefinitionManager>.Instance; var tm = Singleton<TextManager>.Instance;
     using var wanted = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory.Split("tools")[0], "tools", "content", "recipes.json")));
     foreach (var drive in OurDrive.All) {
-      string name = drive.Size.ToLowerInvariant(), key = drive.Size;
+      string name = drive.Size.ToLowerInvariant(), key = drive.Recipe;
       if (!drive.Load(out var sp, out _)) { Console.WriteLine($"FAIL|{name} drive: a prefab is missing"); continue; }
       var cube = sp.Composition.TryGetDefinition<Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent, Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockDefinition>();
       var r = wanted.RootElement.GetProperty(key); double recipe = r.GetProperty("critical").EnumerateObject().Concat(r.GetProperty("optional").EnumerateObject()).Sum(p => p.Value.GetDouble()), cost = cube.Items.Sum(i => double.Parse(i.Amount.ToString()));
       bool ours = sp.Composition.Types.Any(t => t.FullName == "WormholeDrive.Game.Drive.WormholeDriveComponent"), old = sp.Composition.Types.Any(t => t.Name is "GyroscopeComponent" or "GravityGeneratorComponent");
       // (The game's dearest blocks work once 0.70 or 0.71 of their parts are in. A block that needs nearly all of them fails at the first hits: it works while that share of it is whole.)
-      bool good = ours && !old && Math.Abs(recipe - cost) < 0.5, stands = !drive.Mirror || cube.MinFunctionalBuildProgress is >= 0.68f and <= 0.75f;
+      bool good = ours && !old && Math.Abs(recipe - cost) < 0.5, stands = !(drive.Mirror || drive.Core) || cube.MinFunctionalBuildProgress is >= 0.68f and <= 0.75f;
       Console.WriteLine($"{(good && stands ? "DRIVE OK" : "FAIL|drive")} {name}: '{tm.GetText(cube.UIData.Name)}' {cube.DisplaySize} m, {cost} parts (recipe {recipe}), works at {cube.MinFunctionalBuildProgress:0.000}, tile {tm.GetText(cube.BlockKind.Name)}, plugin part={ours}, old function={old}");
     }
     // What a server's config asks for is what the block costs from then on.
