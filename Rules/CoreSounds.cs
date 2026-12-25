@@ -1,8 +1,9 @@
 namespace WormholeDrive.Rules;
 
 /// <summary>
-/// What a station machine sounds like, beside the hum every drive has: high voltage. A gate is summoned and its spark gap spins up; it buzzes for as
-/// long as the gate is open, a bolt that jumps on it cracks, and it slows down again as the gate shuts. (Made by tools/sounds/electric.py.)
+/// What a station machine sounds like, beside the hum every drive has: tonnes of machinery with a high voltage in it. A gate is summoned and its rotor
+/// and spark gap spin up; it runs for as long as the gate is open, a bolt that jumps on it cracks, and it slows down again as the gate shuts. Small
+/// gears wind its plates off and on. (Made by tools/sounds/electric.py.)
 /// </summary>
 public sealed class CoreSounds(Random chance)
 {

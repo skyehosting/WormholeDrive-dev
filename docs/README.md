@@ -218,8 +218,9 @@ runs while the drive works, and keeps it from going critical. What a whole jump 
 (litres of hydrogen / ice: either one does it alone. Each further minute open adds about a quarter. A Performance and its Prototech take a
 tenth more. The longest jump of a Performance, 500 km for a ship 10 m wide, takes one small tank.)
 
-- **Ice** from any container that is joined to the drive: one that touches it, or that conveyors lead to from a conveyor or container that
-  touches it, also through connectors, rotors, pistons and hinges, and through sorters that let ice pass towards the drive. It needs no
+- **Ice** from any container that is joined to the drive: one that touches it, or that conveyors lead to, either from one of its ports or from
+  a container or junction that touches it. A tube has to meet a port of its own size exactly: one that only lies against the drive brings nothing.
+  Conveyors lead on through connectors, rotors, pistons and hinges, and through sorters that let ice pass towards the drive. It needs no
   tank and no generator, and is worth a little less than the hydrogen made from it. What a gas generator at work has in itself is its own.
 - **Hydrogen** from the tanks of the ship, docked craft and moving parts included, whether pipes lead there or not. Tanks on stockpile
   are left alone.
@@ -329,8 +330,8 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   the air sucked out into the rip and a horn blast, a huge low hit as the ring completes, distant thunder echoing now and
   then while it holds, heavy discharges for the lightning, and a sagging collapse into an implosion as it closes. In the
   tunnel the hum of the mouth you went in by falls away behind you with it, and the exit's swells as it comes up ahead.
-  The station drives have sounds of their own, high voltage: a spark gap that spins up as a gate is summoned, its buzz while the gate is
-  open, a crack for each bolt, clamps that let go of the armour, and the coils running down.
+  The station drives have sounds of their own, heavy machinery with a high voltage in it: a breaker goes in and a rotor winds up as a gate is
+  summoned, it throbs and buzzes while the gate is open, each bolt cracks, small gears wind the armour off and on, and it all runs down again.
 
 ## Known limits
 
@@ -347,4 +348,4 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 `0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). WormholeDrive itself is under the GNU GPL v3 (see
 LICENSE); its source is at https://github.com/skyehosting/WormholeDrive. The ship drives' models and icons are our own,
 all but their conveyor ports. Those, the materials and the other models are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
-`tools\sounds\make_sounds.py` and, for the station drives, `tools\sounds\electric.py`.
+`tools\sounds\make_sounds.py` and, for the station drives, `tools\sounds\electric.py` with `machinery.py`.
