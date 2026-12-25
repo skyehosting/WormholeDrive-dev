@@ -1,4 +1,4 @@
-"""What is heavy in a station machine, and what turns in it: gears, a rotor, a pump, steel that seats. Used by electric.py.
+"""What is heavy in a station machine, and what turns in it: gears, a rotor, steel that seats. Used by electric.py.
 
 Nothing here rings on a note of its own: steel this thick, bolted down, is dull. A few clear tones that fade together are a bell, and sound like a cartoon.
 """
@@ -98,16 +98,3 @@ def rotor(t, speed, seed, root=46.3, turns=1.9):
     grit = band(local.standard_normal(len(t)), 160, 620) * np.clip(np.sin(turn + 0.6), 0, 1) ** 3
     heavy = np.tanh(3.2 * (even(body) * throb + 0.4 * even(floor) * speed))        # (overdriven: small speakers let the depth be heard by its overtones)
     return heavy + 0.30 * even(grit) * speed
-
-
-def pump(t, every, seed):
-    """A big pump pushing coolant round: a soft, low stroke, and the valve that shuts behind it."""
-    local = np.random.default_rng(seed)
-    out = np.zeros_like(t)
-    for k in range(int(t[-1] / every) + 1):
-        at = k * every + 0.02 * local.normal()
-        since = np.clip(t - at, 0, None)
-        stroke = np.clip(since / 0.13, 0, 1) * np.exp(-np.clip(since - 0.13, 0, None) / 0.12) * (since > 0)
-        wash = band(local.standard_normal(len(t)), 70, 420) * stroke
-        out += even(wash) * (0.85 + 0.3 * local.random()) + 0.55 * seat(t, at + 0.34, seed * 50 + k, 0.5)
-    return out

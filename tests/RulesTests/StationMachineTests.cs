@@ -87,7 +87,7 @@ public class StationMachineTests
     }
 
     [Fact]
-    public void Bolts_that_jump_together_make_one_crack()
+    public void Bolts_that_jump_together_make_one_sound()
     {
         var sounds = new CoreSounds(new Random(2));
         int heard = 0;
@@ -104,7 +104,7 @@ public class StationMachineTests
     }
 
     [Fact]
-    public void It_buzzes_at_work_and_hardly_while_it_waits()
+    public void It_hums_at_work_and_hardly_while_it_waits()
     {
         Assert.Equal(1, CoreSounds.Loud(CorePower.Working));
         Assert.InRange(CoreSounds.Loud(CorePower.Recharging), 0.1, 0.3);

@@ -331,7 +331,7 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   then while it holds, heavy discharges for the lightning, and a sagging collapse into an implosion as it closes. In the
   tunnel the hum of the mouth you went in by falls away behind you with it, and the exit's swells as it comes up ahead.
   The station drives have sounds of their own, heavy machinery with a high voltage in it: a breaker goes in and a rotor winds up as a gate is
-  summoned, it throbs and buzzes while the gate is open, each bolt cracks, small gears wind the armour off and on, and it all runs down again.
+  summoned, it hums quietly while the gate is open, each bolt is a flick of static, small gears wind the armour off and on, and it all runs down again.
 
 ## Known limits
 

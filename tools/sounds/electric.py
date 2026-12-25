@@ -2,14 +2,14 @@
 
     python electric.py <output folder>      (needs numpy, scipy and ffmpeg)
 
-What is heavy and what turns comes from machinery.py and carries it all; the spark gap, which fires 120 times a second, lies on top. Both are the same
-as it starts, runs and stops, only faster or slower, so it is heard to be one machine. Mono: the game places them in the world.
+What is heavy and what turns comes from machinery.py and carries it all; the electricity is only small static on top. Starting and stopping are its big
+moments. In between it hums, so that one can live beside it. Mono: the game places them in the world.
 """
 import pathlib, sys
 import numpy as np
 from scipy.signal import fftconvolve
-from machinery import click, even, gear, hall, motor, pump, rotor, seat, steady
-from make_sounds import RATE, band, clock, crackles, drift, groan, impact, looped, lowpass, moving_band, save, thump
+from machinery import click, even, gear, hall, motor, rotor, seat, steady
+from make_sounds import RATE, band, clock, crackles, drift, groan, impact, looped, lowpass, moving_band, save
 
 GAP = 120           # sparks a second while it runs
 
@@ -48,23 +48,18 @@ def coil(t, pitch, seed):
     return out / (np.abs(out).max() + 1e-9)
 
 
-def corona(t, seed):
-    """The air round a high voltage, frying: a fine, uneven hiss."""
-    local = np.random.default_rng(seed)
-    hiss = band(local.standard_normal(len(t)), 3500, 12000) * (0.55 + 0.45 * drift(t, 3, seed + 1))
-    return hiss / np.abs(hiss).max()
+def static(t, busy, seed):
+    """Small static, near and soft: fine ticks that come in little flurries, never a crack. busy: how many a second, at its liveliest."""
+    flurry = np.clip(drift(t, 2.2, seed) * 1.7 - 0.25, 0, 1) ** 1.5
+    return band(crackles(t, busy * (0.04 + flurry), seed + 1, sharp=1400), 1300, 7000)
 
 
 def running():
-    """It holds a gate open. 12 s, seamless: the rotor throbbing, a pump, slow gears; over them the gap, which swells, stutters and drops away, and stray snaps."""
+    """It holds a gate open, for hours if need be, so it is calm: a deep hum that breathes as the rotor turns, and a little static. 12 s, seamless."""
     def make(t):
-        swell = np.clip(0.55 + 0.6 * drift(t, 0.6, 11), 0.1, 1)
-        stutter = lowpass(np.where(drift(t, 5, 12) > 0.55, 0.3, 1.0), 30, 1)
-        buzz = lowpass(sparks(t, np.full_like(t, GAP), swell * stutter, 13), 6500)
-        gears = gear(t, 17 * (1 + 0.05 * drift(t, 0.5, 17)), 18, low=170, high=1900, dies=0.006, teeth=9)
-        strain = groan(t, 3.1, 19, 0.5, base=88) + groan(t, 8.7, 20, 0.4, base=74)
-        mix = (1.0 * steady(rotor(t, 1.0, 14)) + 0.34 * steady(coil(t, np.ones_like(t), 15)) + 0.62 * steady(buzz) + 0.34 * steady(gears) + 0.42 * steady(pump(t, 1.5, 16))
-               + 0.24 * steady(strain) + 0.09 * steady(corona(t, 21)) + 0.20 * steady(crackles(t, 6, 22, sharp=1800)))
+        breath = 0.86 + 0.14 * drift(t, 0.35, 11)
+        low = 1.0 * steady(rotor(t, 1.0, 14, turns=0.8)) + 0.42 * steady(coil(t, np.ones_like(t), 15))
+        mix = lowpass(low * breath, 900) + 0.10 * steady(static(t, 60, 22))
         return hall(np.tanh(0.42 * mix), 1.6, 0.26)[: len(t)]
     return looped(make, 12, overlap=1.5)
 
@@ -84,8 +79,8 @@ def powering_up():
     pull = even(moving_band(np.random.default_rng(23).standard_normal(len(t)), 90 * (720 / 90) ** (up ** 1.4), 0.10, 30)) * up ** 2 * np.where(t < full, 1, np.exp(-after / 0.10))
     crack = even(band(np.random.default_rng(24).standard_normal(len(t)), 240, 6500) * np.exp(-after / 0.045) * (t >= full))
     burst = even(crackles(t, np.where(t >= full, 420 * np.exp(-after / 0.35), 10 * up), 25, sharp=2200))
-    mix = (seat(t, 0.0, 28, 0.9) + seat(t, 0.16, 29, 0.5) + 0.36 * turning + 0.55 * even(gears) + 0.95 * even(gap) + 0.26 * strain + 0.42 * pull
-           + 1.2 * crack + 0.75 * impact(t, full, 1.0, top=120, bottom=42) * np.exp(-after / 0.55) + 0.7 * burst)
+    mix = (seat(t, 0.0, 28, 0.9) + seat(t, 0.16, 29, 0.5) + 0.36 * turning + 0.55 * even(gears) + 0.26 * even(gap) + 0.26 * strain + 0.42 * pull
+           + 0.55 * crack + 0.75 * impact(t, full, 1.0, top=120, bottom=42) * np.exp(-after / 0.55) + 0.30 * burst)
     return hall(np.tanh(1.1 * mix), 2.2, 0.28)
 
 
@@ -99,22 +94,25 @@ def powering_down():
     sag = coil(t, 1 - 0.6 * fall ** 0.8, 32) * (1 - fall) ** 1.1
     since = np.clip(t - 3.62, 0, None)
     sigh = even(band(np.random.default_rng(33).standard_normal(len(t)), 320, 2600)) * np.clip(since / 0.05, 0, 1) * np.exp(-since / 0.30)
-    mix = (seat(t, 0.0, 34, 0.7) + 0.36 * turning + 0.62 * even(gears) + 0.95 * even(gap) + 0.26 * sag + 0.26 * groan(t, 0.9, 38, 1.0, base=78)
+    mix = (seat(t, 0.0, 34, 0.7) + 0.36 * turning + 0.62 * even(gears) + 0.24 * even(gap) + 0.26 * sag + 0.26 * groan(t, 0.9, 38, 1.0, base=78)
            + seat(t, 3.55, 35, 0.95) + 0.34 * sigh)
     return hall(np.tanh(1.1 * mix), 2.0, 0.28)
 
 
 def zap(seed):
-    """One bolt between two parts of the machine: a crack with the weight of the air behind it, a rasp as it clings on, re-striking, and lets go; the hall answers."""
+    """One bolt between two parts of the machine, as small static: a flick, a few finer ones after it, closer and fainter, and a breath of fizz."""
     local = np.random.default_rng(seed)
-    t = clock(0.85)
-    lasts = 0.08 + 0.14 * local.random()
-    whip = band(local.standard_normal(len(t)), 500, 8500) * np.exp(-t / (0.004 + 0.004 * local.random()))
-    rasp = lowpass(sparks(t, np.full_like(t, GAP * (1.1 + 0.9 * local.random())), np.exp(-t / lasts) * (0.6 + 0.4 * drift(t, 18, seed + 1)), seed + 2), 6500)
-    fizz = crackles(t, 500 * np.exp(-t / lasts), seed + 3, sharp=3200)
-    air = band(local.standard_normal(len(t)), 55, 330) * np.exp(-t / 0.075)
-    mix = 1.3 * even(whip) + 1.35 * even(rasp) + 0.55 * even(fizz) + 0.55 * even(air) + 0.34 * thump(t, 0, top=170, bottom=52, fall=20, decay=16)
-    return hall(np.tanh(1.5 * mix), 1.2, 0.24, seed)
+    t = clock(0.30)
+    out = np.zeros_like(t)
+    at, loud = 0.002, 1.0
+    for k in range(local.integers(4, 9)):
+        since = np.clip(t - at, 0, None)
+        out += loud * even(band(local.standard_normal(len(t)), 1100 + 900 * local.random(), 5200 + 2200 * local.random()) * np.exp(-since / (0.0010 + 0.0016 * local.random())) * (t >= at))
+        at += 0.007 + 0.028 * local.random()
+        loud *= 0.55 + 0.35 * local.random()
+    fizz = band(local.standard_normal(len(t)), 2500, 7500) * np.exp(-t / 0.045)
+    tick = band(local.standard_normal(len(t)), 240, 900) * np.exp(-t / 0.006)
+    return hall(1.0 * even(out) + 0.12 * even(fizz) + 0.22 * even(tick), 0.45, 0.10, seed)
 
 
 def clamps():
@@ -146,9 +144,9 @@ def pace(x):
 if __name__ == "__main__":
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    save(out, "coil", running(), -5, fade_out=False)
-    save(out, "coil_up", powering_up(), -4)
-    save(out, "coil_down", powering_down(), -6)
+    save(out, "coil", running(), -11.5, fade_out=False)       # (quiet: it may be heard for hours)
+    save(out, "coil_up", powering_up(), -6)
+    save(out, "coil_down", powering_down(), -7)
     for i in range(5):
-        save(out, f"zap{i + 1}", zap(900 + i * 41), -5)
+        save(out, f"zap{i + 1}", zap(900 + i * 41), -6)
     save(out, "clamps", clamps(), -4)

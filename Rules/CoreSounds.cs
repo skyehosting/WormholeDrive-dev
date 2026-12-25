@@ -2,8 +2,8 @@ namespace WormholeDrive.Rules;
 
 /// <summary>
 /// What a station machine sounds like, beside the hum every drive has: tonnes of machinery with a high voltage in it. A gate is summoned and its rotor
-/// and spark gap spin up; it runs for as long as the gate is open, a bolt that jumps on it cracks, and it slows down again as the gate shuts. Small
-/// gears wind its plates off and on. (Made by tools/sounds/electric.py.)
+/// winds up; it hums for as long as the gate is open, a bolt that jumps on it is a flick of static, and it slows down again as the gate shuts.
+/// Small gears wind its plates off and on. (Made by tools/sounds/electric.py.)
 /// </summary>
 public sealed class CoreSounds(Random chance)
 {
@@ -15,7 +15,7 @@ public sealed class CoreSounds(Random chance)
     private Lamp? _lamp;
     private double _cracked = double.NegativeInfinity;
 
-    /// <summary>How loud it buzzes, 0 to 1, when its core works so hard (<see cref="CorePower"/>): hardly while it waits.</summary>
+    /// <summary>How loud it hums, 0 to 1, when its core works so hard (<see cref="CorePower"/>): hardly while it waits.</summary>
     public static double Loud(double power) => power * power;
 
     /// <summary>What is played once as it starts or stops working; null while it does neither, and for one that is seen for the first time.</summary>
@@ -26,7 +26,7 @@ public sealed class CoreSounds(Random chance)
         return was is not { } before || before == Lamp.Active == (lamp == Lamp.Active) ? null : lamp == Lamp.Active ? Up : Down;
     }
 
-    /// <summary>A bolt has jumped: which crack is played for it, how loud (0 to 1) and how high. Null if the last one was only just now.</summary>
+    /// <summary>A bolt has jumped: which flick is played for it, how loud (0 to 1) and how high. Null if the last one was only just now.</summary>
     public (string Name, double Loud, double Pitch)? Crack(double now)
     {
         if (now >= _cracked && now - _cracked < Between)
