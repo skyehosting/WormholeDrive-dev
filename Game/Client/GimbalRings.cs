@@ -21,8 +21,9 @@ internal sealed class GimbalRings(Entity block)
     private double _look = double.NegativeInfinity;
     private bool _lie = true;
 
+    /// <param name="pressure">How hard the wormhole in the ball presses (<see cref="CorePressure"/>).</param>
     /// <param name="seen">Whether the player could see it: else they turn on where they would be, but are not moved.</param>
-    public void Move(Lamp lamp, double now, bool seen)
+    public void Move(Lamp lamp, double pressure, double now, bool seen)
     {
         if (block.Gone())
             return;
@@ -30,7 +31,7 @@ internal sealed class GimbalRings(Entity block)
             Look(now);
         if (_gimbal == null)
             return;
-        _gimbal.Move(lamp, now);
+        _gimbal.Move(lamp, now, pressure);
         if (!seen || _gimbal.Still && _lie)
             return;
         _lie = _gimbal.Still;

@@ -8,6 +8,9 @@ public sealed class CorePower
     /// <summary>From nothing to all, in seconds, and back.</summary>
     public const double Rises = 2, Falls = 3.5;
 
+    /// <summary>How much of its brightness it keeps for when something presses in it (<see cref="CorePressure"/>).</summary>
+    public const double Spares = 0.18;
+
     private double _last = double.NaN;
 
     public double Now { get; private set; }
@@ -20,4 +23,7 @@ public sealed class CorePower
         Now = double.IsNaN(_last) ? wanted : Now < wanted ? Math.Min(wanted, Now + step / Rises) : Math.Max(wanted, Now - step / Falls);
         _last = seconds;
     }
+
+    /// <summary>How bright it is seen to burn: with a gate open it heaves with the pressure.</summary>
+    public double Shown(double pressure) => Now - Spares * Math.Clamp((Now - Recharging) / (Working - Recharging), 0, 1) * (1 - Math.Clamp(pressure, 0, 1));
 }

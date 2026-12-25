@@ -15,7 +15,10 @@ internal sealed class LiveCore(Entity block, DriveCore core, CoreVoice voice) : 
     private const float Flash = 70;             // and a bolt of its lightning
     private const int Bolts = 6;
 
+    private const double Heaves = 0.5;          // how much brighter it burns under full pressure
+
     private readonly CorePower _power = new();
+    private readonly CorePressure _pressure = new();
     private readonly GimbalRings _rings = new(block);
     private readonly CoreArcs _arcs = new(core, new Random());
     private CoreLight? _light;
@@ -23,15 +26,20 @@ internal sealed class LiveCore(Entity block, DriveCore core, CoreVoice voice) : 
     private Lamp? _drawnFor;
     private Vector3? _struck;                   // where on the block a bolt has jumped in this frame
 
-    public double Power => _power.Now;
+    /// <summary>How bright the ball burns, 0 to 1.</summary>
+    public double Shown => _power.Shown(Pressure);
+    /// <summary>How hard the wormhole in it presses against what holds it.</summary>
+    public double Pressure => _pressure.Now;
 
+    /// <param name="passed">A ship goes through the gate it holds open.</param>
     /// <param name="seen">Near enough to see its parts move, and not behind the camera.</param>
     /// <param name="away">How far the camera is from it, in metres.</param>
     /// <param name="lightning">What bolts are drawn with; null: they can't be, here.</param>
-    public void Move(Lamp lamp, double now, bool seen, double away, EffectSettings? lightning)
+    public void Move(Lamp lamp, bool passed, double now, bool seen, double away, EffectSettings? lightning)
     {
         _power.Move(lamp, now);
-        _rings.Move(lamp, now, seen);
+        _pressure.Move(lamp, passed, now);
+        _rings.Move(lamp, Pressure, now, seen);
         _struck = null;
         if (away > LightsWithin || block.Gone())
         {
@@ -40,8 +48,8 @@ internal sealed class LiveCore(Entity block, DriveCore core, CoreVoice voice) : 
         }
         WorldTransform here = block.Data.GetWorldTransform();
         ColorLinear colour = Colour(lamp);
-        (_light ??= new CoreLight()).Show(new WorldTransform(here.Position + Vector3D.Transform((Vector3D)core.Heart, here.Orientation), here.Orientation), colour * (Strong * (float)(_power.Now * _power.Now + 0.04 * _power.Now)));
-        (Vector3 From, Vector3 To)? bolt = _arcs.Next(lamp, now);
+        (_light ??= new CoreLight()).Show(new WorldTransform(here.Position + Vector3D.Transform((Vector3D)core.Heart, here.Orientation), here.Orientation), colour * (Strong * (float)((_power.Now * _power.Now + 0.04 * _power.Now) * (1 + Heaves * Pressure))));
+        (Vector3 From, Vector3 To)? bolt = _arcs.Next(lamp, Pressure, now);
         _struck = bolt?.From;
         if (lightning == null)
             return;
@@ -56,11 +64,12 @@ internal sealed class LiveCore(Entity block, DriveCore core, CoreVoice voice) : 
     }
 
     /// <param name="heardAt">Where a sound is put so that it is heard from a place in the world.</param>
-    public void Speak(Lamp lamp, double now, Func<Vector3D, Vector3D> heardAt, double away, float volume)
+    /// <param name="corrected">Where on the block the motor of a plate has started just now, if one has.</param>
+    public void Speak(Lamp lamp, double now, Func<Vector3D, Vector3D> heardAt, Vector3? corrected, double away, float volume)
     {
         WorldTransform here = block.Data.GetWorldTransform();
         Vector3D On(Vector3 spot) => heardAt(here.Position + Vector3D.Transform((Vector3D)spot, here.Orientation));
-        voice.Speak(lamp, now, Power, On(core.Heart), _struck is { } spot ? On(spot) : null, away, volume);
+        voice.Speak(lamp, now, _power.Now, Pressure, On(core.Heart), _struck is { } spot ? On(spot) : null, corrected is { } plate ? On(plate) : null, away, volume);
     }
 
     /// <summary>The rings hang again as the game hung them, nothing is lit and nothing is heard.</summary>

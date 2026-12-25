@@ -330,8 +330,12 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   the air sucked out into the rip and a horn blast, a huge low hit as the ring completes, distant thunder echoing now and
   then while it holds, heavy discharges for the lightning, and a sagging collapse into an implosion as it closes. In the
   tunnel the hum of the mouth you went in by falls away behind you with it, and the exit's swells as it comes up ahead.
-  The station drives have sounds of their own, heavy machinery with a high voltage in it: a breaker goes in and a rotor winds up as a gate is
-  summoned, it hums quietly while the gate is open, each bolt is a flick of static, small gears wind the armour off and on, and it all runs down again.
+  The station drives have sounds of their own, worked out from what each part is made of (`tools/sounds/station.md`). What is in the glass is
+  loud, what is made of steel is quiet: a deep wobble that comes faster and faster until the gate tears open, a quiet hum for as long as it is
+  open, a flick of static with each bolt, and screws in the armour that can only just be made out.
+- **Pressure.** A ship that goes through a station's gate presses on the machine that holds it open. The wormhole in its glass swells and burns
+  brighter, the wobble comes on and swings back a few times before it has settled, more lightning jumps, the rings of the Cage turn faster, and
+  each plate of the Vessel gives a little, then draws in and turns on its rod to hold against it. Its neighbours turn the other way.
 
 ## Known limits
 
@@ -348,4 +352,4 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
 `0Harmony.dll` is [Harmony](https://github.com/pardeike/Harmony) (MIT). WormholeDrive itself is under the GNU GPL v3 (see
 LICENSE); its source is at https://github.com/skyehosting/WormholeDrive. The ship drives' models and icons are our own,
 all but their conveyor ports. Those, the materials and the other models are Keen Software House's, from Space Engineers 2 and its Mod SDK. The sounds are synthesised by
-`tools\sounds\make_sounds.py` and, for the station drives, `tools\sounds\electric.py` with `machinery.py`.
+`tools\sounds\make_sounds.py` and, for the station drives, `tools\sounds\electric.py` with `machinery.py` and `wobble.py`.

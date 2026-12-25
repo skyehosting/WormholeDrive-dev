@@ -1,7 +1,7 @@
 using System.Reflection; using Keen.Game2.Client.WorldObjects.CubeBlocks.Effects; using Keen.VRage.Core; using Keen.VRage.Core.Game.Components; using Keen.VRage.Core.Game.Data; using Keen.VRage.Core.Game.Definitions;
 using Keen.VRage.DCS.Accessors; using Keen.VRage.DCS.Components; using Keen.VRage.DCS.ObjectBuilders; using Keen.VRage.Game.Components.Models; using Keen.VRage.Library.Mathematics; using Keen.VRage.Library.Memory;
 /// What the plugin moves on a drive stays on it, wherever on a ship the drive is (Game/Client/HungPart.cs): each such part is hung on a drive on a ship in a scene of
-/// the game's own, read and moved as ArmourPlates.cs and BlastBlades.cs do it, and the game is asked where it stands then. (In 0.10.1 all plates stood off their drives.)
+/// the game's own, read and moved as ArmourPlates.cs, GimbalRings.cs and BlastBlades.cs do it, and the game is asked where it stands then. (In 0.10.1 all plates stood off their drives.)
 static class HungProbe {
   static readonly Vector3[] Places = [new(0, 0, 0), new(12.5f, -2.5f, 40), new(-60, 7.5f, 3)];
   public static void Run() {
@@ -18,7 +18,7 @@ static class HungProbe {
         var whole = Rings(plugin, rings, hung.ToArray().Where(p => rings.Contains(Model(p))).ToDictionary(p => rings[Model(p)].ToString() + Model(p) + Lies(p).Orientation, p => (rings[Model(p)], Lies(p).Orientation)));
         foreach (var part in hung) {
           var looks = part.Definition<ModelComponent, ModelComponentDefinition>(); object plate = ways[looks.Guid], ring = rings[looks.Guid]; if (plate == null && ring == null && !blades.Contains(looks.Guid)) continue;
-          Func<RelativeTransform, double, (Vector3, Quaternion)> way = plate != null ? (h, open) => ((Vector3, Quaternion))plate.GetType().GetMethod("Open").Invoke(plate, [h.Position, h.Orientation, open]) : ring != null ? (h, open) => whole(ring, h, open) : (h, _) => (h.Position, h.Orientation);
+          Func<RelativeTransform, double, (Vector3, Quaternion)> way = plate != null ? Plate(plugin, plate, drive) : ring != null ? (h, open) => whole(ring, h, open) : (h, _) => (h.Position, h.Orientation);
           parts++; var lies = part.OBsOfType<ChildTransformComponentObjectBuilder>().First().Transform;
           foreach (var place in Places) if (Off(lies, place, read, way, ref most) is { } fault) { wrong.Add($"{drive.Name} {looks.DebugName} at {place}: {fault}"); break; }
         }
@@ -35,8 +35,21 @@ static class HungProbe {
     Type kind = plugin.GetType("WormholeDrive.Rules.Gimbal"); object active = Enum.Parse(plugin.GetType("WormholeDrive.Rules.Lamp"), "Active"); var move = kind.GetMethod("Move"); var stand = kind.GetMethod("Stand");
     object[] ways = [.. new[] { "Outer", "Middle", "Inner", "Ball" }.Select(n => (object)hung.Values.First(h => h.Which.ToString() == n).Lies)];
     return (which, h, open) => {
-      object ball = Activator.CreateInstance(kind, ways); for (double now = 0; now < 4 * open; now += 1 / 60.0) move.Invoke(ball, [active, now]);
+      object ball = Activator.CreateInstance(kind, ways); for (double now = 0; now < 4 * open; now += 1 / 60.0) move.Invoke(ball, [active, now, 1.0]);
       return ((Vector3, Quaternion))stand.Invoke(ball, [which, h.Position, h.Orientation]);
+    };
+  }
+  /// A plate as the plugin opens it (Rules/PlateWay.cs), and on a machine with a ball as it stands after four seconds under full pressure (Rules/PlateHold.cs).
+  static Func<RelativeTransform, double, (Vector3, Quaternion)> Plate(Assembly plugin, object way, OurDrive drive) {
+    object heart = null; Type kind = plugin.GetType("WormholeDrive.Rules.PlateHold");
+    if (drive.Core) {
+      object core = ((System.Collections.IDictionary)plugin.GetType("WormholeDrive.Rules.CoreTable").GetField("Cores").GetValue(null))[Enum.Parse(plugin.GetType("WormholeDrive.Rules.DriveSize"), drive.Size)];
+      heart = core.GetType().GetProperty("Heart").GetValue(core);
+    }
+    return (h, open) => {
+      var opened = ((Vector3 At, Quaternion Turned))way.GetType().GetMethod("Open").Invoke(way, [h.Position, h.Orientation, open]); if (heart == null) return opened;
+      object hold = Activator.CreateInstance(kind, h.Position - (Vector3)heart, h.Orientation); for (double now = 0; now < 4; now += 1 / 60.0) kind.GetMethod("Move").Invoke(hold, [1.0, now]);
+      return ((Vector3, Quaternion))kind.GetMethod("Hold").Invoke(hold, [opened.At, opened.Turned, open, way.GetType().GetProperty("Lift").GetValue(way)]);
     };
   }
   static string Off(RelativeTransform lies, Vector3 place, MethodInfo read, Func<RelativeTransform, double, (Vector3, Quaternion)> way, ref double most) {

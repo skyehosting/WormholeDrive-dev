@@ -12,6 +12,8 @@ public sealed class Gimbal(Quaternion outer, Quaternion middle, Quaternion inner
 {
     /// <summary>How fast the outer ring turns, in degrees a second; how much faster it gets in each, and slower.</summary>
     public const double Waiting = 9, Recharging = 26, Working = 115, Gains = 38, Loses = 18;
+    /// <summary>How much faster the rings go under full pressure (<see cref="CorePressure"/>): it is they that hold it.</summary>
+    public const double Pressed = 0.6;
     /// <summary>How far each cap comes off the ball while it works, in metres, and how many seconds that takes.</summary>
     public const double Apart = 0.10, Opens = 2;
     private const double RingOfRing = 1.31, RingOfRingOfRing = 1.73, OfBall = 2.2; // as fast as the outer one: never the same picture twice
@@ -22,11 +24,12 @@ public sealed class Gimbal(Quaternion outer, Quaternion middle, Quaternion inner
     /// <summary>Nothing moves.</summary>
     public bool Still => _speed <= 0 && _open <= 0;
 
-    public void Move(Lamp now, double seconds)
+    /// <param name="pressure">How hard the wormhole in the ball presses.</param>
+    public void Move(Lamp now, double seconds, double pressure = 0)
     {
         double step = double.IsNaN(_last) ? 0 : Math.Clamp(seconds - _last, 0, 0.25); // (a long picture must not throw it round)
         _last = seconds;
-        _speed = Towards(_speed, now switch { Lamp.Active => Working, Lamp.Recharging => Recharging, Lamp.Ready => Waiting, _ => 0 }, Gains * step, Loses * step);
+        _speed = Towards(_speed, now switch { Lamp.Active => Working * (1 + Pressed * pressure), Lamp.Recharging => Recharging, Lamp.Ready => Waiting, _ => 0 }, Gains * step, Loses * step);
         _open = Towards(_open, now == Lamp.Active ? 1 : 0, step / Opens, step / Opens);
         double[] rates = [1, RingOfRing, RingOfRingOfRing, OfBall];
         for (int i = 0; i < rates.Length; i++)

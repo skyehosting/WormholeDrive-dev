@@ -94,9 +94,11 @@ internal sealed class DriveLights(Session session, SoundBoard sounds, Func<Effec
     private Known? HolderOf(WormholeDriveComponent drive) => _all.Values.FirstOrDefault(k => k.Drive?.Block == drive.Entity);
 
     /// <param name="eye">Where the player's camera is, and which way it looks.</param>
-    public void Tick(double now, float volume, WorldTransform eye)
+    /// <param name="passed">Where each station gate stands that a ship goes through right now.</param>
+    public void Tick(double now, float volume, WorldTransform eye, IReadOnlyList<Vector3D> passed)
     {
         _now = now;
+        HashSet<Known> pressed = Pressed(passed);
         try
         {
             _shader?.Ask(now);
@@ -118,9 +120,19 @@ internal sealed class DriveLights(Session session, SoundBoard sounds, Func<Effec
                 return;
             var light = new DriveLight(one.News.Lamp, one.News.Full, one.News.Km);
             Vector3D there = drive.Place - eye.Position;
-            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, seen: there.LengthSquared() < MovesWithin * MovesWithin && Vector3D.Dot(there, ahead) > -Wide, there.Length(), settings());
+            drive.Show(light, _shader is { Ready: true } ? _shader : null, Picture, now, seen: there.LengthSquared() < MovesWithin * MovesWithin && Vector3D.Dot(there, ahead) > -Wide, there.Length(), pressed.Contains(one), settings());
             Sound(one, drive, light.Lamp, volume, eye.Position);
         });
+    }
+
+    /// <summary>The station machines that hold those gates open.</summary>
+    private HashSet<Known> Pressed(IReadOnlyList<Vector3D> passed)
+    {
+        if (passed.Count == 0)
+            return [];
+        List<Known> machines = _all.Values.Where(k => k is { News.Lamp: Lamp.Active, Drive: { Gone: false, Look.Core: not null } }).ToList();
+        List<Vector3D> stand = machines.Select(k => k.Drive!.Place).ToList();
+        return passed.Select(gate => CorePressure.Behind(gate, stand)).OfType<int>().Select(i => machines[i]).ToHashSet();
     }
 
     /// <summary>A drive whose lights fail, after an update of the game perhaps, goes without: everything else is shown as before.</summary>

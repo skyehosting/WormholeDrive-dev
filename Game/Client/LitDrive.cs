@@ -24,7 +24,7 @@ internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) 
         [StringId.Get(Part), .. Enumerable.Range(1, MostPieces).SelectMany(i => new[] { StringId.Get($"Fracture_{i:00}_Hide-{Part}"), StringId.Get($"Fracture_{i:00}-{Part}") }), StringId.Get($"Moving_Hide-{Part}"), StringId.Get($"Moving-{Part}")];
 
     private readonly LitParts _parts = new(block, StringId.Get(Part));
-    private readonly ArmourPlates? _armour = look.Armour > 0 ? new ArmourPlates(block, look.Armour) : null;
+    private readonly ArmourPlates? _armour = look.Armour > 0 ? new ArmourPlates(block, look.Armour, look.Core?.Heart) : null;
     private readonly LiveCore? _core = look.Core is { } core ? new LiveCore(block, core, new CoreVoice(sounds, look)) : null;
     private BlastBlades? _blades;
     private RuntimeMaterialHandle<LCDMaterialDefinition>? _own;
@@ -38,11 +38,12 @@ internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) 
     /// <param name="picture">What it wears for a state while the <paramref name="shader"/> can't be used (null).</param>
     /// <param name="seen">Near enough to see its plates move, and not behind the camera.</param>
     /// <param name="away">How far the camera is from it, in metres.</param>
+    /// <param name="passed">A ship goes through the gate it holds open.</param>
     /// <param name="settings">How this player wants effects to look.</param>
-    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now, bool seen, double away, EffectSettings settings)
+    public void Show(DriveLight light, LightShader? shader, Func<Lamp, MaterialDefinition?> picture, double now, bool seen, double away, bool passed, EffectSettings settings)
     {
-        _core?.Move(light.Lamp, now, seen, away, shader != null ? settings : null);
-        _armour?.Move(light.Lamp, now, seen);
+        _core?.Move(light.Lamp, passed, now, seen, away, shader != null ? settings : null);
+        _armour?.Move(light.Lamp, _core?.Pressure ?? 0, now, seen);
         if (look.Blades)
             light = light with { Lamp = (_blades ??= new BlastBlades(block, light.Lamp)).Move(light.Lamp, now) };
         if (shader == null)
@@ -51,7 +52,7 @@ internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) 
             return;
         }
         RuntimeMaterialHandle<LCDMaterialDefinition> own = _own ??= shader.Make(look);
-        LightShader.Show(own.Material, light, look, _core?.Power ?? 0);
+        LightShader.Show(own.Material, light, look, _core?.Shown ?? 0);
         Wear(own.Material, now);
     }
 
@@ -60,7 +61,7 @@ internal sealed class LitDrive(Entity block, DriveLook look, SoundBoard sounds) 
     public void Speak(Lamp lamp, double now, Func<Vector3D, Vector3D> heardAt, double away, float volume)
     {
         if (!Gone)
-            _core?.Speak(lamp, now, heardAt, away, volume);
+            _core?.Speak(lamp, now, heardAt, _armour?.Corrected, away, volume);
     }
 
     /// <summary>Back to what its model has; what it wore is given back to the renderer.</summary>

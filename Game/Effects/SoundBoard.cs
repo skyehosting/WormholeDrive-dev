@@ -57,6 +57,10 @@ internal sealed class SoundBoard : IDisposable
         internal float Volume;
         internal float Target;
         internal float FadePerSecond = 4f;
+        internal float Pitched = 1f; // as it plays now
+
+        /// <summary>How much higher than it was made it plays (2 is an octave), for one of our own files.</summary>
+        public float Pitch { get; set; } = 1f;
 
         public void SetVolume(float volume) => Target = volume;
         /// <param name="perSecond">How much louder or quieter it gets in a second. Without it, a sound goes on as it was faded in.</param>
@@ -84,7 +88,7 @@ internal sealed class SoundBoard : IDisposable
         {
             Connect();
             Check(_core.playSound(Load(name, place != null, loop), _effects, true, out channel));
-            var voice = new Voice { Channel = channel, Place = place, Target = volume, Volume = fadeIn > 0 ? 0 : volume };
+            var voice = new Voice { Channel = channel, Place = place, Target = volume, Volume = fadeIn > 0 ? 0 : volume, Pitch = pitch, Pitched = pitch };
             if (fadeIn > 0)
                 voice.FadePerSecond = volume / fadeIn;
             Check(channel.setVolume(voice.Volume));
@@ -197,6 +201,8 @@ internal sealed class SoundBoard : IDisposable
                 continue;
             }
             voice.Channel.setVolume(voice.Volume);
+            if (voice.Pitch != voice.Pitched)
+                voice.Channel.setPitch(voice.Pitched = voice.Pitch);
             if (paused != _paused)
                 voice.Channel.setPaused(paused);
             if (voice.Place is { } at)

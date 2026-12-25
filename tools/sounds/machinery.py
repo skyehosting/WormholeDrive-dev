@@ -1,4 +1,4 @@
-"""What is heavy in a station machine, and what turns in it: gears, a rotor, steel that seats. Used by electric.py.
+"""What is heavy in a station machine, and what turns in it: gears, screws, a rotor, steel that seats. Used by electric.py.
 
 Nothing here rings on a note of its own: steel this thick, bolted down, is dull. A few clear tones that fade together are a bell, and sound like a cartoon.
 """
@@ -76,11 +76,29 @@ def seat(t, at, seed, size=1.0):
     return size * out
 
 
-def click(t, at, seed, size=1.0):
-    """A brake or a pawl lets go: small, dry, near."""
-    since = np.clip(t - at, 0, None)
-    snap = np.random.default_rng(seed).standard_normal(len(t))
-    return size * (t >= at) * (even(band(snap, 1400, 6500) * np.exp(-since / 0.0014) * (t >= at)) + 0.6 * even(band(snap, 260, 900) * np.exp(-since / 0.006) * (t >= at)))
+def pace(x):
+    """How fast a servo motor runs over its way, 0 to 1: smoothly up to speed, steady, and as smoothly at rest."""
+    x = np.clip(x, 0, 1)
+    return np.clip(np.sin(np.pi * x) * 1.45, 0, 1) ** 0.8
+
+
+def screw(t, start, takes, seed, quick=1.0):
+    """One plate moved by its screw: hardened rollers in grease, a servo motor and a planetary gear, all shut up in the cast arm. So it is a soft whirr with a fine
+    tick in it, and the damper's breath over the last of the way. quick: how fast the motor runs, against the others."""
+    local = np.random.default_rng(seed)
+    speed = pace((t - start) / takes)
+    whirr = motor(t, speed, seed + 1, top=640 * quick) + 0.5 * motor(t, speed, seed + 2, top=1130 * quick)
+    teeth = gear(t, 46 * quick * speed, seed + 3, low=700, high=2600, dies=0.0035, teeth=9)
+    rollers = band(local.standard_normal(len(t)), 900, 2600) * speed ** 1.5 * (0.75 + 0.25 * drift(t, 30, seed + 4))
+    left = t - (start + 0.86 * takes)
+    breath = band(local.standard_normal(len(t)), 700, 2400) * np.clip(left / 0.05, 0, 1) * np.exp(-np.clip(left, 0, None) / 0.10)
+    brake = band(local.standard_normal(len(t)), 500, 1900) * np.exp(-np.clip(t - start, 0, None) / 0.004) * (t >= start)
+    return lowpass(0.62 * even(whirr) + 0.40 * even(teeth) + 0.24 * even(rollers) + 0.20 * even(breath) + 0.22 * even(brake), 2600)
+
+
+def coolant(t, seed):
+    """Water in steel pipes, behind a wall: soft air, a little livelier at times."""
+    return band(np.random.default_rng(seed).standard_normal(len(t)), 260, 1500, 1) * (0.85 + 0.15 * drift(t, 0.7, seed + 1))
 
 
 def rotor(t, speed, seed, root=46.3, turns=1.9):

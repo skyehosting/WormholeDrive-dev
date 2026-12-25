@@ -50,7 +50,7 @@ public class StationMachineTests
         int count = 0;
         const double Seconds = 600;
         for (double now = 0; now < Seconds; now += 1 / 60.0)
-            if (arcs.Next(lamp, now) is { } arc)
+            if (arcs.Next(lamp, 0, now) is { } arc)
             {
                 count++;
                 Assert.Contains(core.Arcs, a => a.From == arc.From && (a.To - arc.To).Length() < 0.2);
@@ -112,10 +112,51 @@ public class StationMachineTests
     }
 
     [Fact]
+    public void Its_wobble_follows_the_pressure_and_the_hum_sags_under_it()
+    {
+        Assert.Equal(0, CoreSounds.Strained(0).Loud);
+        Assert.InRange(CoreSounds.Strained(CorePressure.Resting).Loud, 0.03, 0.15);
+        Assert.Equal(1, CoreSounds.Strained(1).Loud);
+        Assert.InRange(CoreSounds.Strained(CorePressure.Most).Pitch / CoreSounds.Strained(0).Pitch, 1.05, 1.25);
+        Assert.InRange(CoreSounds.Sags(1), 0.92, 0.98);
+    }
+
+    /// <summary>Two ships, one after the other; the second while the first has not quite settled.</summary>
+    [Fact]
+    public void Each_ship_is_heard_to_come_on_once()
+    {
+        var pressure = new CorePressure();
+        var sounds = new CoreSounds(new Random(1));
+        int surges = 0;
+        for (double now = 0; now < 60; now += 1 / 60.0)
+        {
+            pressure.Move(Lamp.Active, now is > 10 and < 15 or > 30 and < 38, now);
+            surges += sounds.Surged(pressure.Now) ? 1 : 0;
+        }
+        Assert.Equal(2, surges);
+    }
+
+    [Fact]
+    public void Motors_that_start_together_make_few_sounds()
+    {
+        var sounds = new CoreSounds(new Random(4));
+        int heard = 0;
+        for (double now = 0; now < 2; now += 1 / 60.0)
+            if (sounds.Brace(now) is var (name, loud, pitch))
+            {
+                heard++;
+                Assert.Contains(name, CoreSounds.Braces);
+                Assert.InRange(loud, 0.6, 1);
+                Assert.InRange(pitch, 0.9, 1.12);
+            }
+        Assert.InRange(heard, 10, 2 / CoreSounds.Apart + 1);
+    }
+
+    [Fact]
     public void Every_sound_of_it_comes_with_the_plugin()
     {
         string root = AppContext.BaseDirectory.Split(Path.DirectorySeparatorChar + "tests" + Path.DirectorySeparatorChar)[0];
-        foreach (string name in new[] { CoreSounds.Running, CoreSounds.Up, CoreSounds.Down, CoreSounds.Clamps }.Concat(CoreSounds.Zaps))
+        foreach (string name in new[] { CoreSounds.Running, CoreSounds.Up, CoreSounds.Down, CoreSounds.Clamps, CoreSounds.Strain, CoreSounds.Surge }.Concat(CoreSounds.Zaps).Concat(CoreSounds.Braces))
             Assert.True(File.Exists(Path.Combine(root, "Sounds", name + ".ogg")), name);
     }
 }
