@@ -31,9 +31,9 @@ internal sealed class DockedGrids
 
     internal static DockedGrids? Capture(Session session, Entity root, IEnumerable<Entity> grids)
     {
-        if (root.Gone() || root.TryGet<CubeGridComponent>() == null)
+        if (!root.InWorld(session) || root.TryGet<CubeGridComponent>() == null)
             return null;
-        var candidates = grids.Where(g => !g.Gone()).ToDictionary(g => g.DEntity);
+        var candidates = grids.Where(g => g.InWorld(session)).ToDictionary(g => g.DEntity);
         if (candidates.Count < 2 || !candidates.ContainsKey(root.DEntity))
             return null;
         var result = new DockedGrids(root, Linked(session.Get<IPhysics>(), root, candidates));
@@ -82,7 +82,7 @@ internal sealed class DockedGrids
     {
         if (_root.Gone() || !session.IsEntityInScene(_root))
             return false;
-        var current = Linked(session.Get<IPhysics>(), _root, Members.Where(g => !g.Gone()).ToDictionary(g => g.DEntity));
+        var current = Linked(session.Get<IPhysics>(), _root, Members.Where(g => g.InWorld(session)).ToDictionary(g => g.DEntity));
         if (exact && !current.SetEquals(_linked))
             return false;
         return _offsets.Keys.All(g => !g.Gone() && session.IsEntityInScene(g) && current.Contains(g.DEntity));

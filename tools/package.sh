@@ -36,6 +36,8 @@ tail -1 obj/crossings.txt
 STAGE="$ROOT/release/new"; OUT="$STAGE/WormholeDrive"; rm -rf "$STAGE"; mkdir -p "$OUT/WormholeContent/Shaders/Wormhole" "$OUT/Sounds"
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_plain.ps1 > obj/plain.txt || { tail -3 obj/plain.txt; echo "NOT RELEASED: no DLL without this PC's folders in it"; exit 1; }
 cp bin/Release/WormholeDrive.dll bin/Release/0Harmony.dll "$OUT/"
+# Nor with the self-test in it (tools/selftest): that one builds, flies and blows things up in the world it is loaded into.
+! grep -aq "SelfTest" "$OUT/WormholeDrive.dll" || { echo "NOT RELEASED: the self-test is in the DLL"; exit 1; }
 cp Sounds/*.ogg "$OUT/Sounds/"
 # Developer mode is off in what players get: no settings file goes along, and the tests hold its default to false (Debug_is_off_unless_the_server_says_so).
 cp WormholeContent/WormholeDrive.vrgproj "$OUT/WormholeContent/"; cp -r WormholeContent/Content "$OUT/WormholeContent/"

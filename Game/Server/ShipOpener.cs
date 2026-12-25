@@ -72,7 +72,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             return Fail("This drive is on a station. Pick a station to link to instead.", out why);
         if (TransitLanes.LaneAt(grid.Data.GetWorldTransform().Position) >= 0)
             return Fail("Already inside a wormhole.", out why);
-        if (session.Get<IFindConnectedEntities>().IsConnectedToStaticEntity(grid))
+        if (Travellers.IsHeld(session, grid))
             return Fail("Undock from the station first.", out why);
         Travellers group = Travellers.Gather(session, grid);
         if (group.HasStatic)
@@ -302,7 +302,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         Entity grid = plot.Group.Root;
         if (TransitLanes.LaneAt(ship.Centre) >= 0)
             why = "Already inside a wormhole.";
-        else if (Travellers.IsStatic(grid) || session.Get<IFindConnectedEntities>().IsConnectedToStaticEntity(grid))
+        else if (Travellers.IsStatic(grid) || Travellers.IsHeld(session, grid))
             why = "Undock from the station first.";
         else if (planets.All(now).FirstOrDefault(p => (ship.Centre - p.Centre).Length() < p.GravityRadius) is { Name: not null } planet)
             why = $"Can't open a wormhole inside {planet.Name}'s gravity.";

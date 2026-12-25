@@ -277,7 +277,8 @@ internal sealed class WormholeServer
                 gate.HoldKw = HoldOf(gate.Kilometres, gate.Drive!, gate.Partner!);
             _news.ToAll(new News { Rules = RulesToTell() });
         });
-        if (now - _drivesAt > 1)
+        // (At once when one is taken away, blown up or unloaded: nothing may be asked of a ship that is on its way out of the world.)
+        if (now - _drivesAt > 1 || _drives.Exists(d => !Present(d)))
             Guard("drives", () => FindDrives(now));
         Timed("shutting down", () => _shutdowns.Tick(now)); // (before the drives themselves: a core about to burst is saved by its switch)
         foreach (WormholeDriveComponent drive in _drives)
@@ -363,11 +364,13 @@ internal sealed class WormholeServer
         }
     }
 
+    private bool Present(WormholeDriveComponent drive) => drive.Entity.InWorld(_session) && drive.Grid?.Entity.InWorld(_session) == true;
+
     private void FindDrives(double now)
     {
         _drivesAt = now;
         HashSet<WormholeDriveComponent> before = _drives.ToHashSet();
-        _drives = _session.GetEntitiesOfType<WormholeDriveComponent>().Select(e => e.Get<WormholeDriveComponent>()).Where(d => d.IsServerCopy && !d.Entity.Gone()).ToList();
+        _drives = _session.GetEntitiesOfType<WormholeDriveComponent>().Select(e => e.Get<WormholeDriveComponent>()).Where(d => d.IsServerCopy && Present(d)).ToList();
         // A pasted or blueprinted copy carries the original's name. The one that holds a gate keeps it; the others are renamed
         // and start empty, so a copy can't double a gate or bring free charge.
         // (A drive that was there before a copy of it keeps its name and its charge, whatever order they are found in.)

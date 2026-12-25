@@ -155,8 +155,13 @@ internal sealed class Travellers
         return true;
     }
 
+    /// <summary>Whether a ship hangs on something that can't move, by a connector or a landing gear.</summary>
+    public static bool IsHeld(Session session, Entity ship) => ship.InWorld(session) && session.Get<IFindConnectedEntities>().IsConnectedToStaticEntity(ship);
+
     private static List<Entity> Connected(Session session, Entity root)
     {
+        if (!root.InWorld(session))
+            return [root];
         var found = new List<Entity>();
         using var buffer = Keen.VRage.Library.Memory.Buffer.Inline8<Entity>("Wormhole.Travellers");
         session.Get<IFindConnectedEntities>().FindConnectedEntities(root, buffer, new IFindConnectedEntities.SearchArguments

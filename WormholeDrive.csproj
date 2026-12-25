@@ -12,7 +12,7 @@
     <!-- 13, not latest: the game's code generators fail on newer language versions. -->
     <LangVersion>13</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.12.1</Version>
+    <Version>0.12.2</Version>
     <!-- Never raise this one. The game writes it into every message, and only a plugin with the same number or a higher one can read
          the message: with it fixed, server and players hear each other whatever version each has. Game\PluginVersion.cs says the real one. -->
     <AssemblyVersion>0.8.0.0</AssemblyVersion>
@@ -60,6 +60,11 @@
     <CompilerVisibleProperty Include="VRageBundleVersion" />
     <!-- The game's own generators write the saving, syncing and networking code of the block's component. -->
     <Analyzer Include="$(Game2Dir)\VRage.Library.Generator.dll;$(Game2Dir)\VRage.DCS.Generator.dll;$(Game2Dir)\VRage.CodeAnalysis.dll;$(Game2Dir)\Scriban.dll" />
+  </ItemGroup>
+
+  <!-- The self-test: only in a build that asks for it (-p:SelfTest=true), never in a release (tools/package.sh checks that). -->
+  <ItemGroup Condition="'$(SelfTest)' == 'true'">
+    <Compile Include="tools\selftest\*.cs" />
   </ItemGroup>
 
   <!-- Game assemblies: referenced in place, never copied. -->

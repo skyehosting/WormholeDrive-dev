@@ -28,7 +28,7 @@ internal sealed class LightsTold(ServerNews news, Func<WormholeDriveComponent, D
         IReadOnlyList<Vector3D> people = news.Whereabouts();
         foreach (WormholeDriveComponent drive in drives)
         {
-            if (drive.Look == null)
+            if (drive.Look == null || drive.Entity.Gone() || drive.Grid.Entity.Gone())
                 continue;
             double cooled = Cooled(drive);
             var at = drive.Entity.Data.GetWorldTransform().Position;
