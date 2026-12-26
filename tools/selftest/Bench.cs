@@ -49,25 +49,43 @@ internal sealed class Bench(Session world, TestReport report, Vector3D place, Id
 
     /// <summary>
     /// Shows the player something from a place of its own, holds what they see against what the server has, and takes a picture of it.
-    /// Where nobody looks on, it is passed over.
+    /// Where nobody looks on, all goes the same way, but for the picture.
     /// </summary>
     /// <param name="from">Null: with their own eyes.</param>
     /// <param name="aboard">Both places are meant from the ship they sit in, and go along with it.</param>
     /// <param name="settles">How long it is looked at first: long for textures to come in, 0 for something that is over in a moment.</param>
-    public IEnumerable<Step> Look(string name, Vector3D? from, Vector3D at, double settles = 2.5, bool aboard = false)
+    /// <param name="around">An opening stands between this place and the last: whoever stands by goes round it, high above. Straight across, they would fly into it.</param>
+    public IEnumerable<Step> Look(string name, Vector3D? from, Vector3D at, double settles = 2.5, bool aboard = false, bool around = false)
     {
+        if (around)
+        {
+            engineer.Go(at + 400 * Vector3D.Up, at);
+            yield return Wait(0.1);
+        }
+        if (from is { } eye && !aboard)
+            engineer.Go(Aside(eye, at), at);
         if (!Album.Watched)
         {
             Note($"(No picture \"{name}\": nobody looks on in this world.)");
+            yield return Wait(settles);
             yield break;
         }
-        if (from is { } eye && !aboard)
-            engineer.Go(eye + 8 * Vector3D.Normalize(eye - at), at); // (behind the camera, so as not to be in the picture; and what they are near is loaded)
         var shot = new Shot(name, from, at, aboard ? [] : [.. Yard.Standing().Where(b => (b.At - at).Length() < 1500)], aboard, settles);
         Album.Wanted = shot;
         yield return Hope($"{name}: the player sees all of it, where the server has it", () => shot.Lacks is "" || shot.Failed != null, 20, () => shot.Lacks ?? "the screen didn't answer");
         yield return Hope($"{name}: a picture is taken", () => shot.Over, 15 + settles, () => shot.Failed ?? $"{Path.GetFileName(shot.File) ?? "none"}, {shot.Pace}");
         Album.Wanted = null;
+    }
+
+    /// <summary>
+    /// Where whoever stands by isn't in the picture, and near enough for all of it to be loaded: behind the camera, or above or beside it
+    /// where a ship or station is in the way. (Put into one, they would push it over.)
+    /// </summary>
+    private Vector3D Aside(Vector3D eye, Vector3D at)
+    {
+        Vector3D back = Vector3D.Normalize(eye - at), side = Vector3D.Normalize(Vector3D.Cross(back, Math.Abs(back.Y) > 0.9 ? Vector3D.Right : Vector3D.Up)), above = Vector3D.Cross(side, back);
+        Vector3D[] places = [eye + 8 * back, eye + 4 * back + 12 * above, eye + 4 * back - 12 * above, eye + 4 * back + 12 * side, eye + 4 * back - 12 * side];
+        return places.FirstOrDefault(p => Yard.Room(p) > 4, places.MaxBy(Yard.Room));
     }
 
     /// <summary>Waits until blocks that were just placed are there. Only told if they never are.</summary>

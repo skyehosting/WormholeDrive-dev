@@ -19,6 +19,16 @@ internal sealed class Backstage(Session world)
     /// <summary>Presses one of the panel's own buttons, the way a hotbar does.</summary>
     public void Press(Panel panel, string what, string? id = null) => ((Requests)Asks.GetValue(Server)!).Pressed(panel.Drive, new Request(what) { Id = id });
 
+    /// <summary>The colour the server has told the lights of a drive to have; off as long as nobody is near enough to see them.</summary>
+    public Lamp LampOf(Panel panel)
+    {
+        object lights = Lights.GetValue(Server)!;
+        var told = (System.Collections.IDictionary)(lights.GetType().GetField("_told", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(lights) ?? throw new StopTest("where the server keeps what it told the lights has another name now"));
+        return told[panel.Drive] is (DriveLight light, double) ? light.Lamp : Lamp.Off;
+    }
+
+    private static readonly FieldInfo Lights = Field("_lights");
+
     /// <summary>The time the server goes by for its openings.</summary>
     public double Now => (double)Clock.GetValue(Server)!;
 

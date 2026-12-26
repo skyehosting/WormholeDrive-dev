@@ -17,7 +17,7 @@ internal static class LookTests
     public static IEnumerable<TestCase> All =>
     [
         .. Drives.Ships.Select(d => new TestCase([138, 139, 140, 142, 172], $"How it looks: {Short(d)}", on => ShipDrive(on, d))),
-        new([144], "How it looks: two equal drives side by side, one full and one empty", SideBySide),
+        new([144], "How it looks: two equal drives side by side, one ready and one recharging", SideBySide),
         new([193, 194, 196, 199], "How it looks: the Vessel and the Cage as their gate opens and shuts", Machines),
         new([112, 90, 93, 189], "How it looks: a wormhole from outside, small and very wide", Outside),
         new([95, 150], "How it looks: a ship with much glass goes in", GoesIn),
@@ -37,6 +37,9 @@ internal static class LookTests
         return at.Position + Vector3D.Normalize(way) * (size * far + 1);
     }
 
+    /// <summary>How far a block has turned from how it stood, in degrees.</summary>
+    private static double Turned(Placed block, Quaternion from) => 2 * Math.Acos(Math.Min(1, Math.Abs(Quaternion.Dot(block.Block.Data.GetWorldTransform().Orientation, from)))) * 180 / Math.PI;
+
     private static Vector3D Middle(Placed block) => block.Block.Data.GetWorldTransform().Position;
 
     private static IEnumerable<Step> ShipDrive(Bench on, string drive)
@@ -49,24 +52,25 @@ internal static class LookTests
         on.Stage("charged: its lights are blue");
         ship.Panel.Drive.JumpKm = 100;
         Goods.Charge(ship.Panel);
-        yield return on.Wait(1.5);
+        yield return Shows(on, ship.Panel, Lamp.Ready);
         foreach (Step step in on.Look($"{name}-1-ready-front", Round(core, 1, 0.45, 0.3), Middle(core), 4)
             .Concat(on.Look($"{name}-2-ready-straight", Round(core, 1, 0, 0, 0.9), Middle(core)))
             .Concat(on.Look($"{name}-3-ready-back", Round(core, -1, 0.6, 0.45, 1.6), Middle(core)))
             .Concat(on.Look($"{name}-4-ready-100m", Middle(core) + 100 * Vector3D.Normalize(Round(core, 1, 0.45, 0.3) - Middle(core)), Middle(core))))
             yield return step;
 
-        on.Stage("empty: its lights are red and fill up");
-        Goods.Fill(ship.Battery, 0);
-        ship.Panel.Drive.StoredKj *= 0.4f;
-        yield return on.Wait(1.5);
-        foreach (Step step in on.Look($"{name}-5-recharging", Round(core, 1, 0.45, 0.3), Middle(core)))
+        on.Stage("in its pause after a wormhole: its lights are red and fill up");
+        Tire(ship.Panel);
+        yield return Shows(on, ship.Panel, Lamp.Recharging);
+        foreach (Step step in on.Look($"{name}-5-recharging", Round(core, 1, 0.45, 0.3), Middle(core))
+            .Concat(on.Look($"{name}-5-recharging-straight", Round(core, 1, 0, 0, 0.9), Middle(core))))
             yield return step;
+        ship.Panel.Drive.CooldownLeft = 0;
 
         on.Stage("switched off: it is dark");
         PowerableBlockComponent power = core.Get<PowerableBlockComponent>();
         power.Enabled = false;
-        yield return on.Wait(1.5);
+        yield return Shows(on, ship.Panel, Lamp.Off);
         foreach (Step step in on.Look($"{name}-6-off", Round(core, 1, 0.45, 0.3), Middle(core)))
             yield return step;
         foreach (Step step in Goods.Refill(on, ship.Battery))
@@ -77,6 +81,7 @@ internal static class LookTests
         on.Stage("a wormhole open: its lights are orange and it moves");
         ship.Panel.Drive.OpenSeconds = 40;
         foreach (Step step in ship.Open(100)
+            .Append(Shows(on, ship.Panel, Lamp.Active))
             .Concat(on.Look($"{name}-7-active", Round(core, 1, 0.45, 0.3), Middle(core)))
             .Concat(on.Look($"{name}-8-active-a-moment-later", Round(core, 1, 0.45, 0.3), Middle(core), 1)))
             yield return step;
@@ -91,6 +96,13 @@ internal static class LookTests
         on.Must(core.Stands, "the drive still stands");
     }
 
+    /// <summary>A picture alone proves nothing: what the lights are told is held against what they should show.</summary>
+    private static Step Shows(Bench on, Panel panel, Lamp lamp) =>
+        on.Until($"its lights are told to be {lamp switch { Lamp.Ready => "blue", Lamp.Active => "orange", Lamp.Recharging => "red", _ => "dark" }}", () => new Backstage(on.World).LampOf(panel) == lamp, 10, () => $"{new Backstage(on.World).LampOf(panel)}");
+
+    /// <summary>Puts a drive into the middle of its pause after a wormhole: that takes no power away, so its lights stay on.</summary>
+    private static void Tire(Panel panel) => panel.Drive.CooldownLeft = 0.6f * (float)Backstage.RulesFor(panel.Drive).CooldownSeconds;
+
     private static IEnumerable<Step> SideBySide(Bench on)
     {
         Craft full = null!, empty = null!;
@@ -98,13 +110,13 @@ internal static class LookTests
             yield return step;
         (full.Panel.Drive.JumpKm, empty.Panel.Drive.JumpKm) = (100, 400);
         Goods.Charge(full.Panel);
-        Goods.Fill(empty.Battery, 0);
-        empty.Panel.Drive.StoredKj = 0;
-        yield return on.Wait(1.5);
+        Goods.Charge(empty.Panel);
+        Tire(empty.Panel);
         Vector3D middle = (Middle(full.Drive) + Middle(empty.Drive)) / 2;
-        foreach (Step step in on.Look("Two-drives-left-blue-100-right-red-400", middle + 6 * full.Forward + new Vector3D(0, 1, 0), middle, 4))
+        foreach (Step step in on.Look("Two-drives-left-red-400-right-blue-100", middle + 6 * full.Forward + new Vector3D(0, 1, 0), middle, 4))
             yield return step;
-        on.Check(full.Panel.Drive.StoredKj > 0 && empty.Panel.Drive.StoredKj < full.Panel.Drive.StoredKj, "one is full, the other is not");
+        yield return Shows(on, full.Panel, Lamp.Ready);
+        yield return Shows(on, empty.Panel, Lamp.Recharging);
     }
 
     private static IEnumerable<Step> Machines(Bench on)
@@ -113,12 +125,14 @@ internal static class LookTests
         foreach (Step step in GateTests.Linked(on, twoSectors: false, made => pair = made))
             yield return step;
         Placed vessel = pair.Far.Drive, cage = pair.Home.Drive;
+        Quaternion stood = vessel.Block.Data.GetWorldTransform().Orientation, stoodToo = cage.Block.Data.GetWorldTransform().Orientation;
         on.Stage("the gate stands open");
         foreach (Step step in on.Look("Vessel-1-open", Round(vessel, 1, 0, 0.1, 1), Middle(vessel), 5)
-            .Concat(on.Look("Vessel-2-open-side", Round(vessel, 0.6, 1, 0.3, 1.1), Middle(vessel)))
+            .Concat(on.Look("Vessel-2-open-side", Round(vessel, 0.6, -1, 0.3, 1.1), Middle(vessel)))
             .Concat(on.Look("Vessel-3-open-ball-fills-the-screen", Round(vessel, 1, 0, 0, 0.62), Middle(vessel), 4))
             .Concat(on.Look("Vessel-4-the-other-way-to-compare-the-pace", Round(vessel, 1, 0, 0, 1), Middle(vessel) + 500 * (Vector3D)vessel.Block.Data.GetWorldTransform().Orientation.GetForward(), 4)))
             yield return step;
+        yield return Shows(on, pair.Far.Panel, Lamp.Active);
 
         on.Stage("the gate shuts: the plates go back");
         pair.Home.Panel.Drive.Order = DriveOrder.Close;
@@ -128,7 +142,7 @@ internal static class LookTests
                 yield return step;
         yield return on.Wait(12);
         foreach (Step step in on.Look("Vessel-6-shut", Round(vessel, 1, 0, 0.1, 0.95), Middle(vessel))
-            .Concat(on.Look("Vessel-7-shut-from-the-side", Round(vessel, 0.6, 1, 0.3, 1), Middle(vessel)))
+            .Concat(on.Look("Vessel-7-shut-from-the-side", Round(vessel, 0.6, -1, 0.3, 1), Middle(vessel)))
             .Concat(on.Look("Cage-1-shut", Round(cage, 1, 0.3, 0.2, 1), Middle(cage), 4)))
             yield return step;
 
@@ -145,7 +159,9 @@ internal static class LookTests
             .Concat(on.Look("Cage-3-open-a-moment-later", Round(cage, 1, 0.3, 0.2, 1), Middle(cage), 0.5))
             .Concat(on.Look("Cage-4-ball-fills-the-screen", Round(cage, 1, 0, 0, 0.62), Middle(cage), 4)))
             yield return step;
+        yield return Shows(on, pair.Home.Panel, Lamp.Active);
         on.Must(vessel.Stands && cage.Stands, "both machines still stand");
+        on.Check(Turned(vessel, stood) < 1 && Turned(cage, stoodToo) < 1, "neither has turned over", $"{Turned(vessel, stood):0.0} and {Turned(cage, stoodToo):0.0} degrees");
     }
 
     private static IEnumerable<Step> Outside(Bench on)
@@ -175,8 +191,8 @@ internal static class LookTests
             foreach (Step step in on.Look($"{name}-3-open-ahead", From(2.6, 0, 0), centre)
                 .Concat(on.Look($"{name}-4-open-aslant", From(2.2, 1.6, 0.6), centre))
                 .Concat(on.Look($"{name}-5-open-close-up", From(0.8, 0.5, 0), centre))
-                .Concat(on.Look($"{name}-6-from-behind", From(-2.6, 0.5, 0.3), centre))
-                .Concat(on.Look($"{name}-7-far-off", From(40, 3, 1), centre)))
+                .Concat(on.Look($"{name}-6-from-behind", From(-2.6, 0.5, 0.3), centre, around: true))
+                .Concat(on.Look($"{name}-7-far-off", From(40, 3, 1), centre, around: true)))
                 yield return step;
             on.Check(ship.Hole != null, "it still stands");
             on.Yard.Clear();
@@ -206,7 +222,7 @@ internal static class LookTests
         }, 90, () => ship.Stands(mouth.Door.Axis));
         foreach (Step step in on.Look("Goes-in-2-half-through", from, mouth.Door.Centre, 0)
             .Concat(on.Look("Goes-in-3-just-in", from, mouth.Door.Centre, 0))
-            .Concat(on.Look("Goes-in-4-seen-from-behind", mouth.Door.Centre - 40 * mouth.Door.Axis + new Vector3D(0, 6, 0), mouth.Door.Centre, 0)))
+            .Concat(on.Look("Goes-in-4-seen-from-behind", mouth.Door.Centre - 40 * mouth.Door.Axis + new Vector3D(0, 6, 0), mouth.Door.Centre, 0, around: true)))
             yield return step;
         yield return on.Until("it is inside the tunnel", () => ship.Trip != null, 20, () => ship.Stands(mouth.Door.Axis));
         yield return on.Until("it comes out again", () => ship.Trip == null, 120);
@@ -229,17 +245,18 @@ internal static class LookTests
             .Concat(on.Look($"{name}-1-before-it", null, Vector3D.Zero, aboard: true))
             .Concat(ship.FlyIn()))
             yield return step;
-        on.Stage("inside: from the seat, from behind and from ahead");
+        on.Stage("inside: the player's own view, from behind and from ahead");
         yield return on.Wait(1.5);
-        foreach (Step step in on.Look($"{name}-2-from-the-seat", null, Vector3D.Zero, 0.7, aboard: true)
+        foreach (Step step in on.Look($"{name}-2-the-players-own-view", null, Vector3D.Zero, 0.7, aboard: true)
             .Concat(on.Look($"{name}-3-from-behind", new Vector3D(6, 7, 26), new Vector3D(0, 0, -60), 0.7, aboard: true))
             .Concat(on.Look($"{name}-4-from-ahead", new Vector3D(-8, 4, -24), Vector3D.Zero, 0.7, aboard: true))
             .Concat(on.Look($"{name}-5-to-the-side", new Vector3D(0, 5, 4), new Vector3D(60, 0, -10), 0.7, aboard: true))
             .Concat(on.Look($"{name}-6-from-behind-later", new Vector3D(6, 7, 26), new Vector3D(0, 0, -60), 0.7, aboard: true)))
             yield return step;
         yield return on.Until("the ship comes out again", () => ship.Trip == null, 300);
-        foreach (Step step in on.Look($"{name}-7-out-again", null, Vector3D.Zero, 1, aboard: true))
-            yield return step;
+        foreach (int moment in new[] { 1, 2, 3, 4 }) // (what goes by in a second is judged by more than one picture)
+            foreach (Step step in on.Look($"{name}-7-out-again-{moment}", null, Vector3D.Zero, 0.4, aboard: true))
+                yield return step;
         if (red && !seat.Stands)
             on.Note("The red tunnel tore the cockpit off, and the pilot with it: it is meant to be that rough.");
         else

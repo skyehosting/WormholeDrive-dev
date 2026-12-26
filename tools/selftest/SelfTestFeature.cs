@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Keen.Game2.Simulation.GameSystems.Player;
 using Keen.VRage.DCS.Accessors;
 using SE2Core;
 using WormholeDrive.Game;
@@ -22,6 +23,7 @@ internal static class SelfTestFeature
             f.Postfix(typeof(Session), "Update", typeof(SelfTestFeature), nameof(AfterSessionUpdate));
             f.Prefix(typeof(Session), "MarkEntityForClose", typeof(SelfTestFeature), nameof(BeforeTaken), [typeof(DEntity), typeof(bool)]);
             f.Prefix(typeof(Session), "MarkEntityForClose", typeof(SelfTestFeature), nameof(BeforeTakenWhole), [typeof(Entity), typeof(bool)]);
+            f.Postfix(typeof(GameModeSessionComponent), "Serialize", typeof(InSurvival), nameof(InSurvival.AfterSerialize));
         });
         // (On its own: where there is no screen, the tests go on without pictures.)
         _pictures = Feature.Define("Self-test pictures (never in a release)", f =>

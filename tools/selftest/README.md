@@ -6,7 +6,10 @@ holds what happens against what should. What a player sees is held against what 
 - **Build:** `dotnet build -c Release -p:SelfTest=true -p:SE2Boundary=Warning`. Without `SelfTest` nothing of this folder is compiled.
 - **In the game:** an empty file `selftest.run` beside `config.json`, then load a world (a copy). Names or numbers of tests in it, separated by commas,
   run only those. Results: `selftest.txt` there, pictures in `selftest/`.
-- **Without the game:** `world/run.sh`: the server's side of all tests, in an empty world or the Survival start. No pictures.
+- **Without the game:** `world/run.sh`: the server's side of all tests, in an empty world or the Survival start. No pictures. `WORMHOLE_TESTWORLD_CREATIVE=1`
+  makes it a creative world.
+- **A creative world** is in survival while the tests run (nothing is used up in creative, and they would fail), and in creative again
+  afterwards. A save made meanwhile says creative.
 - **Before anything is published:** `bash tools/strip_selftest.sh` in a clean checkout. `tools/package.sh` refuses a DLL with the self-test in it.
 
 A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must come true before the test goes on, `Hope` and `Check` are only noted,

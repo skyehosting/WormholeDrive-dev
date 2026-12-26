@@ -143,6 +143,9 @@ internal sealed class Yard(Session world, IdentityId owner)
             station.Get<GridPhysicsComponent>().SetGridMotion(isStatic: true);
     }
 
+    /// <summary>How far a place is from the nearest thing of it, in metres.</summary>
+    public double Room(Vector3D place) => _grids.Where(g => !g.Gone()).Select(g => Vector3D.Distance(place, Vector3D.Clamp(place, BoundingBoxData.GetWorldAABB(g).Min, BoundingBoxData.GetWorldAABB(g).Max))).DefaultIfEmpty(double.PositiveInfinity).Min();
+
     /// <summary>What of it stands still, as a player has to see it.</summary>
     public IReadOnlyList<Built> Standing() => [.. _grids.Where(g => g.InWorld(world) && (!g.Data.TryGet(out RigidBodyData body) || body.LinearVelocity.Length() < 0.1f))
         .Select(g => new Built(g.DebugName, g.Data.GetWorldTransform().Position, Blocks(g)))];

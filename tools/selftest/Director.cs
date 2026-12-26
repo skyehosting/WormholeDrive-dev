@@ -24,6 +24,7 @@ internal sealed class Director
     private bool _running, _over;
     private IdentityId _owner;
     private Quiet? _quiet;
+    private InSurvival? _survival;
     private Engineer? _engineer;
     private Bench? _bench;
     private IEnumerator<Step>? _steps;
@@ -114,8 +115,9 @@ internal sealed class Director
         File.Delete(Path.Combine(PluginPaths.Data, "selftest.done"));
         _report.Begin($"WormholeDrive {PluginVersion.Text} self-test, {DateTime.Now:yyyy-MM-dd HH:mm}, {_tests.Count} tests");
         _quiet = new Quiet(World);
+        _survival = new InSurvival(World);
         _there = Yard.AllOf(World, _owner).Count;
-        foreach (string about in new[] { _whose, _quiet.What, _engineer.What })
+        foreach (string about in new[] { _survival.What, _whose, _quiet.What, _engineer.What })
             _report.Note(about);
         Mind(_engineer);
         return _running = true;
@@ -137,6 +139,7 @@ internal sealed class Director
             _report.Note(left <= 0 ? "Nothing of the tests is left in the world." : $"{left} grids of the tests are LEFT in the world.");
             _engineer?.GoHome();
             _quiet?.Dispose();
+            _survival?.Dispose();
             _report.Finish();
             _over = true;
             _overAt = _endedAt = _now;

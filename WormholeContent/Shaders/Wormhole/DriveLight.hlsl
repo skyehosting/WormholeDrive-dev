@@ -234,12 +234,20 @@ float Dial(LCDMaterial material, Told told, float2 p, float lod)
 {
     float2 at = PANEL.xy + PANEL.z * (float2(p.x, -p.y) + 0.5f);
     float light = SampleLOD(material.ExtensionsTexture, LinearSampler, at / SHEET, lod).y, far = length(p);
+    if (max(abs(p.x), abs(p.y)) > 0.488f) return 0.0f;           // (nothing is there: only what the sheet has next to it, seeping in)
     if (far > 0.405f) return light * Gauge(told, Round(p));                                         // the marks round it
     if (p.y < -0.30f && p.y > -0.36f) return light * Gauge(told, (p.x * 640.0f + 99.0f) / 198.0f);  // and the bar
     return max(light, Letters(material, told.Km, (p + float2(0, 0.165f)) * PANEL.z, lod));
 }
 
-float3 Lit(uint lamp, float light) { return (light * ColourOf(lamp) + max(light - 0.6f, 0.0f) * 0.55f) * 2.3f; }
+// How a mark of a display glows, for what the sheet has there. The game shows a hundredth of full light as bright already: so what is faint
+// is pressed down and what is strong stays. Else the haze behind the dial hides it, and the little that the sheet's compression leaves in
+// the black between the marks stands out as blocks.
+float3 Lit(uint lamp, float light)
+{
+    light = saturate(light);
+    return (ColourOf(lamp) + max(light - 0.6f, 0.0f) * 0.55f) * (1.2f * light * 0.03f / (1.03f - light));
+}
 
 // The mirror. p: where on the glass, right and up, 1 at its rim; lean: the way it is looked through, by the same two; blur: a pixel's size.
 float3 Mirror(LCDMaterial material, Told told, float2 p, float2 lean, float blur)
@@ -265,7 +273,7 @@ float3 Mirror(LCDMaterial material, Told told, float2 p, float2 lean, float blur
     {
         // The dial, a sheet of light that floats before the mirror; what is behind it is dimmed a little.
         float s = Dial(material, told, dial, log2(max(blur * PANEL.z / (2.0f * DIAL), 1.0f)));
-        seen = seen * (0.75f - 0.6f * s) + 0.045f * colour + Lit(told.Lamp, s);
+        seen = seen * (0.75f - 0.6f * s) + 0.0006f * colour + Lit(told.Lamp, s);
     }
     return seen;
 }

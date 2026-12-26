@@ -41,14 +41,22 @@ static class TestWorld {
     Parts.AddCore(scene);
     Say("core up");
     Entity server = Wait(host, Parts.Start(scene, a.Length > 3 ? a[3] : null), 300, "the world to load");
-    var world = server.Get<WorldSessionComponent>(); Session session = world.OwnedSession; session.Get<GameModeSessionComponent>().CreativeGlobal = false; Say("world up: " + session);
+    var world = server.Get<WorldSessionComponent>(); Session session = world.OwnedSession; session.Get<GameModeSessionComponent>().CreativeGlobal = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_CREATIVE") == "1"; Say("world up: " + session);
     var clock = server.Get<Clock>(); int ticks = (int)(most * 60); var real = Stopwatch.StartNew();
     for (int i = 0; i < ticks; i++) {
       host.UpdateQueue.ProcessQueue(); world.Pause.SetPaused(false); session.Update(true); clock.Step();
+      if (i == 300) Say(HowSaved(session));
       if (i % 600 == 0) Say($"tick {i}, {real.Elapsed.TotalSeconds:0.0} s");
-      if (File.Exists(Path.Combine(data, "WormholeDrive", "selftest.done"))) { Say("the self-test says it is done"); break; }
+      if (File.Exists(Path.Combine(data, "WormholeDrive", "selftest.done"))) { Say("the self-test says it is done, " + HowSaved(session)); break; }
     }
     Log.Default?.Flush(); plugins.Dispose(); return 0;
+  }
+
+  /// What a save made at this moment would say, held against how the world is: the self-test puts a creative world into survival only while it runs.
+  static string HowSaved(Session session) {
+    var kept = new EntityBundle(); session.EntitySerializer.Serialize(session.SessionComponents, kept, (entity, _) => entity == session.SessionComponents);
+    var mode = kept.Builders.SelectMany(b => b.ObjectBuilders.Cast<object?>()).Select(o => o is KeyValuePair<Guid, object?> pair ? pair.Value : o).OfType<GameModeObjectBuilder>().First();
+    return $"creative now: {session.Get<GameModeSessionComponent>().CreativeGlobal}, in a save made now: {mode.CreativeGlobal}";
   }
 
   /// The plugin's log always goes to the player's own folder; a trial on this PC must not leave anything there.
