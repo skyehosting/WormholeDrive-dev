@@ -10,6 +10,8 @@ holds what happens against what should. What a player sees is held against what 
   makes it a creative world.
 - **A creative world** is in survival while the tests run (nothing is used up in creative, and they would fail), and in creative again
   afterwards. A save made meanwhile says creative.
+- **The world's own settings** count: what depends on one (StationCooling) is asked of `Backstage`, never taken for granted. Try a change with a copy of a
+  player's `config.json` in the test world's `WormholeDrive` folder too, not only with the defaults.
 - **Before anything is published:** `bash tools/strip_selftest.sh` in a clean checkout. `tools/package.sh` refuses a DLL with the self-test in it.
 
 A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must come true before the test goes on, `Hope` and `Check` are only noted,

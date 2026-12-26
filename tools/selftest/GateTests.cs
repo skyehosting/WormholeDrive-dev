@@ -88,7 +88,11 @@ internal static class GateTests
         on.Check(ship.Blocks == blocks, "and still is ten seconds later");
 
         on.Stage("shut the gate");
-        yield return on.Hope("the coolant is used", () => Goods.IceIn(pair.Home.Box) + Goods.IceIn(pair.Far.Box) < ice, 60, () => $"{ice:N0} to {Goods.IceIn(pair.Home.Box) + Goods.IceIn(pair.Far.Box):N0} ice");
+        double Left() => Goods.IceIn(pair.Home.Box) + Goods.IceIn(pair.Far.Box);
+        if (Backstage.Cooled(pair.Home.Panel))
+            yield return on.Hope("the coolant is used", () => Left() < ice, 60, () => $"{ice:N0} to {Left():N0} ice");
+        else
+            on.Check(Left() == ice, "no coolant is used: this world's settings have station drives need none (StationCooling is false)", $"{ice:N0} to {Left():N0} ice");
         pair.Home.Panel.Drive.Order = DriveOrder.Close;
         yield return on.Until("the gate closes at both ends", () => pair.Home.Gate == null && pair.Far.Gate == null, 30);
         on.Check(!pair.Home.Panel.Drive.GateOpen && !pair.Far.Panel.Drive.GateOpen, "both panels know it is shut");

@@ -28,7 +28,13 @@ internal static class StoreTests
                 yield return on.Until("the game joins drive, tube and container", () => Yard.Joined(drive, tube) && Yard.Joined(tube, box), 5);
                 on.Check(Yard.Gap(drive, tube) < Yard.Gap(tube, box) + 0.03, "the port meets the tube as closely as the game's own container does", $"{100 * Yard.Gap(drive, tube):0.0} cm, the container {100 * Yard.Gap(tube, box):0.0} cm");
                 on.Must(Goods.PutIce(box, Ice) == Ice, $"{Ice} ice goes into the container");
-                yield return on.Hope("the panel counts that ice", () => new Panel(drive).Shows(Ice), 5, () => new Panel(drive).Text);
+                var panel = new Panel(drive);
+                yield return on.Hope("the drive reaches that ice", () => new Backstage(on.World).IceFor(panel) == Ice, 5, () => $"{new Backstage(on.World).IceFor(panel):N0} ice");
+                if (Backstage.Cooled(panel))
+                    yield return on.Hope("the panel counts that ice", () => panel.Shows(Ice), 5, () => panel.Text);
+                else
+                    yield return on.Hope("the panel is there and says nothing of coolant: this world's settings have station drives need none (StationCooling is false)",
+                        () => panel.Text.Contains("Charge:") && !panel.Text.Contains("coolant:"), 5, () => panel.Text);
             }
     }
 }

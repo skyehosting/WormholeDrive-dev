@@ -11,10 +11,16 @@ internal sealed class Backstage(Session world)
 
     private WormholeServer Server => WormholeServer.For(world) ?? throw new StopTest("wormholes don't run in this world");
 
-    private static readonly FieldInfo Config = Field("_config"), Asks = Field("_requests");
+    private static readonly FieldInfo Config = Field("_config"), Cold = Field("_coolant"), Asks = Field("_requests");
 
     /// <summary>The server's rules as they are for this drive.</summary>
     public static WormholeConfig RulesFor(WormholeDriveComponent drive) => ((ConfigFile)Config.GetValue(new Backstage(drive.World).Server)!).Current.For(drive.Size);
+
+    /// <summary>Whether this world's settings have a drive cooled at all: with StationCooling off a station's needs nothing, and its panel says nothing of coolant.</summary>
+    public static bool Cooled(Panel panel) => RulesFor(panel.Drive).NeedsCooling(GateLinks.OnStation(panel.Drive));
+
+    /// <summary>The ice a drive reaches through its conveyors now, whether it needs any or not.</summary>
+    public double IceFor(Panel panel) => ((Coolant)Cold.GetValue(Server)!).Aboard(panel.Drive, Now, 0).Ice;
 
     /// <summary>Presses one of the panel's own buttons, the way a hotbar does.</summary>
     public void Press(Panel panel, string what, string? id = null) => ((Requests)Asks.GetValue(Server)!).Pressed(panel.Drive, new Request(what) { Id = id });
