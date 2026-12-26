@@ -3,12 +3,16 @@ using System.Runtime.CompilerServices;
 using Keen.VRage.Library.Mathematics;
 using WormholeDrive.Game.Drive;
 using WormholeDrive.Game.Server;
+using WormholeDrive.Rules;
 
 namespace WormholeDrive.SelfTest;
 
 /// <summary>A gate between two stations without any coolant: with the failsafe of their drives, and without.</summary>
 internal static class FailsafeTests
 {
+    /// <summary>How long after a gate has shut nothing of it is left to see: its edge has fallen in, and the ripple after it is over.</summary>
+    private const double Vanished = MouthCycle.ShipClosingSeconds + MouthCycle.AfterglowSeconds + 2;
+
     public static IEnumerable<TestCase> All =>
     [
         new([205], "Without coolant the failsafe shuts a station gate down", ShutsDown),
@@ -48,6 +52,10 @@ internal static class FailsafeTests
         return made;
     }
 
+    /// <summary>One countdown, and no word of a drive that cools the gate where none has anything to cool it with.</summary>
+    private static void OneStory(Bench on, Panel panel, string countdown) =>
+        on.Check(panel.Text.Split(countdown).Length == 2 && !panel.Says("cools the gate alone"), "it says so once, and nothing that contradicts it", panel.Text);
+
     private static bool Needless(Bench on, Station station)
     {
         if (Backstage.Cooled(station.Panel))
@@ -67,6 +75,7 @@ internal static class FailsafeTests
         double opened = on.Now;
         on.Stage("wait for the failsafe");
         yield return on.Hope("the panel says that it isn't cooled, and when the failsafe steps in", () => pair.Home.Panel.Says("NOT COOLED") && pair.Home.Panel.Says("Failsafe shuts it down in"), 20, () => pair.Home.Panel.Text);
+        OneStory(on, pair.Home.Panel, "Failsafe shuts it down in");
         Mouth mouth = pair.Home.Mouth!;
         Vector3D from = GateTests.Front(mouth), at = mouth.Door.Centre;
         foreach (Step step in on.Look("Failsafe-1-not-cooled", from, at, 4))
@@ -75,9 +84,10 @@ internal static class FailsafeTests
         on.Note($"{on.Now - opened:0} s after it opened: {pair.Home.Panel.View.Status.ReplaceLineEndings(" / ")}");
         on.Check(!pair.Home.Panel.Drive.GateOpen && !pair.Far.Panel.Drive.GateOpen, "both panels know it is shut");
         double hot = pair.Home.Panel.Drive.Heat.Degrees;
-        foreach (Step step in on.Look("Failsafe-2-shut", from, at, 1))
+        foreach (Step step in on.Look("Failsafe-2-shut", from, at, Vanished))
             yield return step;
-        yield return on.Wait(20);
+        yield return on.Wait(10);
+        on.Check(!pair.Home.Panel.Says("Linked to") && pair.Home.Panel.Says("shut itself down"), "the panel says why it is shut, and no longer that it is linked", pair.Home.Panel.Text);
         on.Check(pair.Home.Drive.Stands && pair.Far.Drive.Stands, "nothing explodes");
         on.Check(pair.Home.Panel.Drive.Heat.Degrees < hot, "the core cools off by itself", $"{hot:N0} to {pair.Home.Panel.Drive.Heat.Degrees:N0} degrees");
     }
@@ -96,12 +106,13 @@ internal static class FailsafeTests
         on.Engineer.Go(at + new Vector3D(0, 2000, 0), at);
         on.Engineer.Safe(false); // (nothing of theirs can be hurt otherwise)
         yield return on.Hope("the panel says that it isn't cooled, and when it is critical", () => pair.Home.Panel.Says("NOT COOLED") && pair.Home.Panel.Says("Critical in"), 20, () => pair.Home.Panel.Text);
+        OneStory(on, pair.Home.Panel, "Critical in");
         bool Over() => explodes ? !pair.Home.Drive.Stands : pair.Home.Panel.Drive.Heat.Tripped;
         yield return on.Hope(explodes ? "the core goes critical and blows up" : "the core goes critical and shuts down (this world's settings have nothing explode)", Over, 240,
             () => !pair.Home.Drive.Stands ? "the drive is gone" : $"{pair.Home.Panel.Drive.Heat.Degrees:N0} degrees");
         on.Check(on.Now - opened > 60, "not before a minute was over", $"{on.Now - opened:0} s");
         on.Engineer.Safe(true);
-        foreach (Step step in on.Look("Critical-what-is-left", at + new Vector3D(250, 120, 250), at, 4))
+        foreach (Step step in on.Look("Critical-what-is-left", at + new Vector3D(250, 120, 250), at, Vanished))
             yield return step;
         yield return on.Hope("no gate is left", () => pair.Far.Drive.Stands ? pair.Far.Gate == null : true, 30);
     }

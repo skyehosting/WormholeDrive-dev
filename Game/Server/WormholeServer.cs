@@ -60,7 +60,7 @@ internal sealed class WormholeServer
     private readonly Untold _untold;
     private readonly List<Wormhole> _holes = new();
     private readonly Dictionary<WormholeDriveComponent, PanelView> _panels = new();
-    private readonly Dictionary<WormholeDriveComponent, string> _lastWord = new();
+    private readonly Dictionary<WormholeDriveComponent, LastWord> _lastWord = new();
     private List<WormholeDriveComponent> _drives = [];
     private double _now, _drivesAt = double.NegativeInfinity;
     private long _nextId = 1;
@@ -1370,7 +1370,7 @@ internal sealed class WormholeServer
     /// <summary>The same for a text that says itself how it is meant.</summary>
     private void Tell(WormholeDriveComponent drive, string message, Tone tone)
     {
-        _lastWord[drive] = message;
+        _lastWord[drive] = new LastWord(message, _now);
         drive.Changed = true;
         if (drive.Entity.Gone())
             return;
@@ -1410,9 +1410,9 @@ internal sealed class WormholeServer
                 if (!other.Working)
                     text.AppendLine($"{other.Name} isn't working: this drive carries the gate alone.");
                 else if (_upkeep.Resting(other))
-                    text.AppendLine($"{other.Name} is out of coolant: this drive cools the gate alone.");
+                    text.AppendLine($"{other.Name} is out of coolant{(drive.Heat.Overloading ? " too" : ": this drive cools the gate alone")}.");
                 if (_upkeep.Resting(drive))
-                    text.AppendLine($"Out of coolant here: {other.Name} cools the gate alone until there is some.");
+                    text.AppendLine(other.Heat.Overloading ? $"Out of coolant here, and at {other.Name} too." : $"Out of coolant here: {other.Name} cools the gate alone until there is some.");
             }
             else if (_gatesAgain.Left(drive.GateId, _now) is { } left)
                 text.AppendLine($"The gate collapsed. It builds itself again{(left > 0 ? $" in {Math.Ceiling(left):0} s" : " as soon as it can")}.");
@@ -1463,8 +1463,8 @@ internal sealed class WormholeServer
             text.AppendLine(OffLine.Of(drive.Heat, 0, 1));
         if (drive.CooldownLeft > 0)
             text.AppendLine($"Field recharging: {drive.CooldownLeft:0} s.");
-        if (_lastWord.TryGetValue(drive, out string? word))
-            text.Append(word);
+        if (_lastWord.TryGetValue(drive, out LastWord word) && word.Holds(_now, hole != null, OverrideWithin))
+            text.Append(word.Text);
         bool busy = hole != null || _opener.Plotting(drive);
         return new PanelView(text.ToString().TrimEnd(), station, (float)rules.Drive.MaxKm, (float)Rules.GateMaxMetres,
             drive.Working && !busy && drive.CooldownLeft <= 0 && !drive.Heat.Hot && _otherDrive.GetValueOrDefault(drive) == null, hole != null, Rules, destinations)
