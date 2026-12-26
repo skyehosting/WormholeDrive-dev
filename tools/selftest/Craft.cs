@@ -34,14 +34,11 @@ internal sealed class Craft
         on.Stage($"build a ship with a {drive}, ice and a battery");
         Placed core = on.Yard.Found($"ship with {drive}", drive, at, still: false);
         yield return on.Stands(core);
-        bool small = core.Kind.PortsLike("Back").First().Scale.X < 1;
-        Placed tube = on.Yard.Join(core, "Back", small ? "ConveyorStraight50" : "ConveyorStraight250");
-        yield return on.Stands(tube);
-        Placed box = on.Yard.Join(tube, "", small ? "CargoContainer150" : "CargoContainer250");
-        yield return on.Stands(box);
-        Placed battery = on.Yard.Attach(core, small ? "Battery150" : "Battery250");
+        Placed box = null!;
+        foreach (Step step in Larder.Build(on, core, made => box = made))
+            yield return step;
+        Placed battery = on.Yard.Attach(core, Larder.Small(core) ? "Battery150" : "Battery250");
         yield return on.Stands(battery);
-        yield return on.Until("the drive is joined to the container", () => Yard.Joined(core, tube) && Yard.Joined(tube, box), 5);
         yield return on.Until("the drive runs", () => core.Get<WormholeDriveComponent>().Working, 5);
         if (ice > 0)
             on.Note($"{Goods.PutIce(box, ice):N0} ice put in");
@@ -65,6 +62,27 @@ internal sealed class Craft
             yield return _on.Until("the panel warns that there isn't enough coolant, and asks to press again", () => Panel.Says("NOT ENOUGH COOLANT") && Panel.Says("Open again"), 10, () => Panel.Text);
             Panel.Drive.Order = DriveOrder.Open;
         }
+        foreach (Step step in Opens())
+            yield return step;
+    }
+
+    /// <summary>Picks the place it last jumped from in the panel, as the button for it does, and opens a wormhole there once the drive is cold.</summary>
+    public IEnumerable<Step> OpenBack()
+    {
+        yield return _on.Until("the wormhole it came by has closed", () => Hole == null, 90);
+        _on.Stage("pick \"Back to where I came from\"");
+        Press("goal", PlaceBook.Back);
+        yield return _on.Until("the panel shows that place instead of a distance", () => !Panel.Says("Jump ") && Panel.Says("inside"), 10, () => Panel.Text);
+        _on.Note(Panel.View.Status.ReplaceLineEndings(" / "));
+        yield return _on.Until("the drive has cooled down", () => !Panel.Drive.Heat.Hot && Panel.Drive.CooldownLeft <= 0, 180, () => $"{Panel.Drive.Heat.Degrees:N0} degrees");
+        Goods.Charge(Panel);
+        Panel.Drive.Order = DriveOrder.Open;
+        foreach (Step step in Opens())
+            yield return step;
+    }
+
+    private IEnumerable<Step> Opens()
+    {
         yield return _on.Until("the wormhole opens", () => Hole != null, 30, () => Panel.View.Status.ReplaceLineEndings(" / "));
         yield return _on.Until("the opening has torn all the way open", () => Hole is { } hole && hole.Mouths[0].Cycle.Formed(hole.Mouths[0].Age(_behind.Now)) && hole.Mouths[0].Cycle.Admits(hole.Mouths[0].Age(_behind.Now), 0), 30); // (until then its edge blasts a hull it meets)
     }

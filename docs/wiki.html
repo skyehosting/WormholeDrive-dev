@@ -163,7 +163,7 @@
   <header>
     <h1>Wiki</h1>
     <p>How to build, power and fly a wormhole drive, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
-    <p class="ver">For version 0.12.3</p>
+    <p class="ver">For version 0.13.0</p>
   </header>
 
   <section id="start">
@@ -182,7 +182,7 @@
 <tr><td>Wormhole Drive - Prototech Performance</td><td>1.5 x 1 x 2.5 m, ship</td><td>750 km, with a wormhole up to 150 m wide</td></tr>
 <tr><td>Wormhole Drive - Prototech Industrial</td><td>2.5 x 2.5 x 5 m, ship</td><td>1,875 km, with a wormhole up to 375 m wide</td></tr>
 <tr><td>Wormhole Drive - Prototech Military</td><td>5 x 5 x 10 m, ship</td><td>3,000 km, with a wormhole up to 900 m wide</td></tr>
-<tr><td>Wormhole Station Drive</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>4,000 km, from one station to another</td></tr></table>
+<tr><td>Wormhole Station Drive</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>any distance, from one station to another</td></tr></table>
   </section>
 
   <section id="install">
@@ -223,7 +223,7 @@
     <ol class="plain">
       <li>Build a ship drive, give it power and let it charge.</li>
       <li>Bring something to cool it: hydrogen in your tanks, or a container with ice touching the drive.</li>
-      <li>Leave the planet. Wormholes cannot open inside gravity, and no planet may be in the way.</li>
+      <li>Leave the planet. Wormholes cannot open inside gravity, and no planet may be in the way when you just jump ahead.</li>
       <li>Point the ship where you want to go. Set the <strong>jump distance</strong> in the drive's panel.</li>
       <li>Check the details area. If anything is <span class="red">red</span>, you do not have enough of it yet.</li>
       <li>Press <strong>Open wormhole</strong>. It takes about 10 seconds to form in front of you.</li>
@@ -305,6 +305,8 @@
       <tr><td>Size</td><td>Width of the gate.</td></tr>
       <tr><td>Right / left, up / down, ahead / behind, turned</td><td>Where the gate stands, up to 100 m from the drive. An outline shows it while you move it.</td></tr>
       <tr><td>Link to station</td><td>The station to connect to.</td></tr>
+      <tr><td>Cool with, Backup coolant</td><td>As on a ship.</td></tr>
+      <tr><td>Failsafe shutdown</td><td>On as it comes: without coolant the gate shuts down before the core goes critical. Off: it stays open, and the drive can explode. It isn't there where a server's stations need no cooling, or where <code>GateFailsafe</code> is off.</td></tr>
       <tr><td>Who can find this gate</td><td>Everyone by a code, everyone by name, or only your faction. See <a href="#gates">Station gates</a>.</td></tr>
     </table></div>
     </div>
@@ -511,16 +513,23 @@
     <p>When a ship goes through the gate, the wormhole in the ball presses outwards. It swells and burns brighter until it has settled again. The Cage turns its rings faster to hold it. The Vessel's plates give a little, then draw in and turn on their rods.</p>
     <table class="pair classes"><caption>What is different</caption><tr><th scope="col"></th><th scope="col">Cage</th><th scope="col">Vessel</th></tr><tr><td>Wide, high, long</td><td>5 x 5 x 5 m</td><td>5 x 7.5 x 5 m</td></tr><tr><td>What moves</td><td>three rings turn round the ball</td><td>rods pull the armour plates off a globe of glass</td></tr><tr><td>Conveyor ports</td><td>one large at the back, two small on the left and on the right</td><td>three large: at the back, on the left and on the right</td></tr><tr><td>Other blocks fit on</td><td>every side but the front</td><td>the bottom, and the back and both sides of its foot</td></tr></table>
     <p>Only their grey plates take paint. The older station drive is no longer in the G menu, but a station that has one keeps it, and it can be linked with the new ones.</p>
+    <h3>How far</h3>
+    <p>As far as you like: into the next sector, right across the star system, or to a station outside all sectors. The further apart the two stations are, the more power and coolant their gate takes, to open and for as long as it stands. A trip takes longer too: 10 seconds for every 1,000 km. A server can set a limit with <code>StationMaxKm</code>. One that was set up before version 0.13 keeps its 4,000 km until its admin changes that.</p>
+    <p>A planet between the two stations is no obstacle: the gate leads round it. Only the stations themselves have to be outside a planet's gravity.</p>
     <h3>Who can link</h3>
     <p>You see stations you own, stations of your faction, and stations whose drive is shared with everyone. If two stations stop sharing, their gate closes after 30 seconds.</p>
     <h3>Who can find this gate</h3>
     <p>You choose it in the station drive's panel, for each end: <strong>everyone, by a code</strong> (as it comes), <strong>everyone, by name</strong> (for shops and meeting points) or <strong>only my faction</strong>. Only you and your faction can change it. An open gate can still be seen by whoever is near, and linking one can be noticed.</p>
     <h3>Two stations share the load</h3>
     <p>The prices below are for the whole gate. Each station pays half. If one runs short, is switched off or has no coolant left, the other takes over. The gate closes only when both together cannot keep it open, or one of the drives is gone.</p>
-    <table class="num"><caption>Power to open a gate, in MWh</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.2</td><td>2.1</td><td>3.5</td></tr><tr><td>1,000 km</td><td>2.3</td><td>3.9</td><td>6.6</td></tr><tr><td>4,000 km</td><td>10.7</td><td>17.9</td><td>30.1</td></tr></table>
-    <table class="num"><caption>Power to keep it open, in MW</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>21</td><td>59</td><td>168</td></tr><tr><td>1,000 km</td><td>30</td><td>85</td><td>240</td></tr><tr><td>4,000 km</td><td>84</td><td>238</td><td>672</td></tr></table>
-    <table class="num"><caption>Coolant for every hour: ice in tonnes, or below it the litres of hydrogen you can use instead</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.7<br><small>6,100</small></td><td>2.4<br><small>8,600</small></td><td>3.4<br><small>12,200</small></td></tr><tr><td>1,000 km</td><td>2.4<br><small>8,700</small></td><td>3.5<br><small>12,300</small></td><td>4.9<br><small>17,400</small></td></tr><tr><td>4,000 km</td><td>6.8<br><small>24,400</small></td><td>9.7<br><small>34,500</small></td><td>13.7<br><small>48,800</small></td></tr></table>
-    <p>A gate with no coolant at either end shuts itself down before anything explodes.</p>
+    <table class="num"><caption>Power to open a gate, in MWh</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.2</td><td>2.1</td><td>3.5</td></tr><tr><td>1,000 km</td><td>2.3</td><td>3.9</td><td>6.6</td></tr><tr><td>4,000 km</td><td>10.7</td><td>17.9</td><td>30.1</td></tr><tr><td>8,000 km</td><td>24.0</td><td>40.3</td><td>67.8</td></tr><tr><td>14,000 km</td><td>46.5</td><td>78.3</td><td>131.6</td></tr></table>
+    <table class="num"><caption>Power to keep it open, in MW</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>21</td><td>59</td><td>168</td></tr><tr><td>1,000 km</td><td>30</td><td>85</td><td>240</td></tr><tr><td>4,000 km</td><td>84</td><td>238</td><td>672</td></tr><tr><td>8,000 km</td><td>156</td><td>441</td><td>1,248</td></tr><tr><td>14,000 km</td><td>264</td><td>747</td><td>2,112</td></tr></table>
+    <h3 id="gate-cooling">Your gate needs cooling</h3>
+    <p>Opening heats the cores of both drives, and an open gate goes on heating them. Join containers with ice to the drive's conveyor ports, or keep hydrogen in the station's tanks. The panel says what opening takes, and warns you if you have less.</p>
+    <table class="num"><caption>Coolant to open a gate: ice in tonnes, or below it the litres of hydrogen you can use instead</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.8<br><small>6,500</small></td><td>2.6<br><small>9,100</small></td><td>3.6<br><small>12,900</small></td></tr><tr><td>1,000 km</td><td>2.9<br><small>10,500</small></td><td>4.2<br><small>14,800</small></td><td>5.9<br><small>21,000</small></td></tr><tr><td>4,000 km</td><td>9.7<br><small>34,700</small></td><td>13.7<br><small>49,100</small></td><td>19.4<br><small>69,400</small></td></tr><tr><td>8,000 km</td><td>18.8<br><small>67,000</small></td><td>26.5<br><small>94,700</small></td><td>37.5<br><small>133,900</small></td></tr><tr><td>14,000 km</td><td>32.3<br><small>115,400</small></td><td>45.7<br><small>163,200</small></td><td>64.6<br><small>230,800</small></td></tr></table>
+    <table class="num"><caption>Coolant for every hour it stands: ice in tonnes, or below it the litres of hydrogen you can use instead</caption><tr><th scope="col">Gate width</th><th scope="col">25 m</th><th scope="col">50 m</th><th scope="col">100 m</th></tr><tr><td>500 km</td><td>1.7<br><small>6,100</small></td><td>2.4<br><small>8,600</small></td><td>3.4<br><small>12,200</small></td></tr><tr><td>1,000 km</td><td>2.4<br><small>8,700</small></td><td>3.5<br><small>12,300</small></td><td>4.9<br><small>17,400</small></td></tr><tr><td>4,000 km</td><td>6.8<br><small>24,400</small></td><td>9.7<br><small>34,500</small></td><td>13.7<br><small>48,800</small></td></tr><tr><td>8,000 km</td><td>12.7<br><small>45,300</small></td><td>17.9<br><small>64,100</small></td><td>25.4<br><small>90,600</small></td></tr><tr><td>14,000 km</td><td>21.5<br><small>76,700</small></td><td>30.4<br><small>108,400</small></td><td>42.9<br><small>153,400</small></td></tr></table>
+    <p><strong>Failsafe shutdown:</strong> a gate with no coolant at either end sounds its alarm, and the panel counts down. Then it shuts itself down before anything explodes. You can turn that off in each drive's panel. The gate then stays open longer, but the drive explodes when its core goes critical.</p>
+    <p>A server can do without all this with <code>StationCooling</code> set to false. One from before version 0.8.1 has it off until its admin turns it on.</p>
     <h3>Gates the server creates</h3>
     <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
     <p>Where such a gate stands it takes the place of the game's fast travel between those two stations. To stations without a gate you can fast travel as before. No gate is put up in a planet's gravity.</p>
@@ -604,7 +613,7 @@
     </div>
     <p class="none" id="none" hidden>No setting matches that. Try a shorter word.</p>
     <div class="group" id="config-general"><h3>General</h3><p>The file itself, and tools for testing.</p><dl class="settings">
-<div class="setting"><dt>FileVersion<span>27</span></dt><dd>Which version wrote this file. Leave it alone. Updates add new settings here and never change the ones you have.</dd></div>
+<div class="setting"><dt>FileVersion<span>28</span></dt><dd>Which version wrote this file. Leave it alone. Updates add new settings here and never change the ones you have.</dd></div>
 <div class="setting"><dt>Comments<span>true</span></dt><dd>Write these explanations into this file. false = settings only.</dd></div>
 <div class="setting"><dt>CheckForUpdates<span>true</span></dt><dd>Look for a new version twice a day and say so in the server console.</dd></div>
 <div class="setting"><dt>PanelCheckSeconds<span>1</span></dt><dd>How often an open drive panel checks again what you need and what you have, in seconds (0.5 to 60).</dd></div>
@@ -616,7 +625,7 @@
 <div class="group" id="config-distance-and-travel-time"><h3>Distance and travel time</h3><p>How far wormholes reach and how long the trip takes.</p><dl class="settings">
 <div class="setting"><dt>TravelTime<span>1</span></dt><dd>Multiplies the time of every trip, whichever drive or gate it goes through. 1 = as made, 2 = twice as long, 0.5 = half. How the drives differ is set for each under &quot;The ship drives&quot;.</dd></div>
 <div class="setting"><dt>ShipMinKm<span>10</span></dt><dd>Shortest jump of any ship drive, in km. (The longest is set for each drive under &quot;The ship drives&quot;.)</dd></div>
-<div class="setting"><dt>StationMaxKm<span>4000</span></dt><dd>Greatest distance between two linked stations, in km.</dd></div>
+<div class="setting"><dt>StationMaxKm<span>0</span></dt><dd>Greatest distance between two linked stations, in km. 0 = no limit: any sector, and outside them all. The further apart, the more power and coolant their gate takes.</dd></div>
 <div class="setting"><dt>GateSecondsPer1000Km<span>10</span></dt><dd>Travel time through station gates for every 1,000 km, in seconds, before TravelTime.</dd></div>
 <div class="setting"><dt>MinTripSeconds<span>6</span></dt><dd>Shortest time any trip takes, in seconds. The first ship through waits longer if its exit is not open yet: 10 seconds and ExitSpareSeconds.</dd></div>
 <div class="setting"><dt>CruiseSpeed<span>100</span></dt><dd>How fast ships fly inside the tunnel, in m/s (0 to 110). Only for looks: it does not change how long a trip takes.</dd></div>
@@ -661,7 +670,7 @@
 <div class="setting"><dt>GateIdleSaving<span>false</span></dt><dd>true = a gate nobody is using takes less power and coolant.</dd></div>
 <div class="setting"><dt>GateIdleReduction<span>75</span></dt><dd>How much less an idle gate takes, in percent.</dd></div>
 <div class="setting"><dt>GateIdleSeconds<span>30</span></dt><dd>How long a gate must be unused to count as idle, in seconds.</dd></div>
-<div class="setting"><dt>GateFailsafe<span>true</span></dt><dd>true = a gate that runs out of coolant at both ends shuts down safely. false = the drive can overheat and explode.</dd></div>
+<div class="setting"><dt>GateFailsafe<span>true</span></dt><dd>true = a gate without coolant shuts down safely, unless its owner turns &quot;Failsafe shutdown&quot; off in the drive&#39;s panel. false = no drive has it: without coolant it can overheat and explode.</dd></div>
 <div class="setting"><dt>KeepPausedGates<span>false</span></dt><dd>Only for servers with a mod that pauses stations far from players. true = a paused station still counts as giving its share of the power.</dd></div>
 </dl></div>
 <div class="group" id="config-places-and-signatures"><h3>Places and signatures</h3><p>Ships can fly to a place from the list in the drive&#39;s panel, whichever way they point.</p><dl class="settings">
@@ -690,7 +699,7 @@
 </dl></div>
 <div class="group" id="config-cooling"><h3>Cooling</h3><p>A drive heats up when it opens a wormhole and for as long as it holds it. Ice or hydrogen keeps it cool.</p><dl class="settings">
 <div class="setting"><dt>Cooling<span>&quot;either&quot;</span></dt><dd>What cools a drive: &quot;either&quot; (players choose in the panel), &quot;ice&quot;, &quot;hydrogen&quot;, or &quot;off&quot; for no heat at all.</dd></div>
-<div class="setting"><dt>StationCooling<span>true</span></dt><dd>true = station drives built by players need cooling too, while their gate is open.</dd></div>
+<div class="setting"><dt>StationCooling<span>true</span></dt><dd>true = station drives built by players need cooling too, while their gate is open. (The gates between NPC stations never do.)</dd></div>
 <div class="setting"><dt>CoolantWarning<span>true</span></dt><dd>true = a drive warns when there is not enough coolant and opens only if you press again.</dd></div>
 <div class="setting"><dt>StationCoolingPerSecond<span>10</span></dt><dd>How fast coolant cools a station drive, in degrees per second. (Each ship drive has its own.)</dd></div>
 <div class="setting"><dt>HydrogenPerDegree<span>25</span></dt><dd>Hydrogen used for each degree, in litres. 0 = free.</dd></div>
@@ -821,7 +830,7 @@
       <dt>I do not see any wormholes on a server.</dt>
       <dd>Your WormholeDrive or the server's is missing or too old. Update both and restart.</dd>
       <dt>My gate closed while I was away.</dt>
-      <dd>Both stations ran out of power or coolant, a drive was removed, or the two stations stopped sharing. Fix it and open the gate again.</dd>
+      <dd>Both stations ran out of power, or the failsafe shut it because they ran out of coolant, a drive was removed, or the two stations stopped sharing. Fix it and open the gate again.</dd>
       <dt>I passed a station and it isn't in my list.</dt>
       <dd>You must be within 10 km for about five seconds, with your drive on. The antenna must be on the same ship (or docked to it), powered and switched on.</dd>
       <dt>It says there is no clear place near it.</dt>

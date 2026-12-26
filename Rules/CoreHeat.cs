@@ -24,8 +24,9 @@ public readonly record struct HeatState(double Degrees, double Climb = 0, bool T
 public sealed class CoreHeat(WormholeConfig rules)
 {
     /// <summary>What opening a wormhole this long adds, in degrees. One alone never brings a cold core to critical.</summary>
-    public double ToOpen(double kilometres) =>
-        Math.Clamp(rules.HeatBase + rules.HeatPer1000Km * Math.Max(0, kilometres) / 1000, 0, 0.9 * rules.CriticalHeat);
+    public double ToOpen(double kilometres) => Math.Clamp(Opening(kilometres), 0, 0.9 * rules.CriticalHeat);
+
+    private double Opening(double kilometres) => rules.HeatBase + rules.HeatPer1000Km * Math.Max(0, kilometres) / 1000;
 
     /// <summary>
     /// Holding a ship's wormhole open goes on heating the core, in degrees a second, with the power that goes through it. (Its width
@@ -34,19 +35,40 @@ public sealed class CoreHeat(WormholeConfig rules)
     public double Holding(double kilometres) => Bearable(rules.HoldHeatPerMW * (rules.ShipHoldBaseMW + rules.ShipHoldMWPer1000Km * Math.Max(0, kilometres) / 1000));
 
     /// <summary>The same for a station gate, shared by the cores of its two drives.</summary>
-    public double HoldingGate(double kilometres) => Bearable(rules.StationHoldHeatPerMW * (rules.GateHoldBaseMW + rules.GateHoldMWPer1000Km * Math.Max(0, kilometres) / 1000));
+    public double HoldingGate(double kilometres) => Bearable(HoldingOf(kilometres));
+
+    private double HoldingOf(double kilometres) => rules.StationHoldHeatPerMW * (rules.GateHoldBaseMW + rules.GateHoldMWPer1000Km * Math.Max(0, kilometres) / 1000);
 
     /// <summary>What is still to come, in degrees, until it is cold again.</summary>
     /// <param name="running">Degrees a second an open wormhole adds, for this many more <paramref name="seconds"/>.</param>
     public static double ToCome(HeatState now, double running, double seconds) => now.Degrees + Math.Max(0, running) * Math.Max(0, seconds);
 
     /// <summary>Whether a gate that isn't cooled has to shut itself down now, while there is time.</summary>
-    public bool MustShut(HeatState now) => rules.GateFailsafe && now.Overloading && Left(now) < 0.5 * rules.OverloadSeconds;
+    public bool MustShut(HeatState now) => rules.GateFailsafe && ShutsIn(now) <= 0;
+
+    /// <summary>Seconds until the failsafe of a gate's drive shuts it down; null while it isn't running away.</summary>
+    public double? ShutsIn(HeatState now) => Left(now) is { } left ? left - 0.5 * rules.OverloadSeconds : null;
 
     private double Bearable(double degrees) => Math.Min(degrees, 0.8 * rules.Drive.CoolingPerSecond);
 
     /// <summary>The same with what a wormhole this wide asks of the coolant.</summary>
     public HeatState Opened(double kilometres, double mouthMetres) => new(ToOpen(kilometres), Load: Load(mouthMetres));
+
+    /// <summary>
+    /// What opening a station gate does to the cores of its two drives together. Gates reach as far as anybody builds them, but a core
+    /// gets no hotter than it can bear (<see cref="ToOpen"/>): beyond that each degree takes more coolant, so a longer one always costs more.
+    /// </summary>
+    public HeatState OpenedGate(double kilometres, double gateMetres) => new(ToOpen(kilometres), Load: Load(gateMetres) * Beyond(Opening(kilometres), ToOpen(kilometres)));
+
+    /// <summary>The same for holding one: how much coolant each degree of <see cref="HoldingGate"/> takes.</summary>
+    public double GateLoad(double kilometres, double gateMetres) => Load(gateMetres) * Beyond(HoldingOf(kilometres), HoldingGate(kilometres));
+
+    private static double Beyond(double whole, double borne) => borne > 0 ? Math.Max(1, whole / borne) : 1;
+
+    /// <summary>A core that an open wormhole goes on heating: each degree it adds brings the coolant it takes with it.</summary>
+    /// <param name="made">Degrees added now, each taking this much coolant (<paramref name="load"/>).</param>
+    public static HeatState Mixed(HeatState now, double made, double load) =>
+        now.Degrees + made > 0 ? now with { Load = (now.Degrees * now.Load + made * load) / (now.Degrees + made) } : now with { Load = load };
 
     public double Load(double mouthMetres) => Math.Pow(Math.Max(1, mouthMetres) / rules.OpenReferenceMetres, rules.CoolantSizeExponent);
 

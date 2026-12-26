@@ -66,6 +66,9 @@ public sealed class WayRound
     public static WayRound Along(Vector3D from, Vector3D to, IReadOnlyCollection<Bend>? bends) =>
         bends is { Count: > 0 } && bends.All(Whole) ? new WayRound(from, to, bends.ToList()) : Straight(from, to);
 
+    /// <summary>The bends of the same way gone from its other end.</summary>
+    public static IReadOnlyList<Bend> Back(IReadOnlyList<Bend> bends) => bends.Reverse().Select(b => b with { From = b.To, To = b.From }).ToList();
+
     /// <summary>The place <paramref name="metres"/> along it, held inside its two ends.</summary>
     public Vector3D At(double metres)
     {

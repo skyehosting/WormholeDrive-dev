@@ -62,12 +62,12 @@ public class PriceTests
     }
 
     [Fact]
-    public void The_longest_default_gate_takes_a_lot_to_hold_but_one_large_reactor_is_enough() =>
-        Assert.InRange(Price.ToHoldGate(Defaults.StationMaxKm, Defaults.GateDefaultMetres), 25_000, 160_000);
+    public void A_gate_to_the_next_sector_takes_a_lot_to_hold_but_one_large_reactor_is_enough() =>
+        Assert.InRange(Price.ToHoldGate(4000, Defaults.GateDefaultMetres), 25_000, 160_000);
 
     [Fact]
-    public void A_full_drive_can_open_the_longest_default_gate() =>
-        Assert.True(Price.ToOpenGate(Defaults.StationMaxKm, Defaults.GateDefaultMetres) < 1000 * Defaults.For(DriveSize.Station).Drive.CapacitorMWh);
+    public void A_full_drive_can_open_a_gate_to_the_next_sector() =>
+        Assert.True(Price.ToOpenGate(4000, Defaults.GateDefaultMetres) < 1000 * Defaults.For(DriveSize.Station).Drive.CapacitorMWh);
 
     [Fact]
     public void A_config_survives_being_written_and_read() => Assert.Equal(Defaults, WormholeConfig.Parse(Defaults.ToJson()));

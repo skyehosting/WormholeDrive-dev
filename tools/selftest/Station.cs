@@ -36,12 +36,11 @@ internal sealed class Station
             on.Must(fuel > 0, "the reactor takes the uranium", $"{fuel:N0} of {uranium:N0}");
         }
         on.Stage($"{name}: ice in a container, piped to the drive");
-        Placed tube = on.Yard.Join(core, "Back", "ConveyorStraight250");
-        yield return on.Stands(tube);
-        Placed box = on.Yard.Join(tube, "", "CargoContainer250");
-        yield return on.Stands(box);
-        yield return on.Until("the drive is joined to the container", () => Yard.Joined(core, tube) && Yard.Joined(tube, box), 5);
-        on.Must(Goods.PutIce(box, ice) > 0.9 * ice, "the ice goes in");
+        Placed box = null!;
+        foreach (Step step in Larder.Build(on, core, made => box = made))
+            yield return step;
+        if (ice > 0)
+            on.Must(Goods.PutIce(box, ice) > 0.9 * ice, "the ice goes in");
         yield return on.Until("the station drive runs", () => core.Get<WormholeDriveComponent>().Working, 10);
         done(new Station(on, core, box));
     }

@@ -84,6 +84,6 @@ public class SettingNotesTests
         WormholeConfig old = WormholeConfig.Parse("""{ "FileVersion": 15, "StationMaxKm": 900, "StationCooling": false }""", out bool updated);
         Assert.True(updated);
         Assert.Equal((900, false, true), (old.StationMaxKm, old.StationCooling, old.Comments));
-        Assert.Contains("// Greatest distance between two linked stations, in km.\n  \"StationMaxKm\": 900,", old.ToJson());
+        Assert.Matches("// Greatest distance between two linked stations, in km\\.[^\\n]*\\n(  //[^\\n]*\\n)*  \"StationMaxKm\": 900,", old.ToJson());
     }
 }

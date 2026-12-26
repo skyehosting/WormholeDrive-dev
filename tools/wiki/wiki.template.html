@@ -216,7 +216,7 @@
     <ol class="plain">
       <li>Build a ship drive, give it power and let it charge.</li>
       <li>Bring something to cool it: hydrogen in your tanks, or a container with ice touching the drive.</li>
-      <li>Leave the planet. Wormholes cannot open inside gravity, and no planet may be in the way.</li>
+      <li>Leave the planet. Wormholes cannot open inside gravity, and no planet may be in the way when you just jump ahead.</li>
       <li>Point the ship where you want to go. Set the <strong>jump distance</strong> in the drive's panel.</li>
       <li>Check the details area. If anything is <span class="red">red</span>, you do not have enough of it yet.</li>
       <li>Press <strong>Open wormhole</strong>. It takes about 10 seconds to form in front of you.</li>
@@ -298,6 +298,8 @@
       <tr><td>Size</td><td>Width of the gate.</td></tr>
       <tr><td>Right / left, up / down, ahead / behind, turned</td><td>Where the gate stands, up to 100 m from the drive. An outline shows it while you move it.</td></tr>
       <tr><td>Link to station</td><td>The station to connect to.</td></tr>
+      <tr><td>Cool with, Backup coolant</td><td>As on a ship.</td></tr>
+      <tr><td>Failsafe shutdown</td><td>On as it comes: without coolant the gate shuts down before the core goes critical. Off: it stays open, and the drive can explode. It isn't there where a server's stations need no cooling, or where <code>GateFailsafe</code> is off.</td></tr>
       <tr><td>Who can find this gate</td><td>Everyone by a code, everyone by name, or only your faction. See <a href="#gates">Station gates</a>.</td></tr>
     </table></div>
     </div>
@@ -504,6 +506,9 @@
     <p>When a ship goes through the gate, the wormhole in the ball presses outwards. It swells and burns brighter until it has settled again. The Cage turns its rings faster to hold it. The Vessel's plates give a little, then draw in and turn on their rods.</p>
     <table class="pair classes"><caption>What is different</caption><tr><th scope="col"></th><th scope="col">Cage</th><th scope="col">Vessel</th></tr><tr><td>Wide, high, long</td><td>5 x 5 x 5 m</td><td>5 x 7.5 x 5 m</td></tr><tr><td>What moves</td><td>three rings turn round the ball</td><td>rods pull the armour plates off a globe of glass</td></tr><tr><td>Conveyor ports</td><td>one large at the back, two small on the left and on the right</td><td>three large: at the back, on the left and on the right</td></tr><tr><td>Other blocks fit on</td><td>every side but the front</td><td>the bottom, and the back and both sides of its foot</td></tr></table>
     <p>Only their grey plates take paint. The older station drive is no longer in the G menu, but a station that has one keeps it, and it can be linked with the new ones.</p>
+    <h3>How far</h3>
+    <p>As far as you like: into the next sector, right across the star system, or to a station outside all sectors. The further apart the two stations are, the more power and coolant their gate takes, to open and for as long as it stands. A trip takes longer too: {{GateSecondsPer1000Km}} seconds for every 1,000 km. A server can set a limit with <code>StationMaxKm</code>. One that was set up before version 0.13 keeps its 4,000 km until its admin changes that.</p>
+    <p>A planet between the two stations is no obstacle: the gate leads round it. Only the stations themselves have to be outside a planet's gravity.</p>
     <h3>Who can link</h3>
     <p>You see stations you own, stations of your faction, and stations whose drive is shared with everyone. If two stations stop sharing, their gate closes after 30 seconds.</p>
     <h3>Who can find this gate</h3>
@@ -512,8 +517,12 @@
     <p>The prices below are for the whole gate. Each station pays half. If one runs short, is switched off or has no coolant left, the other takes over. The gate closes only when both together cannot keep it open, or one of the drives is gone.</p>
     {{gate-open}}
     {{gate-power}}
+    <h3 id="gate-cooling">Your gate needs cooling</h3>
+    <p>Opening heats the cores of both drives, and an open gate goes on heating them. Join containers with ice to the drive's conveyor ports, or keep hydrogen in the station's tanks. The panel says what opening takes, and warns you if you have less.</p>
+    {{gate-opening}}
     {{gate-coolant}}
-    <p>A gate with no coolant at either end shuts itself down before anything explodes.</p>
+    <p><strong>Failsafe shutdown:</strong> a gate with no coolant at either end sounds its alarm, and the panel counts down. Then it shuts itself down before anything explodes. You can turn that off in each drive's panel. The gate then stays open longer, but the drive explodes when its core goes critical.</p>
+    <p>A server can do without all this with <code>StationCooling</code> set to false. One from before version 0.8.1 has it off until its admin turns it on.</p>
     <h3>Gates the server creates</h3>
     <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
     <p>Where such a gate stands it takes the place of the game's fast travel between those two stations. To stations without a gate you can fast travel as before. No gate is put up in a planet's gravity.</p>
@@ -615,7 +624,7 @@
       <dt>I do not see any wormholes on a server.</dt>
       <dd>Your WormholeDrive or the server's is missing or too old. Update both and restart.</dd>
       <dt>My gate closed while I was away.</dt>
-      <dd>Both stations ran out of power or coolant, a drive was removed, or the two stations stopped sharing. Fix it and open the gate again.</dd>
+      <dd>Both stations ran out of power, or the failsafe shut it because they ran out of coolant, a drive was removed, or the two stations stopped sharing. Fix it and open the gate again.</dd>
       <dt>I passed a station and it isn't in my list.</dt>
       <dd>You must be within 10 km for about five seconds, with your drive on. The antenna must be on the same ship (or docked to it), powered and switched on.</dd>
       <dt>It says there is no clear place near it.</dt>

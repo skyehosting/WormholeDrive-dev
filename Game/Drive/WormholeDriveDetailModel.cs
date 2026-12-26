@@ -148,6 +148,10 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [NoSerialize, NoReplicate, NoCopyPaste, HideInInspector, NoToolbarAction, SelectedItemOf(nameof(BackupList))]
     public PanelChoice? BackupPicked { get => PanelChoice.Named(BackupList, BackupCoolant); set { if (value != null) BackupCoolant = value.Name; } }
 
+    // On: a station with no coolant left shuts its gate down in time. Off: its core goes critical, as a ship's does.
+    [NoSerialize, NoReplicate, NoCopyPaste, NoToolbarAction, Group(Cool), Label("Failsafe shutdown"), ShowForceWritableInInspectorWhen(nameof(HasFailsafe), ShowWhen.True)]
+    public bool FailsafeShown { get => Failsafe; set => Failsafe = value; }
+
     [NoSerialize, NoReplicate, NoCopyPaste, ForceShowInInspector, Group(Warn), Label("Overheat sound"), CollectionConfig("", CollectionDisplayMode.NameOnly, CollectionAccessOptions.None, CollectionLayoutMode.Dropdown, enableEmptyItem: false)]
     public ObservableCollection<PanelChoice> AlarmList => _alarmList ??= PanelChoice.Mirror(AlarmChoices);
     private ObservableCollection<PanelChoice>? _alarmList;
@@ -246,6 +250,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
         nameof(GateTurn) => nameof(GateTurnShown),
         nameof(Coolant) => nameof(CoolantPicked),
         nameof(BackupCoolant) => nameof(BackupPicked),
+        nameof(Failsafe) => nameof(FailsafeShown),
         nameof(Alarm) => nameof(AlarmPicked),
         _ => null,
     };
@@ -434,4 +439,11 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     // How many times as wide as the ship.
     [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, Label("Wormhole size (x ship)"), Slider, Range(nameof(MinWormholeScale), nameof(MaxWormholeScale))]
     private float _wormholeScale = 2.5f;
+
+    /// <summary>Whether there is a failsafe to switch: it is a station's, needs cooling, and the server allows one.</summary>
+    [Notify, InheritAllToProperty, HideInInspector]
+    private bool _hasFailsafe;
+
+    [Notify, SyncFromClients, InheritAllToProperty, HideInInspector, NoToolbarAction]
+    private bool _failsafe = true;
 }

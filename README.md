@@ -23,7 +23,7 @@ SE2 Online.
 | **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | up to 750 km, wormholes up to 150 m wide |
 | **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | up to 1,875 km, wormholes up to 375 m wide |
 | **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | up to 3,000 km, wormholes up to 900 m wide |
-| **Wormhole Station Drive** (Cage or Vessel, the same with two looks) | 5 m | station-to-station, up to 4,000 km |
+| **Wormhole Station Drive** (Cage or Vessel, the same with two looks) | 5 m | station-to-station, any distance |
 
 ### The ship drives
 

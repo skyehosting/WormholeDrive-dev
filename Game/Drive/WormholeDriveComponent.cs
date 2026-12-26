@@ -51,6 +51,8 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
     public Rules.CoolantKind? Coolant { get; set; }
     /// <summary>Whether it turns to the other one when that runs out.</summary>
     public bool BackupCoolant { get; set; } = true;
+    /// <summary>On a station: with no coolant left it shuts its gate and itself down, before its core goes critical.</summary>
+    public bool Failsafe { get; set; } = true;
     public float GateMetres { get; set; } = 25f;
     public string GateId { get; private set; } = "";
     public string PartnerId { get; set; } = "";
@@ -138,7 +140,7 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
         GatePlace = new Rules.GatePlace(ob.GateRight, ob.GateUp, ob.GateAhead, ob.GateTurn).Sane();
         Heat = new Rules.HeatState(ob.Heat, ob.HeatClimb, ob.HeatTripped, ob.HeatLoad > 0 ? ob.HeatLoad : 1);
         (OpenSeconds, WormholeScale, CloseBehind, LightFlicker) = (ob.OpenSeconds, ob.WormholeScale, ob.CloseBehind, !ob.NoLightFlicker);
-        (Coolant, BackupCoolant) = (Rules.CoolantPlan.Named(ob.Coolant), !ob.NoBackupCoolant);
+        (Coolant, BackupCoolant, Failsafe) = (Rules.CoolantPlan.Named(ob.Coolant), !ob.NoBackupCoolant, !ob.NoFailsafe);
         Alarm = Rules.AlarmSounds.Find(ob.Alarm).Name;
     }
 
@@ -156,7 +158,7 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
         ob.Alarm = Alarm;
         (ob.Heat, ob.HeatClimb, ob.HeatTripped, ob.HeatLoad) = (Heat.Degrees, Heat.Climb, Heat.Tripped, Heat.Hot ? Heat.Load : 1);
         (ob.OpenSeconds, ob.WormholeScale, ob.CloseBehind, ob.NoLightFlicker) = (OpenSeconds, WormholeScale, CloseBehind, !LightFlicker);
-        (ob.Coolant, ob.NoBackupCoolant) = (Coolant is { } kind ? Rules.CoolantPlan.Name(kind) : "", !BackupCoolant);
+        (ob.Coolant, ob.NoBackupCoolant, ob.NoFailsafe) = (Coolant is { } kind ? Rules.CoolantPlan.Name(kind) : "", !BackupCoolant, !Failsafe);
     }
 
     /// <summary>A copied or pasted drive keeps the name of the original: give it its own.</summary>

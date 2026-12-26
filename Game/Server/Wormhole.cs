@@ -106,8 +106,8 @@ internal sealed class Wormhole
     /// <summary>The place it was opened to. Null: straight ahead, a gate, the dark.</summary>
     public FlightGoal? Goal { get; init; }
 
-    /// <summary>The way from one of its ends to the other. Only a ship's wormhole leads round anything, and only one way.</summary>
-    public WayRound Way(Mouth from, Mouth to) => WayRound.Along(from.Door.Centre, to.Door.Centre, from == _mouths[0] ? Round : null);
+    /// <summary>The way from one of its ends to the other. A gate is gone through both ways.</summary>
+    public WayRound Way(Mouth from, Mouth to) => WayRound.Along(from.Door.Centre, to.Door.Centre, from == _mouths[0] ? Round : WayRound.Back(Round));
 
     /// <summary>Where a ship that went in through <paramref name="entrance"/> comes out.</summary>
     public Mouth OtherEnd(Mouth entrance) => _mouths.First(m => !ReferenceEquals(m, entrance));

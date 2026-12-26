@@ -129,11 +129,11 @@ internal sealed class Signatures
                 _news.To(client, new News { Signature = mark });
     }
 
-    /// <summary>How far a drive notices openings: as far as it opens them itself. A station drive that isn't on a station opens none.</summary>
+    /// <summary>How far a drive notices openings: as far as it opens them itself (a station's gates may reach without end, its ears don't). A station drive that isn't on a station opens none.</summary>
     public static double Reach(WormholeDriveComponent drive, WormholeConfig rules)
     {
         bool station = GateLinks.OnStation(drive);
-        return drive.Size.IsStation() ? station ? rules.StationMaxKm : 0 : rules.For(drive.Size).Drive.MaxKm;
+        return drive.Size.IsStation() ? station ? rules.GateHearsKm : 0 : rules.For(drive.Size).Drive.MaxKm;
     }
 
     /// <summary>Whether an antenna works aboard. The world's antennas are looked over once a second at most, and only while something opens.</summary>

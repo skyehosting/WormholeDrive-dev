@@ -14,7 +14,31 @@ internal static class FlightTests
         new([115], "Hydrogen cools the drive", Hydrogen),
         new([107], "A ship comes out where it went in", OffTheMiddle),
         new([185], "The size slider makes it twice as wide", TwiceAsWide),
+        new([106], "Back to where I came from", BackAgain),
     ];
+
+    private static IEnumerable<Step> BackAgain(Bench on)
+    {
+        Craft ship = null!;
+        foreach (Step step in Craft.Build(on, "WormholeDriveIndustrial", on.Place, made => ship = made))
+            yield return step;
+        Vector3D start = ship.Where;
+        int blocks = ship.Blocks;
+        foreach (Step step in ship.Open(300))
+            yield return step;
+        foreach (Step step in ship.FlyThrough())
+            yield return step;
+        double away = (ship.Where - start).Length() / 1000;
+        on.Check(away > 290, "it is far away", $"{away:N0} km");
+        foreach (Step step in ship.OpenBack())
+            yield return step;
+        foreach (Step step in ship.FlyThrough())
+            yield return step;
+        double left = (ship.Where - start).Length() / 1000;
+        on.Check(left < 15, "it is back where it came from", $"{left:0.0} km from there");
+        yield return on.Wait(3);
+        on.Check(ship.Blocks == blocks, "the ship is whole", $"{ship.Blocks} of {blocks} blocks");
+    }
 
     private static IEnumerable<Step> Classes(Bench on)
     {

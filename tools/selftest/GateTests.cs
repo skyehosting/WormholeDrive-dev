@@ -27,15 +27,22 @@ internal static class GateTests
 
     private static double Now(Bench on) => new Backstage(on.World).Now;
 
+    /// <summary>Two stations in empty space, 300 km apart, or in two sectors next to each other.</summary>
+    internal static IEnumerable<Step> Linked(Bench on, bool twoSectors, Action<Pair> done) =>
+        Linked(on, twoSectors ? TestPlace.InTwoSectors(on.World, on.Place, 4000) : TestPlace.Near(on.Place), done);
+
     /// <summary>Builds both stations, has their reactors charge them, links them and waits until the gate stands.</summary>
-    internal static IEnumerable<Step> Linked(Bench on, bool twoSectors, Action<Pair> done)
+    /// <param name="ice">In each of them. None: the panel must warn, and a second press goes all the same.</param>
+    /// <param name="ready">Called when both stand, before Link is pressed.</param>
+    internal static IEnumerable<Step> Linked(Bench on, (Vector3D A, string InA, Vector3D B, string InB) where, Action<Pair> done, double ice = 20_000,
+        string first = "WormholeDriveStationCage", string second = "WormholeDriveStationVessel", Action<Pair>? ready = null)
     {
-        (Vector3D a, string inA, Vector3D b, string inB) = twoSectors ? TestPlace.InTwoSectors(on.World, on.Place, 4000) : (on.Place, "empty space", on.Place + new Vector3D(300_000, 0, 0), "empty space, 300 km on");
+        (Vector3D a, string inA, Vector3D b, string inB) = where;
         on.Note($"{inA} and {inB}, {(a - b).Length() / 1000:N0} km apart");
         Station home = null!, far = null!;
-        foreach (Step step in Station.Build(on, "WormholeDriveStationCage", $"station in {inA}", a, Quaternion.Identity, made => home = made))
+        foreach (Step step in Station.Build(on, first, $"station in {inA}", a, Quaternion.Identity, made => home = made, ice))
             yield return step;
-        foreach (Step step in Station.Build(on, "WormholeDriveStationVessel", $"station in {inB}", b, Quaternion.Identity, made => far = made))
+        foreach (Step step in Station.Build(on, second, $"station in {inB}", b, Quaternion.Identity, made => far = made, ice))
             yield return step;
 
         on.Stage("pick the other station in the panel");
@@ -53,7 +60,14 @@ internal static class GateTests
 
         on.Stage("press Link");
         var pair = new Pair(home, far);
+        ready?.Invoke(pair);
         home.Panel.Drive.Order = DriveOrder.Open;
+        if (ice <= 0 && Backstage.Cooled(home.Panel))
+        {
+            yield return on.Until("the panel warns that there isn't enough coolant, and asks to press again", () => home.Panel.Says("NOT ENOUGH COOLANT") && home.Panel.Says("Open again"), 10, () => home.Panel.Text);
+            on.Note(home.Panel.View.Status.ReplaceLineEndings(" / "));
+            home.Panel.Drive.Order = DriveOrder.Open;
+        }
         yield return on.Until("the gate opens", () => home.Gate != null, 20, () => home.Panel.View.Status.ReplaceLineEndings(" / "));
         yield return on.Until("both ends stand open", () => pair.Open(on), 30);
         on.Check(far.Panel.Drive.GateOpen && home.Panel.Drive.GateOpen, "both panels know the gate is open");
@@ -61,10 +75,19 @@ internal static class GateTests
     }
 
     /// <summary>A place on the bright side, between the station and its opening; whoever stands by looks on from above.</summary>
-    private static Vector3D Before(Bench on, Mouth mouth, double metres = 60)
+    internal static Vector3D Before(Bench on, Mouth mouth, double metres = 60)
     {
         on.Engineer.Go(mouth.Door.Centre + new Vector3D(0, 60, 0) - mouth.Door.Axis * 60, mouth.Door.Centre);
         return mouth.Door.Centre - mouth.Door.Axis * metres;
+    }
+
+    /// <summary>Where a player stands to see an opening whole: on its bright side, a little above.</summary>
+    internal static Vector3D Front(Mouth mouth) => mouth.Door.Centre - mouth.Door.Axis * 60 + new Vector3D(0, 15, 0);
+
+    internal static void Arrived(Bench on, Craft ship, Mouth there)
+    {
+        double away = (ship.Where - there.Door.Centre).Length();
+        on.Check(away < 1000, "it is at the other station", $"{away:N0} m from that opening");
     }
 
     private static IEnumerable<Step> LinkAndFly(Bench on)
@@ -81,8 +104,7 @@ internal static class GateTests
         int blocks = ship.Blocks;
         foreach (Step step in ship.FlyThrough(mouth.Door.Axis))
             yield return step;
-        double away = (ship.Where - pair.Far.Mouth!.Door.Centre).Length();
-        on.Check(away < 1000, "it is at the other station", $"{away:N0} m from that opening");
+        Arrived(on, ship, pair.Far.Mouth!);
         on.Check(ship.Blocks == blocks, "the ship is whole", $"{ship.Blocks} of {blocks} blocks");
         yield return on.Wait(10);
         on.Check(ship.Blocks == blocks, "and still is ten seconds later");

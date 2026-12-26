@@ -15,7 +15,7 @@ namespace WormholeDrive.Wiki;
 internal sealed class WikiPage(string version)
 {
     private static readonly double[] Widths = [30, 60, 120, 240], GateWidths = [25, 50, 100];
-    private static readonly double[] Jumps = [100, 500, 1000, 2000, 3000], Links = [500, 1000, 4000];
+    private static readonly double[] Jumps = [100, 500, 1000, 2000, 3000], Links = [500, 1000, 4000, 8000, 14000]; // (the two sectors furthest apart: 14,172 km)
     private readonly WormholeConfig _rules = new();
 
     public string Fill(string template)
@@ -34,7 +34,8 @@ internal sealed class WikiPage(string version)
             ["ship-coolant"] = Ships("Coolant for one jump: ice in tonnes, or below it the litres of hydrogen you can use instead", Jumps[1..], (km, m) => Coolant(Quote(km, m).Ice, Quote(km, m).Hydrogen)),
             ["gate-open"] = Gates("Power to open a gate, in MWh", (km, m) => One(new PowerPrice(_rules).ToOpenGate(km, m) / 1000)),
             ["gate-power"] = Gates("Power to keep it open, in MW", (km, m) => Whole(new PowerPrice(_rules).ToHoldGate(km, m) / 1000)),
-            ["gate-coolant"] = Gates("Coolant for every hour: ice in tonnes, or below it the litres of hydrogen you can use instead", GateCoolant),
+            ["gate-opening"] = Gates("Coolant to open a gate: ice in tonnes, or below it the litres of hydrogen you can use instead", GateOpening),
+            ["gate-coolant"] = Gates("Coolant for every hour it stands: ice in tonnes, or below it the litres of hydrogen you can use instead", GateCoolant),
             ["recipes"] = Parts([.. ShipDrive.Classes.Select(d => (d.Name, _rules.Recipes.For(d.Size))), ("Station", _rules.Recipes.For(DriveSize.StationCage))]),
             ["prototech-recipes"] = Parts([.. ShipDrive.Prototechs.Select(d => (d.Name, _rules.Recipes.For(d.Size)))]),
             ["config"] = Settings(SettingNotes.Config, config, "config-"),
@@ -56,8 +57,14 @@ internal sealed class WikiPage(string version)
     private string GateCoolant(double km, double metres)
     {
         var core = new CoreHeat(_rules);
-        double degrees = 3600 * core.HoldingGate(km) * core.Load(metres);
+        double degrees = 3600 * core.HoldingGate(km) * core.GateLoad(km, metres);
         return Coolant(degrees * _rules.IcePerDegree, degrees * _rules.HydrogenPerDegree);
+    }
+
+    private string GateOpening(double km, double metres)
+    {
+        HeatState heat = new CoreHeat(_rules).OpenedGate(km, metres);
+        return Coolant(heat.Degrees * heat.Load * _rules.IcePerDegree, heat.Degrees * heat.Load * _rules.HydrogenPerDegree);
     }
 
     private static string Coolant(double ice, double hydrogen) => $"{ice / 1000:0.0}<br><small>{Math.Round(hydrogen / 100) * 100:N0}</small>";
@@ -84,7 +91,7 @@ internal sealed class WikiPage(string version)
     private string Drives() => $"""
         <table class="pair drives"><tr><th scope="col">Drive</th><th scope="col">Size</th><th scope="col">Reach</th></tr>
         {string.Join("\n", ShipDrive.All.Select(d => $"<tr><td>Wormhole Drive - {d.Name}</td><td>{d.Metres} m, ship</td><td>{Reach(d)}</td></tr>"))}
-        <tr><td>Wormhole Station Drive</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>{_rules.StationMaxKm:N0} km, from one station to another</td></tr></table>
+        <tr><td>Wormhole Station Drive</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>{(_rules.StationMaxKm > 0 ? $"{_rules.StationMaxKm:N0} km" : "any distance")}, from one station to another</td></tr></table>
         """;
 
     private string Reach(ShipDrive drive)
@@ -180,5 +187,5 @@ internal sealed class WikiPage(string version)
     private static string Html(string text) => WebUtility.HtmlEncode(text);
     private static string Two(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
     private static string One(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
-    private static string Whole(double v) => v.ToString("0", CultureInfo.InvariantCulture);
+    private static string Whole(double v) => v.ToString("N0", CultureInfo.InvariantCulture);
 }

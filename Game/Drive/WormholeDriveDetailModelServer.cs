@@ -130,6 +130,8 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
         }
         string backup = _drive.BackupCoolant ? other : NoBackup;
         if (BackupCoolant != backup) BackupCoolant = backup;
+        HasFailsafe = view.IsStation && view.Rules.GateFailsafe && view.Rules.NeedsCooling(station: true);
+        if (Failsafe != _drive.Failsafe) Failsafe = _drive.Failsafe;
     }
 
     private void ShowRules(Rules.WormholeConfig rules)
@@ -247,6 +249,9 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
                 break;
             case nameof(BackupCoolant) when BackupCoolant != null: // (null: its list is being made anew)
                 _drive.BackupCoolant = BackupCoolant != NoBackup;
+                break;
+            case nameof(Failsafe):
+                _drive.Failsafe = Failsafe;
                 break;
             case nameof(Alarm):
                 _drive.Alarm = Rules.AlarmSounds.Find(Alarm).Name;

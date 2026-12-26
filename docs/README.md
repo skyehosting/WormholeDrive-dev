@@ -10,7 +10,7 @@ New blocks that open wormholes:
 | **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | 750 km, wormholes up to 150 m wide | 94 parts |
 | **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | 1,875 km, wormholes up to 375 m wide | 312 parts |
 | **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | 3,000 km, wormholes up to 900 m wide | 597 parts |
-| **Wormhole Station Drive** (Cage or Vessel, the same with two looks) | 5 m | 4,000 km, station to station | 166 parts |
+| **Wormhole Station Drive** (Cage or Vessel, the same with two looks) | 5 m | any distance, station to station | 166 parts |
 
 Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeDrive/wiki.html#parts) lists them all.
 
@@ -18,7 +18,7 @@ The older Wormhole Jump Drives, large and small, have left the G menu. Ships and
 
 - **On a ship** it tears a wormhole open 100 m ahead of the ship, sized to fit the ship. Fly through it, and the ship and
   everyone aboard ride a tunnel to a point up to 3,000 km away, in 20 to 48 seconds for each 1,000 km. Which it is goes by the drive.
-- **On a station** a station drive holds a gate open to another station's drive, up to 4,000 km away, for as long as both stations
+- **On a station** a station drive holds a gate open to another station's drive, in whatever sector or outside them all, for as long as both stations
   can pay for it.
 - It replaces the game's station-to-station fast travel, which it turns off. While the server's own gates between NPC stations stand
   (`StationGateNetwork`), only between stations that have such a gate: to the others fast travel goes on as ever.
@@ -253,6 +253,8 @@ to open, and then, for as long as they stand:
 | 500 km | 21 MW | 59 MW | 168 MW |
 | 1,000 km | 30 MW | 85 MW | 240 MW |
 | 4,000 km | 84 MW | 238 MW | 672 MW |
+| 8,000 km | 156 MW | 441 MW | 1,248 MW |
+| 14,000 km | 264 MW | 747 MW | 2,112 MW |
 
 With `StationCooling` (on in a new config.json; a server that had gates before 0.8.1 keeps it off until its admin switches it on) a gate
 also uses coolant all the time, ice or hydrogen:
@@ -262,6 +264,10 @@ also uses coolant all the time, ice or hydrogen:
 | 500 km | 1.7 t / 6,100 L | 2.4 t / 8,600 L | 3.4 t / 12,200 L |
 | 1,000 km | 2.4 t / 8,700 L | 3.5 t / 12,300 L | 4.9 t / 17,400 L |
 | 4,000 km | 6.8 t / 24,400 L | 9.7 t / 34,500 L | 13.7 t / 48,800 L |
+| 8,000 km | 12.7 t / 45,300 L | 17.9 t / 64,100 L | 25.4 t / 90,600 L |
+| 14,000 km | 21.5 t / 76,700 L | 30.4 t / 108,400 L | 42.9 t / 153,400 L |
+
+Opening it takes some at once as well: 2.9 t of ice for a 25 m gate over 1,000 km, 32.3 t over 14,000 km.
 
 **That is for the whole gate: its two stations share it, half each.** It takes a drive on both, but when one of them runs short of power, is
 switched off or has no coolant left, the other takes over whatever it leaves, and gives it back when it can again. The gate goes out only
@@ -270,8 +276,13 @@ when the two together can't keep it, or one of the two drives is gone.
 **Which stations can be linked:** yours, those of your faction, and any whose owner has shared the drive there with everyone. If that ends,
 the gate closes after half a minute.
 
-A gate with no coolant left at either end sounds its alarm and then **shuts itself down** before its core goes critical (`GateFailsafe`), so nobody
-comes home to a crater.
+A gate with no coolant left at either end sounds its alarm and then **shuts itself down** before its core goes critical, so nobody
+comes home to a crater. That is the **failsafe**. Each station drive's panel has a switch for it (*Failsafe shutdown*, on as it comes): with it off the gate stays
+open longer, and then the drive explodes. With `GateFailsafe` set to false no drive on the server has one.
+
+**How far:** as far as anybody likes, into any sector or outside them all. (The two sectors furthest apart lie some 14,200 km from each other, a trip of 2 minutes 22 seconds.)
+A server sets a limit with `StationMaxKm`, 0 is none. A `config.json` from before 0.13 keeps the 4,000 km it has until the admin changes it. A planet between two stations
+is no obstacle, the gate leads round it, but neither station may lie in a planet's gravity. A signature on the HUD is still only noticed up to 4,000 km away.
 
 An admin can let the players' gates off part of it: `GatePowerReduction` and `GateCoolantReduction` (percent). With `GateIdleSaving` a gate
 takes 75% less while nobody has been in it for half a minute, and the full amount again the moment someone flies up to it.

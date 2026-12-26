@@ -17,7 +17,7 @@ public class OrderTests
         BackupCoolant AlarmChoices Alarm CriticalExplodes Cooling StationCooling RingBlast RingCuts WarheadsCollapse PassThroughBystanders WaitsForShips
         DarkPassage OneDrivePerShip QuickTrips CanOpen CanClose OpenPresses ClosePresses DebugOn CanOpenBackwards ChargePresses EscortPresses BlockPresses
         BackwardsPresses ShowPresses HeatPresses IcePresses HydrogenPresses DrainPresses AlarmPresses
-        MinWormholeScale MaxWormholeScale WormholeScale
+        MinWormholeScale MaxWormholeScale WormholeScale HasFailsafe Failsafe
         """;
 
     [Fact]
@@ -36,7 +36,7 @@ public class OrderTests
                 exchanged = false;
             }
         Assert.Equal(Panel.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), fields);
-        Assert.Equal(62, fields.Count);
+        Assert.Equal(64, fields.Count);
     }
 
     /// <summary>A press is a counter the server takes for an order: pasted onto another drive with the settings, it would open a wormhole there.</summary>

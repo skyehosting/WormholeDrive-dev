@@ -9,7 +9,7 @@ namespace WormholeDrive.Rules;
 /// </summary>
 public sealed record WormholeConfig
 {
-    private const int Newest = 27;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds, 25: PerformanceDrive, IndustrialDrive. 26: each drive its own rules (MovedSettings), TravelTime, 27: MaxMouthScale, MaxWormholeMetres
+    private const int Newest = 28;   // 11: TunnelFlight, 12: Benchmark, 13: exit speeds, DarkSteering, 14: the new balance, open time, ExitOpensLate, 15: what gates are let off, StationCooling on in new files, 16: comments, 17: values already in a file are never changed, 18: RingBlast and PassThroughBystanders explained anew, 19: DarkDamageLeast and DarkDamageMost, ShipsSway, 20: SwitchedOffCools, TunnelShutdown, 21: flying to places, 22: signatures, 23: sharing, 24: ShutdownExitSeconds, 25: PerformanceDrive, IndustrialDrive. 26: each drive its own rules (MovedSettings), TravelTime, 27: MaxMouthScale, MaxWormholeMetres, 28: StationMaxKm may be 0, for no limit
     /// <summary>Which version wrote the file: from it an update knows that settings may be missing. It adds those, and changes none that are there.</summary>
     public int FileVersion { get; init; } = Newest;
     /// <summary>Whether what each setting does is written into the file, above it (<see cref="SettingNotes"/>).</summary>
@@ -23,7 +23,14 @@ public sealed record WormholeConfig
 
     // Travel
     public double ShipMinKm { get; init; } = 10;
-    public double StationMaxKm { get; init; } = 4000;
+    /// <summary>0: gates between players' stations reach as far as anybody builds them.</summary>
+    public double StationMaxKm { get; init; }
+    /// <summary>How far apart two linked stations may be.</summary>
+    [JsonIgnore]
+    public double GateReachKm => StationMaxKm > 0 ? StationMaxKm : double.PositiveInfinity;
+    /// <summary>How far a station drive notices openings.</summary>
+    [JsonIgnore]
+    public double GateHearsKm => StationMaxKm > 0 ? StationMaxKm : 4000;
     /// <summary>Every trip takes this many times as long as its drive would have it: a whole server's travel, quicker or slower with one number.</summary>
     public double TravelTime { get; init; } = 1;
     /// <summary>For testing: trips take a quarter of their time, and <see cref="TravelTime"/> stays what it is.</summary>
@@ -319,7 +326,7 @@ public sealed record WormholeConfig
     /// <summary>The rules as they are for one kind of drive.</summary>
     public WormholeConfig For(DriveSize size) => size switch
     {
-        _ when size.IsStation() => this with { Drive = new DriveRules { MaxKm = StationMaxKm, SecondsPer1000Km = GateSecondsPer1000Km, ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh, CoolingPerSecond = StationCoolingPerSecond } },
+        _ when size.IsStation() => this with { Drive = new DriveRules { MaxKm = GateHearsKm, SecondsPer1000Km = GateSecondsPer1000Km, ChargeMW = StationChargeMW, CapacitorMWh = StationCapacitorMWh, CoolingPerSecond = StationCoolingPerSecond } },
         DriveSize.Small or DriveSize.Performance => PerformanceDrive.In(this),
         DriveSize.Industrial => IndustrialDrive.In(this),
         DriveSize.PrototechPerformance => PrototechPerformanceDrive.In(this),
@@ -411,7 +418,7 @@ public sealed record WormholeConfig
         return this with
         {
             ShipMinKm = In(ShipMinKm, 1, 100_000, d.ShipMinKm),
-            StationMaxKm = In(StationMaxKm, 1, 100_000, d.StationMaxKm),
+            StationMaxKm = StationMaxKm > 0 ? In(StationMaxKm, 0.1, 10_000_000, d.StationMaxKm) : d.StationMaxKm,
             TravelTime = In(TravelTime, 0.01, 1000, d.TravelTime),
             GateSecondsPer1000Km = In(GateSecondsPer1000Km, 0.1, 3600, d.GateSecondsPer1000Km),
             MinTripSeconds = In(MinTripSeconds, 1, 60, d.MinTripSeconds),

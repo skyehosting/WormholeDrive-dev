@@ -41,6 +41,16 @@ internal sealed class Backstage(Session world)
     /// <summary>The wormhole a drive holds or has opened; null once it is gone.</summary>
     public Wormhole? Of(Panel drive) => ((List<Wormhole>)Holes.GetValue(Server)!).FirstOrDefault(h => !h.Closing && (h.Drive == drive.Drive || h.Partner == drive.Drive));
 
+    /// <summary>The settings this world goes by.</summary>
+    public WormholeConfig Settings => ((ConfigFile)Config.GetValue(Server)!).Current;
+
+    /// <summary>The gates the server itself has put up between NPC stations.</summary>
+    public IReadOnlyList<Wormhole> Prebuilt => ((List<Wormhole>)Holes.GetValue(Server)!).Where(h => h.Standing && !h.Closing).ToList();
+
+    public IReadOnlyList<PlanetReach> Planets => ((Planets)Worlds.GetValue(Server)!).All(Now);
+
+    private static readonly FieldInfo Worlds = Field("_planets");
+
     public Trip? TripOf(Entity grid) => ((TripRunner)Runner.GetValue(Server)!).Trips.FirstOrDefault(t => t.Group.Members.Contains(grid));
 
     private static FieldInfo Field(string name) => typeof(WormholeServer).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new StopTest($"the server's {name} has another name now");
