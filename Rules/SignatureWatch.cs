@@ -91,6 +91,17 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
     /// <summary>Whether an opening left a signature.</summary>
     public bool Knows(long mouth) => _open.ContainsKey(mouth);
 
+    /// <summary>Whether the wormhole that a player noticed still stands open. Null: it is the trace of somebody, not of a wormhole.</summary>
+    public bool? IsOpen(KnownTrace known) =>
+        known.Trace.End is SignatureEnd.Help or SignatureEnd.Drop ? null : _open.Values.Any(o => o.Trace == known.Trace.Id && o.Number == known.Hearing.Opening);
+
+    /// <summary>One end of a gate opens again by itself, after a loading or a collapse: whoever knew of it knows it as open.</summary>
+    public void GateAgain(long mouth, string drive, Vector3D at)
+    {
+        if (Saved(SignatureEnd.Gate, drive, at) is { } end)
+            _open[mouth] = end;
+    }
+
     /// <summary>A wormhole from before the world was loaded stands again, for those inside: its two ends are what they were.</summary>
     /// <param name="drive">Null: the exit of a dark passage.</param>
     public void Again(long entrance, Vector3D entranceAt, long exit, Vector3D exitAt, string? drive)
@@ -279,13 +290,13 @@ public sealed class SignatureWatch(SignatureShelf shelf, Func<WormholeConfig> co
             if (Book.Of(exit.Opening!.Trace) is { } trace)
                 foreach (string player in exit.Heard)
                     Tell(exit.Opening, trace, player);
-        if (_aged < AgeEvery)
-            return;
         foreach (long mouth in _open.Keys.Where(m => !standing.Contains(m)).ToList())
         {
             _untold.Gone(_open[mouth].Number);
             _open.Remove(mouth);
         }
+        if (_aged < AgeEvery)
+            return;
         foreach (long tunnel in _falls.Where(f => _clock - f.Value.At > FallenKept).Select(f => f.Key).ToList())
             _falls.Remove(tunnel);
         Age(here);

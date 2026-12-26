@@ -51,7 +51,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
         set { if (value != null || LinkPicked != null) Destination = value?.Name; }
     }
 
-    // What opens and closes comes first: Game/Client/DriveButtonsRow.cs puts these four side by side, two to a line.
+    // What opens and closes comes first: Game/Client/DriveButtonsRow.cs puts these four two to a line, "Close" under "Open".
     // Runs in the player's game: the press travels to the server as a counter that went up.
     [Group(Main), Button("Open wormhole"), Label("Open wormhole"), ActionIcon("ActionIconButton"), WritableInInspectorWhen(nameof(CanOpen), WritableWhen.True)]
     public void Open() => OpenPresses++;

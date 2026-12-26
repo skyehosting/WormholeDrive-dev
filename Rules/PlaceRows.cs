@@ -114,7 +114,9 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
 
     private PlaceRow Signature(KnownTrace known, string name, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, bool antenna)
     {
-        var row = new PlaceRow(known.Trace.Id, name, Joined(known.Hearing.From is { } teller ? ShareTexts.From([nameOf(teller) ?? "somebody"]) : "", SignatureTexts.Left(known.Hearing.Left))) { Heard = known.Hearing.Opening, Shows = rules.EmitSignal };
+        bool? open = signatures!.IsOpen(known);
+        var row = new PlaceRow(known.Trace.Id, name, Joined(known.Hearing.From is { } teller ? ShareTexts.From([nameOf(teller) ?? "somebody"]) : "", SignatureTexts.State(open, known.Hearing.Left)))
+            { Heard = known.Hearing.Opening, Shut = open == false ? true : null, Fell = open == null ? true : null, Shows = rules.EmitSignal };
         var where = new Goal(known.Hearing.At, GoalKind.Point);
         if (fly && (known.Hearing.Was || antenna))
             return Judged(row, null, where, from, rules, planets);

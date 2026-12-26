@@ -18,6 +18,10 @@ public sealed record PlaceRow(string Id, string Name, string Sub)
     public bool Towards { get; init; }
     /// <summary>It is a signature, and this its number: the higher, the newer. It can be forgotten, but not named or starred.</summary>
     public long? Heard { get; init; }
+    /// <summary>A signature whose wormhole has closed: only its trace is left. Null: it stands open.</summary>
+    public bool? Shut { get; init; }
+    /// <summary>A signature that is no wormhole, but where somebody dropped out of a tunnel, or calls for help.</summary>
+    public bool? Fell { get; init; }
     /// <summary>The way to a signature may be shown.</summary>
     public bool Shows { get; init; }
     /// <summary>Whether the player's faction sees it too. Null: it can't be shared.</summary>

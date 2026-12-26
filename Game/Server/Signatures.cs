@@ -76,6 +76,13 @@ internal sealed class Signatures
         _watch.Gate(gate.Mouths[1].Id, WhoseOf(gate.Partner!), gate.Mouths[1].Door.Centre, 2 * gate.Mouths[1].Cycle.Radius, crew);
     });
 
+    /// <summary>A gate that stood before opens again by itself: nobody is told of it a second time.</summary>
+    public void LinkedAgain(Wormhole gate) => Safely("a gate that opens again", () =>
+    {
+        _watch.GateAgain(gate.Mouths[0].Id, gate.Drive!.GateId, gate.Mouths[0].Door.Centre);
+        _watch.GateAgain(gate.Mouths[1].Id, gate.Partner!.GateId, gate.Mouths[1].Door.Centre);
+    });
+
     /// <summary>A tunnel a save caught people in stands again.</summary>
     public void Again(Wormhole hole) => Safely("a saved tunnel", () =>
     {

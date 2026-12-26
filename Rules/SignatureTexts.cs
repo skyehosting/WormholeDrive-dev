@@ -36,6 +36,15 @@ public static class SignatureTexts
     /// <summary>How long it stays in the list.</summary>
     public static string Left(double seconds) => seconds < 60 ? "less than a minute left" : $"{Math.Round(seconds / 60):0} min left";
 
+    /// <summary>What stands beside it: that the wormhole is open, or how long the trace of a closed one can still be flown to.</summary>
+    /// <param name="open">Null: it is no wormhole.</param>
+    public static string State(bool? open, double seconds) => open switch
+    {
+        true => "open now",
+        false => seconds < 60 ? "trace fades within a minute" : $"trace fades in {Math.Round(seconds / 60):0} min",
+        null => Left(seconds),
+    };
+
     /// <summary>For the crew of a drive that was set to go there.</summary>
     public static string Faded(string name) => $"The trace of {name} has faded.";
 

@@ -4,12 +4,12 @@ namespace WormholeDrive.Rules;
 public readonly record struct PlaceLine(string Heading, PlaceRow? Row);
 
 /// <summary>
-/// In which order a player's places stand: blind, where the ship came from, what others offer them, favourites, what is in reach, open wormholes, what is out
-/// of reach, the player's own GPS entries; in each the nearest first, of wormholes the newest. While somebody points at the list nothing in it moves, so that nobody picks the wrong place because the ship did.
+/// In which order a player's places stand: blind, where the ship came from, what others offer them, favourites, what is in reach, open wormholes, who dropped
+/// out of a tunnel, wormholes that have closed, what is out of reach, the player's own GPS entries; in each the nearest first, of wormholes the newest. While somebody points at the list nothing in it moves, so that nobody picks the wrong place because the ship did.
 /// </summary>
 public static class PlaceOrder
 {
-    public const string Favourites = "Favourites", InReach = "In reach", OutOfReach = "Out of reach", Others = "Others", Signatures = "Open wormholes", Offers = "Offered to you", Gps = "Your GPS entries";
+    public const string Favourites = "Favourites", InReach = "In reach", OutOfReach = "Out of reach", Others = "Others", Signatures = "Open wormholes", Fallen = "Dropped out of a tunnel", Closed = "Closed wormholes", Offers = "Offered to you", Gps = "Your GPS entries";
     /// <summary>The first line: no place at all.</summary>
     public static readonly PlaceRow Ahead = new("", "Blind", "straight ahead, as far as the slider says");
 
@@ -20,8 +20,8 @@ public static class PlaceOrder
         var lines = new List<PlaceLine>();
         foreach (IGrouping<int, PlaceRow> group in all.GroupBy(r => Group(r, picks)).OrderBy(g => g.Key))
         {
-            if (group.Key > 1 && (picks || lines.Count > 0 || group.Key is 2 or 3 or 5 or 7)) // (all that is known and nothing else needs no heading)
-                lines.Add(new PlaceLine(group.Key switch { 2 => Offers, 3 => Favourites, 4 => picks ? InReach : Others, 5 => Signatures, 7 => Gps, _ => OutOfReach }, null));
+            if (group.Key > 1 && (picks || lines.Count > 0 || group.Key is 2 or 3 or 5 or 6 or 7 or 9)) // (all that is known and nothing else needs no heading)
+                lines.Add(new PlaceLine(group.Key switch { 2 => Offers, 3 => Favourites, 4 => picks ? InReach : Others, 5 => Signatures, 6 => Fallen, 7 => Closed, 9 => Gps, _ => OutOfReach }, null));
             foreach (PlaceRow row in group.OrderByDescending(r => r.Heard ?? 0).ThenBy(r => r.Km ?? double.MaxValue).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Id, StringComparer.Ordinal))
                 lines.Add(new PlaceLine("", row));
         }
@@ -40,5 +40,6 @@ public static class PlaceOrder
         return before.Where(l => l.Row == null || now.ContainsKey(l.Row.Id)).Select(l => l.Row == null ? l : l with { Row = now[l.Row.Id] }).ToList();
     }
 
-    private static int Group(PlaceRow row, bool picks) => row.Id == Ahead.Id ? 0 : row.Id == PlaceBook.Back ? 1 : row.Offer == true ? 2 : row.Gps == true ? 7 : row.Heard != null ? 5 : row.Star ? 3 : row.Why == null || !picks ? 4 : 6;
+    private static int Group(PlaceRow row, bool picks) => row.Id == Ahead.Id ? 0 : row.Id == PlaceBook.Back ? 1 : row.Offer == true ? 2 : row.Gps == true ? 9
+        : row.Heard != null ? row.Fell == true ? 6 : row.Shut == true ? 7 : 5 : row.Star ? 3 : row.Why == null || !picks ? 4 : 8;
 }

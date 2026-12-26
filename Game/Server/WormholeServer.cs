@@ -1012,6 +1012,8 @@ internal sealed class WormholeServer
             return; // (FindDrives sees to that)
         if (!GateLinks.OnStation(a) || !GateLinks.OnStation(b))
             Close(gate, "The gate collapsed: one of its drives is no longer on a station.");
+        else if (a.Grid == b.Grid)
+            Close(gate, "The gate was closed: both of its drives stand on the same station now. A gate leads to another one.");
         else if (!a.Working && !b.Working)
             Close(gate, "The gate collapsed: neither of its drives works.");
         else if (Rules.NeedsCooling(station: true) && !GateUpkeep.AnyCoreRuns(gate))
@@ -1049,7 +1051,9 @@ internal sealed class WormholeServer
         Broadcast(hole.Add(_nextId++, atB.Centre, atB.Axis, MouthCycle.Standard(b.GateMetres / 2, double.PositiveInfinity, Seeds.Next(64)), MouthKind.Gate, _now));
         AddBacks(hole);
         _holes.Add(hole);
-        if (!again)
+        if (again)
+            _signatures.LinkedAgain(hole);
+        else
             _signatures.Linked(hole);
         _upkeep.Forget(a);
         _upkeep.Forget(b);
@@ -1417,7 +1421,7 @@ internal sealed class WormholeServer
             else if (_gatesAgain.Left(drive.GateId, _now) is { } left)
                 text.AppendLine($"The gate collapsed. It builds itself again{(left > 0 ? $" in {Math.Ceiling(left):0} s" : " as soon as it can")}.");
             else if (reachable.Count == 0)
-                text.AppendLine($"No other station drive you share{(Rules.StationMaxKm > 0 ? $" within {Rules.StationMaxKm:N0} km" : "")}.");
+                text.AppendLine($"No drive on another station that you share{(Rules.StationMaxKm > 0 ? $" within {Rules.StationMaxKm:N0} km" : "")}.");
             else if (reachable.FirstOrDefault(r => Label(r.Drive, r.Km) == drive.Destination) is { Drive: not null } pick)
             {
                 double size = Math.Max(drive.GateMetres, pick.Drive.GateMetres);

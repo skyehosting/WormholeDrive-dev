@@ -264,6 +264,7 @@ public class SignatureWatchTests(ITestOutputHelper say)
         _world.Add("cole", 100, 500);
         _world.Add("eve", 3000, 500);
         _world.Add("cora", 0, 500);
+        _world.Standing.UnionWith([1, 2]);
         _world.Watch.Gate(1, new Whose("a", "x", "Alpha"), Km(0), 100, ["cora"]);
         _world.Watch.Gate(2, new Whose("b", "y", "Beta"), Km(3100), 100, ["cora"]);
         _world.Run(1);

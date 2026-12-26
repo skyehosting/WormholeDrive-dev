@@ -29,13 +29,18 @@ internal sealed class GateLinks(Session session, Func<WormholeConfig> config, Pl
 
     public static bool OnStation(WormholeDriveComponent drive) => Travellers.IsStatic(drive.Grid.Entity);
 
-    /// <summary>Drives another can link to: on stations, near enough, and its owner's to use.</summary>
+    /// <summary>Whether two drives stand on one station, or on parts of one that hang together (by a rotor, a piston, a connector): a gate leads to another station.</summary>
+    public static bool SameStation(WormholeDriveComponent a, WormholeDriveComponent b) =>
+        a.Grid == b.Grid || WhoIsWhere.PartsOf(a.Grid).Contains(b.Grid.Entity);
+
+    /// <summary>Drives another can link to: on other stations, near enough, and its owner's to use.</summary>
     public IEnumerable<(WormholeDriveComponent Drive, double Km)> Reachable(WormholeDriveComponent from, IEnumerable<WormholeDriveComponent> drives)
     {
         Vector3D here = from.Entity.Data.GetWorldTransform().Position;
+        HashSet<Entity> own = WhoIsWhere.PartsOf(from.Grid);
         foreach (WormholeDriveComponent other in drives)
         {
-            if (other == from || !OnStation(other) || !CanGate(other, config()) || other.GateId == from.GateId || !MayUse(from, other))
+            if (other == from || own.Contains(other.Grid.Entity) || !OnStation(other) || !CanGate(other, config()) || other.GateId == from.GateId || !MayUse(from, other))
                 continue;
             double km = (other.Entity.Data.GetWorldTransform().Position - here).Length() / 1000;
             if (km <= config().GateReachKm)
@@ -58,6 +63,8 @@ internal sealed class GateLinks(Session session, Func<WormholeConfig> config, Pl
             why = $"The core of {to.Name} is still hot: {to.Heat.Degrees:N0}°.";
         else if (Standing() is var standing && (!Apart.Clear(a.Centre, from.GateMetres / 2, standing) || !Apart.Clear(b.Centre, to.GateMetres / 2, standing)))
             why = "Another wormhole stands where this gate would open, here or at the other station.";
+        else if (!Apart.Clear(a.Centre, from.GateMetres / 2, [(b.Centre, to.GateMetres / 2)]))
+            why = $"The two ends of this gate would stand in each other: {to.Name} is too near.";
         else if (km > rules.GateReachKm)
             why = $"Too far: {km:N0} km, and this server allows {rules.StationMaxKm:N0} km.";
         else if ((InPull(from, a.Centre, now) ?? InPull(to, b.Centre, now)) is { } pull)

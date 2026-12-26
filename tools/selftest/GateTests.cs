@@ -150,6 +150,8 @@ internal static class GateTests
         yield return on.Until("the gate collapses", () => pair.Home.Gate != first, 15);
         yield return on.Until("the gate builds itself again", () => pair.Home.Gate is { } again && again != first && pair.Open(on), 90, () => pair.Home.Panel.View.Status.ReplaceLineEndings(" / "));
         on.Check(pair.Home.Panel.Drive.Working && pair.Far.Panel.Drive.Working, "both station drives still run");
+        var behind = new Backstage(on.World);
+        on.Check(behind.KnownAsOpen(pair.Home.Mouth!) && behind.KnownAsOpen(pair.Far.Mouth!), "Known Signatures counts both ends as open again");
     }
 
     private static IEnumerable<Step> ClosingBehind(Bench on)

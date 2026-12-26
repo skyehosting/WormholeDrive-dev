@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Keen.VRage.UI.Shared.ObjectInspector.PropertyElements;
@@ -11,14 +12,15 @@ using WormholeDrive.Game.Drive;
 namespace WormholeDrive.Game.Client;
 
 /// <summary>
-/// The four buttons that open and close, in the middle of a drive's panel: side by side and equally wide, what opens on the left and what
-/// closes on the right. The game would give each a row of its own with its words written twice. The first of the four gets the row with all
-/// of them, the others none. If that can't be, the game's own four rows stand, with the same buttons in them.
+/// The four buttons that open and close, in the middle of a drive's panel, two to a line and equally wide: "Open wormhole" with "Close
+/// wormhole" right under it, and beside them the two that are seldom needed. A station has no "Open backwards": there "Open wormhole" takes
+/// the whole line. The game would give each a row of its own with its words written twice. The first of the four gets the row with all of
+/// them, the others none. If that can't be, the game's own four rows stand, with the same buttons in them.
 /// </summary>
 internal static class DriveButtonsRow
 {
     /// <summary>In reading order: two to a line.</summary>
-    private static readonly string[] Names = [nameof(WormholeDriveDetailModel.Open), nameof(WormholeDriveDetailModel.Close), nameof(WormholeDriveDetailModel.OpenBackwards), nameof(WormholeDriveDetailModel.ShutDownTunnel)];
+    private static readonly string[] Names = [nameof(WormholeDriveDetailModel.Open), nameof(WormholeDriveDetailModel.OpenBackwards), nameof(WormholeDriveDetailModel.Close), nameof(WormholeDriveDetailModel.ShutDownTunnel)];
     private static bool _broken;
 
     /// <param name="row">What the game is making a row for.</param>
@@ -56,7 +58,17 @@ internal static class DriveButtonsRow
             Grid.SetRow(button, i / 2);
             lines.Children.Add(button);
         }
+        AloneWithout(buttons[1], (Button)lines.Children[0]);
         return lines;
+    }
+
+    /// <summary>The first button takes the whole line while there is none beside it.</summary>
+    private static void AloneWithout(PropertyElement beside, Button first)
+    {
+        Binding Shown(IValueConverter turns) => new(nameof(PropertyElement.IsVisibleInInspector)) { Source = beside, Converter = turns };
+        Thickness half = first.Margin, whole = new(half.Left, half.Top, 0, half.Bottom);
+        first.Bind(Grid.ColumnSpanProperty, Shown(new FuncValueConverter<bool, int>(shown => shown ? 1 : 2)));
+        first.Bind(Layoutable.MarginProperty, Shown(new FuncValueConverter<bool, Thickness>(shown => shown ? half : whole)));
     }
 
     /// <summary>One button, which shows, lights up and is pressed as the game's own would.</summary>

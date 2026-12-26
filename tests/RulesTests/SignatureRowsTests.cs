@@ -39,7 +39,7 @@ public class SignatureRowsTests
     {
         KnownTrace known = Heard();
         PlaceRow row = Assert.Single(Rows("cole"));
-        Assert.Equal(new PlaceRow(known.Trace.Id, $"{known.Trace.Code} way in, medium", "28 min left") { Km = 700, Heard = known.Hearing.Opening, Shows = true, Tells = true }, row);
+        Assert.Equal(new PlaceRow(known.Trace.Id, $"{known.Trace.Code} way in, medium", "open now") { Km = 700, Heard = known.Hearing.Opening, Shows = true, Tells = true }, row);
         Assert.False(row.Own);                                                     // no star, no name of one's own
     }
 
@@ -132,7 +132,7 @@ public class SignatureRowsTests
     {
         Heard();
         PlaceRow row = Rows("cole", antenna: false, fly: false)[0];
-        Assert.Equal((null, 700.0, "28 min left"), (row.Why, row.Km, row.Sub));
+        Assert.Equal((null, 700.0, "open now"), (row.Why, row.Km, row.Sub));
         Assert.Equal(["OPEN WORMHOLES", row.Name], PlaceOrder.Lines([row], picks: false).Select(l => l.Row?.Name ?? l.Heading.ToUpperInvariant()));
     }
 
@@ -142,6 +142,69 @@ public class SignatureRowsTests
         PlaceRow old = new("t:1", "KV-12 way in", "2 min left") { Km = 10, Heard = 4 }, late = new("t:2", "MR-07 way in", "29 min left") { Km = 900, Heard = 9, Why = "too far: 2 jumps" };
         PlaceRow near = new("p:1", "Near", "set point") { Km = 80, Own = true }, far = new("p:2", "Far", "set point") { Km = 8000, Own = true, Why = "too far: 5 jumps" };
         Assert.Equal(["#In reach", "Near", "#Open wormholes", "MR-07 way in", "KV-12 way in", "#Out of reach", "Far"], PlaceOrder.Lines([old, far, late, near], true).Skip(1).Select(l => l.Row?.Name ?? $"#{l.Heading}"));
+    }
+
+    [Fact]
+    public void Once_its_wormhole_has_closed_it_stands_with_the_closed_ones_and_can_still_be_flown_to()
+    {
+        KnownTrace known = Heard();
+        Assert.Null(Assert.Single(Rows("cole")).Shut);
+        _world.Standing.Clear();
+        _world.Run(1);
+        PlaceRow row = Assert.Single(Rows("cole"));
+        Assert.Equal((true, "trace fades in 28 min", null, known.Hearing.Opening), (row.Shut, row.Sub, row.Why, row.Heard));
+        Assert.Equal([$"#{PlaceOrder.Closed}", row.Name], PlaceOrder.Lines([row], true).Skip(1).Select(l => l.Row?.Name ?? $"#{l.Heading}"));
+        Assert.Equal([PlaceOrder.Closed, row.Name], PlaceOrder.Lines([row], picks: false).Select(l => l.Row?.Name ?? l.Heading));
+    }
+
+    [Fact]
+    public void Opened_again_in_the_same_place_it_is_an_open_one_again()
+    {
+        Heard();
+        _world.Standing.Clear();
+        _world.Run(1);
+        _world.Open(_anna, 1200, 120);
+        _world.Run(5);
+        PlaceRow row = Assert.Single(Rows("cole"));
+        Assert.Equal((null, "open now"), (row.Shut, row.Sub));
+    }
+
+    [Fact]
+    public void Both_ends_of_ones_own_tunnel_are_closed_with_it()
+    {
+        _world.Open(_anna, 1200);
+        _world.Run(1);
+        Assert.All(Rows("anna", from: Km(600)), r => Assert.Equal((null, "open now"), (r.Shut, r.Sub)));
+        _world.Standing.Clear();
+        _world.Run(1);
+        IReadOnlyList<PlaceRow> rows = Rows("anna", from: Km(600));
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.True(r.Shut));
+    }
+
+    [Fact]
+    public void A_gate_that_opens_again_after_a_restart_is_open_and_a_ships_wormhole_is_not()
+    {
+        _world.Open(_anna, 1200);
+        _world.Standing.Add(900);
+        _world.Watch.Gate(900, new Whose("cage", "anna", "Home"), Km(50), 50, ["anna"]);
+        _world.Run(5);
+        _world.Restart();
+        Assert.All(Rows("anna"), r => Assert.True(r.Shut));
+        _world.Standing.Add(901);
+        _world.Watch.GateAgain(901, "cage", Km(50));
+        _world.Run(5);
+        Assert.Equal([PlaceOrder.Signatures, "Home gate, small", PlaceOrder.Closed], PlaceOrder.Lines(Rows("anna"), true).Skip(1).Take(3).Select(l => l.Row?.Name ?? l.Heading));
+    }
+
+    [Fact]
+    public void Whoever_dropped_out_or_calls_for_help_is_no_open_wormhole()
+    {
+        _world.Faction["anna"] = _world.Faction["cole"] = "one";
+        _world.Watch.DroppedOut(5, [("anna", "Anna")], Km(10), ["cole"]);
+        PlaceRow row = Assert.Single(Rows("cole"));
+        Assert.Equal((true, null, "Anna, dropped out here", "30 min left"), (row.Fell, row.Shut, row.Name, row.Sub));
+        Assert.Equal(PlaceOrder.Fallen, PlaceOrder.Lines([row], true)[1].Heading);
     }
 
     [Theory]

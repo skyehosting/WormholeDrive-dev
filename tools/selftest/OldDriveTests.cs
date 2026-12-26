@@ -1,4 +1,7 @@
+using Keen.Game2.Simulation.GameSystems.BlockPlacement;
+using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
 using Keen.VRage.Library.Mathematics;
+using WormholeDrive.Game.Drive;
 using WormholeDrive.Game.Server;
 
 namespace WormholeDrive.SelfTest;
@@ -10,6 +13,8 @@ internal static class OldDriveTests
     [
         new([137], "The old small drive still jumps", on => Jumps(on, "WormholeDriveSmall")),
         new([137], "The old large drive still jumps", on => Jumps(on, "WormholeDrive")),
+        new([148], "A blueprint with the old small drive is built from its projection in survival", on => FromProjection(on, "WormholeDriveSmall")),
+        new([148], "A blueprint with the old large drive is built from its projection in survival", on => FromProjection(on, "WormholeDrive")),
         new([197], "The old station drive still opens a gate, to a new one", LinksWithNew),
     ];
 
@@ -29,6 +34,23 @@ internal static class OldDriveTests
         on.Check(km is > 195 and < 205, "it comes out 200 km on", $"{km:0.0} km");
         yield return on.Wait(5);
         on.Check(ship.Blocks == blocks, "the ship is whole", $"{ship.Blocks} of {blocks} blocks");
+    }
+
+    private static IEnumerable<Step> FromProjection(Bench on, string drive)
+    {
+        Placed old = on.Yard.Found("a ship of an earlier version", drive, on.Place, still: false);
+        yield return on.Stands(old);
+        on.Stage("project its blueprint 60 m further on, and build the drive from it");
+        (BuildResultEnum result, Entity? block) = on.Yard.BuildFromProjection(old.Grid, on.Place + new Vector3D(60, 0, 0));
+        on.Must(result == BuildResultEnum.Success && block != null, "the game lets a player in survival build it", $"{result}");
+        yield return on.Wait(0.5);
+        CubeBlockComponent made = block!.Get<CubeBlockComponent>();
+        on.Check(made.EffectiveBuildProgress < 0.1, "it isn't given for free: it stands as a frame", $"built {100 * made.EffectiveBuildProgress:0} %");
+        WormholeDriveComponent works = block.Components.OfType<WormholeDriveComponent>().First();
+        on.Check(!works.Working, "the frame doesn't work yet");
+        made.ChangeBuildProgress(1);
+        yield return on.Until("welded up, it is whole", () => made.EffectiveBuildProgress > 0.99, 5, () => $"built {100 * made.EffectiveBuildProgress:0} %");
+        on.Check(works.StoredKj < 1, "and its drive is empty", $"{works.StoredKj / 3600:N1} kWh");
     }
 
     private static IEnumerable<Step> LinksWithNew(Bench on)

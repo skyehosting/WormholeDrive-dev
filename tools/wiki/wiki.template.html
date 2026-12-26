@@ -297,7 +297,7 @@
       <tr><th scope="col">On a station</th><th scope="col">What it does</th></tr>
       <tr><td>Size</td><td>Width of the gate.</td></tr>
       <tr><td>Right / left, up / down, ahead / behind, turned</td><td>Where the gate stands, up to 100 m from the drive. An outline shows it while you move it.</td></tr>
-      <tr><td>Link to station</td><td>The station to connect to.</td></tr>
+      <tr><td>Link to station</td><td>The station to connect to. Drives on the same station can't be linked to each other.</td></tr>
       <tr><td>Cool with, Backup coolant</td><td>As on a ship.</td></tr>
       <tr><td>Failsafe shutdown</td><td>On as it comes: without coolant the gate shuts down before the core goes critical. Off: it stays open, and the drive can explode. It isn't there where a server's stations need no cooling, or where <code>GateFailsafe</code> is off.</td></tr>
       <tr><td>Who can find this gate</td><td>Everyone by a code, everyone by name, or only your faction. See <a href="#gates">Station gates</a>.</td></tr>
@@ -454,7 +454,7 @@
       <tr><td>no answer</td><td>it wasn't open when you last asked or flew past. After 10 minutes you can ask again</td></tr>
     </table>
     <h3>Noticing wormholes</h3>
-    <p>With a wormhole drive that is on and an antenna that works aboard, you notice every wormhole that opens within your drive's reach. It shows on the HUD for a short while and stays in the list for {{SignatureMinutes}} minutes. In a tunnel you notice nothing.</p>
+    <p>With a wormhole drive that is on and an antenna that works aboard, you notice every wormhole that opens within your drive's reach. It shows on the HUD for a short while and stays in the list for {{SignatureMinutes}} minutes: under <strong>Open wormholes</strong> while it is open, and under <strong>Closed wormholes</strong> after that. You can still fly to where a closed one was, until its trace has faded. In a tunnel you notice nothing.</p>
     <table class="pair">
       <tr><th scope="col">It says</th><th scope="col">It is</th></tr>
       <tr><td>KV-12 way in</td><td>where a ship went in</td></tr>
