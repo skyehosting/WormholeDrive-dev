@@ -31,7 +31,7 @@ static class TestWorld {
       scene = new GameCoreScene(new GameCoreSerializer(engine)); engine.EntitySerializer = scene.Serializer; engine.SceneBuilder.UserObject = scene;
       engine.AddService(VersionExt.FromAssembly(typeof(WorldSessionComponent).Assembly));
       var projects = new List<VRageProject> { LocalProjectLocator.GetProject(new FileInfo(Path.Combine(Entry.G, @"..\GameData\Vanilla\Vanilla.vrgproj"))) };
-      plugins.InvokeOnBeforeProjectsLoaded(projects);
+      plugins.InvokeOnBeforeProjectsLoaded(projects); OnlineParts.Install();
       var where = new LocalProjectLocator(); projects.ForEach(where.CacheProjectPaths);
       Parts.Add(engine, projects, where, args);
       plugins.InvokeOnBeforeEngineInstantiated(engine);
@@ -46,9 +46,18 @@ static class TestWorld {
     Entity server = Wait(host, Parts.Start(scene, a.Length > 3 ? a[3] : null), 300, "the world to load");
     var world = server.Get<WorldSessionComponent>(); Session session = world.OwnedSession; session.Get<GameModeSessionComponent>().CreativeGlobal = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_CREATIVE") == "1"; Say("world up: " + session);
     var stations = new Discovered(session);
+    PlayerScreen screen = PlayerSide.Wanted ? new PlayerScreen(session, scene.GameClient.Get<WorldSessionComponent>().OwnedSession) : null; var theirClock = PlayerSide.Wanted ? scene.GameClient.Get<Clock>() : null;
+    if (screen != null) { Say("the player's half is up"); PlayerSide.Check("world up"); }
+    using var beside = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_PLAYER") == "3" ? new BesideThread(session) : null;
+    int wobble = int.TryParse(Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_WOBBLE"), out int ms) ? ms : 0; var chance = new Random(7);
     var clock = server.Get<Clock>(); int ticks = (int)(most * 60); var real = Stopwatch.StartNew();
     for (int i = 0; i < ticks; i++) {
-      host.UpdateQueue.ProcessQueue(); world.Pause.SetPaused(false); session.Update(true); clock.Step();
+      host.UpdateQueue.ProcessQueue(); world.Pause.SetPaused(false);
+      if (screen != null) scene.GameClient.Get<WorldSessionComponent>().Pause.SetPaused(false);
+      if (beside != null) { beside.Start(); for (var held = (From: Stopwatch.GetTimestamp(), For: chance.NextDouble() * wobble); Stopwatch.GetElapsedTime(held.From).TotalMilliseconds < held.For;) Thread.SpinWait(50); } // (drawing keeps the player's half back, now more, now less)
+      if (screen != null) { screen.Player.Update(true); theirClock.Step(); }
+      if (beside != null) beside.Finish(); else session.Update(true);
+      clock.Step(); screen?.Look(i);
       if (i == 300) Say(HowSaved(session));
       stations.TellAll();
       if (i % 600 == 0) Say($"tick {i}, {real.Elapsed.TotalSeconds:0.0} s");

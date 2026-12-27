@@ -46,13 +46,14 @@ static class Parts {
     await Task.SetLifetime(scene);
     Singleton<Keen.VRage.Library.Localization.TextManager>.Instance.InitializeBaseCulture();
     EntityBuilder server = scene.Dynamic();
-    server.WithComponent<Clock>(); server.WithComponent<ReplicationServerCoreComponent>(); server.WithComponent<OutOfProcessServerTransportCoreComponent>(); server.WithComponent<LoggingIncidentReportingCoreComponent>();
+    server.WithComponent<Clock>(); server.WithComponent<ReplicationServerCoreComponent>(); if (PlayerSide.Wanted) PlayerSide.Join(ref server); server.WithComponent<OutOfProcessServerTransportCoreComponent>(); server.WithComponent<LoggingIncidentReportingCoreComponent>();
     var world = GameWorldBuilder.CreateBaseGame(ref server, isServer: true); GameWorldBuilder.BuildGameServer(ref server);
     if (save != null) world.WorldContainerToLoad = new WorldSessionComponentObjectBuilder.ContainerLoadData { WorldContainerToLoad = new ContainerId(save), DetachFromContainerAfterLoad = true };
     var data = scene.Single<GameDataLoaderComponent>();
     data.AdditionalWorldServiceComponents.Add((ComponentType: typeof(ArmorMesherComponent), ObjectBuilder: new ArmorMesherObjectBuilder { AllowColliderOnDemandLoading = true }));
     await data.PreloadWorldDataIfNeeded(); await data.LoadWorldDataIfNeeded();
-    await scene.TransitionToGame(server, null);
+    if (PlayerSide.Wanted) { PlayerSide.Blind(); PlayerSide.Again(scene); }
+    await scene.TransitionToGame(server, PlayerSide.Wanted ? PlayerSide.Build(scene) : null);
     return scene.GameServer;
   }
 }

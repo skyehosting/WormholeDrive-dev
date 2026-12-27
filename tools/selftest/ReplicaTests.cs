@@ -26,7 +26,7 @@ internal static class ReplicaTests
         new([208], "Docked ships with a rotor keep their places in a player's game", on => Told(on, new("Rotor250", "RotorHead250", "ConveyorBottom"))),
         new([208], "Docked ships with a hinge keep their places in a player's game", on => Told(on, new("Hinge250", "HingeHead250"))),
         new([208], "Docked ships with a piston keep their places in a player's game", on => Told(on, new("Piston150", "PistonHead150"))),
-        new([208], "A mark that is missed is seen by these tests", Missed),
+        new([208], "A mark that is missed shifts nothing either", Missed),
     ];
 
     /// <param name="Port">Where the container's tube goes on; none: it is just put on its side.</param>
@@ -59,7 +59,10 @@ internal static class ReplicaTests
         on.Check(pair.Blocks == pair.Before, "nothing broke", $"{pair.Blocks} of {pair.Before} blocks");
     }
 
-    /// <summary>Marked for one step only, as the game does it. (Without a joint: with one, the game itself crashes now and then.)</summary>
+    /// <summary>
+    /// Marked for one step only, as the game does it, and missed. Up to 0.13.4 the docked craft sat metres off then; since the two are weighed
+    /// where their bodies are (GroupWeight) it doesn't. (Without a joint: with one, the game itself crashes now and then.)
+    /// </summary>
     private static IEnumerable<Step> Missed(Bench on)
     {
         Coupled pair = null!;
@@ -68,7 +71,7 @@ internal static class ReplicaTests
         var there = new Sitting(pair.Ship.Grid, [pair.Other]);
         foreach (Step step in Moved(on, there, away: true, Arrivals[1], marked: 1))
             yield return step;
-        on.Check(there.Most > 0.05, "the docked craft is shifted then", $"{there.Most:0.00} m");
+        on.Check(there.Most < 0.01, "the docked craft sits where the server has it even so", $"{100 * there.Most:0.00} cm off at most");
     }
 
     /// <summary>Flies them on, moves them, and flies them on there, all as a player's game would show it.</summary>

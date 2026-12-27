@@ -4,6 +4,10 @@ using System.Reflection; using System.Runtime.CompilerServices; using System.Run
 [assembly: IgnoresAccessChecksTo("VRage.Core.Game")]
 [assembly: IgnoresAccessChecksTo("Game2.Simulation")]
 [assembly: IgnoresAccessChecksTo("Game2.Game")]
+[assembly: IgnoresAccessChecksTo("VRage.Multiplayer")]
+[assembly: IgnoresAccessChecksTo("VRage.Game")]
+[assembly: IgnoresAccessChecksTo("VRage.DCS")]
+[assembly: IgnoresAccessChecksTo("VRage.Physics")]
 namespace System.Runtime.CompilerServices { [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)] class IgnoresAccessChecksToAttribute : Attribute { public IgnoresAccessChecksToAttribute(string n) { } } }
 
 /// A world of the game with no window, no Steam and no player, in a throwaway data folder: here the self-test is tried before it ever runs in

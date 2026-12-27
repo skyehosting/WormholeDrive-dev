@@ -134,7 +134,7 @@ nobody goes in, it never opens. (`ExitOpensLate`)
   half: you come out where you had got to. In the last 3 seconds it does nothing. A notification counts the distance down.
 - **The wormhole flies the ship.** As a ship goes in, every gyro on it, its subgrids and anything docked is noted and
   switched off; switching one on again inside doesn't last. Instead the tunnel carries the ship along at `CruiseSpeed`, straight
-  and steady; the tunnel sways round it instead (`ShipsSway` makes the ships really sway). Coming out (at the exit, early, or rescued after a restart) puts each gyro back exactly
+  and steady; the tunnel sways round it instead. (To see the other ships turn in there: `TunnelFlight` has all ships really turn and lean through the bends, `ShipsSway` only sways them a little. It is harder to walk aboard or to fly round a ship then.) Coming out (at the exit, early, or rescued after a restart) puts each gyro back exactly
   as it was.
 - **Ships share the tunnel.** Whoever goes in through the same opening flies in the same tunnel: a newcomer comes up out of the
   mist behind and settles in its place in the line, far enough back for its size and shape that no two ever touch. They leave one
@@ -325,9 +325,12 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   route, and once more to the exit. That is how the game's own fast travel moves ships. Nothing ever exceeds the speed
   limit, so speed settings and speed mods are never touched, and nothing generates asteroids along the way.
 - **Seamless.** No ship is stopped for a jump: it goes in, through and out at its own speed, and so does whatever is docked to it.
-  The game tells players of a jump by a mark that lasts one step. A player's game that takes in two steps at once misses it, and
-  then shows ships half way between two places and what is docked to them shifted for good. So the mark stays on for a quarter of
-  a second. The rest is the game's own doing: nothing is held, pushed or joined anew.
+  Three things in the game itself stood in the way of that, and each is put right in the one moment it matters. The mark that tells
+  players of a jump lasts one step, and a game that takes in two steps at once misses it: it stays on for a quarter of a second. When
+  the weight of joined ships changes just as they jump, the game reckons their common centre from where they will be, for bodies
+  that are not there yet, and over 10,000 km the rounding leaves a docked ship metres off: they are weighed where they are. And a ship
+  that is put elsewhere kept its old speed for one step, a metre too far for one picture: it is put there at rest. Nothing is held,
+  pushed or joined anew.
 - **Saves.** Each trip is written down before it starts. A world saved mid-trip is loaded mid-trip: the ship flies on in its tunnel
   from where it was. If that can't be, it is brought out at its exit. Someone who leaves the server in the tunnel stays aboard, and
   finds themself where the ship has got to when they come back.

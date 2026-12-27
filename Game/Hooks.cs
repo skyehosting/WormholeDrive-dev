@@ -41,6 +41,8 @@ internal static class Hooks
     public static Feature Hotbar = null!;
     public static Feature Dangers = null!;
     public static Feature PassThrough = null!;
+    public static Feature OneWeight = null!;
+    public static Feature AtRest = null!;
     public static Feature StationNetwork = null!;
     public static Feature SaveTrips = null!;
     public static Feature NoFastTravel = null!;
@@ -176,6 +178,19 @@ internal static class Hooks
             f.Prefix("Keen.VRage.Physics.Havok.Layers.LayerInteractionHandler", ".ctor", typeof(Hooks), nameof(BeforeLayerTable));
             f.Need("the list of layers (EntityLayerConfiguration)", () => PassLayers.Possible);
         });
+        // Off, a ship docked to another can sit metres away from it for a whole ride, if the weight of one of them changed as they jumped.
+        OneWeight = Feature.Define("Docked ships jump as one body", f =>
+        {
+            f.Postfix("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "ComputeGroupMassProperties", typeof(Hooks), nameof(AfterWeighed));
+            f.NeedProperty(typeof(SessionComponent), "Session");
+        });
+        AtRest = Feature.Define("Nothing flies past its place as it jumps (players)", f =>
+        {
+            f.Prefix("Keen.VRage.Physics.Havok.HavokSessionComponent", "CollectDataForTransformDrivenKinematicBodies", typeof(Hooks), nameof(BeforeSteered));
+            f.Postfix("Keen.VRage.Physics.Havok.HavokSessionComponent", "CollectDataForTransformDrivenKinematicBodies", typeof(Hooks), nameof(AfterSteered));
+            f.NeedProperty(typeof(SessionComponent), "Session");
+            f.NeedField("Keen.VRage.Physics.Havok.BodyProxy", "World");
+        });
         Hotbar = Feature.Define("Wormhole drive hotbar actions", f =>
             f.Postfix("Keen.Game2.Simulation.WorldObjects.CubeBlocks.Toolbar.BlockToolbarServerComponent", "TryGetDetailModelType", typeof(Hooks), nameof(FindPanel)));
         NoFastTravel = Feature.Define("Station fast travel off (server)", f =>
@@ -262,6 +277,18 @@ internal static class Hooks
 
     /// <summary>As a world's physics starts, just before it reads which layers touch.</summary>
     private static void BeforeLayerTable(Keen.VRage.Core.Game.Definitions.EntityLayerConfiguration configuration) => PassLayers.Add(configuration);
+
+    private static void AfterWeighed(SessionComponent __instance, in Keen.VRage.Library.Memory.Set<Keen.VRage.DCS.Accessors.DEntity> bodies, ref WorldTransform referenceTransform) =>
+        GroupWeight.Weighed(__instance, in bodies, ref referenceTransform);
+
+    private static void BeforeSteered(Keen.VRage.DCS.Accessors.DEntity body, in WorldTransform wt, SessionComponent havokSessionComponent, out bool __state) =>
+        __state = JumpPlacing.Jumps(havokSessionComponent, body, in wt);
+
+    private static void AfterSteered(Keen.VRage.DCS.Accessors.DEntity body, in WorldTransform wt, SessionComponent havokSessionComponent, bool __state)
+    {
+        if (__state)
+            JumpPlacing.Rest(havokSessionComponent, body, in wt);
+    }
 
     private static void AfterCameraUpdate(object __instance) => Effects.Run(() => ClientHooks.Frame(__instance));
 
