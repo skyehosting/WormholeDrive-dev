@@ -43,6 +43,7 @@ internal static class Hooks
     public static Feature PassThrough = null!;
     public static Feature OneWeight = null!;
     public static Feature AtRest = null!;
+    public static Feature InOneStep = null!;
     public static Feature StationNetwork = null!;
     public static Feature SaveTrips = null!;
     public static Feature NoFastTravel = null!;
@@ -191,6 +192,16 @@ internal static class Hooks
             f.NeedProperty(typeof(SessionComponent), "Session");
             f.NeedField("Keen.VRage.Physics.Havok.BodyProxy", "World");
         });
+        // Off, a ship docked to another can sit metres away from it from a jump on, if word of the jump of one came some steps after that of the other.
+        InOneStep = Feature.Define("Docked ships jump in one step (players)", f =>
+        {
+            f.Prefix("Keen.VRage.Game.Multiplayer.MotionStateApplicationSystem", "EvaluateMotionState", typeof(Hooks), nameof(BeforePlaced));
+            f.NeedProperty(typeof(SessionComponent), "Session");
+            f.NeedField("Keen.VRage.Physics.Havok.MotionSharing.SharedMotionData", "GroupIndex");
+            f.NeedField("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "_groups");
+            f.NeedField("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionGroupInfo", "Bodies");
+            f.NeedProperty("Keen.VRage.Physics.Havok.HavokSessionComponent", "SharedMotion");
+        });
         Hotbar = Feature.Define("Wormhole drive hotbar actions", f =>
             f.Postfix("Keen.Game2.Simulation.WorldObjects.CubeBlocks.Toolbar.BlockToolbarServerComponent", "TryGetDetailModelType", typeof(Hooks), nameof(FindPanel)));
         NoFastTravel = Feature.Define("Station fast travel off (server)", f =>
@@ -280,6 +291,10 @@ internal static class Hooks
 
     private static void AfterWeighed(SessionComponent __instance, in Keen.VRage.Library.Memory.Set<Keen.VRage.DCS.Accessors.DEntity> bodies, ref WorldTransform referenceTransform) =>
         GroupWeight.Weighed(__instance, in bodies, ref referenceTransform);
+
+    private static bool BeforePlaced(Keen.VRage.DCS.Accessors.DEntity entity, in Keen.VRage.Game.Multiplayer.MotionHistory history, Keen.VRage.DCS.Accessors.Writable<WorldTransform> transform,
+        Keen.VRage.DCS.Accessors.ReadOnlyEntityData<Keen.VRage.Game.Multiplayer.MotionHistory> histories, Keen.VRage.DCS.Accessors.ReadOnlyEntityData<Keen.VRage.Game.Multiplayer.MotionParent> parents, SessionComponent interpolation) =>
+        !JumpTogether.Waits(interpolation, entity, transform.Value.Position, in history, in histories, in parents);
 
     private static void BeforeSteered(Keen.VRage.DCS.Accessors.DEntity body, in WorldTransform wt, SessionComponent havokSessionComponent, out bool __state) =>
         __state = JumpPlacing.Jumps(havokSessionComponent, body, in wt);

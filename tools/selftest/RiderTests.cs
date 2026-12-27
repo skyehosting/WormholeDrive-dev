@@ -14,9 +14,10 @@ internal static class RiderTests
         new([213], "Someone standing aboard stays where they stand", on => Stands(on, docked: false)),
         new([213], "Someone standing aboard a ship with another docked to it stays where they stand", on => Stands(on, docked: true)),
         new([213], "Someone standing aboard a ship that follows another stays where they stand", on => Stands(on, docked: false, follows: true)),
+        new([213, 216], "Someone standing aboard a ship that came in sideways stays where they stand as it is turned", on => Stands(on, docked: false, sideways: true)),
     ];
 
-    private static IEnumerable<Step> Stands(Bench on, bool docked, bool follows = false)
+    private static IEnumerable<Step> Stands(Bench on, bool docked, bool follows = false, bool sideways = false)
     {
         Craft ship = null!;
         Coupled? pair = null;
@@ -38,6 +39,13 @@ internal static class RiderTests
                 yield return step;
         foreach (Step step in (first ?? ship).Open(1000))
             yield return step;
+        Placed? seat = sideways ? on.Yard.Beside(ship.Drive, "Cockpit150", new Vector3I(1, 0, 0), Vector3.Left) : null; // (only now: the wormhole opens where the seat looks)
+        if (seat != null)
+        {
+            yield return on.Stands(seat);
+            on.Note($"the seat looks {NoseTests.Off(seat, ship.Forward):0} degrees off the way in");
+        }
+        Vector3D course = ship.Forward;
         Vector3D over = gravity.Block.Data.GetWorldTransform().Position;
         on.Engineer.Go(over + up * 4, over + up * 4 + ship.Forward, up);
         person.TryGet<CharacterMovementComponent>()?.TurnOffJetpack();
@@ -95,6 +103,8 @@ internal static class RiderTests
         on.Check(most < 0.3, $"and so it is seen {eyes.Whose}", $"{100 * most:0} cm off at most, {shifted.Count} of {watch.Seen.Count} pictures more than 5 cm");
         person.TryGet<CharacterMovementComponent>()?.TurnOnJetpack();
         pair?.Same("after the trip");
+        if (seat != null)
+            on.Check(NoseTests.Off(seat, course) < 1, "the ship was turned to where its seat looks", $"{NoseTests.Off(seat, course):0.0} degrees off");
     }
 
     private static bool OnFeet(Entity person) => person.Data.TryGet(out CharacterPhysicsState state) && state.State == CharacterState.OnGround;

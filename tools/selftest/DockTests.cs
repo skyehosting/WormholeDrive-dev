@@ -1,6 +1,7 @@
 using Keen.VRage.Library.Mathematics;
 using Keen.VRage.Core.Game.Data;
 using Keen.VRage.DCS.CoreData;
+using Keen.VRage.Physics.Data;
 using WormholeDrive.Game;
 using WormholeDrive.Game.Server;
 using WormholeDrive.Rules;
@@ -39,7 +40,7 @@ internal static class DockTests
         Vector3D facing = pair.Ship.Forward;
         foreach (Step step in pair.Ship.FlyIn())
             yield return step;
-        double worst = 0, turned = 0;
+        double worst = 0, turned = 0, most = pair.Ship.Trip?.Still == false ? 15 + 12 : 15; // (the bends of the tunnel come on top, where ships turn with them)
         yield return on.Until("the ship comes out again", () =>
         {
             worst = Math.Max(worst, pair.Moved.Metres);
@@ -48,7 +49,9 @@ internal static class DockTests
         }, 120);
         pair.Ship.Follow();
         on.Check(worst < 0.25, "the docked craft stays in its place on the way", $"{100 * worst:0.0} cm at most");
-        on.Check(turned < 15, "the ship isn't pulled round on the way", $"{turned:0.0} degrees at most");
+        on.Check(turned < most, "the ship isn't pulled round on the way", $"{turned:0.0} degrees at most, {most:0} allowed");
+        double after = Math.Acos(Math.Clamp(Vector3D.Dot(facing, pair.Ship.Forward), -1, 1)) * 180 / Math.PI;
+        on.Check(after < 15, "nor as it comes out", $"{after:0.0} degrees");
         pair.Same("as they come out");
         yield return on.Wait(10);
         pair.Same("ten seconds later");
@@ -60,7 +63,8 @@ internal static class DockTests
         Vector3D off = Vector3D.Normalize(pair.Ours.Block.Data.GetWorldTransform().Position - pair.Theirs.Block.Data.GetWorldTransform().Position);
         yield return on.Hope("they move apart", () =>
         {
-            pair.Ship.Push(5 * off);
+            // (5 m/s against the other, not in all: they come out at the speed they went in with, and one that stops is rammed by the other.)
+            pair.Ship.Push((pair.Other.Data.TryGet(out RigidBodyData flies) ? (Vector3D)flies.LinearVelocity : Vector3D.Zero) + 5 * off);
             return Joints.Against(pair.Ship.Grid, pair.Other).At.Length() > apart + 10;
         }, 10);
     }

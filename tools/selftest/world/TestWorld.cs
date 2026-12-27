@@ -31,7 +31,7 @@ static class TestWorld {
       scene = new GameCoreScene(new GameCoreSerializer(engine)); engine.EntitySerializer = scene.Serializer; engine.SceneBuilder.UserObject = scene;
       engine.AddService(VersionExt.FromAssembly(typeof(WorldSessionComponent).Assembly));
       var projects = new List<VRageProject> { LocalProjectLocator.GetProject(new FileInfo(Path.Combine(Entry.G, @"..\GameData\Vanilla\Vanilla.vrgproj"))) };
-      plugins.InvokeOnBeforeProjectsLoaded(projects); OnlineParts.Install();
+      plugins.InvokeOnBeforeProjectsLoaded(projects); OnlineParts.Install(); LateState.Install();
       var where = new LocalProjectLocator(); projects.ForEach(where.CacheProjectPaths);
       Parts.Add(engine, projects, where, args);
       plugins.InvokeOnBeforeEngineInstantiated(engine);

@@ -332,7 +332,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     internal static Quaternion Facing(CubeGridComponent ship, Quaternion otherwise) => Seat(ship, otherwise) ?? otherwise;
 
     /// <summary>How the seat a ship is flown from is turned; null if it has none.</summary>
-    private static Quaternion? Seat(CubeGridComponent ship, Quaternion otherwise)
+    internal static Quaternion? Seat(CubeGridComponent ship, Quaternion otherwise)
     {
         var seats = new List<(Quaternion Turn, bool Used)>();
         var thrust = new List<(Vector3D Way, double Power)>();

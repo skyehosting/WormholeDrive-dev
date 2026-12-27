@@ -77,13 +77,15 @@ internal sealed class Yard(Session world, IdentityId owner)
     }
 
     /// <summary>Puts a block against one side of another, middle to middle.</summary>
-    public Placed Beside(Placed on, string block, Vector3I side)
+    /// <param name="look">Which way it is to look, in the grid's own directions, with its up kept up; ahead if it isn't said.</param>
+    public Placed Beside(Placed on, string block, Vector3I side, Vector3? look = null)
     {
+        IntegerOrientation turn = look is { } way ? Turns().First(t => t.Forward.GetVector() == way && t.Up.GetVector() == Vector3.Up) : IntegerOrientation.Identity;
         BlockKind kind = BlockBook.Get(block);
         (Vector3I from, Vector3I to) = on.Box;
-        (Vector3I min, Vector3I max) = Placed.Turned(kind.Box, IntegerOrientation.Identity);
+        (Vector3I min, Vector3I max) = Placed.Turned(kind.Box, turn);
         static int Along(int side, int from, int to, int min, int max) => side > 0 ? to + 1 - min : side < 0 ? from - 1 - max : (int)Math.Floor((from + to - min - max) / 2.0);
-        return Put(on.Grid, block, new Vector3I(Along(side.X, from.X, to.X, min.X, max.X), Along(side.Y, from.Y, to.Y, min.Y, max.Y), Along(side.Z, from.Z, to.Z, min.Z, max.Z)));
+        return Put(on.Grid, block, new Vector3I(Along(side.X, from.X, to.X, min.X, max.X), Along(side.Y, from.Y, to.Y, min.Y, max.Y), Along(side.Z, from.Z, to.Z, min.Z, max.Z)), turn);
     }
 
     /// <summary>Joins a new block to one that stands, port to port, turned whichever way the game allows first.</summary>

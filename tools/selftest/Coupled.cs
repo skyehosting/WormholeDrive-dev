@@ -1,3 +1,4 @@
+using Keen.VRage.Core.Game.Data;
 using Keen.VRage.Library.Mathematics;
 using WormholeDrive.Game;
 
@@ -65,6 +66,15 @@ internal sealed class Coupled
         Vector3I way = to.Cell - from.Cell;
         return Math.Abs(way.Y) >= Math.Max(Math.Abs(way.X), Math.Abs(way.Z)) ? new Vector3I(0, Math.Sign(way.Y), 0)
             : Math.Abs(way.X) >= Math.Abs(way.Z) ? new Vector3I(Math.Sign(way.X), 0, 0) : new Vector3I(0, 0, Math.Sign(way.Z));
+    }
+
+    /// <summary>Turns the two on the spot, as one.</summary>
+    public void Turn(double degrees, Vector3 about)
+    {
+        WorldTransform led = Ship.Grid.Data.GetWorldTransform(), other = Other.Data.GetWorldTransform();
+        Quaternion turn = Quaternion.CreateFromAxisAngle(about, (float)(degrees * Math.PI / 180));
+        Ship.Grid.Data.Teleport(new WorldTransform(led.Position, Quaternion.Normalize(turn * led.Orientation)));
+        Other.Data.Teleport(new WorldTransform(led.Position + Vector3D.Transform(other.Position - led.Position, turn), Quaternion.Normalize(turn * other.Orientation)));
     }
 
     /// <summary>Notes how the two sit now, and what they are made of.</summary>

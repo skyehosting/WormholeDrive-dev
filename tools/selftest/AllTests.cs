@@ -3,7 +3,7 @@ namespace WormholeDrive.SelfTest;
 /// <summary>Every test there is, in the order they are run.</summary>
 internal static class AllTests
 {
-    private static readonly TestCase[] All = [.. StoreTests.All, .. PowerTests.All, .. GateTests.All, .. OneStationTests.All, .. FarGateTests.All, .. FailsafeTests.All, .. OldDriveTests.All, .. NetworkTests.All, .. FlightTests.All, .. ShutdownTests.All, .. PanelTests.All, .. PipeTests.All, .. DockTests.All, .. ConvoyTests.All, .. WayUpTests.All, .. RiderTests.All, .. ReplicaTests.All, .. DriveTests.All, .. WarheadTests.All, .. SightTests.All, .. LookTests.All];
+    private static readonly TestCase[] All = [.. StoreTests.All, .. PowerTests.All, .. GateTests.All, .. OneStationTests.All, .. FarGateTests.All, .. FailsafeTests.All, .. OldDriveTests.All, .. NetworkTests.All, .. FlightTests.All, .. ShutdownTests.All, .. PanelTests.All, .. PipeTests.All, .. DockTests.All, .. ConvoyTests.All, .. WayUpTests.All, .. NoseTests.All, .. RiderTests.All, .. ReplicaTests.All, .. DriveTests.All, .. WarheadTests.All, .. SightTests.All, .. LookTests.All];
     /// <summary>Not tests: only run when they are asked for by name.</summary>
     private static readonly TestCase[] OnRequest = [BlockSheets.Test];
 

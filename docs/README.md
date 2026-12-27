@@ -136,8 +136,11 @@ nobody goes in, it never opens. (`ExitOpensLate`)
   switched off; switching one on again inside doesn't last. Instead the tunnel carries the ship along at `CruiseSpeed`, straight
   and steady; the tunnel sways round it instead. Coming out (at the exit, early, or rescued after a restart) puts each gyro back
   exactly as it was.
-- **Your way up stays yours.** The tunnel only brings the nose straight, if the ship was knocked aside on the way in. It never rolls
-  a ship: fly in upside down or on your side, and you fly on and come out just so.
+- **Your nose leads, your way up stays yours.** However askew you fly in, the tunnel turns the ship until you look the way it
+  goes, with all that is docked to it. What counts is the seat it is flown from, on whichever of the docked ships that is. The tunnel
+  does the turning, not the gyros, so weight makes no difference. It takes 8 seconds, longer for a long way round. (If the lot would be
+  too wide for the openings like that, or the trip is too short for it, its nearest side is brought to face ahead instead.) It never
+  rolls a ship: fly in upside down or on your side, and you fly on and come out just so.
 - **To see the ships turn in there,** set `TunnelFlight` to true on the server: all ships really turn and lean through the bends. They
   all fly one and the same tunnel, each at its own place in it. So whoever follows you makes your turns a moment later, by as much
   as they are behind, and you see those ahead go round the bend before you. A crew that flies upside down feels the same bend the
@@ -332,10 +335,12 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   route, and once more to the exit. That is how the game's own fast travel moves ships. Nothing ever exceeds the speed
   limit, so speed settings and speed mods are never touched, and nothing generates asteroids along the way.
 - **Seamless.** No ship is stopped for a jump: it goes in, through and out at its own speed, and so does whatever is docked to it.
-  Three things in the game itself stood in the way of that, and each is put right in the one moment it matters. The mark that tells
+  Four things in the game itself stood in the way of that, and each is put right in the one moment it matters. The mark that tells
   players of a jump lasts one step, and a game that takes in two steps at once misses it: it stays on for a quarter of a second. When
   the weight of joined ships changes just as they jump, the game reckons their common centre from where they will be, for bodies
-  that are not there yet, and over 10,000 km the rounding leaves a docked ship metres off: they are weighed where they are. And a ship
+  that are not there yet, and over 10,000 km the rounding leaves a docked ship metres off: they are weighed where they are. A
+  player's game is told of the place of each ship for itself, and if word of one jump came a step after that of the other, it joined
+  the two from places 10,000 km apart, which left them metres off as well: now they wait for each other, and jump in one step. And a ship
   that is put elsewhere kept its old speed for one step, a metre too far for one picture: it is put there at rest. Nothing is held,
   pushed or joined anew.
 - **Saves.** Each trip is written down before it starts. A world saved mid-trip is loaded mid-trip: the ship flies on in its tunnel
