@@ -163,7 +163,7 @@
   <header>
     <h1>Wiki</h1>
     <p>How to build, power and fly a wormhole drive, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
-    <p class="ver">For version 0.13.3</p>
+    <p class="ver">For version 0.13.4</p>
   </header>
 
   <section id="start">
@@ -264,7 +264,7 @@
     <p>If the server saves or restarts during a trip, your ship carries on when the world is back.</p>
     <h3>Other ships</h3>
     <ul class="plain">
-      <li>Ships that take the same wormhole share the tunnel. They keep their distance, see each other all the way, and come out one after the other. <code>ShipsFlyOn</code> in <a href="#effects">effects.json</a> set to false turns the seeing off.</li>
+      <li>Ships that take the same wormhole share the tunnel. They keep their distance, see each other all the way, and come out one after the other. Nobody has to stop for it. <code>ShipsFlyOn</code> in <a href="#effects">effects.json</a> set to false turns the seeing off.</li>
       <li><strong>Nobody outside sees you</strong> while you are in the tunnel: no ship, no crew, no marker, GPS or signal. They see you go in and come out.</li>
       <li>Your own GPS and signal markers fade out as you go in and come back at the exit. Your marker settings are not changed.</li>
     </ul>
@@ -377,7 +377,7 @@
     <table class="num"><caption>Each extra minute it stays open, in MWh</caption><tr><th scope="col">Wormhole width</th><th scope="col">30 m</th><th scope="col">60 m</th><th scope="col">120 m</th><th scope="col">240 m</th></tr><tr><td>500 km</td><td>0.17</td><td>0.33</td><td>0.67</td><td>1.33</td></tr><tr><td>1,000 km</td><td>0.25</td><td>0.50</td><td>1.00</td><td>2.00</td></tr><tr><td>2,000 km</td><td>0.42</td><td>0.83</td><td>1.67</td><td>3.33</td></tr><tr><td>3,000 km</td><td>0.58</td><td>1.17</td><td>2.33</td><td>4.67</td></tr></table>
     <p>That is what a Military pays (3,000 km is for its Prototech alone). The others pay less for the same: a Performance 40%, an Industrial 80%, a Prototech Performance 36%, a Prototech Industrial 72%, a Prototech Military 90% of it.</p>
     <p>A drive fills up like a battery set to charge: at a steady rate, from what the ship's other systems leave over. It charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the drive gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
-    <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry: all of it goes through the wormhole together and comes out as it was. A drive takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
+    <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry: all of it goes through the wormhole together, at full speed, and comes out as it was. You can stand and walk aboard all the way. A drive takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
     <p class="note"><strong>In creative</strong> a drive uses up neither power nor coolant and never overheats. In survival, a drive from a blueprint starts empty.</p>
   </section>
 

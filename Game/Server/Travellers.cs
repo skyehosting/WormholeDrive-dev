@@ -539,18 +539,6 @@ internal sealed class Travellers
             grid.Data.TryWrite(new RigidBodyData(velocity, !straight && grid.Data.TryGet<RigidBodyData>(out RigidBodyData body) ? body.AngularVelocity : Vector3.Zero));
     }
 
-    /// <summary>All that stood still together (<see cref="Rules.Docking.Settle"/>) set off in the same moment and equally fast, those aboard too.</summary>
-    /// <param name="adrift">Pieces beside it, which keep what speed they have against it.</param>
-    public void SetOff(Vector3 velocity, IEnumerable<Entity> adrift)
-    {
-        foreach (Entity one in _members)
-            if (!one.Gone() && one.Data.Has<RigidBodyData>())
-                one.Data.TryWrite(new RigidBodyData(velocity, Vector3.Zero));
-        foreach (Entity piece in adrift)
-            if (!piece.Gone() && piece.Data.TryGet<RigidBodyData>(out RigidBodyData has))
-                piece.Data.TryWrite(new RigidBodyData(has.LinearVelocity + velocity, has.AngularVelocity));
-    }
-
     public static bool IsStatic(Entity entity) =>
         entity.AsInterface<IPhysicsMotionProvider>() is { } motion && motion.Motion == BodyArgs.Motion.Static;
 }

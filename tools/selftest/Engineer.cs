@@ -76,11 +76,11 @@ internal sealed class Engineer
         ?? throw new StopTest("the game's rule for players who left has changed");
 
     /// <summary>Takes them somewhere, looking at something.</summary>
-    public void Go(Vector3D to, Vector3D lookAt)
+    public void Go(Vector3D to, Vector3D lookAt, Vector3D? up = null)
     {
         if (!Lives(_body))
             throw new StopTest("the engineer who stands by has died, and without them no wormhole takes a ship in");
-        _body.Data.Teleport(new WorldTransform(to, Facing(lookAt - to)));
+        _body.Data.Teleport(new WorldTransform(to, Facing(lookAt - to, (Vector3?)up)));
         _body.Data.TryWrite(default(RigidBodyData));
     }
 

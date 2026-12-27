@@ -6,12 +6,6 @@ namespace WormholeDrive.Rules;
 // from proximity: callers must establish a live shared-motion constraint first.
 internal static class Docking
 {
-    /// <summary>
-    /// Seconds a ship with others docked to it stands still right after it was moved. The game's fast travel stops ships altogether:
-    /// a player's game hears of each grid by itself, and as long as they move, two that it hears of a step apart lie metres apart.
-    /// </summary>
-    internal const double Settle = 0.1;
-
     internal static int Slot(int sharedEnd, int count, int[] inputs, int[] consumers)
     {
         if (sharedEnd < 0 || sharedEnd >= count - 1 || inputs.Length == 0 || consumers.Length == 0)

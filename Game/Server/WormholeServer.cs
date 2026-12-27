@@ -43,6 +43,7 @@ internal sealed class WormholeServer
     private readonly GateRebuild _gatesAgain;
     private readonly GateUpkeep _upkeep;
     private readonly Escorts _escorts;
+    private readonly TeleportMarks _marks = new();
     private readonly StationGates _stationGates;
     // Ship wormholes waiting to build themselves again after a warhead collapsed them (gates: GateRebuild, the server's own: StationGates).
     private readonly List<(double At, WayRound Path, Vector3D Into, Vector3D Out, double Radius, JumpQuote Quote, bool CloseBehind, WormholeDriveComponent Drive, FlightGoal? Goal)> _rebuilding = new();
@@ -97,7 +98,7 @@ internal sealed class WormholeServer
         _dampenerRestore = new DampenerRestore(session, journal.TakeHeld());
         _untouched = new Untouched(session, people: true);
         _space = new Space(session, _planets, Standing, GateFaces, ExitWays);
-        _trips = new TripRunner(session, () => Rules, _news, _watch, journal, _untouched, new Dropouts(_planets, _space, _news, _untold = journal.Untold));
+        _trips = new TripRunner(session, () => Rules, _news, _watch, journal, _untouched, _marks, new Dropouts(_planets, _space, _news, _untold = journal.Untold));
         _trips.Reopen = Reopen;
         _trips.OpenOut = OpenOut;
         _opener = new ShipOpener(session, () => Rules, _planets) { Standing = Standing, Space = _space };
@@ -106,7 +107,7 @@ internal sealed class WormholeServer
         _restore = new GateRestore(_gates);
         _gatesAgain = new GateRebuild(_gates) { Tell = Tell };
         _blasts = new Blasts(session);
-        _escorts = new Escorts(session, () => Rules, _news);
+        _escorts = new Escorts(session, () => Rules, _news, _marks);
         ServerRules.Gated = null; // (of the world before this one)
         _stationGates = new StationGates(session, () => Rules, _planets)
         {
@@ -320,6 +321,7 @@ internal sealed class WormholeServer
             _untouched.Tick(now);
             _gearLocks.Hold(_untouched.All);
         });
+        Guard("teleport marks", () => _marks.Tick(now));
         Guard("closing", () => CloseFinished(now));
         // Once a second (PanelCheckSeconds) for a drive somebody looks at, at once when something is changed in its panel, now and then for all the others.
         foreach (WormholeDriveComponent drive in _drives)

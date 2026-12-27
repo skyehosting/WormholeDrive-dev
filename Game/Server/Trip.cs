@@ -15,8 +15,6 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public Travellers Group { get; } = group;
     public DockedGrids? Dock { get; init; }
     public DockedMove? Crossing { get; set; }
-    /// <summary>With ships docked to it: it stands still until then, so that all of them are in their places everywhere before it moves on.</summary>
-    public double StillUntil { get; init; }
     /// <summary>Looks whether what is docked keeps its place on the way.</summary>
     public DockGuard Guard { get; } = new();
     public bool GuardFailed { get; set; }
@@ -43,6 +41,8 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public double TunnelSince { get; init; }
     /// <summary>How fast its lane flies on, in m/s.</summary>
     public double Cruise { get; init; }
+    /// <summary>From the end of its way on: how it flies until it is out.</summary>
+    public ExitWait? Wait { get; set; }
     /// <summary>
     /// It is held steady in its lane (the ShipsSway setting off, decided for its whole tunnel as the first went in): it glides straight
     /// down it at the lane's steady speed and neither sways nor leans; the players' games sway and lean the tunnel round it instead.
@@ -144,14 +144,9 @@ internal sealed record Coasting(Travellers Group, Vector3 Velocity, double Until
     /// <summary>Those on their feet aboard, whose places are taken anew as it begins to slow.</summary>
     public Crew? Crew { get; init; }
     public bool Slowing { get; set; }
-    /// <summary>With ships docked to it: it stands still in the opening until then, and only then sets off (<see cref="Rules.Docking.Settle"/>).</summary>
-    public double SetsOff { get; init; }
-    public bool HasSetOff { get; set; }
     /// <summary>What was docked to it as it went in, for the log.</summary>
     public DockedGrids? Dock { get; init; }
     public long TripId { get; init; }
-    /// <summary>Pieces that come out with it, each at a speed of its own.</summary>
-    public IReadOnlyCollection<Entity> Adrift { get; init; } = [];
 }
 
 /// <summary>A ship on its way out of an opening.</summary>

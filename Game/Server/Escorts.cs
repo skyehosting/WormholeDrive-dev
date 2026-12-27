@@ -20,7 +20,7 @@ namespace WormholeDrive.Game.Server;
 /// For testing alone what it is like with others: two ships that keep by a player's, one going into their wormhole ahead of
 /// them and one following them in. They take every step other ships do; only their flying outside is done for them here.
 /// </summary>
-internal sealed class Escorts(Session session, Func<WormholeConfig> config, ServerNews news)
+internal sealed class Escorts(Session session, Func<WormholeConfig> config, ServerNews news, TeleportMarks marks)
 {
     private const string Called = "Escort (WormholeDrive test)";
     private const double GoIn = 55, Patience = 45; // m/s; seconds
@@ -231,6 +231,7 @@ internal sealed class Escorts(Session session, Func<WormholeConfig> config, Serv
             Quaternion was = Quaternion.Normalize(at.Orientation * e.Faces.Value);
             Vector3D middle = group.Measure(forward).Centre;
             group.Move(new WorldTransform(middle, was), new WorldTransform(middle, Frame(forward, Up(e.Drive, forward))), (Vector3)player.Velocity);
+            marks.Keep(group.Grids, now);
             e.Speed = player.Velocity;
             at = e.Ship.Data.GetWorldTransform();
         }

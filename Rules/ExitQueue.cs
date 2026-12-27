@@ -53,6 +53,22 @@ public sealed class ExitQueue
         return true;
     }
 
+    /// <summary>In how many seconds it is a ship's turn. Infinite where nobody can say yet: others wait before it, or one ahead is slow to get clear.</summary>
+    public double Until(long mouth, long id, in Outbound ship, double now)
+    {
+        var mine = (ship.TakenIn, id);
+        if (_held.Any(h => h.Key != id && h.Value.Mouth == mouth && (h.Value.TakenIn, h.Key).CompareTo(mine) < 0 && now - h.Value.At < Asks))
+            return double.PositiveInfinity;
+        double until = 0;
+        if (_out.TryGetValue(mouth, out List<Left>? before))
+            foreach (Left last in before)
+            {
+                double free = (last.Ship.Aside - ship.Aside).Length() < last.Ship.Half + ship.Half + Spare ? last.Clear : Math.Min(last.Clear, last.At + ship.TakenIn - last.Ship.TakenIn);
+                until = Math.Max(until, free - now);
+            }
+        return until <= 0 && !Free(mouth, ship, now) ? double.PositiveInfinity : until;
+    }
+
     /// <summary>
     /// Asked every moment for a ship whose trip is over: whether it is its turn. Nobody is in its way, nor is there one waiting for its own turn that
     /// went in before it: a small one beside a big one doesn't slip out past it.

@@ -9,6 +9,8 @@ internal static class Album
 
     /// <summary>The picture that is wanted now.</summary>
     public static volatile Shot? Wanted;
+    /// <summary>The ships that are to be watched now, picture by picture.</summary>
+    public static volatile Watch? Watching;
 
     /// <summary>Whether a player looks on. Without one (a server, or the windowless test world) there are no pictures.</summary>
     public static bool Watched => _seenAt != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(Interlocked.Read(ref _seenAt)).TotalSeconds < 10;

@@ -91,7 +91,6 @@ internal sealed class WormholeClient : IDisposable
     private readonly ShipLights _shipLights;
     private readonly List<(Vector3D Centre, double Radius, double Tear)> _tearing = new();
     private readonly DockWatch _dockWatch = new(); // (pull request 3: whether what was docked still sits where it sat, for the log)
-    private readonly DockedTogether _dockedTogether;
     private readonly BodyWatch _bodyWatch = new(); // (#86: how the player's body is drawn after a trip, for the log)
     private readonly OwnPlace _ownPlace;
     private FieldMaterial? _darkMaterial;
@@ -139,7 +138,6 @@ internal sealed class WormholeClient : IDisposable
         _passingHull = new PassingHull(_places);
         _passingLights = new PassingLights(_shipLights, _places);
         _ownPlace = new OwnPlace(session);
-        _dockedTogether = new DockedTogether(session);
     }
 
     /// <summary>Once a frame, after the camera moved and before the frame is drawn. The session is the camera's own.</summary>
@@ -371,8 +369,6 @@ internal sealed class WormholeClient : IDisposable
         double now = _session.Get<IGameTime>().FrameTime.TotalSeconds;
         double seconds = Math.Clamp(now - _now, 0, 0.5);
         _now = now;
-        if (!_effects.Current.DockedShipRepair) // (pull request 3's own way of putting them right, for testing: never both)
-            _dockedTogether.Tick(_followed, _mouths.Count > 0 || _ride != null, now);
         _effects.WriteChanges(); // (what was changed in the drive panel's Visuals)
         bool changed = _effects.Refresh(now); // first of all: what is made below is made with these settings
         VisualChoices.File = _effects; // (what the drive panel's Visuals show and change)

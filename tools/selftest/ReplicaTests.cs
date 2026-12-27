@@ -3,175 +3,140 @@ using Keen.VRage.Core.Systems;
 using Keen.VRage.Game.Multiplayer;
 using Keen.VRage.Library.Mathematics;
 using Keen.VRage.Physics.Data;
-using WormholeDrive.Game.Client;
-using WormholeDrive.Rules;
 
 namespace WormholeDrive.SelfTest;
 
 /// <summary>
-/// What a player's own game does with docked ships: it is told each grid's place by itself, a step apart now and then, and puts each
-/// there although the two are one body to it. The same is done here, in the server's world.
+/// What a player's own game makes of docked ships that go through a wormhole: it puts each where it is told, as <see cref="Playback"/>
+/// has it, although they are one body to it. Where it shows them half way for a single step, they are shifted for good.
+/// The same is done here, in the server's world.
 /// </summary>
 internal static class ReplicaTests
 {
+    private const int Before = 40, After = 70; // steps
+    private const float Fast = 63;             // m/s
+
+    /// <summary>How the server's steps reach the player's game around the move: how many are one picture ahead, and how long that picture took.</summary>
+    private static readonly (string What, int Ahead, double Picture)[] Arrivals =
+        [("every step in time", 0, 1 / 60.0), ("two at once", 1, 1 / 60.0), ("three at once", 2, 1 / 60.0), ("a picture of 100 ms", 5, 0.1), ("a picture of 200 ms", 11, 0.2)];
+
     public static IEnumerable<TestCase> All =>
     [
-        new([208], "Docked ships keep their places in a player's game", on => Told(on, late: false)),
-        new([208], "Docked ships that are off already come right in a player's game", on => Told(on, late: true)),
-        new([208], "Ships with a rotor are joined anew in a player's game, over and over", Rejoined),
+        new([208], "Docked ships keep their places in a player's game", on => Told(on, null)),
+        new([208], "Docked ships with a rotor keep their places in a player's game", on => Told(on, new("Rotor250", "RotorHead250", "ConveyorBottom"))),
+        new([208], "Docked ships with a hinge keep their places in a player's game", on => Told(on, new("Hinge250", "HingeHead250"))),
+        new([208], "Docked ships with a piston keep their places in a player's game", on => Told(on, new("Piston150", "PistonHead150"))),
+        new([208], "A mark that is missed is seen by these tests", Missed),
     ];
 
-    /// <param name="late">Watched over only from after each move on: so it is off by then, and has to be put right. Without a rotor then: where its
-    /// two halves hear of a move apart and nobody watches over them, the game itself crashes now and then (0xC0000005 in
-    /// HkSession.ProcessConstraintsMigrations: seen with this fix switched off).</param>
-    private static IEnumerable<Step> Told(Bench on, bool late)
-    {
-        bool jointed = !late;
-        Coupled pair = null!;
-        foreach (Step step in Coupled.Build(on, on.Place, heavy: false, made => pair = made))
-            yield return step;
-        Entity ship = pair.Ship.Grid, other = pair.Other, top = other;
-        if (jointed)
-            foreach (Step step in Rotor(on, pair, made => top = made))
-                yield return step;
-        WorldTransform home = ship.Data.GetWorldTransform();
-        var sits = (RelativeTransform)WorldTransform.GetRelativeTransform(other.Data.GetWorldTransform(), home);
-        var headSits = (RelativeTransform)WorldTransform.GetRelativeTransform(top.Data.GetWorldTransform(), home);
-        var headSat = Joints.Against(ship, top);
-        Vector3D lane = TransitLanes.PositionOf(36), near = home.Position + new Vector3D(0, 0, 500_000);
-        Vector3D fast = new(0, 0, 68.0 / 60);
-        (string What, int Ship, int Other, Vector3D To, Vector3D Way)[] tries =
-        [
-            ("both at once to the lane", 0, 0, lane, Vector3D.Zero),
-            ("back home at once", 0, 0, home.Position, Vector3D.Zero),
-            ("ship 1 step first to the lane", 0, 1, lane, Vector3D.Zero),
-            ("back home at once ", 0, 0, home.Position, Vector3D.Zero),
-            ("ship 8 steps first to the lane", 0, 8, lane, Vector3D.Zero),
-            ("back home at once  ", 0, 0, home.Position, Vector3D.Zero),
-            ("docked one 1 step first to the lane", 1, 0, lane, Vector3D.Zero),
-            ("back home at once   ", 0, 0, home.Position, Vector3D.Zero),
-            ("docked one 8 steps first, 500 km", 8, 0, near, Vector3D.Zero),
-            ("back home at once    ", 0, 0, home.Position, Vector3D.Zero),
-            ("moving, both at once", 0, 0, near, fast),
-            ("moving home, docked one 7 steps behind", 0, 7, home.Position, fast),
-            ("moving, ship 7 steps behind", 7, 0, near, fast),
-        ];
-        Vector3D shipAt = home.Position, otherAt = home.Position, topAt = home.Position;
-        int ticks = 0;
-        var heard = new Heard();
-        var watch = new DockedTogether(on.World, heard.Of);
-        foreach (var t in tries)
-        {
-            int n = 0;
-            yield return on.Until(t.What, () =>
-            {
-                int k = n++;
-                ticks++;
-                if (!late || k >= 40)
-                    watch.Tick(ship, needed: true, on.Now);
-                if (k >= 80)
-                    return true;
-                if (k >= t.Ship)
-                    shipAt = t.To + (k - t.Ship) * t.Way;
-                if (k >= t.Other)
-                    otherAt = t.To + (k - t.Other) * t.Way;
-                int last = (t.Ship + t.Other + 1) / 2; // (the rotor's head hears of it between the two)
-                if (k >= last)
-                    topAt = t.To + (k - last) * t.Way;
-                (int shipSent, int otherSent, int topSent) = (ticks - t.Ship, ticks - t.Other, ticks - last);
-                on.World.Scene.MoveToDCS<InboundReplication.Job>().OnCompleted(() =>
-                {
-                    heard.Hear(ship, new WorldTransform(shipAt, home.Orientation), shipSent);
-                    heard.Hear(other, sits * new WorldTransform(otherAt, home.Orientation), otherSent);
-                    if (jointed)
-                        heard.Hear(top, headSits * new WorldTransform(topAt, home.Orientation), topSent);
-                });
-                return false;
-            }, 10);
-            pair.Same("after: " + t.What);
-            (double metres, double degrees) = Joints.Changed(headSat, Joints.Against(ship, top));
-            if (jointed)
-                on.Check(metres < 0.05 && degrees < 0.5, $"the rotor's head sits on it after: {t.What}", $"{100 * metres:0.0} cm, {degrees:0.00} degrees");
-            on.Note($"the ship is {(ship.Data.GetWorldTransform().Position - shipAt).Length():0.000} m from where it was put");
-        }
-    }
+    /// <param name="Port">Where the container's tube goes on; none: it is just put on its side.</param>
+    private sealed record Jointed(string Block, string Top, string Port = "");
 
-    /// <summary>Time and again they are joined in the wrong place, as the game does where they heard of a move apart: each time they have to come right.</summary>
-    private static IEnumerable<Step> Rejoined(Bench on)
+    private static IEnumerable<Step> Told(Bench on, Jointed? joint)
     {
         Coupled pair = null!;
         foreach (Step step in Coupled.Build(on, on.Place, heavy: false, made => pair = made))
             yield return step;
-        Entity ship = pair.Ship.Grid, other = pair.Other, top = other;
-        foreach (Step step in Rotor(on, pair, made => top = made))
-            yield return step;
-        WorldTransform home = ship.Data.GetWorldTransform(), at = home;
-        var sits = (RelativeTransform)WorldTransform.GetRelativeTransform(other.Data.GetWorldTransform(), home);
-        var headSits = (RelativeTransform)WorldTransform.GetRelativeTransform(top.Data.GetWorldTransform(), home);
-        (Vector3D At, Quaternion Turned) sat = Joints.Against(ship, other), headSat = Joints.Against(ship, top);
-        var heard = new Heard();
-        var watch = new DockedTogether(on.World, heard.Of);
-        SharedMotion shared = SharedMotion.Of(on.World)!;
-        Entity[] all = [ship, other, top];
-        int ticks = 0;
-        for (int round = 1; round <= 12; round++)
+        List<Entity> docked = [pair.Other];
+        if (joint != null)
         {
-            int n = 0;
-            float by = 0.4f * round;
-            at = new WorldTransform(round % 3 == 0 ? TransitLanes.PositionOf(36) : home.Position + new Vector3D(0, 0, 1000 * round), home.Orientation);
-            var wrong = new RelativeTransform(sits.Position + new Vector3(0, 0, by), sits.Orientation);
-            double most = 0;
-            yield return on.Until($"round {round}: joined {by:0.0} m off", () =>
-            {
-                int k = n++, sent = ticks++;
-                most = Math.Max(most, Joints.Changed(sat, Joints.Against(ship, other)).Metres);
-                if (k > 12)
-                    watch.Tick(ship, needed: true, on.Now);
-                if (k >= 90)
-                    return true;
-                on.World.Scene.MoveToDCS<InboundReplication.Job>().OnCompleted(() =>
-                {
-                    foreach (Entity one in all)
-                        if (k == 5)
-                            shared.Part(one.DEntity);
-                        else if (k == 8)
-                            shared.Join(one.DEntity);
-                    heard.Hear(ship, at, sent);
-                    heard.Hear(other, (k is >= 5 and <= 8 ? wrong : sits) * at, sent);
-                    heard.Hear(top, headSits * at, sent);
-                });
-                return false;
-            }, 10);
-            on.Check(most > 0.1, "it was off", $"{most:0.0} m");
-            double off = Joints.Changed(sat, Joints.Against(ship, other)).Metres, head = Joints.Changed(headSat, Joints.Against(ship, top)).Metres;
-            on.Check(off < 0.05 && head < 0.05, $"both sit where the server has them in round {round}", $"{100 * off:0.0} cm and {100 * head:0.0} cm off");
+            on.Stage($"a {joint.Block} on the ship too, with its top");
+            Placed under = joint.Port == "" ? on.Yard.Attach(pair.Ship.Box, joint.Block) : on.Yard.Join(pair.Ship.Box, "ConveyorRight", joint.Block, joint.Port);
+            yield return on.Stands(under);
+            foreach (Step step in Joints.Top(on, under, joint.Top, made => docked.Add(made.Grid)))
+                yield return step;
+            yield return on.Wait(2);
+        }
+        pair.Remember();
+        var there = new Sitting(pair.Ship.Grid, docked);
+        bool away = false;
+        foreach (var arrival in Arrivals.Concat(Arrivals.Skip(1)))
+        {
+            foreach (Step step in Moved(on, there, away = !away, arrival, KeptMark.Steps))
+                yield return step;
+            on.Check(there.Most < 0.01, $"all sit where the server has them: {arrival.What}", $"{100 * there.Most:0.00} cm off at most");
         }
         on.Check(pair.Blocks == pair.Before, "nothing broke", $"{pair.Blocks} of {pair.Before} blocks");
     }
 
-    private static IEnumerable<Step> Rotor(Bench on, Coupled pair, Action<Entity> done)
+    /// <summary>Marked for one step only, as the game does it. (Without a joint: with one, the game itself crashes now and then.)</summary>
+    private static IEnumerable<Step> Missed(Bench on)
     {
-        on.Stage("a rotor on the ship too, with its head");
-        Placed rotor = on.Yard.Join(pair.Ship.Box, "ConveyorRight", "Rotor250", "ConveyorBottom");
-        yield return on.Stands(rotor);
-        foreach (Step step in Joints.Top(on, rotor, "RotorHead250", made => done(made.Grid)))
+        Coupled pair = null!;
+        foreach (Step step in Coupled.Build(on, on.Place, heavy: false, made => pair = made))
             yield return step;
-        yield return on.Wait(2);
-        pair.Remember();
+        var there = new Sitting(pair.Ship.Grid, [pair.Other]);
+        foreach (Step step in Moved(on, there, away: true, Arrivals[1], marked: 1))
+            yield return step;
+        on.Check(there.Most > 0.05, "the docked craft is shifted then", $"{there.Most:0.00} m");
     }
 
-    /// <summary>What a player's game gets from the server: where each is, and at which moment of the server's that was.</summary>
-    private sealed class Heard
+    /// <summary>Flies them on, moves them, and flies them on there, all as a player's game would show it.</summary>
+    /// <param name="marked">Steps the server marks as a teleport.</param>
+    private static IEnumerable<Step> Moved(Bench on, Sitting there, bool away, (string What, int Ahead, double Picture) arrival, int marked)
     {
-        private readonly Dictionary<Entity, EntityMotionState> _last = [];
-
-        public EntityMotionState? Of(Entity one) => _last.TryGetValue(one, out EntityMotionState state) ? state : null;
-
-        public void Hear(Entity one, WorldTransform at, int sent)
+        Vector3D lane = TransitLanes.PositionOf(36), home = there.Home.Position, from = away ? home : lane, to = away ? lane : home;
+        var plays = new Playback(there.Ship);
+        int step = 0, heard = -1;
+        there.Most = 0;
+        yield return on.Until($"they go {(away ? "in" : "out")}: {arrival.What}", () =>
         {
-            _last[one] = new EntityMotionState { ServerTime = TimeSpan.FromSeconds(100 + sent / 60.0), Transform = at, Flags = MotionStateFlags.HasBody };
-            one.Data.Set(at);
-            one.Data.Set(default(RigidBodyData));
+            int now = step++, since = now - Before;
+            there.Look();
+            if (since >= After)
+                return true;
+            plays.Advance(since == 0 ? arrival.Picture : 1 / 60.0);
+            int newest = since < 0 ? now : now + arrival.Ahead;
+            if (newest > heard)
+                foreach (Entity one in there.All)
+                    plays.Hear(one, Said(one, heard = newest));
+            var shown = there.All.Select(one => (One: one, Is: plays.Shown(one))).ToList();
+            on.World.Scene.MoveToDCS<InboundReplication.Job>().OnCompleted(() =>
+            {
+                foreach ((Entity one, EntityMotionState its) in shown)
+                {
+                    one.Data.Set(its.Transform);
+                    one.Data.Set(its.Body);
+                }
+            });
+            return false;
+        }, 10);
+
+        EntityMotionState Said(Entity one, int at)
+        {
+            int since = at - Before;
+            var led = new WorldTransform((since < 0 ? from : to) + new Vector3D(0, 0, Fast / 60 * (since < 0 ? at : since)), there.Home.Orientation);
+            RelativeTransform? sits = there.PlaceOf(one);
+            return new EntityMotionState
+            {
+                ServerTime = TimeSpan.FromSeconds(100 + at / 60.0), Transform = sits is { } on ? on * led : led, Relative = sits ?? default, ParentEpoch = (ushort)(sits == null ? 0 : 1),
+                Body = new RigidBodyData(new Vector3(0, 0, Fast), Vector3.Zero), Flags = MotionStateFlags.HasBody | (since >= 0 && since < marked ? MotionStateFlags.Teleported : 0),
+            };
+        }
+    }
+
+    /// <summary>How all that is docked sits on the ship, and how far off any of it has been.</summary>
+    private sealed class Sitting
+    {
+        private readonly Dictionary<Entity, (RelativeTransform Place, (Vector3D, Quaternion) Sat)> _docked;
+
+        public Sitting(Entity ship, IReadOnlyList<Entity> docked)
+        {
+            (Ship, Home, All) = (ship, ship.Data.GetWorldTransform(), [ship, .. docked]);
+            _docked = docked.ToDictionary(d => d, d => ((RelativeTransform)WorldTransform.GetRelativeTransform(d.Data.GetWorldTransform(), Home), Joints.Against(ship, d)));
+        }
+
+        public Entity Ship { get; }
+        public WorldTransform Home { get; }
+        public IReadOnlyList<Entity> All { get; }
+        public double Most { get; set; }
+
+        public RelativeTransform? PlaceOf(Entity one) => _docked.TryGetValue(one, out var its) ? its.Place : null;
+
+        public void Look()
+        {
+            foreach ((Entity one, var its) in _docked)
+                Most = Math.Max(Most, Joints.Changed(its.Sat, Joints.Against(Ship, one)).Metres);
         }
     }
 }

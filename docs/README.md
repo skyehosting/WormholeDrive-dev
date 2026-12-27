@@ -138,7 +138,8 @@ nobody goes in, it never opens. (`ExitOpensLate`)
   as it was.
 - **Ships share the tunnel.** Whoever goes in through the same opening flies in the same tunnel: a newcomer comes up out of the
   mist behind and settles in its place in the line, far enough back for its size and shape that no two ever touch. They leave one
-  at a time, the first in first out, running on ahead into the mist. A wormhole stays open for a ship on its way through it, and its exit
+  at a time, the first in first out, running on ahead into the mist. Nobody stops for it: whoever waits for their turn flies on
+  with the others. A wormhole stays open for a ship on its way through it, and its exit
   until the last is out.
 - **Dampeners wait too.** They are off from going in until 5 s after coming out, then back as they were, so the ship isn't
   braked the moment it is out. Touch the throttle and you have it back at once.
@@ -323,6 +324,10 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   once into an empty stretch of space, where they ride the tunnel at rest while the server counts their way along the
   route, and once more to the exit. That is how the game's own fast travel moves ships. Nothing ever exceeds the speed
   limit, so speed settings and speed mods are never touched, and nothing generates asteroids along the way.
+- **Seamless.** No ship is stopped for a jump: it goes in, through and out at its own speed, and so does whatever is docked to it.
+  The game tells players of a jump by a mark that lasts one step. A player's game that takes in two steps at once misses it, and
+  then shows ships half way between two places and what is docked to them shifted for good. So the mark stays on for a quarter of
+  a second. The rest is the game's own doing: nothing is held, pushed or joined anew.
 - **Saves.** Each trip is written down before it starts. A world saved mid-trip is loaded mid-trip: the ship flies on in its tunnel
   from where it was. If that can't be, it is brought out at its exit. Someone who leaves the server in the tunnel stays aboard, and
   finds themself where the ship has got to when they come back.
