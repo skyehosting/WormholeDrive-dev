@@ -64,6 +64,9 @@ internal sealed class Requests(Session session, WhoIsWhere people, DriveAccess a
         does(asker, drive, request);
     }
 
+    /// <summary>Whether a player may use a drive now; null: nobody knows this player (yet).</summary>
+    public bool? MayUse(ClientId client, WormholeDriveComponent drive) => WhoIs(client) is { } asker ? access.MayUse(drive, asker.Identity) : null;
+
     /// <summary>From a hotbar: the game runs it on the server, and has asked already whether they may use that hotbar.</summary>
     public void Pressed(WormholeDriveComponent drive, Request request)
     {

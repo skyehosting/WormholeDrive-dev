@@ -20,3 +20,12 @@ holds what happens against what should. What a player sees is held against what 
 
 A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must come true before the test goes on, `Hope` and `Check` are only noted,
 `Look` shows it to the player and takes a picture.
+
+- **A second player** is made up (`Stranger`, `MadeUp`): a body, an identity and a client of their own on the server, who presses buttons through the same
+  checks as over the network and is told what a real one would be. What their screen shows can't be tried this way.
+- **What a player feels or sees** is read from the plugin's own drawing code (`Gauges`): shaking, darkening, lights, rings, plates. Only in a real game:
+  nobody looks on in the test world, and those steps are notes there.
+- **Saving and loading in the tunnel:** `world/save_and_load.sh <dll>`, two runs one after the other. Never in a player's game.
+- **In a copy of a real world too:** what stands there already (NPC stations with gates, wormholes of the tests before) is in every list as well.
+  A test asks for what it built itself (`Panel.Offers`, `PlaceSheet`), never for "the first" or "one".
+- **Chance:** a closing edge blasts where it likes. A test that hangs on it is run a couple of dozen times with other seeds before it counts.

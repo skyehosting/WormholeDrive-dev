@@ -13,11 +13,13 @@ internal static class RiderTests
     [
         new([213], "Someone standing aboard stays where they stand", on => Stands(on, docked: false)),
         new([213], "Someone standing aboard a ship with another docked to it stays where they stand", on => Stands(on, docked: true)),
+        new([121, 213], "Someone standing in the docked ship stays where they stand", on => Stands(on, docked: true, inTheOther: true)),
+        new([121], "Someone sitting in the docked ship comes along in their seat", Sits),
         new([213], "Someone standing aboard a ship that follows another stays where they stand", on => Stands(on, docked: false, follows: true)),
         new([213, 216], "Someone standing aboard a ship that came in sideways stays where they stand as it is turned", on => Stands(on, docked: false, sideways: true)),
     ];
 
-    private static IEnumerable<Step> Stands(Bench on, bool docked, bool follows = false, bool sideways = false)
+    private static IEnumerable<Step> Stands(Bench on, bool docked, bool follows = false, bool sideways = false, bool inTheOther = false)
     {
         Craft ship = null!;
         Coupled? pair = null;
@@ -28,7 +30,8 @@ internal static class RiderTests
             foreach (Step step in Craft.Build(on, "WormholeDriveIndustrial", on.Place, made => ship = made))
                 yield return step;
         on.Stage("gravity aboard, and someone standing on it");
-        Placed gravity = on.Yard.Attach(ship.Box, "GravityGenerator500");
+        Placed gravity = on.Yard.Attach(inTheOther ? pair!.Battery : ship.Box, "GravityGenerator500");
+        Entity deck = gravity.Grid;
         yield return on.Stands(gravity);
         var up = (Vector3D)gravity.Block.Data.GetWorldTransform().Orientation.GetUp();
         Entity person = on.Engineer.Body;
@@ -51,14 +54,14 @@ internal static class RiderTests
         person.TryGet<CharacterMovementComponent>()?.TurnOffJetpack();
         yield return on.Until("they stand on their feet", () => OnFeet(person), 15, () => Doing(person, ship));
         yield return on.Wait(1);
-        Vector3D Spot() => Joints.Against(ship.Grid, person).At;
+        Vector3D Spot() => Joints.Against(deck, person).At;
         Vector3D stood = Spot();
         double speed = 0, before = 0, inside = 0, after = 0, fastest = 0;
         int off = 0, steps = 0;
         var slid = new List<string>();
         bool been = false;
         double outAt = double.NaN;
-        var watch = new Watch([new Built("the ship", ship.Where, ship.Blocks)], []);
+        var watch = new Watch([new Built("the ship", deck.Data.GetWorldTransform().Position, Yard.Blocks(deck))], []);
         using var eyes = new Eyes(on, watch);
         foreach (Step step in eyes.Open(on))
             yield return step;
@@ -105,6 +108,37 @@ internal static class RiderTests
         pair?.Same("after the trip");
         if (seat != null)
             on.Check(NoseTests.Off(seat, course) < 1, "the ship was turned to where its seat looks", $"{NoseTests.Off(seat, course):0.0} degrees off");
+    }
+
+    /// <summary>A passenger in the ship that is docked: they leave with it, sit there all the way, and get up at the other end.</summary>
+    private static IEnumerable<Step> Sits(Bench on)
+    {
+        Coupled pair = null!;
+        foreach (Step step in Coupled.Build(on, on.Place, heavy: false, made => pair = made, more: "Cockpit150"))
+            yield return step;
+        foreach (Step step in pair.Ship.Open(500))
+            yield return step;
+        on.Stage("someone takes the seat of the docked ship");
+        on.Engineer.Sit(pair.More!);
+        yield return on.Until("they sit", () => on.Engineer.Sits, 10);
+        yield return on.Wait(1);
+        pair.Remember();
+        bool always = true;
+        foreach (Step step in pair.Ship.FlyThrough(watch: () => always &= on.Engineer.Sits))
+            yield return step;
+        on.Check(always && on.Engineer.Sits, "they sat in it all the way");
+        on.Check(on.Engineer.Well, "they are alive and well");
+        pair.Same("after the trip");
+        double From() => (on.Engineer.Where - pair.More!.Block.Data.GetWorldTransform().Position).Length();
+        on.Check(From() < 3, "their body is in the seat", $"{From():0.0} m from it");
+        on.Note($"{From():0.0} m, {pair.Ship.Speed:0} m/s");
+        on.Engineer.GetUp();
+        yield return on.Until("they get up", () => !on.Engineer.Sits, 10);
+        on.Note($"{From():0.0} m, {pair.Ship.Speed:0} m/s");
+        yield return on.Wait(0.05);
+        on.Note($"{From():0.0} m, {pair.Ship.Speed:0} m/s, body {(on.Engineer.Body.Data.TryGet(out RigidBodyData b) ? b.LinearVelocity.Length() : -1):0} m/s");
+        yield return on.Wait(0.5);
+        on.Note($"{From():0.0} m, {pair.Ship.Speed:0} m/s, body {(on.Engineer.Body.Data.TryGet(out RigidBodyData c) ? c.LinearVelocity.Length() : -1):0} m/s");
     }
 
     private static bool OnFeet(Entity person) => person.Data.TryGet(out CharacterPhysicsState state) && state.State == CharacterState.OnGround;

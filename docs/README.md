@@ -253,6 +253,7 @@ need cooling too (see below).
   ship half way through **cuts it in two**: one part stays outside, the other goes through the tunnel as a wreck.
 - A **warhead** that is armed goes off just after the horizon has taken it in, and one that is counting down travels along until
   its time is up. Either way the wormhole collapses: everybody inside drops out where they had got to, and if the drive is intact it opens again after 6 seconds.
+  Whoever drops out flies on where their nose points, also out of the middle of a bend.
 - Whoever waits **behind** an opening stays in sight and is safe: those who go through touch nothing there, no ship, no station, no rock and
   nobody.
 
@@ -286,6 +287,9 @@ when the two together can't keep it, or one of the two drives is gone.
 
 **Which stations can be linked:** yours, those of your faction, and any whose owner has shared the drive there with everyone. If that ends,
 the gate closes after half a minute.
+
+**Who may use a panel** is asked at every button, not only as it is opened: stop sharing a drive, and a panel somebody still has open does nothing more,
+and tells them so. Two who have the same panel open see what the other changes.
 
 A gate with no coolant left at either end sounds its alarm and then **shuts itself down** before its core goes critical, so nobody
 comes home to a crater. That is the **failsafe**. Each station drive's panel has a switch for it (*Failsafe shutdown*, on as it comes): with it off the gate stays

@@ -23,8 +23,11 @@ internal static class OneStationTests
         yield return on.Until("the second drive runs as well", () => second.Get<WormholeDriveComponent>().Working, 15);
         yield return on.Wait(3);
         var beside = new Panel(second);
-        on.Check(home.Panel.View.Destinations.Length == 0 && beside.View.Destinations.Length == 0, "neither panel lists the other drive", string.Join(" | ", home.Panel.View.Destinations.Concat(beside.View.Destinations).DefaultIfEmpty("both lists are empty")));
-        on.Check(home.Panel.Says("No drive on another station"), "the panel says what is missing", home.Panel.View.Status.ReplaceLineEndings(" / "));
+        on.Check(home.Panel.Offers.Length == 0 && beside.Offers.Length == 0, "neither panel lists the other drive", string.Join(" | ", home.Panel.Offers.Concat(beside.Offers).DefaultIfEmpty("both lists are empty")));
+        if (home.Panel.View.Destinations.Length > 0)
+            on.Note("Other stations of this world have gates too: the panel offers those, and has nothing to say.");
+        else
+            on.Check(home.Panel.Says("No drive on another station"), "the panel says what is missing", home.Panel.View.Status.ReplaceLineEndings(" / "));
         on.Stage("a gate between the two, as a save of 0.13.1 may hold one");
         (home.Panel.Drive.GateOpen, home.Panel.Drive.PartnerId, beside.Drive.GateOpen, beside.Drive.PartnerId) = (true, beside.Drive.GateId, true, home.Panel.Drive.GateId);
         yield return on.Until("it is let go of", () => !home.Panel.Drive.GateOpen && !beside.Drive.GateOpen, 10);
@@ -32,8 +35,8 @@ internal static class OneStationTests
         on.Check(home.Gate == null && home.Panel.Drive.PartnerId.Length == 0 && beside.Drive.PartnerId.Length == 0, "and doesn't open");
         foreach (Step step in Station.Build(on, "WormholeDriveStationVessel", "another station", on.Place + new Vector3D(300_000, 0, 0), Quaternion.Identity, made => far = made))
             yield return step;
-        yield return on.Until("both list the other station", () => home.Panel.View.Destinations.Length == 1 && beside.View.Destinations.Length == 1, 15);
-        on.Check(far.Panel.View.Destinations.Length == 2, "from there both drives can be picked", string.Join(" | ", far.Panel.View.Destinations));
+        yield return on.Until("both list the other station", () => home.Panel.Offers.Length == 1 && beside.Offers.Length == 1, 15);
+        on.Check(far.Panel.Offers.Length == 2, "from there both drives can be picked", string.Join(" | ", far.Panel.Offers));
     }
 
     private static IEnumerable<Step> TooNear(Bench on)
@@ -43,8 +46,8 @@ internal static class OneStationTests
             yield return step;
         foreach (Step step in Station.Build(on, "WormholeDriveStationVessel", "second station, 40 m beside it", on.Place + new Vector3D(40, 0, 0), Quaternion.Identity, made => far = made))
             yield return step;
-        yield return on.Until("the panel lists the other station", () => home.Panel.View.Destinations.Length > 0, 15);
-        home.Panel.Drive.Destination = home.Panel.View.Destinations[0];
+        yield return on.Until("the panel lists the other station", () => home.Panel.Offers.Length > 0, 15);
+        home.Panel.Drive.Destination = home.Panel.Offers[0];
         Goods.Charge(home.Panel);
         Goods.Charge(far.Panel);
         on.Stage("press Link");

@@ -46,8 +46,8 @@ internal static class GateTests
             yield return step;
 
         on.Stage("pick the other station in the panel");
-        yield return on.Until("the panel lists the other station", () => home.Panel.View.Destinations.Length > 0, 15, () => string.Join(" | ", home.Panel.View.Destinations.DefaultIfEmpty(home.Panel.Text)));
-        home.Panel.Drive.Destination = home.Panel.View.Destinations.FirstOrDefault(d => d.Contains(Yard.Called)) ?? throw new StopTest($"the list has only {string.Join(" | ", home.Panel.View.Destinations)}");
+        yield return on.Until("the panel lists the other station", () => home.Panel.Offers.Length > 0, 15, () => string.Join(" | ", home.Panel.View.Destinations.DefaultIfEmpty(home.Panel.Text)));
+        home.Panel.Drive.Destination = home.Panel.Offers.FirstOrDefault() ?? throw new StopTest($"the list has only {string.Join(" | ", home.Panel.View.Destinations)}");
         on.Stage("the reactors charge both drives");
         (double here, double there, double since) = (home.Panel.Drive.StoredKj, far.Panel.Drive.StoredKj, on.Now);
         yield return on.Wait(15);

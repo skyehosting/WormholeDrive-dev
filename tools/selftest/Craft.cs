@@ -45,6 +45,9 @@ internal sealed class Craft
         done(new Craft(on, core, box, battery));
     }
 
+    /// <summary>A ship somebody else has built, by its drive: it has a box and a battery of its own, wherever they are.</summary>
+    public static Craft Of(Bench on, Placed drive) => new(on, drive, drive, drive);
+
     /// <summary>Presses a button of the drive's panel.</summary>
     public void Press(string what, string? id = null) => _behind.Press(Panel, what, id);
 
@@ -73,6 +76,14 @@ internal sealed class Craft
         _on.Stage("pick \"Back to where I came from\"");
         Press("goal", PlaceBook.Back);
         yield return _on.Until("the panel shows that place instead of a distance", () => !Panel.Says("Jump ") && Panel.Says("inside"), 10, () => Panel.Text);
+        foreach (Step step in OpenThere())
+            yield return step;
+    }
+
+    /// <summary>Opens a wormhole to the place picked in the panel, once the one it came by has closed and the drive is cold.</summary>
+    public IEnumerable<Step> OpenThere()
+    {
+        yield return _on.Until("no wormhole of its own is open", () => Hole == null, 90);
         _on.Note(Panel.View.Status.ReplaceLineEndings(" / "));
         yield return _on.Until("the drive has cooled down", () => !Panel.Drive.Heat.Hot && Panel.Drive.CooldownLeft <= 0, 180, () => $"{Panel.Drive.Heat.Degrees:N0} degrees");
         Goods.Charge(Panel);
@@ -109,7 +120,7 @@ internal sealed class Craft
     /// <summary>Whoever stands by goes where the ship is, as its pilot would: the game puts away what nobody is near.</summary>
     public void Follow()
     {
-        if (!Grid.Gone()) // (the red tunnel may leave nothing of it)
+        if (!Grid.Gone() && !_on.Engineer.Sits) // (the red tunnel may leave nothing of it; and who sits aboard comes along anyway)
             _on.Engineer.Go(Where + new Vector3D(30, 40, 50), Where);
     }
 
@@ -119,6 +130,8 @@ internal sealed class Craft
     /// <summary>Where the ship is against the opening it flies to, for when it isn't taken in.</summary>
     public string Stands(Vector3D course)
     {
+        if (Trip != null)
+            return $"at {Speed:0} m/s";
         if (Hole?.Mouths[0].Door is not { } door)
             return $"at {Speed:0} m/s{(_lastStood.Length > 0 ? $"; as the opening closed: {_lastStood}" : "")}";
         ShipProfile ship = Travellers.Gather(_on.World, Grid).Measure(door.Axis);
@@ -166,6 +179,9 @@ internal sealed class Craft
 
     public int Blocks => Yard.Blocks(Grid);
 
+    /// <summary>How many degrees it flies past where it points.</summary>
+    public double Aside => !Grid.Gone() && Grid.Data.TryGet(out RigidBodyData body) && body.LinearVelocity.Length() is > 1 and var fast
+        ? Math.Acos(Math.Clamp(Vector3D.Dot((Vector3D)body.LinearVelocity / fast, Forward), -1, 1)) * 180 / Math.PI : 0;
     public double Speed => !Grid.Gone() && Grid.Data.TryGet(out RigidBodyData body) ? body.LinearVelocity.Length() : 0;
 
     /// <summary>Sets it moving straight ahead.</summary>

@@ -12,6 +12,10 @@ public class ShareTroubleTests
     private readonly ShareWorld _world = new();
 
     [Fact]
+    public void Whoever_still_has_the_panel_open_is_told_which_drive_is_not_theirs_to_use_any_more() =>
+        Assert.Equal("Old Faithful isn't shared with you any more.", ShareTexts.NotAnyMore("Old Faithful"));
+
+    [Fact]
     public void One_player_shares_so_many_and_no_more_and_can_stop_at_any_time()
     {
         List<string> points = Enumerable.Range(0, SharedPlaces.Most + 5).Select(i => _world.SharedPoint(Ann, $"P{i}")).ToList();

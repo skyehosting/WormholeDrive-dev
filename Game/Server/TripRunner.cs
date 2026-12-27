@@ -942,7 +942,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         // (The players' games draw the sky in the exit by the same rule before the ship is out: Rules/FarSky.cs.)
         Quaternion outFrame = (trip.ExitMouth != null || trip.Drop != null) && Flying.Turns(entered, axis)
             ? Flying.Out(entered, axis, trip.Frame) : trip.Frame;
-        var velocity = (Vector3)(axis * trip.ExitSpeed);
+        var velocity = (Vector3)(FliesOn(trip, entered, axis, now) * trip.ExitSpeed);
         // What was blown off it comes out with it and drifts on as it did; only the ship and its crew are flown out.
         List<Entity> adrift = trip.Group.Members.Skip(own).ToList();
         var from = new WorldTransform(here.Centre, trip.Frame);
@@ -962,6 +962,15 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
         PassOut(trip, now); // (in the same moment: a single step of the world in there as something solid would cost it most of its speed)
         if (trip.Crossing == null)
             Landed(trip, rules, now, here, axis, shift, centre, velocity, adrift);
+    }
+
+    /// <summary>The way it flies as it comes out: the way its exit leads, and let out in the middle of the tunnel on where its nose points just then.</summary>
+    private static Vector3D FliesOn(Trip trip, Vector3D entered, Vector3D axis, double now)
+    {
+        if (!trip.Early || trip.Voyage == null || !trip.IsShip || trip.Wreck)
+            return axis;
+        double t = Math.Min(now - trip.StartedAt, trip.Voyage.Seconds);
+        return Flying.LetOut(trip.Course, t, entered, axis, Plan(trip)?.At(t).Turn, trip.Still);
     }
 
     /// <summary>

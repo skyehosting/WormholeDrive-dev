@@ -23,14 +23,11 @@ internal static class ReplicaTests
     public static IEnumerable<TestCase> All =>
     [
         new([208], "Docked ships keep their places in a player's game", on => Told(on, null)),
-        new([208], "Docked ships with a rotor keep their places in a player's game", on => Told(on, new("Rotor250", "RotorHead250", "ConveyorBottom"))),
-        new([208], "Docked ships with a hinge keep their places in a player's game", on => Told(on, new("Hinge250", "HingeHead250"))),
-        new([208], "Docked ships with a piston keep their places in a player's game", on => Told(on, new("Piston150", "PistonHead150"))),
+        new([208], "Docked ships with a rotor keep their places in a player's game", on => Told(on, Jointed.Rotor)),
+        new([208], "Docked ships with a hinge keep their places in a player's game", on => Told(on, Jointed.Hinge)),
+        new([208], "Docked ships with a piston keep their places in a player's game", on => Told(on, Jointed.Piston)),
         new([208], "A mark that is missed shifts nothing either", Missed),
     ];
-
-    /// <param name="Port">Where the container's tube goes on; none: it is just put on its side.</param>
-    private sealed record Jointed(string Block, string Top, string Port = "");
 
     private static IEnumerable<Step> Told(Bench on, Jointed? joint)
     {
@@ -41,9 +38,7 @@ internal static class ReplicaTests
         if (joint != null)
         {
             on.Stage($"a {joint.Block} on the ship too, with its top");
-            Placed under = joint.Port == "" ? on.Yard.Attach(pair.Ship.Box, joint.Block) : on.Yard.Join(pair.Ship.Box, "ConveyorRight", joint.Block, joint.Port);
-            yield return on.Stands(under);
-            foreach (Step step in Joints.Top(on, under, joint.Top, made => docked.Add(made.Grid)))
+            foreach (Step step in joint.On(on, pair.Ship.Box, made => docked.Add(made.Grid)))
                 yield return step;
             yield return on.Wait(2);
         }

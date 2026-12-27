@@ -36,6 +36,8 @@ public static class ShareTexts
     /// <summary>For the crew of a drive that was set to go there.</summary>
     public static string Ended(string name) => PlaceTexts.Capital($"{name} isn't shared any more. Pick another place.");
     public const string EndedWhy = "not shared any more";
+    /// <summary>For somebody who still has the panel of a drive open that they may not use any more.</summary>
+    public static string NotAnyMore(string drive) => $"{drive} isn't shared with you any more.";
     /// <summary>For somebody who has gone over to another faction.</summary>
     public static string OtherFaction(int places) => $"You are among other people in your faction now: {PlaceTexts.Count(places, "place")} you shared with the ones before {(places == 1 ? "is" : "are")} no longer shared.";
 }

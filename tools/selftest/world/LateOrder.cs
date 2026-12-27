@@ -25,10 +25,10 @@ static class LateOrder {
     Put(typeof(Keen.VRage.DCS.Builders.SceneBuilder).GetMethods(Any).First(m => m.Name == "SortJobs" && m.GetParameters().Length > 0), nameof(Seeded), 1); Console.WriteLine($"ORDER: seed {_seed}");
   }
   static void Seeded(ref int seed) => seed = _seed;
-  static void Put(MethodBase on, string name, int slot) {
+  public static void Put(MethodBase on, string name, int slot, Type from = null) {
     Assembly patcher = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "0Harmony"); Type harmony = patcher.GetType("HarmonyLib.Harmony", true);
     MethodInfo patch = harmony.GetMethods().First(m => m.Name == "Patch"); var all = new object[patch.GetParameters().Length]; all[0] = on;
-    all[slot] = Activator.CreateInstance(patcher.GetType("HarmonyLib.HarmonyMethod", true), typeof(LateOrder).GetMethod(name, Any)); patch.Invoke(Activator.CreateInstance(harmony, "testworld.order"), all);
+    all[slot] = Activator.CreateInstance(patcher.GetType("HarmonyLib.HarmonyMethod", true), (from ?? typeof(LateOrder)).GetMethod(name, Any)); patch.Invoke(Activator.CreateInstance(harmony, "testworld.order"), all);
   }
 
   static bool Late(object its) => _both || ((Session)its.GetType().GetProperty("Session", Any).GetValue(its)).Scene.DebugName == "Client";

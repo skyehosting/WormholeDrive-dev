@@ -4,10 +4,13 @@ using Keen.VRage.Core.Game.Components;
 using Keen.VRage.Core.Game.Definitions;
 using Keen.VRage.Core.Game.GameSystems.Queries;
 using Keen.Game2.Simulation.GameSystems.FastTravel;
+using Keen.Game2.Simulation.StreamedUI;
 using Keen.Game2.Simulation.StreamedUI.Terminal.ControlPanel.BlockDetails;
 using Keen.VRage.Core;
 using Keen.VRage.Core.Game.Systems;
+using Keen.VRage.Library.UI;
 using Keen.VRage.Library.Utils;
+using Keen.VRage.Multiplayer;
 using SE2Core;
 using WormholeDrive.Game.Client;
 using WormholeDrive.Game.Drive;
@@ -39,6 +42,7 @@ internal static class Hooks
     public static Feature Details = null!;
     public static Feature Signatures = null!;
     public static Feature Hotbar = null!;
+    public static Feature PanelOwner = null!;
     public static Feature Dangers = null!;
     public static Feature PassThrough = null!;
     public static Feature OneWeight = null!;
@@ -206,6 +210,9 @@ internal static class Hooks
         });
         Hotbar = Feature.Define("Wormhole drive hotbar actions", f =>
             f.Postfix("Keen.Game2.Simulation.WorldObjects.CubeBlocks.Toolbar.BlockToolbarServerComponent", "TryGetDetailModelType", typeof(Hooks), nameof(FindPanel)));
+        // Off, a panel somebody left open goes on working after the drive's owner has taken the share back.
+        PanelOwner = Feature.Define("Rights to a drive whose panel stays open (server)", f =>
+            f.Postfix(typeof(StreamedBaseSessionComponent), "Replicate", typeof(Hooks), nameof(AfterPanelOpened)));
         NoFastTravel = Feature.Define("Station fast travel off (server)", f =>
             f.Postfix(typeof(FastTravelServerSessionComponent), "IsValidDestination", typeof(Hooks), nameof(RefuseFastTravel)));
         NoFastTravelMap = Feature.Define("Station fast travel off (map)", f =>
@@ -416,6 +423,13 @@ internal static class Hooks
         if (found?.IsAssignableTo(typeof(BlockDetailModel)) == true)
             __result = found;
     }
+
+    /// <summary>The game has a panel, any block's, for one player.</summary>
+    internal static void AfterPanelOpened(ObservableObject model, ClientId client) => PanelOwner.Run(() =>
+    {
+        if (model is WormholeDriveDetailModelServer panel)
+            PanelRights.Opened(panel, client);
+    });
 
     /// <summary>The server's own answer to whether a ship may travel somewhere: not between two stations that have a gate for it (<see cref="Rules.FastTravelRule"/>).</summary>
     private static void RefuseFastTravel(FastTravelSessionComponent __instance, Keen.VRage.Library.Mathematics.OrientedBoundingBoxD box, FastTravelFieldComponent destination, ref bool __result)

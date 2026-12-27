@@ -194,6 +194,14 @@ internal sealed class Director
         {
             stopped = ex.ToString();
         }
+        try
+        {
+            _steps?.Dispose(); // (one that stopped halfway puts back what it has changed all the same)
+        }
+        catch (Exception ex)
+        {
+            _report.Note($"What the test had changed couldn't all be put back: {ex}");
+        }
         _report.End(_now - _startedAt, stopped);
         Album.Wanted = null;
         (_steps, _step, _overAt) = (null, null, _now);
@@ -207,6 +215,8 @@ internal sealed class Director
             _engineer.GetUp();
             return;
         }
+        if (!Stranger.Leave() && _now - _overAt < 10)
+            return;
         if (_engineer.Sits)
             _report.Note("The engineer can't get up: the ship they sit in is left standing.");
         else

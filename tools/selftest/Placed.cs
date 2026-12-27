@@ -22,6 +22,14 @@ internal sealed class Placed(BlockKind kind, Entity grid, Vector3I cell, Integer
 
     public T Get<T>() where T : class => Block.Components.OfType<T>().FirstOrDefault() ?? throw new StopTest($"{kind.Name} has no {typeof(T).Name}");
 
+    /// <summary>A block that stands already, on a ship the test hasn't built.</summary>
+    public static Placed Of(Entity block)
+    {
+        CubeBlockComponent cube = block.Get<CubeBlockComponent>();
+        BlockKind kind = BlockBook.All.Values.FirstOrDefault(k => k.Cube == cube.Definition) ?? throw new StopTest($"{block.DebugName} isn't in the game's list of blocks");
+        return new Placed(kind, cube.Grid.Entity, Vector3I.Zero, IntegerOrientation.Identity) { _block = block };
+    }
+
     /// <summary>One of its ports, seen from the grid.</summary>
     public RelativeTransform PortAt(ModelDummy port) => InGrid * port.Transform.Transform;
 

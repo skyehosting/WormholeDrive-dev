@@ -18,6 +18,9 @@ internal sealed class Panel(Placed block)
         }
     }
 
+    /// <summary>The drives of the tests on other stations that it lists. (In a player's world there are others as well: NPC stations have gates.)</summary>
+    public string[] Offers => [.. View.Destinations.Where(d => d.Contains(Yard.Called))];
+
     public string Text => string.Join(" | ", View.Needs.Select(n => n.Text).Prepend(View.Status.ReplaceLineEndings(" / ")));
 
     /// <summary>Whether a line has this number in it, written as this PC writes numbers.</summary>

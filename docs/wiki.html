@@ -163,7 +163,7 @@
   <header>
     <h1>Wiki</h1>
     <p>How to build, power and fly a wormhole drive, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
-    <p class="ver">For version 0.13.8</p>
+    <p class="ver">For version 0.13.9</p>
   </header>
 
   <section id="start">
@@ -403,7 +403,7 @@
     <p><strong>A drive that is switched off does not overheat.</strong> With no wormhole of its own standing open it cools down by itself, slowly and without coolant.</p>
     <figure><video controls muted loop playsinline preload="none" poster="clips/close.jpg" width="1280" height="536" aria-label="A wormhole collapses"><source src="clips/close.mp4" type="video/mp4"></video><figcaption>A wormhole closes for good.</figcaption></figure>
     <h3>How it goes</h3>
-    <p>Everybody inside gets an exit of their own. They see a flash, the exit comes up ahead, and 3 seconds later they fly out of it, as fast as they went in. It closes behind them. Where no exit can open (no room is found, or another opening is too near) the ship is out at once, in a flash. With <code>ShutdownExitSeconds</code> 0 everybody is.</p>
+    <p>Everybody inside gets an exit of their own. They see a flash, the exit comes up ahead, and 3 seconds later they fly out of it, as fast as they went in. It closes behind them. Where no exit can open (no room is found, or another opening is too near) the ship is out at once, in a flash, and flies on where its nose points. With <code>ShutdownExitSeconds</code> 0 everybody is.</p>
     <h3>Who drops out, and where</h3>
     <ul class="plain">
       <li>Everybody in the tunnel, also in the dark passage behind it. Whoever has less than three seconds to go comes out of the exit as planned.</li>
@@ -418,6 +418,7 @@
       <tr><td>shared with everyone</td><td>closes it, those inside arrive</td><td>the owner and their faction drop everybody out, others only close it</td></tr>
       <tr><td>in a gate of two factions</td><td>closes it, those inside arrive</td><td>the same</td></tr>
     </table>
+    <p>Stop sharing a drive, and whoever still has its panel open can do nothing with it any more: they are told so as they try. While two people have the same panel open, each sees what the other changes.</p>
     <ul class="plain">
       <li><strong>Gates between stations:</strong> with one of the two drives off, the gate stands on the other. Both off, or the button at either end, and it shuts. The server's own gates can't be shut.</li>
       <li><strong>What doesn't shut a tunnel:</strong> a drive that is shot, ground down or without power, and the switch for the whole ship. Those inside arrive.</li>

@@ -32,6 +32,9 @@ internal sealed class Yard(Session world, IdentityId owner)
 
     private readonly List<Entity> _grids = new(), _stations = new();
 
+    /// <summary>Whose whatever is built next will be.</summary>
+    public IdentityId Owner { get; set; } = owner;
+
     public IReadOnlyList<Entity> Grids => _grids;
 
     /// <summary>Starts a grid of its own with its first block.</summary>
@@ -43,7 +46,7 @@ internal sealed class Yard(Session world, IdentityId owner)
         grid.SetMotionType(still ? BodyArgs.Motion.Static : BodyArgs.Motion.Dynamic);
         grid.SetDampeners(false); // (nobody aboard holds a course: what is set in motion shall go on)
         grid.SetName($"{Called}: {name}");
-        grid.SetOwner(owner);
+        grid.SetOwner(Owner);
         grid.SetBuildProgress(grid.AddBlock(Vector3I.Zero, IntegerOrientation.Identity, kind.Prefab), 1);
         Entity made = grid.BuildOne();
         _grids.Add(made);
@@ -76,16 +79,31 @@ internal sealed class Yard(Session world, IdentityId owner)
         throw new StopTest($"the game finds no place for a {kind.Name} against {on.Kind.Name}");
     }
 
+    /// <summary>Sets a new block against one side of another, middle to middle, turned whichever way the game allows first: not every block holds on by every side.</summary>
+    public Placed Against(Placed on, string block, Vector3I side)
+    {
+        BlockKind kind = BlockBook.Get(block);
+        foreach (IntegerOrientation turn in Turns())
+            if (Cell(on, kind, side, turn) is var cell && May(on.Grid, kind, cell, turn) == BuildResultEnum.Success)
+                return Set(on.Grid, kind, cell, turn);
+        throw new StopTest($"the game won't have a {kind.Name} at the side {side} of a {on.Kind.Name}, however it is turned");
+    }
+
     /// <summary>Puts a block against one side of another, middle to middle.</summary>
     /// <param name="look">Which way it is to look, in the grid's own directions, with its up kept up; ahead if it isn't said.</param>
     public Placed Beside(Placed on, string block, Vector3I side, Vector3? look = null)
     {
         IntegerOrientation turn = look is { } way ? Turns().First(t => t.Forward.GetVector() == way && t.Up.GetVector() == Vector3.Up) : IntegerOrientation.Identity;
-        BlockKind kind = BlockBook.Get(block);
+        return Put(on.Grid, block, Cell(on, BlockBook.Get(block), side, turn), turn);
+    }
+
+    /// <summary>Which cell a block goes into to stand against one side of another, middle to middle.</summary>
+    private static Vector3I Cell(Placed on, BlockKind kind, Vector3I side, IntegerOrientation turn)
+    {
         (Vector3I from, Vector3I to) = on.Box;
         (Vector3I min, Vector3I max) = Placed.Turned(kind.Box, turn);
         static int Along(int side, int from, int to, int min, int max) => side > 0 ? to + 1 - min : side < 0 ? from - 1 - max : (int)Math.Floor((from + to - min - max) / 2.0);
-        return Put(on.Grid, block, new Vector3I(Along(side.X, from.X, to.X, min.X, max.X), Along(side.Y, from.Y, to.Y, min.Y, max.Y), Along(side.Z, from.Z, to.Z, min.Z, max.Z)), turn);
+        return new Vector3I(Along(side.X, from.X, to.X, min.X, max.X), Along(side.Y, from.Y, to.Y, min.Y, max.Y), Along(side.Z, from.Z, to.Z, min.Z, max.Z));
     }
 
     /// <summary>Joins a new block to one that stands, port to port, turned whichever way the game allows first.</summary>
@@ -180,14 +198,17 @@ internal sealed class Yard(Session world, IdentityId owner)
     public void Adopt(Entity grid) => _grids.Add(grid);
 
     /// <summary>Copies a whole ship and builds the copy elsewhere, by the very steps the game takes for a player's blueprint, survival's clearing included.</summary>
-    public Keen.VRage.Library.Threading.Task<Entity[]> Copy(Entity grid, Vector3D to)
+    /// <param name="full">With all that is in it, and its owner: as it stands there.</param>
+    public Keen.VRage.Library.Threading.Task<Entity[]> Copy(Entity grid, Vector3D to, bool full = false)
     {
         EntityBundle bundle = (GridSerializationExtensions.SerializeGridToBundle(grid.Get<CubeGridComponent>(), null, world) ?? throw new StopTest("the game can't copy this ship")).Item1;
-        world.Get<IGameMode>().PrepareForSpawn(owner, ref bundle!);
+        if (!full)
+            world.Get<IGameMode>().PrepareForSpawn(owner, ref bundle!);
+        Vector3D? first = null; // (what is docked to it, or hangs on a joint, comes along, and keeps its place)
         foreach (EntityObjectBuilder root in bundle.RootBuilders)
         {
             WorldTransform at = root.OB<WorldTransformComponent, WorldTransformComponentObjectBuilder>().Transform;
-            root.OB<WorldTransformComponent, WorldTransformComponentObjectBuilder>().Transform = new WorldTransform(to, at.Orientation);
+            root.OB<WorldTransformComponent, WorldTransformComponentObjectBuilder>().Transform = new WorldTransform(at.Position - (first ??= at.Position) + to, at.Orientation);
         }
         return world.Get<IEntitySpawner>().SpawnBundleAsync(bundle);
     }
@@ -225,7 +246,7 @@ internal sealed class Yard(Session world, IdentityId owner)
     /// What broke off: every grid of the builder's out here that wasn't there before this yard was. (The tests are held far above the
     /// plane the planets lie in, where nobody else builds.)
     /// </summary>
-    public List<Entity> Loose() => [.. AllOf(world, owner).Where(g => !_before.Contains(g) && !_grids.Contains(g))];
+    public List<Entity> Loose() => [.. AllOf(world, owner).Union(AllOf(world, Owner)).Where(g => !_before.Contains(g) && !_grids.Contains(g))];
 
     /// <summary>Every grid of somebody's out where the tests are held.</summary>
     public static List<Entity> AllOf(Session world, IdentityId owner) => [.. world.GetEntitiesOfType<CubeGridComponent>().Where(g => g.InWorld(world)
@@ -239,11 +260,11 @@ internal sealed class Yard(Session world, IdentityId owner)
         return null;
     }
 
-    private readonly HashSet<Entity> _before = [.. AllOf(world, owner)];
+    private readonly HashSet<Entity> _before = [.. world.GetEntitiesOfType<CubeGridComponent>()];
 
     private BuildResultEnum May(Entity grid, BlockKind kind, Vector3I cell, IntegerOrientation turn)
     {
-        var tester = new BlockPlacementTester(world, Singleton<DefinitionManager>.Instance.GetConfiguration<BlockPlacerConfiguration>(), owner);
+        var tester = new BlockPlacementTester(world, Singleton<DefinitionManager>.Instance.GetConfiguration<BlockPlacerConfiguration>(), grid.TryGet<OwnershipComponent>()?.Owner ?? owner); // (whoever it belongs to builds on it)
         return tester.IsPlacementPossible(new GridPlacementTarget(grid.Get<CubeGridComponent>()), [Block(kind, cell, turn)]);
     }
 

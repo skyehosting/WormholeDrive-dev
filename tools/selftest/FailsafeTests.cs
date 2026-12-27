@@ -44,7 +44,7 @@ internal static class FailsafeTests
         on.Check(station.Panel.Drive.Failsafe && panel.FailsafeShown, "and on again");
     }
 
-    private static WormholeDriveDetailModelServer Opened(WormholeDriveComponent drive)
+    internal static WormholeDriveDetailModelServer Opened(WormholeDriveComponent drive)
     {
         var made = (WormholeDriveDetailModelServer)RuntimeHelpers.GetUninitializedObject(typeof(WormholeDriveDetailModelServer));
         (typeof(WormholeDriveDetailModelServer).GetField("_drive", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new StopTest("the panel's drive has another name now")).SetValue(made, drive);

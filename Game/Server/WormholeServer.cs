@@ -1348,6 +1348,12 @@ internal sealed class WormholeServer
     /// <summary>A player asks something in a drive's panel.</summary>
     public void Asked(ClientId client, WormholeDriveComponent drive, string request) => Timed("a request", () => _requests.Asked(client, drive, request, _now));
 
+    /// <summary>Whether a player may use a drive now; null: nobody knows this player (yet).</summary>
+    public bool? MayUse(ClientId client, WormholeDriveComponent drive) => _requests.MayUse(client, drive);
+
+    /// <summary>Tells one player something.</summary>
+    public void Tell(ClientId client, News news) => _news.To(client, news);
+
     /// <summary>A drive's distance slider has been moved.</summary>
     public void SliderMoved(WormholeDriveComponent drive) => _places.SliderMoved(drive);
 

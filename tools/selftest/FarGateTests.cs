@@ -41,9 +41,27 @@ internal static class FarGateTests
         Craft ship = null!;
         foreach (Step step in Craft.Build(on, "WormholeDrivePerformance", GateTests.Before(on, mouth), made => ship = made))
             yield return step;
+        Placed seat = on.Yard.Beside(ship.Drive, "Cockpit150", new Vector3I(1, 0, 0));
+        yield return on.Stands(seat);
+        on.Engineer.Sit(seat);
+        yield return on.Until("the pilot sits in it", () => on.Engineer.Sits, 10);
         int blocks = ship.Blocks;
-        foreach (Step step in ship.FlyThrough(mouth.Door.Axis))
-            yield return step;
+        var watch = new Watch([new Built("the ship", ship.Where, blocks)], []);
+        using (var eyes = new Eyes(on, watch))
+        {
+            foreach (Step step in eyes.Open(on).Concat(ship.FlyThrough(mouth.Door.Axis, watch: eyes.Look)))
+                yield return step;
+            on.Must(watch.Failed == null, "the ride could be watched to its end", watch.Failed);
+            IReadOnlyList<Glance> seen = watch.Seen;
+            (double slowest, double fastest) = watch.Speeds(seen[0].Time + (seen[^1].Time - seen[0].Time) * 0.1);
+            on.Note($"{seen.Count:N0} pictures {eyes.Whose}, {1000 * watch.LongestPause:0} ms the longest between two");
+            on.Check(slowest > 40, "the ride is smooth to the end: the ship is never seen to stop or slow down", $"{slowest:0} to {fastest:0} m/s");
+            if (eyes.Played)
+                on.Check(watch.LongestPause < 1, "and the picture never stands still", $"{1000 * watch.LongestPause:0} ms at most");
+        }
+        on.Check(on.Engineer.Sits && on.Engineer.Well, "the pilot sat in it all the way");
+        on.Engineer.GetUp();
+        yield return on.Until("the pilot gets up", () => !on.Engineer.Sits, 10);
         GateTests.Arrived(on, ship, pair.Far.Mouth!);
         on.Check(Math.Abs(ship.Seconds - rules.TripSeconds(km)) < 15, "it takes as long as the settings say", $"{ship.Seconds:0} s, {rules.TripSeconds(km):0} by the settings");
         yield return on.Wait(3);

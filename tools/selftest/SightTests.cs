@@ -14,23 +14,25 @@ internal static class SightTests
 
     public static IEnumerable<TestCase> All =>
     [
-        new([208, 212], "What a player sees: a ship docked, a hinge, and two ships behind", Ride),
+        new([208, 212], "What a player sees: a ship docked, a hinge, and two ships behind", on => Ride(on, Jointed.Hinge, 2)),
+        new([208], "What a player sees: a ship docked, and a rotor", on => Ride(on, Jointed.Rotor, 0)),
+        new([208], "What a player sees: a ship docked, and a piston", on => Ride(on, Jointed.Piston, 0)),
     ];
 
-    private static IEnumerable<Step> Ride(Bench on)
+    /// <param name="followers">So many ships follow.</param>
+    private static IEnumerable<Step> Ride(Bench on, Jointed joint, int followers)
     {
         Coupled pair = null!;
         foreach (Step step in Coupled.Build(on, on.Place, heavy: false, made => pair = made))
             yield return step;
-        on.Stage("a hinge with its top, and a cockpit");
-        Placed hinge = on.Yard.Attach(pair.Ship.Box, "Hinge250"), top = null!;
-        yield return on.Stands(hinge);
-        foreach (Step step in Joints.Top(on, hinge, "HingeHead250", made => top = made))
+        on.Stage($"a {joint.Name} with its top, and a cockpit");
+        Placed top = null!;
+        foreach (Step step in joint.On(on, pair.Ship.Box, made => top = made))
             yield return step;
         Placed seat = on.Yard.Beside(pair.Ship.Drive, "Cockpit150", new Vector3I(1, 0, 0));
         yield return on.Stands(seat);
         var behind = new List<Craft>();
-        for (int i = 1; i <= 2; i++)
+        for (int i = 1; i <= followers; i++)
             foreach (Step step in Craft.Build(on, "WormholeDriveIndustrial", on.Place - pair.Ship.Forward * 60 * i, made => behind.Add(made)))
                 yield return step;
         on.Engineer.Sit(seat);
@@ -40,14 +42,14 @@ internal static class SightTests
         yield return on.Wait(2);
         pair.Remember();
 
-        List<(string Name, Entity Grid)> ships = [("the ship", pair.Ship.Grid), ("the docked craft", pair.Other), ("the hinge's top", top.Grid), .. behind.Select((c, i) => ($"ship {i + 2}", c.Grid))];
-        (string What, int Ship, Vector3D At)[] spots = [("the cockpit", 0, On(pair.Ship.Grid, seat)), ("the docked craft's battery", 1, On(pair.Other, pair.Battery)), ("the hinge's top", 2, Vector3D.Zero)];
+        List<(string Name, Entity Grid)> ships = [("the ship", pair.Ship.Grid), ("the docked craft", pair.Other), ($"the {joint.Name}'s top", top.Grid), .. behind.Select((c, i) => ($"ship {i + 2}", c.Grid))];
+        (string What, int Ship, Vector3D At)[] spots = [("the cockpit", 0, On(pair.Ship.Grid, seat)), ("the docked craft's battery", 1, On(pair.Other, pair.Battery)), ($"the {joint.Name}'s top", 2, Vector3D.Zero)];
         var watch = new Watch([.. ships.Select(s => new Built(s.Name, s.Grid.Data.GetWorldTransform().Position, Yard.Blocks(s.Grid)))], [.. spots.Select(s => (s.Ship, s.At))]);
         using (var eyes = new Eyes(on, watch))
         {
             foreach (Step step in eyes.Open(on))
                 yield return step;
-            on.Stage("point at the cockpit, the docked craft and the hinge from every side");
+            on.Stage("point at the cockpit, the docked craft and the joint from every side");
             IReadOnlyList<double[]> before = [], after = [];
             foreach (Step step in eyes.Point(on, r => before = r))
                 yield return step;

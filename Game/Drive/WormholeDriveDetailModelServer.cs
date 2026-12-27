@@ -93,12 +93,37 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
             CanOpenBackwards = view.CanOpen && !view.IsStation;
             if (JumpKm != _drive.JumpKm) JumpKm = _drive.JumpKm;
             if (GateMetres != _drive.GateMetres) GateMetres = _drive.GateMetres;
-            ShowStations(Rules.StationList.Next(Destinations, Destination, view.Destinations));
+            ShowPlace();
+            ShowLink(view.Destinations);
         }
         finally
         {
             _copying = false;
         }
+    }
+
+    /// <summary>Where the gate stands, also when somebody else has moved it: this panel's next slider would put all of it back otherwise.</summary>
+    private void ShowPlace()
+    {
+        Rules.GatePlace place = _drive.GatePlace;
+        if (GateRight != place.Right) GateRight = place.Right;
+        if (GateUp != place.Up) GateUp = place.Up;
+        if (GateAhead != place.Ahead) GateAhead = place.Ahead;
+        if (GateTurn != place.Turn) GateTurn = place.Turn;
+    }
+
+    /// <summary>The stations there are, and the one it links to, also when somebody else has picked or cleared it. (Not both at once: a player's game knows its pick by its line.)</summary>
+    private void ShowLink(string[] reachable)
+    {
+        string? picked = Picked();
+        if (Destination == picked)
+        {
+            ShowStations(Rules.StationList.Next(Destinations, picked, reachable));
+            return;
+        }
+        if (picked != null && !Destinations.Contains(picked))
+            Destinations.Add(picked);
+        Destination = picked;
     }
 
     /// <summary>Only what differs is touched: a list emptied and filled again loses the player's pick.</summary>
@@ -157,7 +182,7 @@ public partial class WormholeDriveDetailModelServer : WormholeDriveDetailModel, 
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_copying)
+        if (_copying || Server.PanelRights.Lost(this))
             return;
         _drive.Changed = true;
         switch (e.PropertyName)

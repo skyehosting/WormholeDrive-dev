@@ -57,6 +57,7 @@ internal sealed class Engineer
     public string What => _mine ? "Nobody plays here: an engineer was made to stand by." : "The player's own character goes along, and is put back at the end.";
     public Vector3D Where => _body.Data.GetWorldTransform().Position;
     public Entity Body => _body;
+    public IdentityId Identity => _identity;
 
     /// <summary>Whether they are still there and well: without them no wormhole takes a ship in, and every test after that would fail.</summary>
     public bool Well => Lives(_body);
@@ -64,9 +65,11 @@ internal sealed class Engineer
     private static bool Lives(Entity body) => !body.Gone() && body.TryGet<CharacterLifeComponent>() is not { IsAlive: false };
 
     /// <summary>The game kills a character after a while whose player isn't there, as in the windowless test world. Nothing of the kind runs for somebody who plays.</summary>
-    public void KeepAwake()
+    public void KeepAwake() => KeepAwake(_body);
+
+    public static void KeepAwake(Entity body)
     {
-        if (!Lives(_body) || _body.TryGet<KillOnDisconnectServerComponent>() is not { } rule || Fuse.GetValue(rule) is not IDisposable fuse)
+        if (!Lives(body) || body.TryGet<KillOnDisconnectServerComponent>() is not { } rule || Fuse.GetValue(rule) is not IDisposable fuse)
             return;
         fuse.Dispose();
         Fuse.SetValue(rule, null);

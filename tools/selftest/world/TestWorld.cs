@@ -31,7 +31,7 @@ static class TestWorld {
       scene = new GameCoreScene(new GameCoreSerializer(engine)); engine.EntitySerializer = scene.Serializer; engine.SceneBuilder.UserObject = scene;
       engine.AddService(VersionExt.FromAssembly(typeof(WorldSessionComponent).Assembly));
       var projects = new List<VRageProject> { LocalProjectLocator.GetProject(new FileInfo(Path.Combine(Entry.G, @"..\GameData\Vanilla\Vanilla.vrgproj"))) };
-      plugins.InvokeOnBeforeProjectsLoaded(projects); OnlineParts.Install(); LateState.Install(); LateOrder.Install();
+      plugins.InvokeOnBeforeProjectsLoaded(projects); OnlineParts.Install(); LateState.Install(); LateOrder.Install(); Somebody.Install();
       var where = new LocalProjectLocator(); projects.ForEach(where.CacheProjectPaths);
       Parts.Add(engine, projects, where, args);
       plugins.InvokeOnBeforeEngineInstantiated(engine);
@@ -60,7 +60,7 @@ static class TestWorld {
       if (beside != null) beside.Finish(); else session.Update(true);
       clock.Step(); screen?.Look(i);
       if (i == 300) Say(HowSaved(session));
-      stations.TellAll();
+      stations.TellAll(); Saves.Look(world, Path.Combine(data, "WormholeDrive", "world.save"));
       if (i % 600 == 0) Say($"tick {i}, {real.Elapsed.TotalSeconds:0.0} s");
       if (File.Exists(Path.Combine(data, "WormholeDrive", "selftest.done"))) { Say("the self-test says it is done, " + HowSaved(session)); break; }
     }

@@ -55,14 +55,15 @@ internal sealed class Bench(Session world, TestReport report, Vector3D place, Id
     /// <param name="aboard">Both places are meant from the ship they sit in, and go along with it.</param>
     /// <param name="settles">How long it is looked at first: long for textures to come in, 0 for something that is over in a moment.</param>
     /// <param name="around">An opening stands between this place and the last: whoever stands by goes round it, high above. Straight across, they would fly into it.</param>
-    public IEnumerable<Step> Look(string name, Vector3D? from, Vector3D at, double settles = 2.5, bool aboard = false, bool around = false)
+    /// <param name="stays">Whoever stands by stays where they are; only the picture is taken from elsewhere.</param>
+    public IEnumerable<Step> Look(string name, Vector3D? from, Vector3D at, double settles = 2.5, bool aboard = false, bool around = false, bool stays = false)
     {
         if (around)
         {
             engineer.Go(at + 400 * Vector3D.Up, at);
             yield return Wait(0.1);
         }
-        if (from is { } eye && !aboard)
+        if (from is { } eye && !aboard && !stays)
             engineer.Go(Aside(eye, at), at);
         if (!Album.Watched)
         {
