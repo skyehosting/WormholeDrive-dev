@@ -61,7 +61,8 @@ internal sealed class Bench(Session world, TestReport report, Vector3D place, Id
     /// <param name="settles">How long it is looked at first: long for textures to come in, 0 for something that is over in a moment.</param>
     /// <param name="around">An opening stands between this place and the last: whoever stands by goes round it, high above. Straight across, they would fly into it.</param>
     /// <param name="stays">Whoever stands by stays where they are; only the picture is taken from elsewhere.</param>
-    public IEnumerable<Step> Look(string name, Vector3D? from, Vector3D at, double settles = 2.5, bool aboard = false, bool around = false, bool stays = false)
+    /// <param name="screen">With the HUD and the signs over it.</param>
+    public IEnumerable<Step> Look(string name, Vector3D? from, Vector3D at, double settles = 2.5, bool aboard = false, bool around = false, bool stays = false, bool screen = false)
     {
         if (around)
             yield return Round(at);
@@ -74,7 +75,7 @@ internal sealed class Bench(Session world, TestReport report, Vector3D place, Id
             Outside(name, from != null && !aboard && !stays);
             yield break;
         }
-        var shot = new Shot(name, from, at, aboard ? [] : [.. Yard.Standing().Where(b => (b.At - at).Length() < 1500)], aboard, settles);
+        var shot = new Shot(name, from, at, aboard ? [] : [.. Yard.Standing().Where(b => (b.At - at).Length() < 1500)], aboard, settles) { WithScreen = screen };
         Album.Wanted = shot;
         yield return Hope($"{name}: the player sees all of it, where the server has it", () => shot.Lacks is "" || shot.Failed != null, 20, () => shot.Lacks is "" ? $"{shot.Built.Count} things stand there" : shot.Lacks ?? "the screen didn't answer");
         yield return Hope($"{name}: a picture is taken", () => shot.Over, 15 + settles, () => shot.Failed ?? $"{Path.GetFileName(shot.File) ?? "none"}, {shot.Pace}");

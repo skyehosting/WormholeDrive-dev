@@ -1330,6 +1330,7 @@ internal sealed class WormholeServer
     {
         Recipes = Rules.Recipes, Untouched = true, Web = TunnelRoute.Web(Rules.TunnelWeb, (float)Rules.TunnelWebDensity), Style = Rules.TunnelStyle, Knows = Knows().ToArray(), Gated = ServerRules.Gated?.ToArray(),
         Plugin = PluginVersion.Text ?? "?", // (null would be an old one)
+        Backs = Rules.DarkPassage,
     };
 
     /// <summary>What this server can be asked for, by the rules as they are now.</summary>

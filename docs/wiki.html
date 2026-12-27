@@ -163,7 +163,7 @@
   <header>
     <h1>Wiki</h1>
     <p>How to build, power and fly a wormhole drive, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
-    <p class="ver">For version 0.13.10</p>
+    <p class="ver">For version 0.13.11</p>
   </header>
 
   <section id="start">
@@ -547,6 +547,7 @@
       <figure><video controls muted loop playsinline preload="none" poster="clips/storm.jpg" width="1280" height="536" aria-label="A ship struck by lightning in the red tunnel"><source src="clips/storm.mp4" type="video/mp4"></video><figcaption><strong>Inside,</strong> lightning strikes your ship.</figcaption></figure>
     </div>
     <p>The back of a wormhole glows orange, and you can fly into it. That tunnel is dark and full of lightning, and it costs you part of your ship: each trip picks its own share, between a tenth and more than half by default (<code>DarkDamageLeast</code> and <code>DarkDamageMost</code> in the server's config), and the strikes come at random, in bursts and lulls. To go there on purpose, use <strong>Open backwards</strong> on the panel: the wormhole opens ahead with its back to you, and you fly straight in.</p>
+    <p>Every wormhole has a back like that, a station's gate as well. When your ship is on course for one, a flickering <strong class="orange">DANGER!</strong> comes up at the top of your screen, between two strips of caution stripes, with the distance below it. It comes early enough for your speed and your thrusters to turn round, gets redder the closer you are, and goes as soon as you are off that course. You can turn it off with <code>BackWarning</code> in <code>effects.json</code>.</p>
     <ul class="plain">
       <li>You cannot choose where it ends. It may be beside a station gate or out in space.</li>
       <li>You can break out early like in any tunnel, but not exactly where you aim.</li>
@@ -797,6 +798,7 @@
 <div class="setting"><dt>ExitFade<span>0.9</span></dt><dd>How long stations, asteroids and ships on the far side take to fade in once you are out, in seconds (0 to 10). Lower = sooner.</dd></div>
 <div class="setting"><dt>ShipsFlyOn<span>true</span></dt><dd>true = ships that go through a wormhole just ahead of you or just behind are seen flying on all the way. false = they vanish as they are taken in, and turn up again in the tunnel.</dd></div>
 <div class="setting"><dt>HideMarkers<span>true</span></dt><dd>true = no GPS, signal or ore markers on your screen while you are in a wormhole. They fade out as you pass through its opening and back in as you pass through the exit.</dd></div>
+<div class="setting"><dt>BackWarning<span>true</span></dt><dd>true = a &quot;DANGER!&quot; sign at the top of your screen while you fly towards the back of a wormhole, early enough to turn round at your speed. It stays until you are off that course.</dd></div>
 <div class="setting"><dt>HideOutside<span>true</span></dt><dd>true = asteroids and stations on the far side never show through a wormhole. Turn it off only if wormholes look wrong.</dd></div>
 <div class="setting"><dt>Steps<span>28</span></dt><dd>Detail of the clouds (8 to 64). Lower it for more frames per second.</dd></div>
 <div class="setting"><dt>SimpleMaterial<span>false</span></dt><dd>true = plain discs instead of the full effect. Only for graphics problems.</dd></div>

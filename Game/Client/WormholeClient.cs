@@ -93,6 +93,7 @@ internal sealed class WormholeClient : IDisposable
     private readonly DockWatch _dockWatch = new(); // (pull request 3: whether what was docked still sits where it sat, for the log)
     private readonly BodyWatch _bodyWatch = new(); // (#86: how the player's body is drawn after a trip, for the log)
     private readonly OwnPlace _ownPlace;
+    private readonly BackWarning _backWarning;
     private FieldMaterial? _darkMaterial;
     private MouthMaterials? _mouthMaterials;
     private FieldMaterial? _tunnelMaterial;
@@ -138,6 +139,7 @@ internal sealed class WormholeClient : IDisposable
         _passingHull = new PassingHull(_places);
         _passingLights = new PassingLights(_shipLights, _places);
         _ownPlace = new OwnPlace(session);
+        _backWarning = new BackWarning(session);
     }
 
     /// <summary>Once a frame, after the camera moved and before the frame is drawn. The session is the camera's own.</summary>
@@ -707,6 +709,8 @@ internal sealed class WormholeClient : IDisposable
             ServerRules.Web = rules.Web; // (the tunnel is made again with it: Tick)
             if (rules.Style != null)
                 ServerRules.Style = rules.Style;
+            if (rules.Backs is { } backs)
+                ServerRules.Backs = backs;
             if (rules.Recipes is { } recipes)
                 BlockCosts.Apply(recipes.Sane());
             if (!_answered)
@@ -1057,6 +1061,9 @@ internal sealed class WormholeClient : IDisposable
         }
         // (Before anything asks where somebody is seen. Out of a tunnel that was shut each came by an opening of their own: nobody is to be waited for at this one.)
         _fliesOn.Tick(now, eye, _followed, _ride, _mouths.Select(m => (m.Key, m.Value.View)), _effects.Current.ShipsFlyOn && _benchmark?.Hiding != true && _ride?.OutAlone != true);
+        // (Not of the opening it comes out of or goes through, nor in a tunnel: there is nothing to turn back from.)
+        _backWarning.Tick(now, _effects.Current.BackWarning && _benchmark?.Hiding != true && _ride == null && TransitLanes.LaneAt(eye) < 0 ? _followed : null,
+            _mouths.Where(m => !m.Value.Lingering && !m.Value.View.Dark && !GoesThrough(m.Key, now)).Select(m => (m.Value.View, m.Value.Cycle, now - m.Value.OpenedAt)));
         _who.Own = Own();
         EachMouth((id, mouth) =>
         {
@@ -1387,6 +1394,7 @@ internal sealed class WormholeClient : IDisposable
         Release("the lights of the drives", _driveLights);
         Release("the ways shown", _ways);
         Release("the signatures shown", _signatures);
+        Release("the warning of a back", _backWarning);
         Release("the flames and smoke of those who pass", _passingEffects);
         Release("the glass of those who pass", _passingGlass);
         Release("the hulls of those who pass", _passingHull);

@@ -52,6 +52,15 @@ internal static class ServerRules
     /// </summary>
     public static bool ShipSways { get; set; }
 
+    private static bool? _backs;
+
+    /// <summary>Whether an opening can be gone into from behind here, so that a pilot is to be warned of it (<see cref="Client.BackWarning"/>).</summary>
+    public static bool Backs
+    {
+        get => _backs ?? (!Server.ConfigFile.Here || Server.ConfigFile.Live.DarkPassage);
+        set => _backs = value;
+    }
+
     /// <summary>What the server says it can be asked for (<see cref="Rules.ServerWords"/>); nothing until it has, or if it is older than 0.9.0.</summary>
     public static IReadOnlyCollection<string> Knows { get; set; } = [];
 
@@ -63,6 +72,7 @@ internal static class ServerRules
         Gated = null;
         _web = null;
         _style = null;
+        _backs = null;
         Untouched = false;
         Knows = [];
         Server.ConfigFile.Gone();

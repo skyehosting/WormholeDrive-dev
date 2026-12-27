@@ -98,7 +98,7 @@ internal sealed class Photographer(Session session)
         _file = FileSystem.Temp.GetFileHandleWritable($"wormhole-selftest-{Guid.NewGuid()}.jpg");
         Vector2I screen = RenderEngineComponent.Instance.RenderContracts.GetRenderSystem().DisplaySettings.Resolution;
         Vector2I? size = screen.Y > 900 ? new Vector2I((int)Math.Round(900.0 * screen.X / screen.Y), 900) : null;
-        _taking = RenderEngineComponent.Instance.RenderContracts.GetMainTarget().TakeScreenshotAsync(_file, size, null, withoutUi: true);
+        _taking = RenderEngineComponent.Instance.RenderContracts.GetMainTarget().TakeScreenshotAsync(_file, size, null, withoutUi: !shot.WithScreen);
     }
 
     private void Keep(Shot shot, Task taking)

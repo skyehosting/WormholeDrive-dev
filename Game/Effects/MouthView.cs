@@ -157,6 +157,9 @@ internal sealed class MouthView : IDisposable
     public (double Deep, double Wide) Room { get; set; }
     public MouthKind Kind { get; }
 
+    /// <summary>The way out of the dark passage. It has no back of its own to go into.</summary>
+    public bool Dark => _dark;
+
     private (float Ahead, float Back) _rock;
     private FieldMaterial? _rockOpening, _rockCards; // its own, where the others' won't do
 

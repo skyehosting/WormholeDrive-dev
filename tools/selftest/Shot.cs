@@ -19,6 +19,8 @@ internal sealed class Shot(string name, Vector3D? from, Vector3D at, IReadOnlyLi
     public bool Aboard => aboard;
     /// <summary>Seconds from when all is there until the picture is taken: textures come in after the shapes.</summary>
     public double Settles => settles;
+    /// <summary>With what is drawn over the world: the HUD, and the plugin's own signs.</summary>
+    public bool WithScreen { get; init; }
 
     /// <summary>What the player doesn't see as the server has it. Empty once all is there; null until anyone looked.</summary>
     public volatile string? Lacks;

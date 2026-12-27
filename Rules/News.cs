@@ -215,4 +215,6 @@ public sealed record RulesNews(bool ReplaceFastTravel)
     public GateLink[]? Gated { get; init; }
     /// <summary>The server's version (<see cref="VersionNotes"/>). One older than 0.10.0 doesn't say.</summary>
     public string? Plugin { get; init; }
+    /// <summary>Whether whoever flies in from behind comes into the dark passage (DarkPassage). One older than 0.13.11 doesn't say: taken to be so, as it comes.</summary>
+    public bool? Backs { get; init; }
 }

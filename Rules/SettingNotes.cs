@@ -179,6 +179,7 @@ public static class SettingNotes
             ("ExitFade", "How long stations, asteroids and ships on the far side take to fade in once you are out, in seconds (0 to 10). Lower = sooner."),
             ("ShipsFlyOn", "true = ships that go through a wormhole just ahead of you or just behind are seen flying on all the way. false = they vanish as they are taken in, and turn up again in the tunnel."),
             ("HideMarkers", "true = no GPS, signal or ore markers on your screen while you are in a wormhole. They fade out as you pass through its opening and back in as you pass through the exit."),
+            ("BackWarning", "true = a \"DANGER!\" sign at the top of your screen while you fly towards the back of a wormhole, early enough to turn round at your speed. It stays until you are off that course."),
             ("HideOutside", "true = asteroids and stations on the far side never show through a wormhole. Turn it off only if wormholes look wrong."),
             ("Steps", "Detail of the clouds (8 to 64). Lower it for more frames per second."),
             ("SimpleMaterial", "true = plain discs instead of the full effect. Only for graphics problems.")),
