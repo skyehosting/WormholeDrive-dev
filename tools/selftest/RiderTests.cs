@@ -56,7 +56,7 @@ internal static class RiderTests
         yield return on.Wait(1);
         Vector3D Spot() => Joints.Against(deck, person).At;
         Vector3D stood = Spot();
-        double speed = 0, before = 0, inside = 0, after = 0, fastest = 0;
+        double speed = 0, before = 0, entering = 0, inside = 0, after = 0, fastest = 0;
         int off = 0, steps = 0;
         var slid = new List<string>();
         bool been = false;
@@ -80,16 +80,19 @@ internal static class RiderTests
                 return false;
             }
             if (!been)
-                (been, stood) = (true, Spot());
-            double now = (Spot() - stood).Length();
+                (been, entering) = (true, (Spot() - stood).Length());
+            double now = (Spot() - stood).Length(); // (against where they stood before the trip, all the way: a shift as they go in must not count as their place)
             steps++;
             if (now > 0.05)
                 slid.Add($"{(ship.Trip != null ? "inside" : "out")} step {steps}: {100 * now:0} cm");
             off += OnFeet(person) ? 0 : 1;
-            if (ship.Trip != null)
-                inside = Math.Max(inside, now);
-            else
-                after = Math.Max(after, now);
+            if (steps > 3) // (a step of the world goes by as the ship is moved; after that they are in their place again)
+            {
+                if (ship.Trip != null)
+                    inside = Math.Max(inside, now);
+                else
+                    after = Math.Max(after, now);
+            }
             fastest = Math.Max(fastest, person.Data.TryGet(out RigidBodyData moves) && ship.Grid.Data.TryGet(out RigidBodyData led) ? (moves.LinearVelocity - led.LinearVelocity).Length() : 0);
             if (ship.Trip == null && double.IsNaN(outAt))
                 outAt = on.Now;
@@ -100,10 +103,11 @@ internal static class RiderTests
         // (That would be the test's own doing: it pushes ship and person towards the opening.)
         on.Must(before < 0.3, "they stood still on the deck as the ship flew up to the opening", $"{100 * before:0} cm off at most");
         on.Check(on.Engineer.Well, "they are alive and well");
-        on.Check(inside < 0.1, "they stay where they stood on the way", $"{100 * inside:0} cm off at most");
-        on.Check(after < 0.1, "and as they come out", $"{100 * after:0} cm off at most");
+        on.Check(entering < 0.1, "they stand where they stood as the wormhole takes the ship in", $"{100 * entering:0.0} cm off");
+        on.Check(inside < 0.05, "they stay where they stood on the way", $"{100 * inside:0} cm off at most");
+        on.Check(after < 0.05, "and as they come out", $"{100 * after:0} cm off at most");
         (double most, IReadOnlyList<double> shifted) = watch.Walked();
-        on.Check(most < 0.3, $"and so it is seen {eyes.Whose}", $"{100 * most:0} cm off at most, {shifted.Count} of {watch.Seen.Count} pictures more than 5 cm");
+        on.Check(most < 0.3 && shifted.Count <= 10, $"and so it is seen {eyes.Whose}", $"{100 * most:0} cm off at most, {shifted.Count} of {watch.Seen.Count} pictures more than 5 cm");
         person.TryGet<CharacterMovementComponent>()?.TurnOnJetpack();
         pair?.Same("after the trip");
         if (seat != null)

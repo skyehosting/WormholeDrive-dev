@@ -182,7 +182,8 @@ internal static class FeelTests
             yield return on.Wait(4);
             using var gauges = new Reading();
             yield return on.Wait(3);
-            double rest = Most(Gauges.Pressed.Select(p => p.Pressure)), holds = Most(Gauges.Plates.Select(p => p.Held));
+            var resting = Gauges.Pressed;
+            double holds = Most(Gauges.Plates.Select(p => p.Held));
             foreach (Step step in on.Look($"{name}-9-at-rest", stand, core, 0.3, stays: true))
                 yield return step;
             Gauges.Reset();
@@ -202,13 +203,18 @@ internal static class FeelTests
                 yield return step;
             if (!Seen(on))
                 yield break;
-            var pressed = Gauges.Pressed;
-            on.Must(pressed.Count > 0, "the machine on the player's screen feels what is in it");
-            double most = Most(pressed.Select(p => p.Pressure)), end = Most(pressed.Where(p => p.At > pressed[^1].At - 2).Select(p => p.Pressure));
+            var all = Gauges.Pressed;
+            on.Must(all.Count > 0, "the machine on the player's screen feels what is in it");
+            // (The one they came from is forgotten by now: each is held against itself only.)
+            CorePressure machine = all[^1].Of;
+            var pressed = all.Where(p => p.Of == machine).ToList();
+            on.Note($"{all.Select(p => p.Of).Distinct().Count()} machines reckoned meanwhile, {pressed.Count} of {all.Count} numbers are this one's");
+            double rest = Most(resting.Where(p => p.Of == machine).Select(p => p.Pressure)), most = Most(pressed.Select(p => p.Pressure)), end = Most(pressed.Where(p => p.At > pressed[^1].At - 2).Select(p => p.Pressure));
             on.Check(rest is > 0.03 and < 0.4, "with nobody in the gate it is pressed a little", $"{rest:0.00}");
             on.Check(most > 0.6, "as the ship goes through it swells", $"up to {most:0.00}");
             on.Check(end < 0.4, "and settles again", $"{end:0.00}");
-            on.Check(pressed.Pairs().Where(p => p.Next.At - p.Last.At < 0.05).All(p => Math.Abs(p.Next.Pressure - p.Last.Pressure) < 0.25), "without a jump");
+            double jump = Most(pressed.Pairs().Where(p => p.Next.At - p.Last.At < 0.05).Select(p => Math.Abs(p.Next.Pressure - p.Last.Pressure)));
+            on.Check(jump < 0.25, "without a jump", $"{jump:0.000} from one picture to the next at most");
             if (!plates)
                 continue;
             double held = Most(Gauges.Plates.Select(p => p.Held));

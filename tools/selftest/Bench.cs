@@ -24,6 +24,11 @@ internal sealed class Bench(Session world, TestReport report, Vector3D place, Id
     /// <summary>When the stage it is at began.</summary>
     public double StageSince { get; private set; }
 
+    /// <summary>Metres: from here no opening, however wide, takes whoever goes on to the other side of it for somebody who flies in (MouthWatch.Reach).</summary>
+    private const double FarOff = 1000;
+    /// <summary>Metres from what a picture is of: what stands there belongs in it.</summary>
+    private const double Near = 30;
+
     /// <summary>For the log only: a number or a state worth knowing.</summary>
     public void Note(string what) => report.Note(what);
 
@@ -59,23 +64,44 @@ internal sealed class Bench(Session world, TestReport report, Vector3D place, Id
     public IEnumerable<Step> Look(string name, Vector3D? from, Vector3D at, double settles = 2.5, bool aboard = false, bool around = false, bool stays = false)
     {
         if (around)
-        {
-            engineer.Go(at + 400 * Vector3D.Up, at);
-            yield return Wait(0.1);
-        }
+            yield return Round(at);
         if (from is { } eye && !aboard && !stays)
             engineer.Go(Aside(eye, at), at);
         if (!Album.Watched)
         {
             Note($"(No picture \"{name}\": nobody looks on in this world.)");
             yield return Wait(settles);
+            Outside(name, from != null && !aboard && !stays);
             yield break;
         }
         var shot = new Shot(name, from, at, aboard ? [] : [.. Yard.Standing().Where(b => (b.At - at).Length() < 1500)], aboard, settles);
         Album.Wanted = shot;
-        yield return Hope($"{name}: the player sees all of it, where the server has it", () => shot.Lacks is "" || shot.Failed != null, 20, () => shot.Lacks ?? "the screen didn't answer");
+        yield return Hope($"{name}: the player sees all of it, where the server has it", () => shot.Lacks is "" || shot.Failed != null, 20, () => shot.Lacks is "" ? $"{shot.Built.Count} things stand there" : shot.Lacks ?? "the screen didn't answer");
         yield return Hope($"{name}: a picture is taken", () => shot.Over, 15 + settles, () => shot.Failed ?? $"{Path.GetFileName(shot.File) ?? "none"}, {shot.Pace}");
         Album.Wanted = null;
+        Shows(shot, from != null && !aboard && !stays);
+    }
+
+    /// <summary>Holds against the world whether the picture can show what it is of: what stood there still does, and whoever looks on wasn't taken into a wormhole.</summary>
+    private void Shows(Shot shot, bool went)
+    {
+        var now = Yard.Standing();
+        foreach (Built gone in shot.Built.Where(b => (b.At - shot.At).Length() < Near && !now.Any(n => n.Name == b.Name && (n.At - b.At).Length() < 2)))
+            Check(false, $"{shot.Name}: {gone.Name} is still where it was when the picture is taken");
+        Outside(shot.Name, went);
+    }
+
+    private void Outside(string name, bool went)
+    {
+        if (went && new Backstage(world).TripOf(engineer.Body) != null)
+            Check(false, $"{name}: whoever looks on stands outside (they were taken into a wormhole, so the picture shows its inside)");
+    }
+
+    /// <summary>Takes whoever stands by high above a place first: from there they can go to any side of an opening without flying into it.</summary>
+    public Step Round(Vector3D at)
+    {
+        engineer.Go(at + FarOff * Vector3D.Up, at);
+        return Wait(0.1);
     }
 
     /// <summary>

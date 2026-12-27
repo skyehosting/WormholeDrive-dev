@@ -64,13 +64,17 @@ internal static class OwnShipsTests
         foreach (double later in new[] { 1.0, 9 })
         {
             yield return on.Wait(later);
-            ship.Follow();
+            yield return on.Round(ship.Where);
+            on.Engineer.Go(ship.Where + 160 * course + new Vector3D(0, 50, 0), ship.Where); // (ahead of it: behind it stands the opening)
             on.Must(!ship.Grid.Gone() && sat.All(s => !s.Grid.Gone()), "all of it has come out");
             double most = sat.Max(s => Joints.Changed(s.Sat, Joints.Against(ship.Grid, s.Grid)).Metres);
             on.Check(most < 0.1, $"everything sits where it sat, {later:0} s after the exit", $"{100 * most:0.0} cm off at most");
         }
         on.Check(ship.Blocks == blocks && sat.All(s => Yard.Blocks(s.Grid) == s.Blocks), "nothing broke");
-        foreach (Step step in on.Look("Own-ships-after-the-trip", ship.Where + new Vector3D(70, 40, 70), ship.Where))
+        foreach (Step step in ship.Rest())
+            yield return step;
+        // (From where it flies to: behind it stands the opening it came out of, twice as wide as the ship.)
+        foreach (Step step in on.Look("Own-ships-after-the-trip", ship.Where + 110 * course + new Vector3D(0, 50, 0), ship.Where, around: true))
             yield return step;
     }
 }

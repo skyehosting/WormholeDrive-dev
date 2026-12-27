@@ -184,6 +184,22 @@ internal sealed class Craft
         ? Math.Acos(Math.Clamp(Vector3D.Dot((Vector3D)body.LinearVelocity / fast, Forward), -1, 1)) * 180 / Math.PI : 0;
     public double Speed => !Grid.Gone() && Grid.Data.TryGet(out RigidBodyData body) ? body.LinearVelocity.Length() : 0;
 
+    /// <summary>Stops it gently, all that hangs on it as well: only what stands still can be photographed.</summary>
+    public IEnumerable<Step> Rest()
+    {
+        List<Entity> all = [.. Travellers.Gather(_on.World, Grid).Grids];
+        Vector3D way = Grid.Data.TryGet(out RigidBodyData body) && body.LinearVelocity.Length() > 0 ? Vector3D.Normalize((Vector3D)body.LinearVelocity) : Forward;
+        double speed = Speed;
+        yield return _on.Until("the ship is stopped, gently", () =>
+        {
+            speed = Math.Max(0, speed - 0.25);
+            foreach (Entity one in all.Where(g => !g.Gone()))
+                one.Data.TryWrite(new RigidBodyData((Vector3)(way * speed), Vector3.Zero));
+            return speed <= 0;
+        }, 30);
+        yield return _on.Wait(1);
+    }
+
     /// <summary>Sets it moving straight ahead.</summary>
     public void Push(double speed) => Push(Forward * speed);
 

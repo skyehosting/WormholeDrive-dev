@@ -15,7 +15,7 @@ internal static class Gauges
     private static readonly ConcurrentQueue<double> _bumps = new(), _stutters = new();
     private static readonly ConcurrentQueue<(double At, float Level, int Lights)> _lights = new();
     private static readonly ConcurrentQueue<(double At, double Oldest, double? Younger)> _rings = new();
-    private static readonly ConcurrentQueue<(double At, double Pressure)> _pressed = new();
+    private static readonly ConcurrentQueue<(double At, double Pressure, CorePressure Of)> _pressed = new();
     private static readonly ConcurrentQueue<(double At, double Held)> _plates = new();
 
     /// <summary>In seconds, by a clock of its own.</summary>
@@ -29,7 +29,8 @@ internal static class Gauges
     /// <summary>How bright the ships' lights are sent to the screen (1: as they are), and how many are dimmed.</summary>
     public static IReadOnlyList<(double At, float Level, int Lights)> Lights => [.. _lights];
     public static IReadOnlyList<(double At, double Oldest, double? Younger)> Rings => [.. _rings];
-    public static IReadOnlyList<(double At, double Pressure)> Pressed => [.. _pressed];
+    /// <summary>How hard each station machine is pressed that this player has seen in the last while: one they have left is still reckoned for some seconds.</summary>
+    public static IReadOnlyList<(double At, double Pressure, CorePressure Of)> Pressed => [.. _pressed];
     /// <summary>How hard each plate of a Vessel holds against it.</summary>
     public static IReadOnlyList<(double At, double Held)> Plates => [.. _plates];
 
@@ -76,7 +77,7 @@ internal static class Gauges
             Note(_rings, (Now, wake.Age, wake.Younger));
     }
 
-    public static void AfterPressed(CorePressure __instance) => Note(_pressed, (Now, __instance.Now));
+    public static void AfterPressed(CorePressure __instance) => Note(_pressed, (Now, __instance.Now, __instance));
 
     public static void AfterPlate(PlateHold __instance) => Note(_plates, (Now, __instance.Held));
 

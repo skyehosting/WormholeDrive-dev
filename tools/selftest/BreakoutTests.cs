@@ -64,7 +64,9 @@ internal static class BreakoutTests
         on.Must(!ship.Grid.Gone(), "and is still there five seconds later");
         on.Check((planet.Centre - ship.Where).Length() > planet.GravityRadius, "nor does it fall", Away(planet, ship.Where));
         on.Check(on.Engineer.Well, "whoever flies along is alive");
-        foreach (Step step in on.Look("Broke-out-of-the-red-tunnel", ship.Where + new Vector3D(40, 20, 40), ship.Where))
+        foreach (Step step in ship.Rest())
+            yield return step;
+        foreach (Step step in on.Look("Broke-out-of-the-red-tunnel", ship.Where + new Vector3D(14, 7, 14), ship.Where))
             yield return step;
     }
 

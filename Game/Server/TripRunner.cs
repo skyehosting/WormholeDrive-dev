@@ -581,7 +581,7 @@ internal sealed class TripRunner(Session session, Func<WormholeConfig> config, S
                 catch (Exception ex) { Log.Write($"Trip {trip.Id} dock report unavailable: {ex.Message}"); }
                 return;
             }
-            trip.Crew?.Moved(now);
+            trip.Crew?.Landed(now);
             Log.Write($"Trip {trip.Id}: {trip.Group.Grids.Count()} grids went in as one, {trip.Dock?.Count - 1 ?? 0} of them docked fast to the ship.");
         }
         trip.Crew?.Keep(now, seconds);
