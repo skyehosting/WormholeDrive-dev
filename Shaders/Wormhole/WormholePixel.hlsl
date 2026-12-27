@@ -9,7 +9,8 @@
 //                                the Citizen tunnel's own shader (TUNNEL_CITIZEN) knows that it is one: there, from 1000 up, how far along the ship is less 6 radii
 //                                for every second on this picture's clock, plus 16384: so the walls go by evenly however many pictures there are to a step
 //                                of the world (Rules/RunOn.cs); below, that isn't told
-//   HighlightFalloffPower        which way it flows: 1 in (an entrance, and a station gate), -1 out (an exit; -2: out of the dark passage); 0 (unused now) a gate open from both sides, 3 the tunnel of the dark passage
+//   HighlightFalloffPower        which way it flows: 1 in (an entrance, and a station gate), -1 out (an exit; -2: out of the dark passage); 0 (unused now) a gate open from both sides, 3 the tunnel of the dark passage;
+//                                a tunnel's says as well, in fours, where on the way that all in it fly the trip begins, in 1/32 radii (Rules/TunnelRoute.cs PackBegins)
 //   CollisionHighlightDistance   a mouth and its cards: steps of the march through the clouds, quality against cost
 //                                the tunnel (which marches as many steps whatever it says): how much of the web it is one strand of,
 //                                0..5, from effects.json (TunnelBranches, TunnelWeb; Rules/TunnelRoute.cs Web): side branches in its walls
@@ -525,6 +526,13 @@ void __MaterialPixel(
     look.deepTint = float3(0.20f, 0.13f, 0.42f);
     look.lightTint = float3(1.0f, 0.74f, 0.66f);
     float way = materialInstance.HighlightFalloffPower;
+    look.begins = 0.0f;
+    if (way > 3.5f)
+    {
+        float steps = floor(way * 0.25f);
+        look.begins = steps / 32.0f;   // (Rules/TunnelRoute.cs PathSteps)
+        way -= 4.0f * steps;
+    }
     if (way < -1.5f)
     {
         EmberNow = 1.0f;   // the way out of the dark passage
@@ -807,6 +815,7 @@ void __MaterialPixel(
             SwaysNow = told >= 7.5f ? 1.0f : 0.0f;
             BranchesNow = clamp(told - 8.0f * SwaysNow, 0.0f, 5.0f);
             look.cells = float((sizeBits >> 2) & 63u);
+            if (look.cells > 0.5f) look.cells += floor(look.begins / STRETCH);   // (told from the one it begins in)
             look.routeSeed = float((sizeBits >> 8) & 15u);
             look.path = float(packed & 0x3FFFFu) / 32.0f;   // (Rules/TunnelRoute.cs PathSteps)
             look.flies = (sizeBits & 0x2000u) != 0u && !landed ? 1.0f : 0.0f;
@@ -824,7 +833,7 @@ void __MaterialPixel(
             look.clearAt = Deep(entityInstanceCustomData.Scale);
             look.farSky = farKnown ? 1.0f : 0.0f;
             // The ripple the ship sent over the entrance as it went in runs on behind it (Wake.Lasting: some 2.7 s old by now, as shown).
-            if (look.cells > 0.5f && stands == 0u) look.wakeAge = 2.7f + look.path * 0.1f;
+            if (look.cells > 0.5f && stands == 0u) look.wakeAge = 2.7f + max(look.path - look.begins, 0.0f) * 0.1f;
             if (look.cells < 0.5f)
             {
                 // At a mouth's plane nothing lies ahead, and the field says how long ago a ship broke the surface.

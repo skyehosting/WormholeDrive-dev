@@ -26,6 +26,8 @@ internal sealed class DrawnPlaces : IDisposable
     private sealed class Body(Entity owner)
     {
         public Carry Carry { get; set; }
+        /// <summary>It is on its way through, and drawn flying on; not only aside, where the tunnel bends.</summary>
+        public bool Through { get; set; }
         /// <summary>Asked for this frame. If not, its true place is told once more, for the game tells that only of what moves.</summary>
         public bool Asked { get; set; }
 
@@ -64,7 +66,8 @@ internal sealed class DrawnPlaces : IDisposable
     }
 
     /// <summary>To be drawn away from its place this frame.</summary>
-    public void Draw(Entity e, in Carry carry)
+    /// <param name="through">It is on its way through an opening, in the picture (<see cref="Moves"/>); false: it is where it is, only a little aside.</param>
+    public void Draw(Entity e, in Carry carry, bool through = true)
     {
         if (!_bodies.TryGetValue(e, out Body? body))
         {
@@ -72,7 +75,7 @@ internal sealed class DrawnPlaces : IDisposable
                 return; // (this game draws nothing of it)
             _bodies[e] = body = new Body(e);
         }
-        (body.Carry, body.Asked) = (carry, true);
+        (body.Carry, body.Through, body.Asked) = (carry, through, true);
     }
 
     /// <summary>It has a picture that isn't shown yet, for the player's eyes are still outside: it is to be left as it is, wherever it is.</summary>
@@ -81,8 +84,8 @@ internal sealed class DrawnPlaces : IDisposable
     /// <summary>Whether it is drawn away from its place, or will be as soon as the player's eyes are in there.</summary>
     public bool Follows(Entity e) => _followed.Contains(e) || Moves(e);
 
-    /// <summary>Whether it is drawn away from its place.</summary>
-    public bool Moves(Entity e) => _bodies.TryGetValue(e, out Body? body) && body.Asked;
+    /// <summary>Whether it is drawn flying on, away from its place.</summary>
+    public bool Moves(Entity e) => _bodies.TryGetValue(e, out Body? body) && body is { Asked: true, Through: true };
 
     /// <summary>Where something is seen; false if it is nowhere.</summary>
     public bool Of(Entity e, out WorldTransform at)

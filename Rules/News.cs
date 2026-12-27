@@ -115,6 +115,15 @@ public sealed record RideNews(long Id, int Lane, Spot Axis, long Entrance, long 
     public bool Dark { get; init; }
     /// <summary>Where along its lane it starts: behind the ships that went in before it.</summary>
     public double Start { get; init; }
+    /// <summary>
+    /// Where on the way that all in this tunnel fly its trip begins, in the tunnel's radii, and which way that is (<see cref="SharedWay"/>). Since 0.13.6: a server
+    /// older than that doesn't say, and then each ship has a way of its own, from 0 on, by the number of its trip.
+    /// </summary>
+    public double? Begins { get; init; }
+    public int? Route { get; init; }
+    /// <summary>Which way it flies (<see cref="TunnelRoute.WhatLies"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Way => (Route ?? (int)(Id & 15)) & 15;
     /// <summary>The player has crossed over to this ship inside the tunnel: their trip goes on, only its end is another.</summary>
     public bool Changed { get; init; }
     /// <summary>Its tunnel has been shut, and an opening forms for it alone, through which it comes out on the way (told with <see cref="Changed"/>).</summary>

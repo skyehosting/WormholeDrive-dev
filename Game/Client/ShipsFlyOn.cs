@@ -14,6 +14,7 @@ namespace WormholeDrive.Game.Client;
 /// lane and lets them out again one by one, so each is somewhere else altogether for a while: gone, that is, and then suddenly there. Only
 /// their pictures fly on, and only on this screen; they are eased back to where the ships are before anybody could touch one. Where each is
 /// drawn is the rules' to say (<see cref="FlyOn{T}"/>); here they are told what this game knows, and <see cref="DrawnPlaces"/> has it drawn.
+/// Where the ships fly the tunnel's bends, those further ahead or behind are drawn in the middle of it as well (<see cref="BentWay"/>).
 /// </summary>
 internal sealed class ShipsFlyOn : IDisposable
 {
@@ -112,22 +113,35 @@ internal sealed class ShipsFlyOn : IDisposable
 
         gone.ForEach(_fly.Gone); // (after the step: the player's own ship may have been moved in this very frame, and the others be gone for that)
 
-        foreach ((Party ship, _) in others)
+        BentWay? bends = self.Lane >= 0 ? ride?.Bends : null;
+        foreach ((Party ship, Sighted seen) in others)
         {
-            if (_fly.Ship(ship)?.Carried != true)
+            bool carried = _fly.Ship(ship)?.Carried == true;
+            Picture? picture = carried ? _fly.Of(ship) : null; // (null: not shown yet)
+            Vector3D aside = bends is { } bent && (carried ? picture != null : seen.Lane == self.Lane) ? Aside(bent, picture?.For(seen.At)?.Of(seen.At) ?? seen.At, seen.Half, self) : default;
+            if (!carried && aside == default)
                 continue;
-            Picture? picture = _fly.Of(ship); // (null: not shown yet)
             foreach (Entity part in ship.Parts)
             {
                 if (part.Gone())
                     continue;
-                _places.Follow(part);
+                if (carried)
+                    _places.Follow(part);
                 // (Each goes by where it is itself: this game may hear of a wheel or of somebody aboard a frame after their ship.)
-                if (picture?.For(part.Data.GetWorldTransform().Position) is { } carry)
-                    _places.Draw(part, carry);
+                Vector3D at = part.Data.GetWorldTransform().Position;
+                Carry? place = carried ? picture?.For(at) : new Carry(at, at, Quaternion.Identity);
+                if (place is { } carry)
+                    _places.Draw(part, carry with { To = carry.To + aside }, through: carried);
             }
         }
         Trace(now, others, self, line);
+    }
+
+    /// <summary>How far a ship that is drawn there goes aside, to be in the middle of the tunnel. Not at all beside the player's own.</summary>
+    private static Vector3D Aside(in BentWay bends, Vector3D drawn, double half, in Sighted self)
+    {
+        double along = bends.Line.Along(drawn), gap = Math.Abs(along - bends.Line.Along(self.At)) - half - self.Half;
+        return bends.At(along) * BentWay.Share(gap);
     }
 
     /// <summary>

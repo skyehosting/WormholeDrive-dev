@@ -153,6 +153,17 @@ internal sealed class Craft
         return false;
     }
 
+    /// <summary>Rolls it over on the spot, about the way it flies.</summary>
+    public void Roll(double degrees)
+    {
+        WorldTransform at = Grid.Data.GetWorldTransform();
+        Quaternion turn = Quaternion.CreateFromAxisAngle((Vector3)Forward, (float)(degrees * Math.PI / 180));
+        Grid.Data.Teleport(new WorldTransform(at.Position, Quaternion.Normalize(turn * at.Orientation)));
+    }
+
+    /// <summary>What is up for whoever sits in it.</summary>
+    public Vector3 Up => Drive.Block.Data.GetWorldTransform().Orientation.GetUp();
+
     public int Blocks => Yard.Blocks(Grid);
 
     public double Speed => !Grid.Gone() && Grid.Data.TryGet(out RigidBodyData body) ? body.LinearVelocity.Length() : 0;

@@ -30,7 +30,7 @@ public static class SettingNotes
             ("GateSecondsPer1000Km", "Travel time through station gates for every 1,000 km, in seconds, before TravelTime."),
             ("MinTripSeconds", "Shortest time any trip takes, in seconds. The first ship through waits longer if its exit is not open yet: 10 seconds and ExitSpareSeconds."),
             ("CruiseSpeed", "How fast ships fly inside the tunnel, in m/s (0 to 110). Only for looks: it does not change how long a trip takes."),
-            ("TunnelFlight", "true = ships really turn and lean through the bends of the tunnel. false = they fly straight and only the view moves."),
+            ("TunnelFlight", "true = ships really turn and lean through the bends of the tunnel, those behind a moment after those ahead. false = they fly straight and only the view moves."),
             ("ShipsSway", "true = ships really sway and lean in the tunnel. false = they glide straight and steady and the tunnel sways round them instead, so walking aboard is easy."),
             ("TunnelWeb", "true = the tunnel is a strand of a web, with side branches in its walls. Players can set their own in the drive panel."),
             ("TunnelWebDensity", "How much of that web there is: how many branches (0 to 5). 1 = as made."),

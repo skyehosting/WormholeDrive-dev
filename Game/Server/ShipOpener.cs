@@ -331,13 +331,6 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
     /// </summary>
     internal static Quaternion Facing(CubeGridComponent ship, Quaternion otherwise) => Seat(ship, otherwise) ?? otherwise;
 
-    /// <summary>Which way is up aboard a ship, as whoever flies it sits, in its grid's own directions. Null without a seat.</summary>
-    internal static Vector3? UpAboard(CubeGridComponent ship)
-    {
-        Quaternion grid = ship.Entity.Data.GetWorldTransform().Orientation;
-        return Seat(ship, grid) is { } seat ? Vector3.Transform(Vector3.Transform(Vector3.Up, seat), Quaternion.Inverse(grid)) : null;
-    }
-
     /// <summary>How the seat a ship is flown from is turned; null if it has none.</summary>
     private static Quaternion? Seat(CubeGridComponent ship, Quaternion otherwise)
     {

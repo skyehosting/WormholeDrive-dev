@@ -9,7 +9,8 @@
 //                                the Citizen tunnel's own shader (TUNNEL_CITIZEN) knows that it is one: there, from 1000 up, how far along the ship is less 6 radii
 //                                for every second on this picture's clock, plus 16384: so the walls go by evenly however many pictures there are to a step
 //                                of the world (Rules/RunOn.cs); below, that isn't told
-//   HighlightFalloffPower        which way it flows: 1 in (an entrance, and a station gate), -1 out (an exit; -2: out of the dark passage); 0 (unused now) a gate open from both sides, 3 the tunnel of the dark passage
+//   HighlightFalloffPower        which way it flows: 1 in (an entrance, and a station gate), -1 out (an exit; -2: out of the dark passage); 0 (unused now) a gate open from both sides, 3 the tunnel of the dark passage;
+//                                a tunnel's says as well, in fours, where on the way that all in it fly the trip begins, in 1/32 radii (Rules/TunnelRoute.cs PackBegins)
 //   CollisionHighlightDistance   a mouth and its cards: steps of the march through the clouds, quality against cost
 //                                the tunnel (which marches as many steps whatever it says): how much of the web it is one strand of,
 //                                0..5, from effects.json (TunnelBranches, TunnelWeb; Rules/TunnelRoute.cs Web): side branches in its walls
@@ -289,7 +290,8 @@ struct WormholeLook
     float eyeOut;        // how far outside the opening's plane the eye is, in radii: close to, the opening shows the tunnel itself
     float tunnelZ;       // where the opening is along the tunnel the ride will show, so the one runs into the other
     float path;          // how far along the trip the ship is, in radii, for what the tunnel has in store; below 0 = nothing
-    float cells;         // how many stretches of it may hold something (Rules/TunnelRoute.cs)
+    float begins;        // where the trip begins on it, in radii: all in a tunnel fly one way, and that one isn't new each time (Rules/SharedWay.cs)
+    float cells;         // the first stretch of it that may not hold anything any more (Rules/TunnelRoute.cs End)
     float routeSeed;     // which route
     float bend;          // how much the tunnel winds on the ride: 1 far from its mouths, 0 (straight) near one
     float clearAt;       // how far before the exit ships are back in the world, in radii (Rules/Doorway.cs Deep); 0 = always
@@ -621,6 +623,9 @@ float ThroatRing(float toEnd, WormholeLook look, out float lean)
 #define CROSSED 2
 #define FORK 3
 
+// The first stretch that may hold something: nothing stands in the entrance, or right behind it (Rules/TunnelRoute.cs First).
+float FirstStretch(WormholeLook look) { return ceil((look.begins + 5.0) / STRETCH); }
+
 int WhatLies(int i, int seed)
 {
     if (i <= 0) return NOTHING;
@@ -664,7 +669,7 @@ struct Route
 float3 BridgeIn(int i, WormholeLook look, out bool crossed)
 {
     crossed = false;
-    if (look.path < 0.0 || float(i) >= look.cells) return float3(1.0, 0.0, 0.0);
+    if (look.path < 0.0 || float(i) < FirstStretch(look) || float(i) >= look.cells) return float3(1.0, 0.0, 0.0);
     int seed = int(look.routeSeed + 0.5), what = WhatLies(i, seed);
     if (what != BRIDGE && what != CROSSED) return float3(1.0, 0.0, 0.0);
     crossed = what == CROSSED;
@@ -681,7 +686,7 @@ bool DrainIn(int j, int seed, WormholeLook look, out float4 a, out float4 b)
     if (KnotHash(seed, j, 400) > min(0.12 + 0.10 * BRANCHES, 0.75)) return false;
     float along1 = (float(j) + 0.35 + 0.30 * KnotHash(seed, j, 401)) * DRAIN_SLOT;
     // None by the entrance, nor in the last stretches.
-    if (along1 * CIT_WIDE < 30.0 || along1 * CIT_WIDE > look.cells * STRETCH - 45.0) return false;
+    if (along1 * CIT_WIDE < FirstStretch(look) * STRETCH || along1 * CIT_WIDE > look.cells * STRETCH - 45.0) return false;
     // Some wide, some the mouths of tunnels: a throat as wide as the lip is round (its fillet), and the bigger the deeper it is followed.
     float size1 = KnotHash(seed, j, 404), round2 = KnotHash(seed, j, 405);
     bool huge = KnotHash(seed, j, 402) < 0.45;
@@ -704,7 +709,7 @@ Route PlanRoute(WormholeLook look)
     if (look.path < 0.0) return route;
     // Forks stand six stretches apart: the nearest one is all there is to see.
     int seed = int(look.routeSeed + 0.5), fork = 2 + 6 * int(floor((look.path / STRETCH - 2.5) / 6.0 + 0.5));
-    if (fork > 0 && float(fork) < look.cells)
+    if (float(fork) >= FirstStretch(look) && float(fork) < look.cells)
     {
         float side = KnotHash(seed, fork, 201) < 0.5 ? -1.0 : 1.0;
         float angle = 3.14159 + side * (0.25 + 0.75 * KnotHash(seed, fork, 202));   // ours dips away to one side, the other lifts off over you
@@ -728,7 +733,7 @@ Route PlanRoute(WormholeLook look)
         int from = int(floor((look.path - 10.0) / STRETCH)) + 1;
         for (int i = from; i <= from + 2; i++)
         {
-            if (i < 2 || float(i) > look.cells - 2.0 || (route.turn > 0.0 && (i == fork || i == fork + 1))) continue;
+            if (float(i) < FirstStretch(look) + 1.0 || float(i) > look.cells - 2.0 || (route.turn > 0.0 && (i == fork || i == fork + 1))) continue;
             for (int k = 0; k < 2; k++)
             {
                 int knot = 2 * i + k;   // (each its own five slots of the hash)
@@ -1342,7 +1347,7 @@ int CbForkOf(int s) { return 2 + 6 * int(floor((float(s) - 2.0) / 6.0 + 0.5)); }
 bool CbForkNear(int s, WormholeLook look)
 {
     int f = CbForkOf(s);
-    return look.path >= 0.0 && f > 0 && float(f) < look.cells && abs(s - f) <= 1;
+    return look.path >= 0.0 && float(f) >= FirstStretch(look) && float(f) < look.cells && abs(s - f) <= 1;
 }
 bool CbNeckNearFork(int j, WormholeLook look) { return CbForkNear(j - 1, look) && CbForkNear(j, look); }
 // The route knows only the nearest fork and turns to the next halfway between them, so the way (and the branch not taken) beyond the next fork
@@ -1351,7 +1356,7 @@ bool CbNeckNearFork(int j, WormholeLook look) { return CbForkNear(j - 1, look) &
 // up as PlanRoute sets up its own, and its terms of the ways as OurWay and OtherWay have them (keep all three in step).
 float4 CbFork(int f, WormholeLook look)
 {
-    if (look.path < 0.0 || f <= 0 || float(f) >= look.cells) return float4(1e5, 0.0, 1.0, 0.0);
+    if (look.path < 0.0 || float(f) < FirstStretch(look) || float(f) >= look.cells) return float4(1e5, 0.0, 1.0, 0.0);
     int seed = int(look.routeSeed + 0.5);
     float side = KnotHash(seed, f, 201) < 0.5 ? -1.0 : 1.0;
     float angle = 3.14159 + side * (0.25 + 0.75 * KnotHash(seed, f, 202)), turn = 0.0;
@@ -1773,7 +1778,7 @@ void CbNote(float we, bool ahead, int seed, WormholeLook look, float backZ, floa
     // The ends: an entrance behind, an exit ahead. They are told only within some 100 u: one that comes into sight straightens its stretch over a few seconds, one
     // left behind lets go of it far behind. (The last stretch of a trip whose length is told, by its stretches, fewer than 63, is known all along.)
     float w1 = 1.0 - smoothstep(76.0, 101.0, frontZ), z1 = frontZ - CB_ENDS;
-    if (look.cells < 62.5) { float last = look.cells * STRETCH - CB_ENDS - look.path; z1 = min(last, lerp(last, z1, w1)); w1 = 1.0; }
+    if (look.cells - floor(look.begins / STRETCH) < 62.5) { float last = look.cells * STRETCH - CB_ENDS - look.path; z1 = min(last, lerp(last, z1, w1)); w1 = 1.0; }
     CbEnds = look.path < 0.0 ? float4(1e5, 1.0, 0.0, 0.0) : float4(backZ + CB_ENDS, smoothstep(-101.0, -95.0, backZ), z1, w1);
     if (CbEnds.y > 0.0 || (CbEnds.w > 0.0 && we + 100.0 - look.path > CbEnds.z - CB_ENDW))
     {
@@ -4773,6 +4778,13 @@ void __MaterialPixel(
     look.deepTint = float3(0.20f, 0.13f, 0.42f);
     look.lightTint = float3(1.0f, 0.74f, 0.66f);
     float way = materialInstance.HighlightFalloffPower;
+    look.begins = 0.0f;
+    if (way > 3.5f)
+    {
+        float steps = floor(way * 0.25f);
+        look.begins = steps / 32.0f;   // (Rules/TunnelRoute.cs PathSteps)
+        way -= 4.0f * steps;
+    }
     if (way < -1.5f)
     {
         EmberNow = 1.0f;   // the way out of the dark passage
@@ -5055,6 +5067,7 @@ void __MaterialPixel(
             SwaysNow = told >= 7.5f ? 1.0f : 0.0f;
             BranchesNow = clamp(told - 8.0f * SwaysNow, 0.0f, 5.0f);
             look.cells = float((sizeBits >> 2) & 63u);
+            if (look.cells > 0.5f) look.cells += floor(look.begins / STRETCH);   // (told from the one it begins in)
             look.routeSeed = float((sizeBits >> 8) & 15u);
             look.path = float(packed & 0x3FFFFu) / 32.0f;   // (Rules/TunnelRoute.cs PathSteps)
             look.flies = (sizeBits & 0x2000u) != 0u && !landed ? 1.0f : 0.0f;
@@ -5072,7 +5085,7 @@ void __MaterialPixel(
             look.clearAt = Deep(entityInstanceCustomData.Scale);
             look.farSky = farKnown ? 1.0f : 0.0f;
             // The ripple the ship sent over the entrance as it went in runs on behind it (Wake.Lasting: some 2.7 s old by now, as shown).
-            if (look.cells > 0.5f && stands == 0u) look.wakeAge = 2.7f + look.path * 0.1f;
+            if (look.cells > 0.5f && stands == 0u) look.wakeAge = 2.7f + max(look.path - look.begins, 0.0f) * 0.1f;
             if (look.cells < 0.5f)
             {
                 // At a mouth's plane nothing lies ahead, and the field says how long ago a ship broke the surface.

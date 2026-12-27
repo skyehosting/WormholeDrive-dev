@@ -89,8 +89,10 @@ internal sealed class TunnelView : IDisposable
     /// <param name="state">From <see cref="TunnelRoute.Pack"/> or <see cref="TunnelRoute.PackRipple"/>.</param>
     /// <param name="turned">A turn in the world's directions on top of how it faces: round a ship held steady in its lane it sways and leans instead (Rules/Tilt.cs).</param>
     /// <param name="runsOn">What its walls run on by between two steps of the world (<see cref="RunOn"/>); null: they don't.</param>
-    public void Show(Vector3D at, Vector3D axis, float size, uint state, Quaternion? turned = null, float? runsOn = null)
+    /// <param name="begins">Where on the way that all in this tunnel fly the trip begins (<see cref="SharedWay"/>).</param>
+    public void Show(Vector3D at, Vector3D axis, float size, uint state, Quaternion? turned = null, float? runsOn = null, double begins = 0)
     {
+        _material.Begin(begins);
         _material.LeaveOut(LeftOut);
         _material.RunOn(runsOn);
         DrawWith(TunnelParts.For(_material.Citizen, size, state));

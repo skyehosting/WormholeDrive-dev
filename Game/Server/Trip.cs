@@ -39,6 +39,8 @@ internal sealed class Trip(long id, Travellers group, int lane, Quaternion frame
     public Bubble? Bubble { get; init; }
     /// <summary>When its tunnel was dug: the whole lane flies on from then.</summary>
     public double TunnelSince { get; init; }
+    /// <summary>The way all in its tunnel fly; null after a world was loaded in which an older version had it on a way of its own.</summary>
+    public SharedWay? Way { get; init; }
     /// <summary>How fast its lane flies on, in m/s.</summary>
     public double Cruise { get; init; }
     /// <summary>From the end of its way on: how it flies until it is out.</summary>

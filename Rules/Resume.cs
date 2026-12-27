@@ -42,6 +42,12 @@ public sealed record TripNote(double Entered, double Seconds, double Cruise, dou
     /// through the middle, as one with a note written before 0.9.6 does.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Spot? Aside { get; init; }
+    /// <summary>Where on the way that all in its tunnel fly its trip began, and which way that was (<see cref="SharedWay"/>): it flies on along the same one.
+    /// Null in a note written before 0.13.6: then it has a way of its own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Begins { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Route { get; init; }
     /// <summary>Its tunnel was ended with it inside, and this is where it comes out: written down in the moment that was decided, so that a
     /// save made before it is out brings it out there too, and not at the exit. Null: it is on its way as planned.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

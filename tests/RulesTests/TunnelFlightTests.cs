@@ -83,10 +83,10 @@ public class TunnelFlightTests(ITestOutputHelper output)
     public void It_goes_aside_for_a_bridge_where_the_shader_draws_one()
     {
         // The first stretch always holds a bridge (TunnelRoute.WhatLies), at 1.5 stretches along.
-        var (by, held) = TunnelFlight.Aside(1.5 * TunnelRoute.Stretch, 5, 10, 0.1, 0.2);
+        var (by, held) = TunnelFlight.Aside(1.5 * TunnelRoute.Stretch, 5, 1, 10, 0.1, 0.2);
         Assert.InRange(Math.Sqrt(by.X * by.X + by.Y * by.Y), 0.4, 0.5);
         Assert.Equal(1, held, 6);
-        Assert.Equal((default, 0.0), TunnelFlight.Aside(1.5 * TunnelRoute.Stretch, 5, 1, 0.1, 0.2));   // too wide, or too short a trip: none
+        Assert.Equal((default, 0.0), TunnelFlight.Aside(1.5 * TunnelRoute.Stretch, 5, 1, 1, 0.1, 0.2));   // too wide, or too short a trip: none
     }
 
     /// <summary>How far a point is from the nearest bridge, as WormholeField.hlsli (Bridges) has it; x across, y up, z ahead of the ship, in radii.</summary>

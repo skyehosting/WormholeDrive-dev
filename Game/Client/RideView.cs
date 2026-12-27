@@ -121,6 +121,9 @@ internal sealed class RideView : IDisposable
     /// <summary>The trip, once it is told of.</summary>
     public RideNews? Trip => _ride;
 
+    /// <summary>In the lane, where the ships fly the tunnel's bends: its middle, as it is drawn this frame. Else null: it is straight, or only looks as if it wound.</summary>
+    public BentWay? Bends { get; private set; }
+
     /// <summary>
     /// In the lane, what the others are placed by (<see cref="ShipsFlyOn"/>): the tunnel's middle line, as it is drawn but for its sway; how far ahead of
     /// the ship its two ends are (the entrance: NaN before the trip is told of, and below 0); how long the trip still lasts (NaN likewise); and how the
@@ -174,9 +177,9 @@ internal sealed class RideView : IDisposable
     {
         _shown = (at, axis, size, state);
         if (_tilt.IsNone)
-            _tunnel.Show(at, axis, size, state, runsOn: _runsOn.Told);
+            _tunnel.Show(at, axis, size, state, runsOn: _runsOn.Told, begins: _ride?.Begins ?? 0);
         else
-            _tunnel.Show(Drawn(at), axis, size, state, Quaternion.Inverse(_tilt.Turn), _runsOn.Told);
+            _tunnel.Show(Drawn(at), axis, size, state, Quaternion.Inverse(_tilt.Turn), _runsOn.Told, _ride?.Begins ?? 0);
     }
 
     /// <summary>Set each frame: what the picture's own clock says (<see cref="PictureClock"/>); not a number where that isn't known.</summary>
@@ -264,6 +267,7 @@ internal sealed class RideView : IDisposable
         _tilt = Tilt.None; // (only in the lane, InLane)
         Inside = false; // (each stretch below says whether the player is in)
         InLaneNow = null;
+        Bends = null;
         _tunnel.Paused = Paused;
         double seconds = double.IsNaN(_lastTime) ? 0 : Math.Clamp(now - _lastTime, 0, 0.5);
         _lastTime = now;
@@ -370,12 +374,13 @@ internal sealed class RideView : IDisposable
     private double _seenPast, _seenAt = double.NaN, _seenSpeed, _slip, _slipAt = double.NegativeInfinity;
     private Flight? _seenFlight;
 
-    // Crossing over to another ship in the tunnel changes when the trip ends, and nothing else the player sees: what the tunnel
-    // flies past goes on where it was, and so does its gas.
+    // Crossing over to another ship in the tunnel changes when the trip ends, and nothing else the player sees: all in there fly the
+    // same way, each at their own place on it, so what the tunnel flies past goes on where it was (_easing), and so does its gas.
     private long _tripSeen = -1;
     private int _route;
     private double _pathOn, _gasOn, _gasSince = double.NegativeInfinity, _gasSeen = double.NaN;
     private bool _changed;
+    private readonly EaseOver _easing = new();
 
     /// <param name="past">How far past the entrance the view is by the sums.</param>
     /// <returns>How much further the entrance is to be drawn.</returns>
@@ -424,13 +429,18 @@ internal sealed class RideView : IDisposable
             {
                 if (told.Changed && _tripSeen >= 0)
                 {
-                    _pathOn += t - told.Age;
+                    _pathOn += t - told.Age; // (from a server older than the shared way: this ship's own goes on)
                     _inLaneSince = now - told.Age;
                     t = told.Age;
                     (_changed, _crossedAt, shut) = (true, 0, told.Shut);
                 }
                 else
-                    (_route, _pathOn) = ((int)(told.Id & 15), 0);
+                {
+                    (_route, _pathOn) = (told.Way, 0);
+                    _easing.Forget();
+                }
+                if (told.Begins is { } begins)
+                    (_route, _pathOn) = (told.Way, begins / TunnelRoute.Speed);
                 _tripSeen = told.Id;
             }
             _axis = Vector3D.Normalize(told.Axis);
@@ -500,7 +510,8 @@ internal sealed class RideView : IDisposable
         TunnelShape shape = flight.At(t, _crossedAt, _radius);
         if (shape.Anchor == TunnelAnchor.Entrance)
             shape = shape with { Along = shape.Along - slip };
-        int stretches = _ride == null ? 0 : TunnelRoute.Stretches(_ride.Seconds + _pathOn);
+        bool shared = _ride?.Begins != null;
+        int stretches = _ride == null ? 0 : shared ? TunnelRoute.Stretches(_ride.Seconds, _ride.Begins!.Value) : TunnelRoute.Stretches(_ride.Seconds + _pathOn);
         if (_ride is { Wide: true })
             stretches = Math.Min(1, stretches); // (the first stretch is always empty)
         if (shape.Anchor is TunnelAnchor.ShipEntranceBehind or TunnelAnchor.ShipExitAhead)
@@ -512,6 +523,7 @@ internal sealed class RideView : IDisposable
             shape = shape with { Along = shape.Along + _gasOn * (1 - k1 * k1 * (3 - 2 * k1)) };
             _gasSeen = along - shape.Along;
         }
+        bool changed = _changed;
         _changed = false;
         bool flies = _ride is { Flies: true } && stretches > 0;
         // Everything is placed by the size the shader is told, a hair off the radius: so is where the end is in the gas, or the walls shifted
@@ -519,8 +531,13 @@ internal sealed class RideView : IDisposable
         double size = TunnelRoute.PackSize(_radius, shape.Anchor, stretches, _route, Indoors, flies);
         shape = shape with { Held = shape.Held * _radius / size };
         double flown = t + _pathOn;
+        // The player's own place in there, in metres from the middle of their ship: between two ships, it is neither's.
+        double mine = _own is { } own && TransitLanes.LaneAt(own) == lane ? Vector3D.Dot(own - middle, _axis) : 0;
+        if (shared)
+            flown += _easing.Along(now, seconds, flown * TunnelRoute.Speed + mine / size, changed) / TunnelRoute.Speed;
         // A ship that flies the tunnel itself goes over or under its bridges: told from where its gas begins, they are where the ship has them.
-        if (flies)
+        // And so they are for everybody else in there, if all fly the one way.
+        if (flies || shared)
             flown = Math.Max(0, flown + shape.Origin(size) / size / TunnelRoute.Speed);
         // (The Citizen walls run on by the picture's clock. Not for a ship that flies the tunnel itself, by the world's steps; nor once further along than can be told.)
         bool runs = _material.Citizen && !flies && stretches > 0 && flown < TunnelFlight.Longest;
@@ -532,10 +549,10 @@ internal sealed class RideView : IDisposable
         {
             // The ship flies the tunnel's bends itself (TunnelFlight), along the lane's line. The shader's bends start from
             // where its gas does, which may be a few radii off the ship: the box goes aside so their middle is where the ship is.
-            double zShip = -shape.Origin(size) / size, path = TunnelRoute.ToldPath(flown, stretches);
-            Vec2 bent = TunnelFlight.Axis(zShip, path / TunnelRoute.Speed, TunnelFlight.ShaderBend(shape.Held) * TunnelFlight.Lasting(path));
-            Quaternion box = Flying.Frame(_axis); // (the box faces as TunnelView.Facing has it)
-            at -= (Vector3D.Transform(new Vector3D(1, 0, 0), box) * bent.X + Vector3D.Transform(new Vector3D(0, 1, 0), box) * bent.Y) * size;
+            double path = TunnelRoute.ToldPath(flown, stretches);
+            var bends = new BentWay(new Way(middle, _axis), shape.Origin(size), size, path, TunnelFlight.ShaderBend(shape.Held) * TunnelFlight.Lasting(path));
+            Bends = bends = bends with { Left = _easing.Aside(now, bends.At(mine), size, changed) };
+            at += bends.Box;
         }
         DressForTheExit(mouths);
         Draw(at, shape.Anchor, shape.Held, null, stretches, flown);

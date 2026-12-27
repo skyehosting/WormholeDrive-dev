@@ -25,9 +25,11 @@ internal sealed class FieldMaterial : IDisposable
     private readonly Dictionary<TunnelPart, (SafeZoneFieldMaterialDefinitionObjectBuilder Made, SafeZoneFieldMaterialDefinition Definition)> _parts = new();
     private readonly TunnelPart _first;
     private readonly float _web;
+    private readonly float? _flow; // (null: the game's own shield material, which knows of no way)
     private readonly bool _sways = ServerRules.ShipSways; // (a tunnel is made again once that changes)
     private int _leftOut;
     private float? _runsOn;
+    private double _begins;
 
     public SafeZoneFieldMaterialDefinition Definition => _parts[_first].Definition;
 
@@ -37,9 +39,9 @@ internal sealed class FieldMaterial : IDisposable
     /// <summary>The tunnel's for that part of the way; the one it has, if it is no tunnel's.</summary>
     public SafeZoneFieldMaterialDefinition For(TunnelPart part) => _parts.TryGetValue(part, out var made) ? made.Definition : Definition;
 
-    private FieldMaterial(IReadOnlyList<TunnelPart> parts, float web, Func<TunnelPart, SafeZoneFieldMaterialDefinitionObjectBuilder> make)
+    private FieldMaterial(IReadOnlyList<TunnelPart> parts, float web, float? flow, Func<TunnelPart, SafeZoneFieldMaterialDefinitionObjectBuilder> make)
     {
-        (_first, _web) = (parts[0], web);
+        (_first, _web, _flow) = (parts[0], web, flow);
         foreach (TunnelPart part in parts)
         {
             SafeZoneFieldMaterialDefinitionObjectBuilder made = make(part);
@@ -70,6 +72,19 @@ internal sealed class FieldMaterial : IDisposable
             return;
         _runsOn = told;
         TellAnew(b => b.RefractiveIndex = Rules.RunOn.InMaterial(told, (float)Surface.Tunnel));
+    }
+
+    /// <summary>
+    /// Has a tunnel begin where on their common way this trip does (<see cref="SharedWay"/>), so that the shader knows what may stand along it. Told once a trip:
+    /// as with <see cref="LeaveOut"/>, the same materials are told anew.
+    /// </summary>
+    public void Begin(double begins)
+    {
+        if (begins == _begins)
+            return;
+        _begins = begins;
+        if (_flow is { } flow)
+            TellAnew(b => b.HighlightFalloffPower = TunnelRoute.PackBegins(flow, begins));
     }
 
     private void TellAnew(Action<SafeZoneFieldMaterialDefinitionObjectBuilder> tell)
@@ -132,7 +147,7 @@ internal sealed class FieldMaterial : IDisposable
     private static FieldMaterial Create(EffectSettings settings, Surface surface, float flow, int steps, (float Ahead, float Back) rock = default, Quaternion? farSky = null, bool? citizen = null)
     {
         bool inCitizen = surface == Surface.Tunnel && !Plain(settings) && (citizen ?? CitizenNow(settings));
-        return new FieldMaterial(inCitizen ? TunnelParts.Citizen : TunnelParts.Classic, WebNow(settings), part => Numbers(settings, surface, flow, steps, rock, farSky, part));
+        return new FieldMaterial(inCitizen ? TunnelParts.Citizen : TunnelParts.Classic, WebNow(settings), Plain(settings) ? null : flow, part => Numbers(settings, surface, flow, steps, rock, farSky, part));
     }
 
     private static SafeZoneFieldMaterialDefinitionObjectBuilder Numbers(EffectSettings settings, Surface surface, float flow, int steps, (float Ahead, float Back) rock, Quaternion? farSky, TunnelPart part)

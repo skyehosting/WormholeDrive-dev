@@ -134,9 +134,16 @@ nobody goes in, it never opens. (`ExitOpensLate`)
   half: you come out where you had got to. In the last 3 seconds it does nothing. A notification counts the distance down.
 - **The wormhole flies the ship.** As a ship goes in, every gyro on it, its subgrids and anything docked is noted and
   switched off; switching one on again inside doesn't last. Instead the tunnel carries the ship along at `CruiseSpeed`, straight
-  and steady; the tunnel sways round it instead. (To see the other ships turn in there: `TunnelFlight` has all ships really turn and lean through the bends, `ShipsSway` only sways them a little. It is harder to walk aboard or to fly round a ship then.) Coming out (at the exit, early, or rescued after a restart) puts each gyro back exactly
-  as it was.
-- **Ships share the tunnel.** Whoever goes in through the same opening flies in the same tunnel: a newcomer comes up out of the
+  and steady; the tunnel sways round it instead. Coming out (at the exit, early, or rescued after a restart) puts each gyro back
+  exactly as it was.
+- **Your way up stays yours.** The tunnel only brings the nose straight, if the ship was knocked aside on the way in. It never rolls
+  a ship: fly in upside down or on your side, and you fly on and come out just so.
+- **To see the ships turn in there,** set `TunnelFlight` to true on the server: all ships really turn and lean through the bends. They
+  all fly one and the same tunnel, each at its own place in it. So whoever follows you makes your turns a moment later, by as much
+  as they are behind, and you see those ahead go round the bend before you. A crew that flies upside down feels the same bend the
+  other way round. `ShipsSway` only sways the ships a little. Walking aboard and flying round a ship is harder with either.
+- **Ships share the tunnel.** Whoever goes in through the same opening flies in the same tunnel. With nobody in it there is none: the
+  first ship in begins one, somewhere else on its way each time, and only the games of those inside draw it. A newcomer comes up out of the
   mist behind and settles in its place in the line, far enough back for its size and shape that no two ever touch. They leave one
   at a time, the first in first out, running on ahead into the mist. Nobody stops for it: whoever waits for their turn flies on
   with the others. A wormhole stays open for a ship on its way through it, and its exit

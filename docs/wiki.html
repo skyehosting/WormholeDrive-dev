@@ -163,7 +163,7 @@
   <header>
     <h1>Wiki</h1>
     <p>How to build, power and fly a wormhole drive, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
-    <p class="ver">For version 0.13.5</p>
+    <p class="ver">For version 0.13.6</p>
   </header>
 
   <section id="start">
@@ -248,7 +248,9 @@
     <h3>On board</h3>
     <ul class="plain">
       <li><strong>Who comes along:</strong> everything joined to your ship, and the people and craft inside it. Loose items on the floor don't, nor the backpack of somebody who dies inside: put them into a container.</li>
-      <li><strong>Walking about is easy.</strong> The ship glides straight and steady. The swaying is only in the picture of the tunnel around you. To see the other ships turn and lean through the bends of the tunnel, set <code>TunnelFlight</code> to true on the server; <code>ShipsSway</code> only sways them a little. Walking aboard and flying round a ship is harder then.</li>
+      <li><strong>Walking about is easy.</strong> The ship glides straight and steady. The swaying is only in the picture of the tunnel around you.</li>
+      <li><strong>Your way up stays yours.</strong> The tunnel only brings your nose straight. Fly in upside down or on your side, and you come out just so.</li>
+      <li><strong>To see the ships turn:</strong> set <code>TunnelFlight</code> to true on the server. All ships then turn and lean through the bends of one and the same tunnel. Whoever follows you makes your turns a moment later, by as much as they are behind. <code>ShipsSway</code> only sways the ships a little. Walking aboard and flying round a ship is harder with either.</li>
       <li><strong>Standing or walking aboard,</strong> you come out exactly where you were on the deck.</li>
       <li><strong>Gyros and dampeners</strong> are off during the trip and come back as they were.</li>
       <li>Now and then the ship bumps lightly, as if it rode over something.</li>
@@ -631,7 +633,7 @@
 <div class="setting"><dt>GateSecondsPer1000Km<span>10</span></dt><dd>Travel time through station gates for every 1,000 km, in seconds, before TravelTime.</dd></div>
 <div class="setting"><dt>MinTripSeconds<span>6</span></dt><dd>Shortest time any trip takes, in seconds. The first ship through waits longer if its exit is not open yet: 10 seconds and ExitSpareSeconds.</dd></div>
 <div class="setting"><dt>CruiseSpeed<span>100</span></dt><dd>How fast ships fly inside the tunnel, in m/s (0 to 110). Only for looks: it does not change how long a trip takes.</dd></div>
-<div class="setting"><dt>TunnelFlight<span>false</span></dt><dd>true = ships really turn and lean through the bends of the tunnel. false = they fly straight and only the view moves.</dd></div>
+<div class="setting"><dt>TunnelFlight<span>false</span></dt><dd>true = ships really turn and lean through the bends of the tunnel, those behind a moment after those ahead. false = they fly straight and only the view moves.</dd></div>
 <div class="setting"><dt>ShipsSway<span>false</span></dt><dd>true = ships really sway and lean in the tunnel. false = they glide straight and steady and the tunnel sways round them instead, so walking aboard is easy.</dd></div>
 <div class="setting"><dt>TunnelWeb<span>true</span></dt><dd>true = the tunnel is a strand of a web, with side branches in its walls. Players can set their own in the drive panel.</dd></div>
 <div class="setting"><dt>TunnelWebDensity<span>1</span></dt><dd>How much of that web there is: how many branches (0 to 5). 1 = as made.</dd></div>

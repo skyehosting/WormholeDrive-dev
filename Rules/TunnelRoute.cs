@@ -36,9 +36,22 @@ public static class TunnelRoute
         return h < 0.45 ? Landmark.Bridge : h < 0.80 ? Landmark.Crossed : Landmark.Nothing;
     }
 
-    /// <summary>How many stretches, from the first, may hold something on a trip this long.</summary>
-    public static int Stretches(double seconds) =>
-        (int)Math.Clamp(Math.Floor((seconds * Speed - (seconds < ShortTrip ? ClearEndShort : ClearEnd)) / Stretch + 0.5), 0, MostStretches);
+    /// <summary>How many stretches may hold something on a trip this long, from the one it begins in.</summary>
+    /// <param name="begins">Where on the tunnel's way it begins, in radii (<see cref="SharedWay"/>).</param>
+    public static int Stretches(double seconds, double begins = 0) =>
+        (int)Math.Clamp(Math.Floor((begins + seconds * Speed - (seconds < ShortTrip ? ClearEndShort : ClearEnd)) / Stretch + 0.5) - Math.Floor(begins / Stretch), 0, MostStretches);
+
+    /// <summary>The first stretch that may hold something on a trip that begins there: nothing stands in the entrance, or right behind it. (WormholePixel.hlsl, look.first)</summary>
+    public static int First(double begins) => (int)Math.Ceiling((begins + 5) / Stretch);
+
+    /// <summary>And the first that may not any more, with so many <see cref="Stretches"/>.</summary>
+    public static int End(double begins, int stretches) => stretches <= 0 ? 0 : (int)Math.Floor(begins / Stretch) + stretches;
+
+    /// <summary>
+    /// What a tunnel's material tells its shader beside which way it flows (<paramref name="flow"/>, 1 or 3): where on the way the trip begins,
+    /// in the steps the way itself is told in. Whole numbers, that the shader takes apart exactly (WormholePixel.hlsl, HighlightFalloffPower).
+    /// </summary>
+    public static float PackBegins(float flow, double begins) => flow + 4f * (float)Math.Clamp(Math.Round(Whole(begins) * PathSteps), 0, (1 << 18) - 1);
 
     /// <summary>
     /// For the shader, the tunnel's per-object colour: how far along (bits 0-17, in 1/32 radii) and where the end it shows is
