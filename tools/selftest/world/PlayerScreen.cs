@@ -8,6 +8,8 @@ sealed class PlayerScreen {
   readonly Session _server, _player; readonly IDictionary _link; /* theirs to the server's */ readonly Dictionary<Entity, (double Off, int Since)> _off = new();
   readonly bool _trace = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_TRACE") is { Length: > 0 }; int _tracing; readonly Dictionary<Entity, Vector3D> _last = new();
   public Session Player => _player;
+  /// The ships that something is held to, in the player's half.
+  public HashSet<Entity> Ships { get; } = new();
   public PlayerScreen(Session server, Session player) { (_server, _player) = (server, player); 
     var type = typeof(InProcessTransportCoreComponent).Assembly.GetType("Keen.VRage.Multiplayer.Transport.InProcess.InProcessClientPeerTransportSessionComponent")!;
     var link = player.SessionComponents.Components.First(c => c.GetType() == type); _link = (IDictionary)type.GetField("_clientToServerMapping", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(link)!;
@@ -36,6 +38,23 @@ sealed class PlayerScreen {
   void Weigh(Entity seen, bool held) {
     if (Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_MASS") is not { Length: > 0 } whose || whose != "all" && whose != (held ? "held" : "ship")) return;
     if (seen.Data.TryGet(out Keen.VRage.Physics.Data.RigidBodyMassProperties mass)) seen.Data.Set(mass);
+  }
+
+  /// The regions each half's physics is split into, whenever they change.
+  readonly Dictionary<Session, string> _regions = new();
+  void Regions(int tick) {
+    foreach (var half in new[] { _server, _player }) {
+      using var worlds = new Keen.VRage.Library.Memory.Buffer<Keen.VRage.Physics.IPhysicsWorldManager.WorldInfo>(8, Keen.VRage.Library.Memory.Allocator.Heap, "Regions"); var physics = (Keen.VRage.Physics.IPhysics)half.SessionComponents.Components.First(c => c is Keen.VRage.Physics.IPhysics); physics.WorldManager.GetWorlds(worlds);
+      string now = physics.WorldManager.GetType().Name + ":"; foreach (var w in worlds) if (w.Valid) now += $" [{w.Tag}: {w.Center.X / 1000:0} {w.Center.Y / 1000:0} {w.Center.Z / 1000:0} km, {(w.Bounds.Max.X - w.Bounds.Min.X) / 1000:0} km wide]";
+      if (_regions.TryGetValue(half, out var was) && was == now) continue; _regions[half] = now; Console.WriteLine($"REGIONS {tick} {(half == _server ? "server" : "player")}: {now}");
+    }
+  }
+
+  /// WORMHOLE_TESTWORLD_MASS "server": the weight changes a little on the server in every step, and word of it goes to the player's half, as it does in a game.
+  int _weighings;
+  void WeighThere(params Entity[] these) {
+    if (Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_MASS") != "server") return; _weighings++;
+    foreach (var real in these) if (real.Data.TryGet(out Keen.VRage.Physics.Data.RigidBodyMassProperties mass)) { mass.Mass *= _weighings / these.Length % 2 == 0 ? 1.0001f : 1 / 1.0001f; real.Data.Set(mass); }
   }
 
   /// Every grid by itself: the player's half shows it where the server had it one step before. Says where it doesn't.
@@ -81,15 +100,16 @@ sealed class PlayerScreen {
   }
 
   public void Look(int tick) {
+    Regions(tick);
     Count(tick); Turning(tick); if (tick > 300) Aboard(tick); Lanes(tick); if (tick > 300) Alone(tick);
     if (tick == 300 && Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_DRIVE0") is { Length: > 0 }) PlaceAll();
-    bool any = false;
+    bool any = false; Ships.Clear();
     foreach (DictionaryEntry pair in _link) { object its = pair.Key, there = pair.Value;
       if (its is not Entity seen || there is not Entity real || !Lives(seen) || !Lives(real)) continue;
       if (!real.Data.TryGet<MotionParent>(out var held) || !seen.Data.Has<WorldTransform>()) continue;
       var parent = Entity.TryGetFromDataEntity(new DEntityContext(_server.Scene, held.Parent)); if (parent == null || Seen(parent) is not { } shown) continue;
-      if (!any) { any = true; Got(shown, tick); }
-      WorldTransform at = seen.Data.GetWorldTransform(), on = shown.Data.GetWorldTransform(); Weigh(seen, true); Weigh(shown, false);
+      if (!any) { any = true; Got(shown, tick); } Ships.Add(shown);
+      WorldTransform at = seen.Data.GetWorldTransform(), on = shown.Data.GetWorldTransform(); Weigh(seen, true); Weigh(shown, false); WeighThere(real, parent);
       var lies = WorldTransform.GetRelativeTransform(real.Data.GetWorldTransform(), parent.Data.GetWorldTransform()); var drawn = WorldTransform.GetRelativeTransform(at, on);
       double off = (lies.Position - drawn.Position).Length(); _off.TryGetValue(real, out var was);
       string line = $"STEP {tick}: ship drawn {on.Position.X:0.000} {on.Position.Y:0.000} {on.Position.Z:0.000} server {parent.Data.GetWorldTransform().Position.Z:0.000}; other drawn {at.Position.Z:0.000} server {real.Data.GetWorldTransform().Position.Z:0.000}; off {off:0.000}; {State(shown)}; {State(seen)}; server epoch {held.Epoch}, body {(real.Data.TryGet<Keen.VRage.Physics.Data.RigidBodyData>(out var rb) ? rb.LinearVelocity.Length() : 0):0.0} m/s";

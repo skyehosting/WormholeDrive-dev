@@ -179,9 +179,11 @@ internal static class Hooks
             f.Prefix("Keen.VRage.Physics.Havok.Layers.LayerInteractionHandler", ".ctor", typeof(Hooks), nameof(BeforeLayerTable));
             f.Need("the list of layers (EntityLayerConfiguration)", () => PassLayers.Possible);
         });
-        // Off, a ship docked to another can sit metres away from it for a whole ride, if the weight of one of them changed as they jumped.
+        // Off, a ship docked to another can sit metres away from it for a whole ride.
         OneWeight = Feature.Define("Docked ships jump as one body", f =>
         {
+            f.Prefix("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "ProcessSharedMotionTypeChanges", typeof(Hooks), nameof(BeforeJoined), args: Type.EmptyTypes);
+            f.NeedField("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "_bodyMotionTypeChanges");
             f.Postfix("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "ComputeGroupMassProperties", typeof(Hooks), nameof(AfterWeighed));
             f.NeedProperty(typeof(SessionComponent), "Session");
         });
@@ -288,6 +290,8 @@ internal static class Hooks
 
     /// <summary>As a world's physics starts, just before it reads which layers touch.</summary>
     private static void BeforeLayerTable(Keen.VRage.Core.Game.Definitions.EntityLayerConfiguration configuration) => PassLayers.Add(configuration);
+
+    private static bool BeforeJoined(SessionComponent __instance, in Keen.VRage.Library.Memory.Set<Keen.VRage.DCS.Accessors.DEntity> ____bodyMotionTypeChanges) => !JoinOnArrival.Waits(__instance, in ____bodyMotionTypeChanges);
 
     private static void AfterWeighed(SessionComponent __instance, in Keen.VRage.Library.Memory.Set<Keen.VRage.DCS.Accessors.DEntity> bodies, ref WorldTransform referenceTransform) =>
         GroupWeight.Weighed(__instance, in bodies, ref referenceTransform);

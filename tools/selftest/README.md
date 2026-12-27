@@ -8,6 +8,10 @@ holds what happens against what should. What a player sees is held against what 
   run only those. Results: `selftest.txt` there, pictures in `selftest/`.
 - **Without the game:** `world/run.sh`: the server's side of all tests, in an empty world or the Survival start. No pictures. `WORMHOLE_TESTWORLD_CREATIVE=1`
   makes it a creative world.
+  `WORMHOLE_TESTWORLD_PLAYER=3` adds the player's half of the game. The game shuffles whatever order of its jobs it leaves open, by a fixed number and by
+  which jobs there are, so the order here is not the one of a real game: `WORMHOLE_TESTWORLD_SEED=11` is like it for docked ships (the player's half is
+  the late one), `2` has the server late. Whatever touches the game's physics has to pass in several orders. `WORMHOLE_TESTWORLD_HOSTING=1` shows it as to
+  somebody who hosts with SE2 Online (`Hosting.cs`).
 - **A creative world** is in survival while the tests run (nothing is used up in creative, and they would fail), and in creative again
   afterwards. A save made meanwhile says creative.
 - **The world's own settings** count: what depends on one (StationCooling) is asked of `Backstage`, never taken for granted. Try a change with a copy of a

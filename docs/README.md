@@ -335,14 +335,16 @@ In the same folder. Read again within 3 seconds of saving; numbers out of range 
   route, and once more to the exit. That is how the game's own fast travel moves ships. Nothing ever exceeds the speed
   limit, so speed settings and speed mods are never touched, and nothing generates asteroids along the way.
 - **Seamless.** No ship is stopped for a jump: it goes in, through and out at its own speed, and so does whatever is docked to it.
-  Four things in the game itself stood in the way of that, and each is put right in the one moment it matters. The mark that tells
+  Five things in the game itself stood in the way of that, and each is put right in the one moment it matters. The mark that tells
   players of a jump lasts one step, and a game that takes in two steps at once misses it: it stays on for a quarter of a second. When
   the weight of joined ships changes just as they jump, the game reckons their common centre from where they will be, for bodies
   that are not there yet, and over 10,000 km the rounding leaves a docked ship metres off: they are weighed where they are. A
   player's game is told of the place of each ship for itself, and if word of one jump came a step after that of the other, it joined
-  the two from places 10,000 km apart, which left them metres off as well: now they wait for each other, and jump in one step. And a ship
-  that is put elsewhere kept its old speed for one step, a metre too far for one picture: it is put there at rest. Nothing is held,
-  pushed or joined anew.
+  the two from places 10,000 km apart, which left them metres off as well: now they wait for each other, and jump in one step. The
+  physics splits space into regions, and joined ships get their common motion anew in another one; whether that comes in the step of
+  the jump, with their bodies still 10,000 km off, or in the next, the game leaves to the order of its jobs, and one more plugin can
+  change that. It comes in the next now, whatever the order. And a ship that is put elsewhere kept its old speed for one step, a metre
+  too far for one picture: it is put there at rest. Nothing is held or pushed, and no ship is ever undocked and docked again.
 - **Saves.** Each trip is written down before it starts. A world saved mid-trip is loaded mid-trip: the ship flies on in its tunnel
   from where it was. If that can't be, it is brought out at its exit. Someone who leaves the server in the tunnel stays aboard, and
   finds themself where the ship has got to when they come back.
