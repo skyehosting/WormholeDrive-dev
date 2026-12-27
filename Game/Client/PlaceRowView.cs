@@ -39,7 +39,13 @@ internal sealed class PlaceRowView(double text)
         heading.Bind(TextBlock.TextProperty, new Binding(nameof(PlaceItem.Heading)));
         (heading.Opacity, heading.Margin) = (0.75, new Thickness(Within, PanelLook.Gap, Within, 0));
         Show(heading, nameof(PlaceItem.IsHeading));
-        return new Panel { Children = { row, heading } };
+
+        TextBlock note = PanelLook.Line(text);
+        note.Bind(TextBlock.TextProperty, new Binding(nameof(PlaceItem.Note)));
+        (note.Opacity, note.Margin) = (0.55, new Thickness(Within, Above, Within, Above));
+        PanelLook.Paint(note, TextBlock.ForegroundProperty, PanelLook.ListText, Colors.White);
+        Show(note, nameof(PlaceItem.IsNote));
+        return new Panel { Children = { row, heading, note } };
     }
 
     private static void Show(Control control, string when) => control.Bind(Visual.IsVisibleProperty, new Binding(when));

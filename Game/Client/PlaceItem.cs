@@ -14,9 +14,11 @@ internal sealed class PlaceItem : INotifyPropertyChanged
     public PlaceLine Line => _now.Line;
     public PlaceRow? Row => _now.Line.Row;
 
-    public bool IsHeading => Row == null;
+    public bool IsHeading => Row == null && _now.Line.Note == null;
+    public bool IsNote => _now.Line.Note != null;
     public bool IsRow => Row != null;
     public string Heading => _now.Line.Heading;
+    public string Note => _now.Line.Note ?? "";
     public string Name => Row?.Name ?? "";
     /// <summary>What the drive is set to.</summary>
     public bool Chosen => _now.Chosen;

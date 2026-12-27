@@ -54,15 +54,15 @@ public class GateSightsTests
         string code = GateSights.Code(_world.Gates.Of(id)!);
         foreach (string friend in new[] { Ann, Cas })
         {
-            Assert.Equal(new PlaceRow(id, Base, $"{code} to Alpha") { Km = 300, Own = true }, _world.Row(friend, id));
+            Assert.Equal(new PlaceRow(id, Base, $"{code} to Alpha") { Km = 300, Own = true, Open = true }, _world.Row(friend, id));
             Assert.NotNull(_world.Row(friend, far));
         }
         _world.See(state: GateState.Shut);
-        Assert.Equal("its gate is shut", _world.Row(Cas, id)!.Why);
+        Assert.Equal("its gate is shut", _world.Row(Cas, id, shut: true)!.Why);
         _world.See(state: GateState.Down);
-        Assert.Equal("its gate is down, it opens again soon", _world.Row(Cas, id)!.Why);
+        Assert.Equal("its gate is down, it opens again soon", _world.Row(Cas, id, shut: true)!.Why);
         _world.Sights.Lost(AnnsDrive);
-        Assert.Equal("no longer there", _world.Row(Cas, id)!.Why);
+        Assert.Equal("no longer there", _world.Row(Cas, id, shut: true)!.Why);
     }
 
     [Fact]

@@ -23,7 +23,7 @@ public class GateTroubleTests
         Assert.NotEqual(code, GateSights.Code(_world.Gates.Of(there)!));
         Assert.Equal(before, _world.Row(Ben, id));
         Assert.Null(_world.Row(Ben, there));
-        Assert.Equal(("no longer there", null), (_world.Row(Ann, id)!.Why, _world.Row(Ann, there)!.Why));
+        Assert.Equal(("no longer there", null), (_world.Row(Ann, id, shut: true)!.Why, _world.Row(Ann, there)!.Why));
         Assert.Equal(Harbour, (Vector3D)_world.Gates.Of(id)!.At);
         _world.Sights.Knock(Ben, id);
         Assert.Equal("no answer", _world.Row(Ben, id)!.Why);

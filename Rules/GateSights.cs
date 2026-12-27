@@ -103,6 +103,12 @@ public sealed class GateSights(GateBook gates, PlaceBook book, Func<string, stri
     /// <summary>Whether its gate is open now.</summary>
     public bool Stands(string id) => _live.TryGetValue(id, out var live) && live.State == GateState.Open;
 
+    /// <summary>Whether this player reads that it is open: its owner and their faction do.</summary>
+    public bool SeenOpen(string player, string id) => Friend(player, id) && Stands(id);
+
+    /// <summary>Whether it goes into a ship's list: for its owner and their faction only while it is open. A stranger's list says nothing of that: from it anybody could watch from afar when a gate opens.</summary>
+    public bool Listed(string player, string id) => !Friend(player, id) || Stands(id) || !Surveyed && !_live.ContainsKey(id); // (this world has only just begun: it isn't known yet)
+
     /// <summary>The places of gates near a spot, whether anything is still there or not.</summary>
     public IEnumerable<string> Near(Vector3D at, double metres) => gates.All.Where(g => g.Mark.Stood && ((Vector3D)g.Mark.At - at).LengthSquared() <= metres * metres).Select(g => g.Id);
 

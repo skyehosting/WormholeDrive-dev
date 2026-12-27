@@ -86,7 +86,7 @@ internal sealed class PlaceButtons
 
     /// <param name="many">So many GPS entries there are; 0: no button.</param>
     /// <param name="shown">They are in the list.</param>
-    public void Gps(int many, bool shown) => (_gps.IsVisible, _gps.Content) = (many > 0, shown ? "Hide my GPS entries" : $"My GPS entries ({many:N0})");
+    public void Gps(int many, bool shown) => (_gps.IsVisible, _gps.Content) = (many > PlaceOrder.FewGps, shown ? "Fewer GPS entries" : $"All GPS entries ({many:N0})");
 
     private void Show()
     {

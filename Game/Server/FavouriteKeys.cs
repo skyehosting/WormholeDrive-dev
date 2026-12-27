@@ -33,7 +33,7 @@ internal sealed class FavouriteKeys(PlaceBook book, GoalBook goals, PlaceDesk de
         Vector3D at = drive.Entity.Data.GetWorldTransform().Position;
         bool flies = rules.JumpToPlaces && !GateLinks.OnStation(drive);
         // (A place that is gone for this player is no favourite any more, though its star may still be there.)
-        IReadOnlyList<PlaceRow> list = rows.For(who.Key, drive.GateId, TransitLanes.LaneAt(at) >= 0 ? null : at, flies, rules, planets.All(now()), out _);
+        IReadOnlyList<PlaceRow> list = rows.For(who.Key, drive.GateId, TransitLanes.LaneAt(at) >= 0 ? null : at, flies, rules, planets.All(now()), out _, shut: true);
         stars = stars.Where(s => list.Any(r => r.Id == s && r.Star)).ToList();
         string? last = goals.Picked(drive.GateId)?.Goal is { } goal && stars.Contains(goal) ? goal : goals.Of(drive.GateId)?.Round;
         if (stars.Count == 0)

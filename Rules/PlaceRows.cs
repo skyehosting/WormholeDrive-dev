@@ -22,8 +22,9 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
     /// <param name="from">Where the ship is; null: in a tunnel, where no distance means anything.</param>
     /// <param name="fly">Whether the drive takes ships to places at all.</param>
     /// <param name="antenna">Whether an antenna works aboard: without one nobody flies to a wormhole they have only overheard.</param>
+    /// <param name="shut">Also the player's own gates that aren't open now, every gate by itself, and what was noticed of them: a list leaves them out (<see cref="GatesShown"/>).</param>
     /// <param name="more">So many were left out: favourites and what is picked never are, then the nearest are kept.</param>
-    public IReadOnlyList<PlaceRow> For(string player, string drive, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out int more, bool antenna = true)
+    public IReadOnlyList<PlaceRow> For(string player, string drive, Vector3D? from, bool fly, WormholeConfig rules, IReadOnlyCollection<PlanetReach> planets, out int more, bool antenna = true, bool shut = false)
     {
         var rows = new List<PlaceRow>();
         DriveGoal? set = goals.Of(drive);
@@ -46,7 +47,8 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
                 rows.Add(Row(player, id, place, from, fly, rules, planets));
         rows.AddRange(Shared(player, from, fly, rules, planets));
         rows.AddRange(Offered(player, from, rules, planets));
-        foreach (KnownTrace known in signatures?.Book.KnownBy(player) ?? [])
+        // (What they have noticed of a gate of their own says no more than its station's own entry does.)
+        foreach (KnownTrace known in signatures?.Book.KnownBy(player).Where(k => shut || aims.Gates == null || k.Trace.End != SignatureEnd.Gate || k.Trace.Id == goal || !signatures.Own(k.Trace, player)) ?? [])
             rows.Add(Signature(known, signatures!.NameFor(known, player), from, fly, rules, planets, antenna) with { Tells = signatures.MayTell(known.Hearing) ? true : null });
         if (fly && aims.Gps is { } gps)
             foreach ((string id, GpsEntry entry) in gps.Of(player))
@@ -54,6 +56,8 @@ public sealed class PlaceRows(PlaceBook book, GoalBook goals, Aims aims, Func<IR
         // Somebody else picked a place that this player doesn't know: they see that it is set, by the name it was picked by.
         if (goal != null && goal != PlaceBook.Back && rows.All(r => r.Id != goal))
             rows.Add(Others(goals.Picked(drive)!, from, rules, planets, antenna));
+        if (!shut && aims.Gates is { } built)
+            rows = GatesShown.Of(player, rows, built, goals.Picked(drive)?.Goal, fly);
         more = Math.Max(0, rows.Count - Most);
         // (What somebody shares, be it hundreds of places, never pushes out what is the player's own, nor do their GPS entries.)
         return more == 0 ? rows : rows.OrderByDescending(r => r.Star || r.Id == goal || r.Id == PlaceBook.Back || r.Offer == true || ReferenceEquals(r, picked)).ThenBy(r => r.Gps == true ? 2 : r.Theirs == true ? 1 : 0).ThenBy(r => r.Km ?? double.MaxValue).Take(Most).ToList();

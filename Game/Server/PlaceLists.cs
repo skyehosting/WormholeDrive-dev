@@ -93,6 +93,7 @@ internal sealed class PlaceLists(PlaceRows rows, Aims aims, Planets planets, Ser
             Only = only, Marks = rules.SetPointsPerPlayer >= 1, More = more, Empty = list.Any(r => r.Own || r.Theirs == true) ? null : PlaceTexts.Empty(rules.DiscoverKm, rules.SetPointsPerPlayer >= 1),
             Antenna = PlaceTexts.Antenna(station ? 0 : rules.DiscoverKm, drive.Working, antenna, rules.Signatures ? Game.Server.Signatures.Reach(drive, config()) : 0),
             Help = Signatures.HelpOf(watcher.Who.Key),
+            NoWormholes = only == null && rules.Signatures ? PlaceTexts.NoWormholes : null, NoGps = only == null && rules.OwnGpsAsGoals ? PlaceTexts.NoGps : null,
         };
         if (aims.Gates is { } gates)
             head = head with { Goal = gates.GoalFor(watcher.Who.Key, head.Goal), Finds = Finds(watcher.Who, drive) };

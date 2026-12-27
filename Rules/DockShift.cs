@@ -20,5 +20,8 @@ public static class DockShift
         return ((sits - sat).Length(), 2 * Math.Acos(dot) * 180 / Math.PI);
     }
 
-    public static bool Shifted((double Metres, double Degrees) off) => off.Metres is > Metres and < Gone || off.Metres < Gone && off.Degrees > Degrees;
+    public static bool Shifted((double Metres, double Degrees) off) => off.Metres < Gone && Off(off.Metres, off.Degrees);
+
+    /// <summary>Further from its place than how exactly the game reckons.</summary>
+    public static bool Off(double metres, double degrees) => metres > Metres || degrees > Degrees;
 }

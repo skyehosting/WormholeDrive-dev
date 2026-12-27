@@ -62,7 +62,10 @@ internal sealed class GateWorld
         return id;
     }
 
-    public PlaceRow? Row(string player, string id, Vector3D? from = null) => Rows.For(player, Ship, from ?? Away, true, Settings, [], out _).SingleOrDefault(r => r.Id == id);
+    public PlaceRow? Row(string player, string id, Vector3D? from = null, bool shut = false) => List(player, from, shut).SingleOrDefault(r => r.Id == id);
+
+    /// <param name="shut">With the player's own gates that aren't open now.</param>
+    public IReadOnlyList<PlaceRow> List(string player, Vector3D? from = null, bool shut = false) => Rows.For(player, Ship, from ?? Away, true, Settings, [], out _, shut: shut);
 
     public void Pass(double seconds)
     {

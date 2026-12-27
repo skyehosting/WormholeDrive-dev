@@ -38,6 +38,9 @@ static class TestWorld {
       engine.EntityBuilder.OnEntityAllocatedCallback += plugins.PostEngineInit;
     }
     Say("engine up");
+    // (Where something was thrown: what comes out of the world's step has lost it.)
+    if (Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_THROWN") is { Length: > 0 } kind)
+      AppDomain.CurrentDomain.FirstChanceException += (_, e) => { if (e.Exception.GetType().Name == kind) Say($"THROWN {e.Exception.Message}\n{new StackTrace(1, false)}"); };
     Parts.AddCore(scene);
     Say("core up");
     Entity server = Wait(host, Parts.Start(scene, a.Length > 3 ? a[3] : null), 300, "the world to load");

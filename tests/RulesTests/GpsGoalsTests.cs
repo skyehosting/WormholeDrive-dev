@@ -114,14 +114,14 @@ public class GpsGoalsTests
     }
 
     [Fact]
-    public void They_are_folded_away_until_somebody_asks_for_them()
+    public void A_few_stand_there_and_the_rest_once_somebody_asks_for_them()
     {
-        _world.Point(Ann, "Home");
-        string id = Row("Ore").Id;
-        IReadOnlyList<PlaceRow> rows = _world.List(Ann);
+        PlaceRow Entry(int n, string? why = null) => new($"gps:{n}", $"Ore {n}", "") { Km = 100 * n, Gps = true, Why = why };
+        PlaceRow[] rows = [new("p:1", "Home", "set point") { Km = 86, Own = true }, Entry(1, "too near: fly there"), .. Enumerable.Range(2, 8).Select(n => Entry(n))];
         List<string> Seen(bool gps, string? goal) => PlaceOrder.Lines(PlaceOrder.Folded(rows, gps, goal), true).Select(l => l.Row?.Name ?? l.Heading).ToList();
-        Assert.DoesNotContain(PlaceOrder.Gps, Seen(false, null));
-        Assert.Equal([PlaceOrder.Gps, "Ore", "Cave"], Seen(true, null)[^3..]);
-        Assert.Equal([PlaceOrder.Gps, "Ore"], Seen(false, id)[^2..]);  // and what is picked is seen
+        Assert.Equal([PlaceOrder.Gps, "Ore 2", "Ore 3", "Ore 4", "Ore 5", "Ore 6"], Seen(false, null)[^6..]); // (the nearest that can be flown to)
+        Assert.Equal([PlaceOrder.Gps, "Ore 1", "Ore 2", "Ore 3"], Seen(true, null)[^10..^6]);
+        Assert.Equal(["Ore 6", "Ore 9"], Seen(false, "gps:9")[^2..]); // and what is picked is seen
+        Assert.Contains("Home", Seen(false, null));
     }
 }

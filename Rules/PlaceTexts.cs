@@ -52,6 +52,8 @@ public static class PlaceTexts
     });
     public const string InTunnel = "You can't set a point in a tunnel.";
     public const string NoPoints = "This server doesn't let you set points.";
+    public const string NoWormholes = "None open that you know of";
+    public const string NoGps = "None yet: save a place as GPS in the game";
     public const string OnlyAhead = "This server lets ships fly straight ahead only.";
     public const string NeverLeft = "This ship hasn't been through a wormhole yet.";
 

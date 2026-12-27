@@ -18,6 +18,8 @@ public sealed record PlaceRow(string Id, string Name, string Sub)
     public bool Towards { get; init; }
     /// <summary>It is a signature, and this its number: the higher, the newer. It can be forgotten, but not named or starred.</summary>
     public long? Heard { get; init; }
+    /// <summary>A station of the player's own or their faction's with a wormhole open at it. Null: it is none, or none is open there.</summary>
+    public bool? Open { get; init; }
     /// <summary>A signature whose wormhole has closed: only its trace is left. Null: it stands open.</summary>
     public bool? Shut { get; init; }
     /// <summary>A signature that is no wormhole, but where somebody dropped out of a tunnel, or calls for help.</summary>
@@ -48,6 +50,10 @@ public sealed record PlacesHead(string? Goal)
     public string? Antenna { get; init; }
     /// <summary>What to do about it that this player knows no place yet. Null: they do.</summary>
     public string? Empty { get; init; }
+    /// <summary>What stands under "Open wormholes" while there are none. Null: they aren't to be found here at all.</summary>
+    public string? NoWormholes { get; init; }
+    /// <summary>What stands under the player's own GPS entries while there are none. Null: ships aren't flown to those here.</summary>
+    public string? NoGps { get; init; }
     /// <summary>Whether this player may set points.</summary>
     public bool Marks { get; init; }
     /// <summary>Who can find this station's gate. Null: this player has no say in that.</summary>

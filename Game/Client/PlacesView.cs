@@ -289,7 +289,7 @@ internal sealed class PlacesView
         Say(_more, there && head.More > 0 ? $"And {PlaceTexts.Count(head.More, "place")} more." : null);
 
         List<PlaceLine> before = _items.Select(i => i.Line).ToList();
-        List<PlaceLine> lines = !there ? [] : keep && before.Count > 0 ? PlaceOrder.Held(before, list.Rows) : PlaceOrder.Lines(PlaceOrder.Folded(list.Rows, _gps, head.Goal), head.Only == null);
+        List<PlaceLine> lines = !there ? [] : keep && before.Count > 0 ? PlaceOrder.Held(before, list.Rows) : PlaceOrder.Lines(PlaceOrder.Folded(list.Rows, _gps, head.Goal), head.Only == null, head.NoWormholes, head.NoGps);
         _buttons.Gps(there ? list.Rows.Count(r => r.Gps == true) : 0, _gps);
         bool first = _items.Count == 0 && lines.Count > 0;
         _filling = true;
@@ -320,19 +320,19 @@ internal sealed class PlacesView
             _field.Say(head.Only == null ? PlaceTexts.NotListed : PlaceTexts.Count(many, "known signature"), ready: true);
     }
 
-    /// <summary>Puts the player's GPS entries into the list, or takes them out of it again.</summary>
+    /// <summary>Puts all of the player's GPS entries into the list, or leaves only the first few in it.</summary>
     private void Unfold()
     {
         _gps = !_gps;
         _open |= _gps; // (they are seen in the list only)
         Fill(keep: false);
-        if (_gps && _items.FirstOrDefault(i => i.Row is { Gps: true }) is { } first) // (they stand last: out of sight in a long list)
+        if (_gps && _items.FirstOrDefault(i => i.Row is { Gps: true }) is { } first) // (they stand far down: out of sight in a long list)
             Dispatcher.UIThread.Post(() => _list.ScrollIntoView(first), DispatcherPriority.Background);
     }
 
     private PlaceItem Item(PlaceLine line, PlacesHead head)
     {
-        string id = line.Row == null ? $"#{line.Heading}" : line.Row.Id;
+        string id = line.Row?.Id ?? $"#{line.Heading}{line.Note}";
         if (!_byId.TryGetValue(id, out PlaceItem? item))
             _byId[id] = item = new PlaceItem();
         item.Say(line, picks: head.Only == null, chosen: line.Row != null && head.Only == null && line.Row.Id == (head.Goal ?? PlaceOrder.Ahead.Id));
