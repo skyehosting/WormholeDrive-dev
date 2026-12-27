@@ -18,7 +18,12 @@ internal sealed class Director
     /// <summary>In the windowless test world nobody has to be asked.</summary>
     private static bool AtOnce => Environment.GetEnvironmentVariable("WORMHOLE_SELFTEST_AT_ONCE") == "1";
 
-    private double _now, _lookedAt, _startedAt, _stepSince, _overAt, _endedAt, _toldAt = double.NegativeInfinity;
+    /// <summary>
+    /// Seconds a cleared place is left alone before anyone goes on. Until its ship is really gone, the mod keeps whoever has just come
+    /// out with it aboard, and would fetch the engineer back from the next test: an opening nobody is near takes nothing in.
+    /// </summary>
+    private const double ClearFor = 1;
+    private double _now, _lookedAt, _startedAt, _stepSince, _overAt, _clearedAt = double.NegativeInfinity, _endedAt, _toldAt = double.NegativeInfinity;
     private string _whose = "";
     private int _next, _there;
     private bool _running, _over;
@@ -53,7 +58,10 @@ internal sealed class Director
             return;
         _engineer?.KeepAwake();
         if (_bench == null)
-            StartNext();
+        {
+            if (_now - _clearedAt >= ClearFor)
+                StartNext();
+        }
         else
         {
             _bench.Yard.KeepStill();
@@ -222,5 +230,6 @@ internal sealed class Director
         else
             _bench!.Yard.Clear();
         _bench = null;
+        _clearedAt = _now;
     }
 }
