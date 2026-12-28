@@ -58,6 +58,12 @@ WormholeDrive.dll (no spaces in the path).
 -----------------------------------------------------------------------------
 UPDATES
 -----------------------------------------------------------------------------
+COMING FROM 0.8.32, OR ANYTHING BEFORE 0.13.0: COPY YOUR WORLD FIRST, its whole
+folder, and config.json. Once this version has saved a world with a wormhole
+generator in it, an old one or a new one, those versions can't open it any more.
+Going back takes the copy of the world, the old config.json and the old
+WormholeDrive folder together.
+
 A server writes to its console and log, and players get an in-game notice, when a
 newer release is out (checked on GitHub every 12 hours; nothing but the request is
 sent). Update the server first, then every player: all need the same version.

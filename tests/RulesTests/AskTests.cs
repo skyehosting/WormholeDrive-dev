@@ -95,7 +95,7 @@ public class AskTests
     [Fact]
     public void Both_sides_are_told_plainly()
     {
-        Assert.Equal("This server has blocks your version doesn't know. You have 0.9.9, the server has 0.10.0.", VersionNotes.ToPlayer("0.9.9", "0.10.0").Text);
+        Assert.Equal("This server has blocks your version doesn't know. You have 0.9.9, the server has 0.10.0. Get that one on GitHub, under Releases.", VersionNotes.ToPlayer("0.9.9", "0.10.0").Text);
         Assert.Contains("You have one from before 0.9.0", VersionNotes.ToPlayer(null, "0.10.0").Text);
         Assert.Equal("The six new ship generators don't work here until the server is updated to 0.10.0 or later.", VersionNotes.OfServer(null).Text);
         Assert.False(VersionNotes.Lacks(File.ReadAllText(Path.Combine(AppContext.BaseDirectory.Split(Path.DirectorySeparatorChar + "tests" + Path.DirectorySeparatorChar)[0], "WormholeDrive.csproj")).Split("<Version>")[1].Split('<')[0])); // (ourselves)

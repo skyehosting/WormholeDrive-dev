@@ -57,14 +57,16 @@ loses those blocks: the game warns about it, and the next save makes it permanen
 
 ### Updating from before 0.10.0
 
+- **Copy your world first,** its whole folder, and your `config.json`. Once this version has saved a world with a wormhole generator in it, an old
+  one or a new one, no version from before 0.13.0 can open that world any more, so 0.8.32 can't either.
 - **Everybody updates together**, the server first. There are six new blocks, and a game that doesn't know them gets an error where one stands.
 - **What is built stays.** The older generators keep their place, their settings and their price. The large one goes by the Military's numbers now
   and the small one by the Performance's: they take longer for the same way (2,000 km: 96 s instead of 20), and charge and cool by the new numbers too.
 - **What you had set stays.** Settings that have a new name or place take their value along; the log says what went where, and the file as it
   was is `config.json.old` (with the date in its name if there was one already). A travel time of your own is held by `TravelTime`. Set that to `1` for
   the generators' own speeds.
-- **Going back to an older version:** put that old file back as `config.json` first, or your travel time is lost. An older version doesn't know the six
-  new generators: a world saved with them loses those blocks there, so keep a copy of the world.
+- **Going back to an older version** takes three things together: the copy of the world, the `config.json` as it was, and the old `WormholeDrive`
+  folder. With the new `config.json` your travel time would be lost, and what was built since the copy is gone.
 
 ### Dedicated server (SE2 Online)
 

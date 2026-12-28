@@ -188,7 +188,7 @@
       <li>In the plugin loader, press <strong>Add Plugin</strong> and pick <code>WormholeDrive.dll</code> from that folder.</li>
       <li>Start the game.</li>
     </ol>
-    <p>For multiplayer, keep SE2 Online switched on in the loader. Every player needs the same version of WormholeDrive as the server.</p>
+    <p>For multiplayer, keep SE2 Online switched on in the loader. Every player needs the same version of WormholeDrive as the server. If the server runs a test version, take that very one from <a href="https://github.com/skyehosting/WormholeDrive/releases">all releases</a>: the loader's catalog and the latest release have the last full version.</p>
     <h3>On a dedicated server</h3>
     <ol class="plain">
       <li>Put the <code>WormholeDrive</code> folder into the server's folder. Its full path must not contain spaces.</li>
@@ -599,6 +599,7 @@
     <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
     <h3>Updating</h3>
     <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a generator their version doesn't have.</p>
+    <p><strong>Copy your world first</strong> if you come from 0.8.32 or anything else before 0.13.0: its whole folder, and your <code>config.json</code>. Once this version has saved a world with a wormhole generator in it, an old one or a new one, those versions can't open that world any more. Going back takes the copy of the world, the old <code>config.json</code> and the old <code>WormholeDrive</code> folder together.</p>
     <p><strong>The blocks have new names.</strong> Up to 0.13.11 a Wormhole Generator was called Wormhole Drive. It is the same block: what you have built, your blueprints and your settings stay as they are, and a block you gave a name of your own keeps it. The G menu still finds it by <code>drive</code> and <code>jump</code>. The settings keep their old names, such as <code>OneDrivePerShip</code>, and so does the mod itself.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that you have set, even if the mod's own default has changed. A setting that has a new name or place takes its value along, and the log says where it went. Your file as it was is kept as <code>config.json.old</code>. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>

@@ -89,6 +89,8 @@ and the dedicated server.
 1. Do the single-player install above (SE2 Plugin Loader + the WormholeDrive plugin).
 2. Keep **SE2 Online** enabled in the loader as well — WormholeDrive runs alongside it.
 3. **Every player** on the world needs the same WormholeDrive version, loaded the same way. Update the server first, then every player.
+   If the server runs a test version, take that very one from [Releases](https://github.com/skyehosting/WormholeDrive/releases): the
+   loader's catalog and the release marked *Latest* have the last full version.
 
 ### Dedicated server (SE2 Online's runner)
 SE2 Online's dedicated runner loads exactly one plugin (its own), so WormholeDrive goes in through a .NET startup hook.
@@ -131,6 +133,11 @@ The server's console (and each player's game) says when a newer release is out; 
 that off.
 
 The server's rules live in `profile/WormholeDrive/config.json` and can be edited live.
+
+### Updating from 0.8.32, or anything before 0.13.0
+**Copy your world first,** its whole folder, and your `config.json`. Once 0.13.0 or later has saved a world with a wormhole generator in it,
+an old one or a new one, the older versions can't open that world any more. Going back takes the copy of the world, the old `config.json` and the old
+`WormholeDrive` folder together.
 
 ### What does it cost? (benchmark)
 

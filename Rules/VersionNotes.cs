@@ -14,8 +14,9 @@ public static class VersionNotes
 
     /// <summary>For a player who <see cref="Lacks"/> them.</summary>
     /// <param name="theirs">Null: from before 0.9.0, when a game didn't tell.</param>
+    /// <remarks>It says where, for the loader's catalog and the latest release may both have the player's own version: a test version is in neither.</remarks>
     public static Notice ToPlayer(string? theirs, string? servers) =>
-        new("Update WormholeDrive", $"This server has blocks your version doesn't know. You have {(theirs == null ? "one from before 0.9.0" : PlaceBook.Clean(theirs))}, the server has {servers ?? "a newer one"}.", Tone.Info);
+        new("Update WormholeDrive", $"This server has blocks your version doesn't know. You have {(theirs == null ? "one from before 0.9.0" : PlaceBook.Clean(theirs))}, the server has {servers ?? "a newer one"}. Get that one on GitHub, under Releases.", Tone.Info);
 
     /// <summary>For a player on a server that <see cref="Lacks"/> them.</summary>
     public static Notice OfServer(string? servers) =>
