@@ -18,32 +18,35 @@ namespace WormholeDrive.Game;
 internal static class BlockCosts
 {
     private static readonly object OneAtATime = new();
-    private static Recipes? _set;
+
+    /// <summary>What was set last, and in which definition: a world with other mods than the one before has the game make all of them anew.</summary>
+    private static readonly Dictionary<DriveSize, (WeakReference<CubeBlockDefinition> Block, DriveRecipe Recipe)> Costs = new();
 
     public static void Apply(Recipes recipes)
     {
         lock (OneAtATime)
-        {
-            if (recipes == _set)
-                return;
             foreach (DriveSize size in Enum.GetValues<DriveSize>())
                 try
                 {
-                    Set(WormholeDriveComponent.BlockOf(size), size, recipes.For(size));
+                    if (Singleton<DefinitionManager>.Instance.TryGetDefinition<CubeBlockDefinition>(WormholeDriveComponent.BlockOf(size), out CubeBlockDefinition? block)
+                        && recipes.For(size) is var recipe && !Has(size, block, recipe))
+                    {
+                        Set(block, size, recipe);
+                        Costs[size] = (new(block), recipe);
+                    }
                 }
                 catch (Exception ex)
                 {
                     Log.Write($"The {size} drive keeps the cost it had: {ex.Message}");
                 }
-            _set = recipes;
-        }
     }
 
-    private static void Set(Guid id, DriveSize size, DriveRecipe recipe)
+    private static bool Has(DriveSize size, CubeBlockDefinition block, DriveRecipe recipe) =>
+        Costs.TryGetValue(size, out var last) && last.Recipe == recipe && last.Block.TryGetTarget(out CubeBlockDefinition? there) && ReferenceEquals(there, block);
+
+    private static void Set(CubeBlockDefinition block, DriveSize size, DriveRecipe recipe)
     {
         var all = Singleton<DefinitionManager>.Instance;
-        if (!all.TryGetDefinition<CubeBlockDefinition>(id, out CubeBlockDefinition? block))
-            return;
         var items = ImmutableArray.CreateBuilder<ItemAmount>();
         int Add(Dictionary<string, int> parts)
         {

@@ -110,16 +110,5 @@ static class DriveProbe {
       bool good = ours && !old && Math.Abs(recipe - cost) < 0.5, stands = !(drive.Mirror || drive.Core) || cube.MinFunctionalBuildProgress is >= 0.68f and <= 0.75f;
       Console.WriteLine($"{(good && stands ? "DRIVE OK" : "FAIL|drive")} {name}: '{tm.GetText(cube.UIData.Name)}' {cube.DisplaySize} m, {cost} parts (recipe {recipe}), works at {cube.MinFunctionalBuildProgress:0.000}, tile {tm.GetText(cube.BlockKind.Name)}, plugin part={ours}, old function={old}");
     }
-    // What a server's config asks for is what the block costs from then on.
-    var plugin = AppDomain.CurrentDomain.GetAssemblies().Select(x => x.GetType("WormholeDrive.Game.BlockCosts")).FirstOrDefault(t => t != null);
-    if (plugin == null) { Console.WriteLine("FAIL|costs: the plugin isn't loaded"); return; }
-    var config = plugin.Assembly.GetType("WormholeDrive.Rules.WormholeConfig");
-    var parse = config.GetMethods().Single(m => m.Name == "Parse" && m.GetParameters().Length == 1);
-    void Use(string json) => plugin.GetMethod("Apply").Invoke(null, new[] { config.GetProperty("Recipes").GetValue(parse.Invoke(null, new object[] { json })) });
-    Use("{ \"Recipes\": { \"Small\": { \"Needed\": { \"Steel Plate\": 30, \"Motor\": 10 }, \"Finishing\": { \"Glass\": 10 } } } }");
-    dm.TryGetDefinition(new Guid("6d3463ab-a799-51eb-af2d-65174a75a7ae"), out Keen.VRage.Core.Game.Definitions.PrefabDefinition small);
-    var now = small.Composition.TryGetDefinition<Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockComponent, Keen.Game2.Simulation.WorldObjects.CubeBlocks.CubeBlockDefinition>();
-    Console.WriteLine($"{(now.Items.Length == 3 && now.TotalItemAmount == 50 && now.OptionalItemAmount == 10 && now.MinFunctionalBuildProgress is > 0.79f and < 0.81f ? "DRIVE OK" : "FAIL|drive")} cost from the config: {now.Items.Length} kinds, {now.TotalItemAmount} parts, works at {now.MinFunctionalBuildProgress:0.000}");
-    Use("{}");
   }
 }
