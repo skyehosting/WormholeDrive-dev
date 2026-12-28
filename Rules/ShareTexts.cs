@@ -17,12 +17,12 @@ public static class ShareTexts
         _ => $"You have told {people:N0} of your faction: {name}.",
     };
     /// <summary>For whoever is told.</summary>
-    public static string Tells(string who, string name) => $"{who} tells your faction: {name}. It is in your drive's list.";
+    public static string Tells(string who, string name) => $"{who} tells your faction: {name}. It is in your wormhole generator's list.";
     /// <summary>Why a place that is only offered can't be picked.</summary>
     public const string TakeFirst = "take it to fly there";
-    public static string Offered(string name, string to) => $"{name} is offered to {to}. They can take it in their drive's list, for a day.";
+    public static string Offered(string name, string to) => $"{name} is offered to {to}. They can take it in their wormhole generator's list, for a day.";
     /// <summary>For whoever is offered it.</summary>
-    public static string Offers(string who, string name) => $"{who} offers you a place: {name}. Take it in your drive's list.";
+    public static string Offers(string who, string name) => $"{who} offers you a place: {name}. Take it in your wormhole generator's list.";
     public static string NotTheirs(string to) => $"Only its owner's faction may find that gate, and {to} isn't in it.";
     public static string TooMany(string to) => $"{to} has enough offers for now. Try again later.";
     public static string LeftAlone(string to) => $"{to} doesn't want places from you at the moment.";

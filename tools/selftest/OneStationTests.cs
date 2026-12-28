@@ -27,7 +27,7 @@ internal static class OneStationTests
         if (home.Panel.View.Destinations.Length > 0)
             on.Note("Other stations of this world have gates too: the panel offers those, and has nothing to say.");
         else
-            on.Check(home.Panel.Says("No drive on another station"), "the panel says what is missing", home.Panel.View.Status.ReplaceLineEndings(" / "));
+            on.Check(home.Panel.Says("No generator on another station"), "the panel says what is missing", home.Panel.View.Status.ReplaceLineEndings(" / "));
         on.Stage("a gate between the two, as a save of 0.13.1 may hold one");
         (home.Panel.Drive.GateOpen, home.Panel.Drive.PartnerId, beside.Drive.GateOpen, beside.Drive.PartnerId) = (true, beside.Drive.GateId, true, home.Panel.Drive.GateId);
         yield return on.Until("it is let go of", () => !home.Panel.Drive.GateOpen && !beside.Drive.GateOpen, 10);

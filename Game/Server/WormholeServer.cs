@@ -396,7 +396,7 @@ internal sealed class WormholeServer
         // A gate whose drive was unloaded, ground down or replaced is closed; ships already inside still come out.
         var present = _drives.ToHashSet();
         foreach (Wormhole hole in _holes.Where(h => h.IsGate && !h.Standing && !h.Closing && (!present.Contains(h.Drive!) || !present.Contains(h.Partner!))).ToList())
-            Close(hole, "The gate collapsed: one of its drives is gone.");
+            Close(hole, "The gate collapsed: one of its generators is gone.");
         foreach (WormholeDriveComponent gone in _panels.Keys.Except(_drives).ToList())
         {
             _panels.Remove(gone);
@@ -504,7 +504,7 @@ internal sealed class WormholeServer
             drive.Heat = drive.Heat with { Climb = 0, Tripped = true };
             WormholeDriveComponent other = GateUpkeep.OtherOf(gate, drive);
             Tell(drive, $"Out of coolant: {other.Name} cools the gate alone now.");
-            Tell(other, $"{drive.Name} is out of coolant: this drive cools the gate alone now.");
+            Tell(other, $"{drive.Name} is out of coolant: this generator cools the gate alone now.");
         }
         else if (!critical && Failsafe(drive) && core.MustShut(drive.Heat))
         {
@@ -539,7 +539,7 @@ internal sealed class WormholeServer
             return;
         Log.Write($"The core of {drive.Name} on {OneLine.Of(drive.Grid.DisplayName.EvaluateText())} went critical{(Rules.CriticalExplodes ? " and blew up" : " and shut down")}.");
         if (Holding(drive) is { } falling)
-            Close(falling, "The core of its drive went critical: the wormhole falls shut.");
+            Close(falling, "The core of its generator went critical: the wormhole falls shut.");
         if (Rules.CriticalExplodes)
             _blasts.Large(drive.Entity.Data.GetWorldTransform().Position, Rules.CriticalBlast);
         else
@@ -573,8 +573,8 @@ internal sealed class WormholeServer
 
     /// <summary>The other way to save a core that isn't cooled.</summary>
     private string OrSwitchOff(WormholeDriveComponent drive) => !Rules.SwitchedOffCools || SwitchedOff(drive) ? ""
-        : Holding(drive) is not { } hole ? " Or switch the drive off: then it cools by itself."
-        : !hole.IsGate && Rules.TunnelShutdown == ShutdownRight.BySwitch ? " Or switch the drive off: then it cools by itself, but that shuts the tunnel." : "";
+        : Holding(drive) is not { } hole ? " Or switch the generator off: then it cools by itself."
+        : !hole.IsGate && Rules.TunnelShutdown == ShutdownRight.BySwitch ? " Or switch the generator off: then it cools by itself, but that shuts the tunnel." : "";
 
     /// <summary>What an open wormhole goes on adding to its drive's core, in degrees a second; 0 while there is none.</summary>
     /// <param name="load">How much coolant each of them takes: by its width.</param>
@@ -618,8 +618,8 @@ internal sealed class WormholeServer
 
     private string CoolantWanted(WormholeDriveComponent drive) => Plan(drive) switch
     {
-        { Backup: not null } => "It needs ice in a container joined to the drive, or hydrogen in the tanks.",
-        { First: CoolantKind.Ice } => "It needs ice in a container joined to the drive.",
+        { Backup: not null } => "It needs ice in a container joined to the generator, or hydrogen in the tanks.",
+        { First: CoolantKind.Ice } => "It needs ice in a container joined to the generator.",
         _ => "It needs hydrogen in the tanks.",
     };
 
@@ -707,20 +707,20 @@ internal sealed class WormholeServer
                 return _escorts.Call(drive);
             case DriveOrder.Heat:
                 if (!Rules.NeedsCooling(GateLinks.OnStation(drive)))
-                    return "This drive needs no cooling by the rules as they are.";
+                    return "This generator needs no cooling by the rules as they are.";
                 drive.Heat = new HeatState(Math.Max(1, Math.Min(Rules.CriticalHeat * 0.6, drive.Heat.Degrees + Rules.HeatBase + Rules.HeatPer1000Km)));
                 return $"The core is at {drive.Heat.Degrees:N0}° now...";
             case DriveOrder.Ice:
                 (double ice, int boxes) = _coolant.StockIce(drive, 10_000);
                 _coolant.Forget(drive);
-                return boxes == 0 ? "No container touches the drive. Put one against any of its walls." : ice > 0 ? $"Put {ice:N0} ice in {Count(boxes, "container")}..." : "The container beside the drive is full, or doesn't take ice.";
+                return boxes == 0 ? "No container touches the generator. Put one against any of its walls." : ice > 0 ? $"Put {ice:N0} ice in {Count(boxes, "container")}..." : "The container beside the generator is full, or doesn't take ice.";
             case DriveOrder.Hydrogen:
                 (double litres, int tanks) = _coolant.StockHydrogen(drive);
                 _coolant.Forget(drive);
                 return tanks == 0 ? "This ship has no hydrogen tank." : $"Filled {Count(tanks, "hydrogen tank")}: {litres:N0} L...";
             case DriveOrder.Drain:
                 _coolant.Drain(drive);
-                return FreeOfCost.For(_session, drive.Entity) ? "No hydrogen or ice left for the drive, but in creative it cools without any: switch to survival to see it run out." : "No hydrogen or ice left for the drive...";
+                return FreeOfCost.For(_session, drive.Entity) ? "No hydrogen or ice left for the generator, but in creative it cools without any: switch to survival to see it run out." : "No hydrogen or ice left for the generator...";
             default:
                 return "";
         }
@@ -747,7 +747,7 @@ internal sealed class WormholeServer
     private void OpenBackwards(WormholeDriveComponent drive, DrivePower power)
     {
         if (GateLinks.OnStation(drive))
-            Tell(drive, "Only a ship's drive opens backwards. A gate has both sides already: fly round it.");
+            Tell(drive, "Only a ship's generator opens backwards. A gate has both sides already: fly round it.");
         else
         {
             if (!Rules.DarkPassage)
@@ -761,9 +761,9 @@ internal sealed class WormholeServer
     {
         string why;
         if (!drive.Working)
-            why = "The drive isn't working (no power, damaged or turned off).";
+            why = "The generator isn't working (no power, damaged or turned off).";
         else if (_otherDrive.GetValueOrDefault(drive) is { } other)
-            why = $"Only one drive works on a ship. {other.Name} is the one in use.";
+            why = $"Only one generator works on a ship. {other.Name} is the one in use.";
         else if (drive.Heat.Tripped)
             why = "The core has shut down and has to cool off by itself.";
         else if (drive.Heat.Hot)
@@ -771,9 +771,9 @@ internal sealed class WormholeServer
         else if (Holding(drive) != null || _opener.Plotting(drive))
             why = "Already open.";
         else if (drive.Size.IsStation() && !GateLinks.OnStation(drive))
-            why = "This is a station drive. It only works on a station.";
+            why = "This is a station generator. It only works on a station.";
         else if (GateLinks.OnStation(drive) && !GateLinks.CanGate(drive, Rules))
-            why = "A station gate takes a station drive.";
+            why = "A station gate takes a station generator.";
         else if (drive.CooldownLeft > 0)
             why = $"Recharging the field: {drive.CooldownLeft:0} s.";
         else if (GateLinks.OnStation(drive))
@@ -799,7 +799,7 @@ internal sealed class WormholeServer
         double needs = quote.Heat.Degrees * quote.Heat.Load, has = _coolant.Holds(drive, Plan(drive), Rules, _now, refresh: true);
         if (has >= needs || _warned.Confirms(drive, goal != null ? $"pick {goal.Pick}" : $"{(backwards ? "backwards" : "ahead")} {drive.JumpKm} km, {drive.WormholeScale} wide", _now))
             return null;
-        return $"NOT ENOUGH COOLANT: this jump takes {CoolantFor(drive, quote)}, and the ship has {Math.Floor(100 * has / needs):0}% of it. {(Rules.CriticalExplodes ? "The core will overheat and may blow up" : "The core will overheat and shut down")}{(Rules.SwitchedOffCools ? ", unless you switch the drive off after you have arrived" : "")}. Open again within {OverrideWithin:0} s to go anyway.";
+        return $"NOT ENOUGH COOLANT: this jump takes {CoolantFor(drive, quote)}, and the ship has {Math.Floor(100 * has / needs):0}% of it. {(Rules.CriticalExplodes ? "The core will overheat and may blow up" : "The core will overheat and shut down")}{(Rules.SwitchedOffCools ? ", unless you switch the generator off after you have arrived" : "")}. Open again within {OverrideWithin:0} s to go anyway.";
     }
 
     private string CoolantFor(WormholeDriveComponent drive, JumpQuote quote)
@@ -824,7 +824,7 @@ internal sealed class WormholeServer
         var power = new DrivePower(plot.Drive, Rules.For(plot.Drive.Size));
         if (!plot.Drive.Working)
         {
-            Tell(plot.Drive, "The drive stopped working: the wormhole wasn't opened.");
+            Tell(plot.Drive, "The generator stopped working: the wormhole wasn't opened.");
             return;
         }
         if (!power.TryTake(quote.TotalKwh))
@@ -1013,13 +1013,13 @@ internal sealed class WormholeServer
         if (a.Entity.Gone() || b.Entity.Gone())
             return; // (FindDrives sees to that)
         if (!GateLinks.OnStation(a) || !GateLinks.OnStation(b))
-            Close(gate, "The gate collapsed: one of its drives is no longer on a station.");
+            Close(gate, "The gate collapsed: one of its generators is no longer on a station.");
         else if (a.Grid == b.Grid)
-            Close(gate, "The gate was closed: both of its drives stand on the same station now. A gate leads to another one.");
+            Close(gate, "The gate was closed: both of its generators stand on the same station now. A gate leads to another one.");
         else if (!a.Working && !b.Working)
-            Close(gate, "The gate collapsed: neither of its drives works.");
+            Close(gate, "The gate collapsed: neither of its generators works.");
         else if (Rules.NeedsCooling(station: true) && !GateUpkeep.AnyCoreRuns(gate))
-            Close(gate, "The gate collapsed: one station is out of coolant, and the drive on the other has stopped.");
+            Close(gate, "The gate collapsed: one station is out of coolant, and the generator on the other has stopped.");
         else if (!_upkeep.Pay(gate, Drawn(gate), seconds, _now))
             Close(gate, "The gate collapsed: its two stations together haven't the power for it.");
     }
@@ -1133,12 +1133,12 @@ internal sealed class WormholeServer
                 continue; // (its drive has gone, or has opened another meanwhile)
             if (SwitchedOff(r.Drive))
             {
-                Tell(r.Drive, "The drive is switched off: its wormhole doesn't build itself again.");
+                Tell(r.Drive, "The generator is switched off: its wormhole doesn't build itself again.");
                 continue;
             }
             if (!r.Drive.Working)
             {
-                Tell(r.Drive, "The drive is damaged or has no power: its wormhole doesn't build itself again.");
+                Tell(r.Drive, "The generator is damaged or has no power: its wormhole doesn't build itself again.");
                 continue;
             }
             if (!Apart.Clear(r.Path.Entrance, r.Radius, Standing()) || !Apart.Clear(r.Path.Exit, r.Radius, Standing()))
@@ -1421,16 +1421,16 @@ internal sealed class WormholeServer
                 WormholeDriveComponent other = hole.Drive == drive ? hole.Partner! : hole.Drive!;
                 text.AppendLine($"Linked to {other.Name}, {hole.Kilometres:N0} km. Holding it open draws {Drawn(hole) / 1000:0.0} MW{(Idle(hole) ? $" while nobody uses it ({hole.HoldKw / 1000:0.0} MW in use)" : "")}, {_upkeep.Asks(hole, drive, Drawn(hole)) / 1000:0.0} MW of it from here.");
                 if (!other.Working)
-                    text.AppendLine($"{other.Name} isn't working: this drive carries the gate alone.");
+                    text.AppendLine($"{other.Name} isn't working: this generator carries the gate alone.");
                 else if (_upkeep.Resting(other))
-                    text.AppendLine($"{other.Name} is out of coolant{(drive.Heat.Overloading ? " too" : ": this drive cools the gate alone")}.");
+                    text.AppendLine($"{other.Name} is out of coolant{(drive.Heat.Overloading ? " too" : ": this generator cools the gate alone")}.");
                 if (_upkeep.Resting(drive))
                     text.AppendLine(other.Heat.Overloading ? $"Out of coolant here, and at {other.Name} too." : $"Out of coolant here: {other.Name} cools the gate alone until there is some.");
             }
             else if (_gatesAgain.Left(drive.GateId, _now) is { } left)
                 text.AppendLine($"The gate collapsed. It builds itself again{(left > 0 ? $" in {Math.Ceiling(left):0} s" : " as soon as it can")}.");
             else if (reachable.Count == 0)
-                text.AppendLine($"No drive on another station that you share{(Rules.StationMaxKm > 0 ? $" within {Rules.StationMaxKm:N0} km" : "")}.");
+                text.AppendLine($"No generator on another station that you share{(Rules.StationMaxKm > 0 ? $" within {Rules.StationMaxKm:N0} km" : "")}.");
             else if (reachable.FirstOrDefault(r => Label(r.Drive, r.Km) == drive.Destination) is { Drive: not null } pick)
             {
                 double size = Math.Max(drive.GateMetres, pick.Drive.GateMetres);
@@ -1459,7 +1459,7 @@ internal sealed class WormholeServer
                 text.AppendLine($"Jump {km:N0} km, about {rules.InsideSeconds(km):0} s inside.");
             if (_quotes.GetValueOrDefault(drive) is { } quote)
             {
-                text.AppendLine($"A wormhole {quote.Metres:0} m wide, {quote.Metres / Math.Max(1, quote.ShipMetres):0.0} times the ship{(quote.Metres > rules.MaxMouthMetres - 0.5 ? " and the widest this drive opens" : "")}: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");
+                text.AppendLine($"A wormhole {quote.Metres:0} m wide, {quote.Metres / Math.Max(1, quote.ShipMetres):0.0} times the ship{(quote.Metres > rules.MaxMouthMetres - 0.5 ? " and the widest this generator opens" : "")}: {ShipOpener.Energy(quote.OpenKwh)} to open + {ShipOpener.Energy(quote.HoldKwh)} to hold for {quote.OpenSeconds:0} s = {ShipOpener.Energy(quote.TotalKwh)}.");
                 if (quote.Heat.Hot)
                     text.AppendLine($"Cooling it: {CoolantFor(drive, quote)}.{(power.Free ? "" : $" This ship has {Math.Min(999, Math.Floor(100 * _coolant.Holds(drive, Plan(drive), Rules, _now, roughly: !drive.Watched) / Math.Max(1e-6, quote.Heat.Degrees * quote.Heat.Load))):0}% of that.")}{(CoolantPlan.Chosen(Rules.Cooling) ? "" : " (This server allows nothing else.)")}");
                 if (Rules.Signatures && hole == null)
@@ -1469,7 +1469,7 @@ internal sealed class WormholeServer
         if (InsideLine(drive, hole, station) is { Length: > 0 } inside)
             text.AppendLine(inside);
         if (_otherDrive.GetValueOrDefault(drive) is { } used)
-            text.AppendLine($"Standing by: only one drive works on a ship, and {used.Name} is the one in use.{(Holding(used) == null ? " Switch it off to use this one." : "")}");
+            text.AppendLine($"Standing by: only one generator works on a ship, and {used.Name} is the one in use.{(Holding(used) == null ? " Switch it off to use this one." : "")}");
         if (drive.Heat.Hot || HeatingBy(drive, out _) > 0)
             text.AppendLine(HeatLine(drive));
         else if (SwitchedOff(drive))

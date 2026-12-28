@@ -9,10 +9,10 @@ public readonly record struct GateEnd(string Station, bool There, bool SwitchedO
 {
     /// <summary>What keeps the gate from standing there, or null.</summary>
     public string? Trouble =>
-        !There ? $"the drive of {Station} is gone"
+        !There ? $"the generator of {Station} is gone"
         : Elsewhere ? $"{Station} is linked to another station now"
-        : !SwitchedOn ? $"the drive of {Station} is switched off"
-        : !Working ? $"{Station} has no power, or its drive is damaged"
+        : !SwitchedOn ? $"the generator of {Station} is switched off"
+        : !Working ? $"{Station} has no power, or its generator is damaged"
         : !Free ? $"another wormhole stands at {Station}" : null;
 }
 

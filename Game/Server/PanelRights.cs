@@ -34,7 +34,7 @@ internal sealed class PanelRights
         if (!_had || WormholeServer.For(_drive.World) is not { } server || server.MayUse(_client, _drive) != false)
             return _told = false;
         if (!_told)
-            server.Tell(_client, new News { Notice = new Notice("Wormhole drive", ShareTexts.NotAnyMore(_drive.Name), Tone.Refused) });
+            server.Tell(_client, new News { Notice = new Notice("Wormhole generator", ShareTexts.NotAnyMore(_drive.Name), Tone.Refused) });
         return _told = true;
     }
 }

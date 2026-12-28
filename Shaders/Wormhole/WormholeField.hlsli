@@ -3275,6 +3275,7 @@ float3 ShockVolume3(float3 p0, float3 ray, float k, WormholeLook look, float sid
     for (int i = 0; i < STEPS; i++)
     {
         float t = tMid - span + (float(i) + look.dither) * stride;
+        if (t < look.sees.x || t > look.sees.y) continue;    // (not what lies behind the eye, nor behind a hull)
         float3 p = p0 + ray * t;
         float2 u = float2(dot(p, e1), dot(p, e2));
         float rs = length(u);
@@ -3521,6 +3522,8 @@ float3 BangGlow(float2 xy, float3 ray, WormholeLook look)
     float slope = saturate((BangWave(rs + 0.12, look) - wave) * -2.2);
     float broken = Cloud(float3(dir * (0.9 + 0.12 * rs), rs * 0.10 - look.time * 0.03));
     broken *= 0.35 + 1.1 * Cloud(float3(dir * 0.30 + 0.4, look.time * 0.03));
+    // Where the surface runs out it ends softly, and seen along it there is none: else it stops in a straight edge.
+    broken *= smoothstep(12.0, 5.0, length(xy)) * smoothstep(0.04, 0.30, abs(ray.z));
     return lerp(look.rimTint, float3(0.70, 0.84, 1.0), 0.22) * (slope * slope * 0.95 + crest * crest * crest * 0.18) * broken;
 }
 
@@ -3964,7 +3967,9 @@ float4 MouthCore(float2 xyPlane, float3 ray, float front, WormholeLook look, int
     // Burning unevenly: stretches of the edge flare white while others smoulder, and the stretches crawl.
     float burn = Cloud(float3(dir * 2.2 + 0.4, look.time * 0.35 + r * 0.5));
     float uneven = lerp(1.0, 0.15 + 1.9 * burn * burn, unsettled > 0.0 ? 0.85 : 0.45);
-    float3 light = open > 0.0 ? Rim(d, dir, look) * (0.55 + 1.6 * moving) * uneven : look.rimTint * exp(-r * r * 40.0) * 2.5 * flare * (1.0 - 0.80 * Dark(look.stage));
+    // (What is left once it has shut is a point with a faint halo, not a disc.)
+    float left = look.stage > 1.0 ? exp(-r * r * 700.0) * 2.5 + exp(-r * 16.0) * 0.12 : exp(-r * r * 40.0) * 2.5;
+    float3 light = open > 0.0 ? Rim(d, dir, look) * (0.55 + 1.6 * moving) * uneven : look.rimTint * left * flare * (1.0 - 0.80 * Dark(look.stage));
     light += Bolt(xy, look);
     light += look.rimTint * exp(-r * r * 9.0) * 0.10 * saturate(1.2 - look.stage) * smoothstep(0.0, WARP_UNTIL, look.stage);
     // Space being gathered: a faint, broken shimmer drawn inwards, strongest just before it tears.
@@ -3983,7 +3988,11 @@ float4 MouthCore(float2 xyPlane, float3 ray, float front, WormholeLook look, int
         // The shock wave as it pinches shut: a blinding flash, then a vast rippling sheet of cloudy gas tearing outwards
         // on its own tilted plane (ShockVolume).
         float k = saturate((look.stage - 2.0) / SHOCK_SPAN);
-        float flash = exp(-r * r * (2.0 + 30.0 * k)) * pow(1.0 - saturate(k * 3.0), 3.0) * 6.0;
+        // The flash is a small round core with a soft halo, by how near the line of sight passes the middle: drawn on the surface
+        // itself it stood there as a flat white board, seen from the side. It comes in 0.1 s and is gone after 0.7 s.
+        float past = length(cross(float3(xyPlane, 0.0), normalize(ray))), spent = saturate(k * 4.5);
+        float flash = (exp(-past * past * (70.0 + 300.0 * k)) * 5.0 + exp(-past * 8.0) * 0.25) * smoothstep(0.0, 0.035, k)
+                    * (1.0 - spent) * (1.0 - spent) * smoothstep(0.12, 0.55, abs(ray.z));
         light += lerp(look.rimTint, float3(0.85, 0.93, 1.0), 0.65) * flash + ShockVolume(xyPlane, through, k, look, side) * volumes + BangGlow(xyPlane, through, look);
     }
     float cover = saturate(dot(light, float3(0.2, 0.35, 0.45)));

@@ -156,7 +156,7 @@ internal sealed class Places
 
     private void FoundGate(Asker who, string id) => _news.To(who.Client, new News
     {
-        Notice = new Notice("Wormhole drive", PlaceTexts.DiscoveredGate(_sights.NameFor(who.Key, id)), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
+        Notice = new Notice("Wormhole generator", PlaceTexts.DiscoveredGate(_sights.NameFor(who.Key, id)), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
     });
 
     private string? NameOf(string player) => _requests.Player(player) is { } known ? _requests.NameOf(known) : null;
@@ -168,12 +168,12 @@ internal sealed class Places
     private void ToPlayer(string player, string text)
     {
         foreach (Asker who in Online().Where(a => a.Key == player))
-            _news.To(who.Client, new News { Notice = new Notice("Wormhole drive", text, Tone.Info) });
+            _news.To(who.Client, new News { Notice = new Notice("Wormhole generator", text, Tone.Info) });
     }
 
     private void Found(Asker who, StationPlace station) => _news.To(who.Client, new News
     {
-        Notice = new Notice("Wormhole drive", PlaceTexts.Discovered(station.Name, _book.Known(who.Key).Count(Stations.All.ContainsKey), Stations.All.Count), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
+        Notice = new Notice("Wormhole generator", PlaceTexts.Discovered(station.Name, _book.Known(who.Key).Count(Stations.All.ContainsKey), Stations.All.Count), Tone.Info) { Sound = "event:/UI/jingle_objective_update" },
     });
 
     /// <summary>The time of a signature is up: a drive that was set to go there goes straight ahead again. (A wormhole already opened to it leads there all the same.)</summary>

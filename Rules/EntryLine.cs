@@ -26,6 +26,6 @@ public static class EntryLine
         if (place != null)
             return $"To {place}.";
         string far = $"{ShutdownText.Km(kilometres)}.";
-        return !canBeShut ? far : $"{far} Its opener can shut it while you are inside.{(hasDrive ? "" : " You have no wormhole drive. If this tunnel is shut, you are on your own.")}";
+        return !canBeShut ? far : $"{far} Its opener can shut it while you are inside.{(hasDrive ? "" : " You have no wormhole generator. If this tunnel is shut, you are on your own.")}";
     }
 }

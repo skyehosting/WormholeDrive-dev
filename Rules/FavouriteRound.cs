@@ -33,9 +33,9 @@ public static class FavouriteRound
         return -1;
     }
 
-    public const string None = "You have no favourites yet. Star a place in the drive's list.";
+    public const string None = "You have no favourites yet. Star a place in the generator's list.";
     public const string NoneInReach = "None of your favourites can be flown to from here.";
     /// <summary>The game doesn't say who pressed a hotbar, and nobody's favourites are read out to somebody else.</summary>
-    public const string WhoseFavourites = "It can't be told whose favourites are meant. Pick the place in the drive's panel.";
+    public const string WhoseFavourites = "It can't be told whose favourites are meant. Pick the place in the generator's panel.";
     public static string Says(PlaceRow row, int number, int of) => $"Goal: {row.Name}{(row.Km is { } km ? $", {RoughKm.Text(km)}" : "")}. Favourite {number} of {of}.";
 }

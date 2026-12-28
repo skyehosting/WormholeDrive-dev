@@ -18,9 +18,9 @@ public class GateRebuildTests
 
     public static TheoryData<GateEnd, string> Troubles => new()
     {
-        { Fine with { Working = false }, "Alpha Base has no power, or its drive is damaged" },
-        { Fine with { SwitchedOn = false, Working = false }, "the drive of Alpha Base is switched off" },
-        { Fine with { There = false }, "the drive of Alpha Base is gone" },
+        { Fine with { Working = false }, "Alpha Base has no power, or its generator is damaged" },
+        { Fine with { SwitchedOn = false, Working = false }, "the generator of Alpha Base is switched off" },
+        { Fine with { There = false }, "the generator of Alpha Base is gone" },
         { Fine with { Free = false }, "another wormhole stands at Alpha Base" },
     };
 

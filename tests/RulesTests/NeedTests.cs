@@ -18,11 +18,11 @@ public class NeedTests
         WormholeConfig industrial = new WormholeConfig().For(DriveSize.Industrial);
         Assert.Null(Need.Fit(40, 100, industrial));
         Assert.Null(Need.Fit(3, 20, industrial));
-        Assert.Equal((NeedLevel.Tight, "Ship: 150 m wide, a tight fit for this drive: keep to the middle"), (Need.Fit(150, 250, industrial)!.Value.Level, Need.Fit(150, 250, industrial)!.Value.Text));
-        Assert.Equal((NeedLevel.Short, "Ship: 180 m wide, TOO WIDE: this drive takes ships up to 166 m"), (Need.Fit(180, 250, industrial)!.Value.Level, Need.Fit(180, 250, industrial)!.Value.Text));
+        Assert.Equal((NeedLevel.Tight, "Ship: 150 m wide, a tight fit for this generator: keep to the middle"), (Need.Fit(150, 250, industrial)!.Value.Level, Need.Fit(150, 250, industrial)!.Value.Text));
+        Assert.Equal((NeedLevel.Short, "Ship: 180 m wide, TOO WIDE: this generator takes ships up to 166 m"), (Need.Fit(180, 250, industrial)!.Value.Level, Need.Fit(180, 250, industrial)!.Value.Text));
         // More than a full drive has: charging doesn't help there, unless the batteries make it up.
         Need much = Need.Power(8000, 900, 200, 5400);
-        Assert.Contains("TOO MUCH for this drive, it stores 5.40 MWh: jump less far, or open it less wide or less long", much.Text);
+        Assert.Contains("TOO MUCH for this generator, it stores 5.40 MWh: jump less far, or open it less wide or less long", much.Text);
         Assert.Equal(power.Level, much.Level);
         Assert.Contains("MISSING", Need.Power(8000, 900, 3000, 5400).Text);
         Assert.DoesNotContain("TOO MUCH", Need.Power(5000, 5400, 0, 5400).Text);

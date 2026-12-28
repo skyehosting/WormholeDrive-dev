@@ -13,7 +13,7 @@ public static class PlaceTexts
             return $"Goal: {name}, {whole}. This jump: {RoughKm.Text(next.Along)} towards it, then {More(next, rules)}.";
         return next.Reach switch
         {
-            InReach.TooFar => $"Goal: {name}, {whole}. Too far for this drive: {Count(NextJump.Jumps(next.Whole, rules), "jump")}.",
+            InReach.TooFar => $"Goal: {name}, {whole}. Too far for this generator: {Count(NextJump.Jumps(next.Whole, rules), "jump")}.",
             InReach.TooNear => $"Goal: {name}, {whole}. Too near for a jump: fly there.",
             _ => $"Goal: {name}, {whole}. Point anywhere: you come out {(above > 0 ? $"about {Near(above / 1000)} above it, where the gravity ends" : $"about {Near(metres / 1000)} from it")}.",
         };
@@ -34,19 +34,19 @@ public static class PlaceTexts
     public static string Discovered(string name, int known, int all) => $"Discovered: {name}. {known} of {Count(all, "station")} known.";
 
     /// <summary>The one line for who can read a list, but not fly by it.</summary>
-    public const string StationDrive = "A station drive opens gates. To fly to a place, pick it in your ship's drive.";
-    public const string OneDrive = "Several blocks are selected. Select one drive to pick where it goes.";
+    public const string StationDrive = "A station generator opens gates. To fly to a place, pick it in your ship's generator.";
+    public const string OneDrive = "Several blocks are selected. Select one generator to pick where it goes.";
     public const string OlderServer = "This server's WormholeDrive is older. It has no list of places yet.";
     /// <summary>Where a drive goes that somebody else has set to a place this player doesn't know.</summary>
     public const string NotListed = "A place that isn't in your list";
     /// <summary>The panel can be opened from further away than the server tells anybody a list.</summary>
-    public const string NoAnswer = "Your places show here when you are aboard, or within 50 m of the drive.";
+    public const string NoAnswer = "Your places show here when you are aboard, or within 50 m of the generator.";
 
     /// <summary>In place of a list that has nothing in it.</summary>
     public static string Empty(double discoverKm, bool marks) => "Nothing here yet." + ((discoverKm > 0, marks) switch
     {
-        (true, true) => $" Fly within {discoverKm:0.#} km of a station with your drive on and an antenna working, or set a point where you are.",
-        (true, false) => $" Fly within {discoverKm:0.#} km of a station with your drive on and an antenna working.",
+        (true, true) => $" Fly within {discoverKm:0.#} km of a station with your generator on and an antenna working, or set a point where you are.",
+        (true, false) => $" Fly within {discoverKm:0.#} km of a station with your generator on and an antenna working.",
         (false, true) => " Set a point where you are.",
         _ => "",
     });
@@ -65,7 +65,7 @@ public static class PlaceTexts
         if (!finds && !hears)
             return null;
         if (!drive || !antenna)
-            return $"{(drive ? "Antenna: none works. Nobody here" : "The drive isn't running: nobody here")} {Both("finds new stations", "notices wormholes", " or ")}.";
+            return $"{(drive ? "Antenna: none works. Nobody here" : "The generator isn't running: nobody here")} {Both("finds new stations", "notices wormholes", " or ")}.";
         return $"Antenna: working. {(finds ? $"Stations you pass within {discoverKm:0.#} km come into this list" : "")}{(finds && hears ? ", and so do wormholes" : hears ? "Wormholes" : "")}{(hears ? $" that open within {hearsKm:N0} km{(finds ? "" : " come into this list")}" : "")}.";
 
         string Both(string one, string other, string between) => string.Join(between, new[] { finds ? one : null, hears ? other : null }.OfType<string>());
@@ -75,7 +75,7 @@ public static class PlaceTexts
     public static string NoReply(string name) => Capital($"{name} does not answer. Nothing was used.");
     public static string DiscoveredGate(string name) => $"Discovered: {name}.";
     /// <summary>A drive that others can use would show them the way to a gate that isn't theirs to know.</summary>
-    public const string OwnShipsOnly = "Only its owner's faction may find that gate. Pick it in a drive of yours that isn't shared with everyone.";
+    public const string OwnShipsOnly = "Only its owner's faction may find that gate. Pick it in a generator of yours that isn't shared with everyone.";
     internal static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     /// <summary>A gate, on the screen of who has just arrived beside it.</summary>
@@ -86,7 +86,7 @@ public static class PlaceTexts
 
     public static string TooManyPoints(int most) => $"You have {Count(most, "point")}. Delete one first.";
     public static string PointSet(string name) => $"Point set: {name}.";
-    public static string MayNot(string who) => $"{who} may not use this drive any more. Pick a place again.";
+    public static string MayNot(string who) => $"{who} may not use this generator any more. Pick a place again.";
 
     private static string More(NextJump next, WormholeConfig rules) => NextJump.Jumps(next.Whole - next.Along, rules) is 1 ? "one more" : $"{NextJump.Jumps(next.Whole - next.Along, rules):N0} more";
     /// <summary>Short distances to the tenth of a kilometre, where whole ones say too little.</summary>

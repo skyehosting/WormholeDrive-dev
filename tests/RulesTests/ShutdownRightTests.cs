@@ -40,8 +40,8 @@ public class ShutdownRightTests
     [Fact]
     public void What_the_crew_reads()
     {
-        Assert.Equal("The drive was switched off. 3 ships dropped out on the way.", ShutdownText.Crew(Press.Switch, new(3, 0)));
-        Assert.Equal("The drive was switched off. Nobody was inside.", ShutdownText.Crew(Press.Switch, new(0, 0)));
+        Assert.Equal("The generator was switched off. 3 ships dropped out on the way.", ShutdownText.Crew(Press.Switch, new(3, 0)));
+        Assert.Equal("The generator was switched off. Nobody was inside.", ShutdownText.Crew(Press.Switch, new(0, 0)));
         Assert.Equal("Tunnel shut down. 1 ship and 2 people dropped out on the way.", ShutdownText.Crew(Press.Button, new(1, 2)));
         Assert.Equal("Tunnel shut down. Those inside were all but there, and arrive.", ShutdownText.Crew(Press.Hotbar, new(0, 0, 1)));
         Assert.Equal("Alpha Base has shut the gate down. 1 person dropped out on the way.", ShutdownText.OtherEnd("Alpha Base", true, new(0, 1)));

@@ -11,7 +11,7 @@ public class ShutdownTextTests
     public void Whoever_drops_out_reads_where_they_are()
     {
         Assert.Equal("The tunnel was shut down. You are out 43% of the way: 518 km from the entrance, 686 km from the exit.", ShutdownText.Out(DropWhy.Shut, 518, 686, away: false));
-        Assert.StartsWith("The drive was switched off. You are out 43%", ShutdownText.Out(DropWhy.Switch, 518, 686, away: false));
+        Assert.StartsWith("The generator was switched off. You are out 43%", ShutdownText.Out(DropWhy.Switch, 518, 686, away: false));
         Assert.StartsWith("The wormhole collapsed. You are out", ShutdownText.Out(DropWhy.Collapse, 518, 686, away: false));
         Assert.Equal("While you were away: the tunnel was shut down. You came out 518 km from the entrance.", ShutdownText.Out(DropWhy.Shut, 518, 686, away: true));
         Assert.Equal("The tunnel was shut down. You are out, 1.5 km from the entrance.", ShutdownText.Out(DropWhy.Shut, 1.5, null, away: false));   // the dark: nobody says where it would have led
@@ -23,7 +23,7 @@ public class ShutdownTextTests
     public void At_an_entrance_it_says_how_far_and_who_can_shut_it()
     {
         Assert.Equal("1,200 km. Its opener can shut it while you are inside.", EntryLine.Text(null, 1200, canBeShut: true, hasDrive: true));
-        Assert.Equal("1,200 km. Its opener can shut it while you are inside. You have no wormhole drive. If this tunnel is shut, you are on your own.", EntryLine.Text(null, 1200, canBeShut: true, hasDrive: false));
+        Assert.Equal("1,200 km. Its opener can shut it while you are inside. You have no wormhole generator. If this tunnel is shut, you are on your own.", EntryLine.Text(null, 1200, canBeShut: true, hasDrive: false));
         Assert.Equal("1,200 km.", EntryLine.Text(null, 1200, canBeShut: false, hasDrive: false));
         Assert.Equal("To Kemik Station.", EntryLine.Text("Kemik Station", 1200, canBeShut: false, hasDrive: false));   // the server's own: nobody can shut them
     }

@@ -29,11 +29,11 @@ public readonly record struct Need(string Text, NeedLevel Level = NeedLevel.Fine
 
     /// <summary>Whether the ship goes through the widest wormhole its drive opens. Null: with room to spare, as ever.</summary>
     public static Need? Fit(double shipMetres, double metres, WormholeConfig rules) =>
-        !rules.LetsThrough(shipMetres) ? new Need($"Ship: {shipMetres:0} m wide, TOO WIDE: this drive takes ships up to {Math.Floor(rules.WidestShip):0} m", NeedLevel.Short) :
-        metres < 0.99 * shipMetres * rules.MouthScale ? new Need($"Ship: {shipMetres:0} m wide, a tight fit for this drive: keep to the middle", NeedLevel.Tight) : null;
+        !rules.LetsThrough(shipMetres) ? new Need($"Ship: {shipMetres:0} m wide, TOO WIDE: this generator takes ships up to {Math.Floor(rules.WidestShip):0} m", NeedLevel.Short) :
+        metres < 0.99 * shipMetres * rules.MouthScale ? new Need($"Ship: {shipMetres:0} m wide, a tight fit for this generator: keep to the middle", NeedLevel.Tight) : null;
 
     /// <summary>For a jump that takes more than a full drive has.</summary>
-    public static string TooMuch(double store) => $"TOO MUCH for this drive, it stores {Energy(store)}: jump less far, or open it less wide or less long";
+    public static string TooMuch(double store) => $"TOO MUCH for this generator, it stores {Energy(store)}: jump less far, or open it less wide or less long";
 
     /// <summary>What a gate takes from its two stations together.</summary>
     public static Need PowerOfBoth(double needs, double here, double there) => double.IsPositiveInfinity(here + there) ? new($"Power: {Energy(needs)} to open, but {Free}") :

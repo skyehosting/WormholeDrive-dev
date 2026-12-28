@@ -69,7 +69,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
         WormholeConfig rules = config().For(drive.Size);
         Entity grid = drive.Grid.Entity;
         if (Travellers.IsStatic(grid))
-            return Fail("This drive is on a station. Pick a station to link to instead.", out why);
+            return Fail("This generator is on a station. Pick a station to link to instead.", out why);
         if (TransitLanes.LaneAt(grid.Data.GetWorldTransform().Position) >= 0)
             return Fail("Already inside a wormhole.", out why);
         if (Travellers.IsHeld(session, grid))
@@ -127,7 +127,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
             return Fail($"No way round the planets to {goal.Name}.", out why);
         NextJump next = NextJump.To(way.Distance / 1000, rules, goal.Towards);
         if (next.Reach == InReach.TooFar)
-            return Fail($"{goal.Name} is out of reach: {RoughKm.Text(RoughKm.Up(next.Whole))}, and this drive reaches {rules.Drive.MaxKm:N0} km.", out why);
+            return Fail($"{goal.Name} is out of reach: {RoughKm.Text(RoughKm.Up(next.Whole))}, and this generator reaches {rules.Drive.MaxKm:N0} km.", out why);
         if (next.Reach == InReach.TooNear)
             return Fail($"{goal.Name} is too near for a jump: {RoughKm.Text(next.Whole)}. Fly there.", out why);
         if (!Apart.Clear(entrance, radius, Standing()))
@@ -181,7 +181,7 @@ internal sealed class ShipOpener(Session session, Func<WormholeConfig> config, P
 
     /// <summary>What a pilot is told whose ship doesn't go through the widest wormhole of its drive.</summary>
     internal static string TooLarge(double shipMetres, WormholeConfig rules) =>
-        $"The ship is too large for this drive: {shipMetres:0} m wide takes a wormhole of {Math.Ceiling(shipMetres * rules.TightestScale):0} m at least, and {rules.MaxMouthMetres:0} m is the most it can open.";
+        $"The ship is too large for this generator: {shipMetres:0} m wide takes a wormhole of {Math.Ceiling(shipMetres * rules.TightestScale):0} m at least, and {rules.MaxMouthMetres:0} m is the most it can open.";
 
     private static string NotCharged(JumpQuote quote, DrivePower power) => quote.TotalKwh > power.StoreKwh + power.BatteryKwh
         ? $"This jump takes {Energy(quote.TotalKwh)}. {Need.TooMuch(power.StoreKwh)}."

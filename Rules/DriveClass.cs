@@ -19,7 +19,7 @@ public static class DriveClass
         DriveSize.Small or DriveSize.Performance => "quick trips, soon ready again, short reach",
         DriveSize.Industrial => "the middle way in speed, reach and cooling",
         DriveSize.PrototechPerformance => "the quickest trips of all, and the soonest ready again",
-        DriveSize.PrototechIndustrial => "a hauler's drive with half as much reach again",
+        DriveSize.PrototechIndustrial => "a hauler's generator with half as much reach again",
         DriveSize.PrototechMilitary => "the furthest reach of all",
         _ => "far reach, but slow, and long to charge and cool",
     };

@@ -47,7 +47,7 @@ internal sealed class PlaceGiving(PlaceOffers offers, Aims aims, ServerNews news
             return;
         // (By the name it has for them: what the giver calls a station or a gate is not theirs to read.)
         string name = id.StartsWith(PlaceBook.Point, StringComparison.Ordinal) ? place.Name : aims.Found(to.Key, id, null)?.Name ?? GateSights.Nameless;
-        news.To(to.Client, new News { Notice = new Notice("Wormhole drive", ShareTexts.Offers(asker.Name, name), Tone.Info) });
+        news.To(to.Client, new News { Notice = new Notice("Wormhole generator", ShareTexts.Offers(asker.Name, name), Tone.Info) });
         Changed?.Invoke(to);
     }
 

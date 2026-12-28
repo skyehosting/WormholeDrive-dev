@@ -48,7 +48,7 @@ public static class SignatureTexts
     /// <summary>For the crew of a drive that was set to go there.</summary>
     public static string Faded(string name) => $"The trace of {name} has faded.";
 
-    public const string Noticed = "Others with a drive and an antenna notice this.";
+    public const string Noticed = "Others with a wormhole generator and an antenna notice this.";
     public const string GateNoticed = "Opening this gate can be noticed at both ends.";
     /// <summary>Why one that was only overheard can't be flown to.</summary>
     public const string NeedsAntenna = "needs a working antenna";

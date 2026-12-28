@@ -27,8 +27,8 @@ static class Probe {
     Console.WriteLine("  unlocked at start in survival=" + dm.GetPostProcessor<ProgressionInitialUnlockPostProcessor>().AllBlocks.Contains(sp.Composition));
     dm.TryGetDefinition(Group, out BlockGroupDefinition g); Console.WriteLine("  subcategories: " + string.Join(", ", g.Subcategories.Select(x => x.Name + " tiles=" + x.Tiles.Length)));
   }
-  /// What players type to find our drives, and which tile each has to bring: the three classes', their Prototechs', the station's.
-  static readonly (string Search, bool Classes, bool Prototech, bool Station)[] Words = [("wormhole", true, true, true), ("drive", true, true, true), ("jump", true, true, false), ("jump drive", true, true, false), ("wormhole drive", true, true, true),
+  /// What players type to find our generators ("drive" and "jump" are what they were called before, and what the game calls its own), and which tile each has to bring: the three classes', their Prototechs', the station's.
+  static readonly (string Search, bool Classes, bool Prototech, bool Station)[] Words = [("wormhole", true, true, true), ("generator", true, true, true), ("wormhole generator", true, true, true), ("drive", true, true, true), ("jump", true, true, true), ("jump drive", true, true, true), ("wormhole drive", true, true, true),
     ("performance", true, true, false), ("industrial", true, true, false), ("military", true, true, false), ("prototech", false, true, false), ("prototech military", false, true, false), ("station", false, false, true), ("cage", false, false, true), ("vessel", false, false, true), ("gravity", false, false, false)];
   /// Whether the game's own search box, with this typed into it, shows a tile that goes by these names.
   static bool Finds(string typed, string names) {

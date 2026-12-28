@@ -27,7 +27,7 @@ public static class ShutdownText
     /// <param name="away">They were out of the game as it happened, and read it as they come back.</param>
     public static string Out(string? why, double toEntrance, double? toExit, bool away)
     {
-        string what = why switch { DropWhy.Switch => "The drive was switched off.", DropWhy.Collapse => "The wormhole collapsed.", _ => "The tunnel was shut down." };
+        string what = why switch { DropWhy.Switch => "The generator was switched off.", DropWhy.Collapse => "The wormhole collapsed.", _ => "The tunnel was shut down." };
         if (away)
             return $"While you were away: {char.ToLowerInvariant(what[0])}{what[1..]} You came out {Km(toEntrance)} from the entrance.";
         return toExit is { } left && toEntrance + left > 0
@@ -36,7 +36,7 @@ public static class ShutdownText
     }
 
     /// <summary>In the tunnel, for the crew of the drive that opened it.</summary>
-    public const string CrewInside = "Switching the drive off now drops everybody out.";
+    public const string CrewInside = "Switching the generator off now drops everybody out.";
 
     /// <summary>"3 ships and 1 person".</summary>
     public static string Who(int ships, int alone) => (ships, alone) switch
@@ -56,13 +56,13 @@ public static class ShutdownText
         : "Nobody was inside.";
 
     /// <summary>For the drive's crew.</summary>
-    public static string Crew(Press press, ShutCount who) => $"{(press == Press.Switch ? "The drive was switched off." : "Tunnel shut down.")} {Fate(who)}";
+    public static string Crew(Press press, ShutCount who) => $"{(press == Press.Switch ? "The generator was switched off." : "Tunnel shut down.")} {Fate(who)}";
 
     /// <summary>For the drive's crew, where whoever pressed may only close it.</summary>
-    public static string CrewClosed(Press press) => press == Press.Switch ? "The drive was switched off. Its wormhole closes, and those inside arrive." : ClosedOnly;
+    public static string CrewClosed(Press press) => press == Press.Switch ? "The generator was switched off. Its wormhole closes, and those inside arrive." : ClosedOnly;
 
     /// <summary>For the drive's crew, where nothing was open yet: its way was still being plotted, or it waited to build itself again.</summary>
-    public static string CrewCalledOff(Press press) => $"{(press == Press.Switch ? "The drive was switched off." : "Called off.")} Its wormhole doesn't open any more.";
+    public static string CrewCalledOff(Press press) => $"{(press == Press.Switch ? "The generator was switched off." : "Called off.")} Its wormhole doesn't open any more.";
 
     /// <summary>For the station at a gate's other end.</summary>
     public static string OtherEnd(string station, bool dropped, ShutCount who) => dropped ? $"{station} has shut the gate down. {Fate(who)}" : $"{station} has closed the gate. Those inside arrive.";

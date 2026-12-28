@@ -141,7 +141,7 @@
       <li><a href="#jump">Your first jump</a></li>
       <li><a href="#tunnel">In the tunnel</a></li>
       <li><a href="#panel">The control panel</a></li>
-      <li><a href="#drives">The ship drives</a></li>
+      <li><a href="#drives">The ship generators</a></li>
       <li><a href="#power">Power</a></li>
       <li><a href="#cooling">Cooling</a></li>
       <li><a href="#off">Switching off</a></li>
@@ -162,17 +162,17 @@
 <main>
   <header>
     <h1>Wiki</h1>
-    <p>How to build, power and fly a wormhole drive, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
+    <p>How to build, power and fly a wormhole generator, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
     <p class="ver">For version {{version}}</p>
   </header>
 
   <section id="start">
     <h2>Getting started</h2>
     <p>WormholeDrive adds a block that opens a wormhole. You fly in, travel through a tunnel with your whole crew, and come out far away. It works alone, with friends, and on dedicated servers.</p>
-    <figure><a href="wiki/six-drives.jpg" title="Open the picture in full size"><picture><source media="(max-width:640px)" srcset="wiki/six-drives-phone.jpg" width="1200" height="1159"><img src="wiki/six-drives.jpg" width="2400" height="794" alt="The six ship drives next to one another, with a person beside them"></picture></a><figcaption>The six drives for ships. From the left: Performance and its Prototech, Industrial and its Prototech, Military and its Prototech. The person is 1.8 m tall; the small drives stand nearer to you. Rendered from the models.</figcaption></figure>
+    <figure><a href="wiki/six-drives.jpg" title="Open the picture in full size"><picture><source media="(max-width:640px)" srcset="wiki/six-drives-phone.jpg" width="1200" height="1159"><img src="wiki/six-drives.jpg" width="2400" height="794" alt="The six ship generators next to one another, with a person beside them"></picture></a><figcaption>The six generators for ships. From the left: Performance and its Prototech, Industrial and its Prototech, Military and its Prototech. The person is 1.8 m tall; the small generators stand nearer to you. Rendered from the models.</figcaption></figure>
     <ul class="plain">
       <li><strong>Install it:</strong> follow the <a href="#install">install steps</a>. Everyone on the same world needs the same version.</li>
-      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code>, or for a class such as <code>military</code> or <code>prototech</code>. There are six for ships, on two tiles, and two for stations, on one. See <a href="#drives">The ship drives</a> and <a href="#machines">The two station drives</a>.</li>
+      <li><strong>Build it:</strong> open the G menu and search for <code>wormhole</code> or <code>generator</code>, or for a class such as <code>military</code> or <code>prototech</code>. There are six for ships, on two tiles, and two for stations, on one. See <a href="#drives">The ship generators</a> and <a href="#machines">The two station generators</a>.</li>
       <li><strong>Open its panel:</strong> look at the block and press <code>K</code>.</li>
     </ul>
     {{drives}}
@@ -214,10 +214,10 @@
     </div>
     <h3>Step by step</h3>
     <ol class="plain">
-      <li>Build a ship drive, give it power and let it charge.</li>
-      <li>Bring something to cool it: hydrogen in your tanks, or a container with ice touching the drive.</li>
+      <li>Build a ship generator, give it power and let it charge.</li>
+      <li>Bring something to cool it: hydrogen in your tanks, or a container with ice touching the generator.</li>
       <li>Leave the planet. Wormholes cannot open inside gravity, and no planet may be in the way when you just jump ahead.</li>
-      <li>Point the ship where you want to go. Set the <strong>jump distance</strong> in the drive's panel.</li>
+      <li>Point the ship where you want to go. Set the <strong>jump distance</strong> in the generator's panel.</li>
       <li>Check the details area. If anything is <span class="red">red</span>, you do not have enough of it yet.</li>
       <li>Press <strong>Open wormhole</strong>. It takes about 10 seconds to form in front of you.</li>
       <li>Fly in. The wormhole pulls you through once your nose is inside.</li>
@@ -265,7 +265,7 @@
     </ul>
     <h3>The look of it</h3>
     <ul class="plain">
-      <li><strong>A web of tunnels:</strong> side branches curve away, and now and then the way banks hard into one. The server sets how many there are (<code>TunnelWeb</code>, <code>TunnelWebDensity</code>). You can set your own, from 0 to 5, in a drive's panel under <strong>Visuals (your screen only)</strong>.</li>
+      <li><strong>A web of tunnels:</strong> side branches curve away, and now and then the way banks hard into one. The server sets how many there are (<code>TunnelWeb</code>, <code>TunnelWebDensity</code>). You can set your own, from 0 to 5, in a generator's panel under <strong>Visuals (your screen only)</strong>.</li>
       <li><strong>Points of light</strong> trail behind your ship: blue on a normal trip, red and orange in the dark passage.</li>
       <li><strong>The sky ahead:</strong> when the exit comes up you see the sky on the other side through it. Once you are out, the stations, asteroids and ships there fade in. <code>ExitFade</code> sets how fast.</li>
     </ul>
@@ -273,10 +273,10 @@
 
   <section id="panel">
     <h2>The control panel</h2>
-    <p>The middle of the panel is where you set things; the right side only tells you how the drive is doing. The settings are in groups: <strong>Known Signatures</strong> (where to go), <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong>, <strong>Alarm</strong> and <strong>Visuals</strong> (your screen only). Click a group's title to fold it.</p>
+    <p>The middle of the panel is where you set things; the right side only tells you how the generator is doing. The settings are in groups: <strong>Known Signatures</strong> (where to go), <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong>, <strong>Alarm</strong> and <strong>Visuals</strong> (your screen only). Click a group's title to fold it.</p>
     <h3>On a ship</h3>
     <div class="beside">
-    <figure><img src="wiki/panel-ship.jpg" width="887" height="1314" alt="The panel of a ship drive with Known Signatures, Wormhole, Cooling and Alarm" loading="lazy"><figcaption>A ship drive set to fly to a station.</figcaption></figure>
+    <figure><img src="wiki/panel-ship.jpg" width="887" height="1314" alt="The panel of a ship generator with Known Signatures, Wormhole, Cooling and Alarm" loading="lazy"><figcaption>A ship generator set to fly to a station.</figcaption></figure>
     <div><table class="pair">
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
       <tr><td>Known Signatures</td><td>The field says where the wormhole leads; click it to open the list. <strong>Blind</strong>, at the top of the list, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
@@ -284,24 +284,24 @@
       <tr><td>Shut down tunnel</td><td>Shuts it. Everybody inside <a href="#off">comes out where they are</a>.</td></tr>
       <tr><td>Jump distance</td><td>How far the wormhole reaches.</td></tr>
       <tr><td>Stays open</td><td>How long it stays open, in seconds. Longer costs more power and coolant.</td></tr>
-      <tr><td>Wormhole size</td><td>How many times as wide as your ship the wormhole is, from {{MouthScale}} to {{MaxMouthScale}}, as far as the drive can. Wider lets others fly through with you, but costs more power and coolant.</td></tr>
+      <tr><td>Wormhole size</td><td>How many times as wide as your ship the wormhole is, from {{MouthScale}} to {{MaxMouthScale}}, as far as the generator can. Wider lets others fly through with you, but costs more power and coolant.</td></tr>
       <tr><td>Close after one ship</td><td>It starts to close when a ship is through. Unused power comes back.</td></tr>
-      <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the drive took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
-      <tr><td>Cool with</td><td>Ice or hydrogen. A new drive picks what it finds first, ice before hydrogen.</td></tr>
+      <tr><td>Lights flicker</td><td>The lights of ships near the wormhole flicker and dim while it rips open, as if the generator took all the power there is. Only on screen: no light block is changed. On by default; each player can also turn it off for themselves with <code>LightFlicker</code>.</td></tr>
+      <tr><td>Cool with</td><td>Ice or hydrogen. A new generator picks what it finds first, ice before hydrogen.</td></tr>
       <tr><td>Backup coolant</td><td>Use the other one, or nothing.</td></tr>
       <tr><td>Overheat sound</td><td>The alarm you hear. <strong>Play it</strong> lets you hear it.</td></tr>
     </table></div>
     </div>
     <h3>On a station</h3>
     <div class="beside">
-    <figure><img src="wiki/panel-station.jpg" width="887" height="1366" alt="The panel of a station drive with its gate settings" loading="lazy"><figcaption>A station drive with a gate to another station.</figcaption></figure>
+    <figure><img src="wiki/panel-station.jpg" width="887" height="1366" alt="The panel of a station generator with its gate settings" loading="lazy"><figcaption>A station generator with a gate to another station.</figcaption></figure>
     <div>    <table class="pair">
       <tr><th scope="col">On a station</th><th scope="col">What it does</th></tr>
       <tr><td>Size</td><td>Width of the gate.</td></tr>
-      <tr><td>Right / left, up / down, ahead / behind, turned</td><td>Where the gate stands, up to 100 m from the drive. An outline shows it while you move it.</td></tr>
-      <tr><td>Link to station</td><td>The station to connect to. Drives on the same station can't be linked to each other.</td></tr>
+      <tr><td>Right / left, up / down, ahead / behind, turned</td><td>Where the gate stands, up to 100 m from the generator. An outline shows it while you move it.</td></tr>
+      <tr><td>Link to station</td><td>The station to connect to. Generators on the same station can't be linked to each other.</td></tr>
       <tr><td>Cool with, Backup coolant</td><td>As on a ship.</td></tr>
-      <tr><td>Failsafe shutdown</td><td>On as it comes: without coolant the gate shuts down before the core goes critical. Off: it stays open, and the drive can explode. It isn't there where a server's stations need no cooling, or where <code>GateFailsafe</code> is off.</td></tr>
+      <tr><td>Failsafe shutdown</td><td>On as it comes: without coolant the gate shuts down before the core goes critical. Off: it stays open, and the generator can explode. It isn't there where a server's stations need no cooling, or where <code>GateFailsafe</code> is off.</td></tr>
       <tr><td>Who can find this gate</td><td>Everyone by a code, everyone by name, or only your faction. See <a href="#gates">Station gates</a>.</td></tr>
     </table></div>
     </div>
@@ -314,86 +314,86 @@
   </section>
 
   <section id="drives">
-    <h2>The ship drives</h2>
+    <h2>The ship generators</h2>
     <div class="grid three">
-      <figure><img src="wiki/drive-performance.jpg" width="640" height="480" alt="The Performance drive" loading="lazy"><figcaption><strong>Performance</strong><br>Quick trips for small ships. 500 km.</figcaption></figure>
-      <figure><img src="wiki/drive-industrial.jpg" width="640" height="480" alt="The Industrial drive" loading="lazy"><figcaption><strong>Industrial</strong><br>The middle way, for haulers and miners. 1,250 km.</figcaption></figure>
-      <figure><img src="wiki/drive-military.jpg" width="640" height="480" alt="The Military drive" loading="lazy"><figcaption><strong>Military</strong><br>Far reach for warships. 2,000 km.</figcaption></figure>
-      <figure><img src="wiki/drive-prototech-performance.jpg" width="640" height="480" alt="The Prototech Performance drive" loading="lazy"><figcaption><strong>Prototech Performance</strong><br>The quickest of all. 750 km.</figcaption></figure>
-      <figure><img src="wiki/drive-prototech-industrial.jpg" width="640" height="480" alt="The Prototech Industrial drive" loading="lazy"><figcaption><strong>Prototech Industrial</strong><br>Half as much reach again. 1,875 km.</figcaption></figure>
-      <figure><img src="wiki/drive-prototech-military.jpg" width="640" height="480" alt="The Prototech Military drive" loading="lazy"><figcaption><strong>Prototech Military</strong><br>The furthest reach of all. 3,000 km.</figcaption></figure>
+      <figure><img src="wiki/drive-performance.jpg" width="640" height="480" alt="The Performance generator" loading="lazy"><figcaption><strong>Performance</strong><br>Quick trips for small ships. 500 km.</figcaption></figure>
+      <figure><img src="wiki/drive-industrial.jpg" width="640" height="480" alt="The Industrial generator" loading="lazy"><figcaption><strong>Industrial</strong><br>The middle way, for haulers and miners. 1,250 km.</figcaption></figure>
+      <figure><img src="wiki/drive-military.jpg" width="640" height="480" alt="The Military generator" loading="lazy"><figcaption><strong>Military</strong><br>Far reach for warships. 2,000 km.</figcaption></figure>
+      <figure><img src="wiki/drive-prototech-performance.jpg" width="640" height="480" alt="The Prototech Performance generator" loading="lazy"><figcaption><strong>Prototech Performance</strong><br>The quickest of all. 750 km.</figcaption></figure>
+      <figure><img src="wiki/drive-prototech-industrial.jpg" width="640" height="480" alt="The Prototech Industrial generator" loading="lazy"><figcaption><strong>Prototech Industrial</strong><br>Half as much reach again. 1,875 km.</figcaption></figure>
+      <figure><img src="wiki/drive-prototech-military.jpg" width="640" height="480" alt="The Prototech Military generator" loading="lazy"><figcaption><strong>Prototech Military</strong><br>The furthest reach of all. 3,000 km.</figcaption></figure>
     </div>
     <p>There are three classes, each for a kind of ship. A Performance makes the quickest trips and is soon ready again, but does not reach far. A Military reaches far, but is slow, and long to charge and to cool. An Industrial is between the two. Each costs two and a half to three times as much to build as the one before.</p>
-    <p>Only one drive works on a ship at a time, so build the one that fits. The front, with the round mirror, can face any way you like: the wormhole opens ahead of the pilot's seat.</p>
-    <figure><a href="wiki/sizes.jpg" title="Open the picture in full size"><picture><source media="(max-width:640px)" srcset="wiki/sizes-phone.jpg" width="1188" height="1388"><img src="wiki/sizes.jpg" width="2400" height="1129" alt="Front and side of all six drives on a grid of one metre, with their sizes" loading="lazy"></picture></a><figcaption>All six to scale. One square is 1 m.</figcaption></figure>
+    <p>Only one generator works on a ship at a time, so build the one that fits. The front, with the round mirror, can face any way you like: the wormhole opens ahead of the pilot's seat.</p>
+    <figure><a href="wiki/sizes.jpg" title="Open the picture in full size"><picture><source media="(max-width:640px)" srcset="wiki/sizes-phone.jpg" width="1188" height="1388"><img src="wiki/sizes.jpg" width="2400" height="1129" alt="Front and side of all six generators on a grid of one metre, with their sizes" loading="lazy"></picture></a><figcaption>All six to scale. One square is 1 m.</figcaption></figure>
     {{drive-data}}
     <h3>Prototech</h3>
-    <p>Each class has a Prototech drive, a smaller block, white until you paint it. It reaches half as far again as the drive of its class and is a little quicker. It charges and cools one and a half times as fast, so the same ship waits about as long for a jump over its whole reach. It also opens wormholes half as wide again. It costs four to five times as much to build.</p>
+    <p>Each class has a Prototech generator, a smaller block, white until you paint it. It reaches half as far again as the generator of its class and is a little quicker. It charges and cools one and a half times as fast, so the same ship waits about as long for a jump over its whole reach. It also opens wormholes half as wide again. It costs four to five times as much to build.</p>
     {{prototech-data}}
     <h3>Painting them</h3>
-    <figure><a href="wiki/paint.jpg" title="Open the picture in full size"><img src="wiki/paint.jpg" width="1800" height="1409" alt="The six drives as they come and in white, black, red and blue" loading="lazy"></a><figcaption>Each drive as it comes, then painted white, black, red and blue. The small picture shows it from far away.</figcaption></figure>
-    <p>A ship drive comes in its own colour, not in the one your palette has. Pick a colour while you hold it, or paint it later: only its big outer plates take it. The machine inside, edges, labels, lights and ports stay as they are.</p>
+    <figure><a href="wiki/paint.jpg" title="Open the picture in full size"><img src="wiki/paint.jpg" width="1800" height="1409" alt="The six generators as they come and in white, black, red and blue" loading="lazy"></a><figcaption>Each generator as it comes, then painted white, black, red and blue. The small picture shows it from far away.</figcaption></figure>
+    <p>A ship generator comes in its own colour, not in the one your palette has. Pick a colour while you hold it, or paint it later: only its big outer plates take it. The machine inside, edges, labels, lights and ports stay as they are.</p>
     <p>Parts: the second number completes the block. Which they are is under <a href="#parts">Building costs</a>.</p>
-    <p>All these numbers are settings: a server can change them for each drive on its own, and every trip's time at once with <code>TravelTime</code>. See <a href="#config">config.json</a>.</p>
+    <p>All these numbers are settings: a server can change them for each generator on its own, and every trip's time at once with <code>TravelTime</code>. See <a href="#config">config.json</a>.</p>
     <h3>What the lights say</h3>
     <p>The mirror, the small displays on the sides and the lamps all show the same colour.</p>
     <div class="grid four">
-      <figure><img src="wiki/light-ready.jpg" width="560" height="409" alt="The mirror of a drive that is ready" loading="lazy"><figcaption><strong>Light blue: ready</strong></figcaption></figure>
-      <figure><img src="wiki/light-active.jpg" width="560" height="409" alt="The mirror of a drive that holds a wormhole" loading="lazy"><figcaption><strong>Orange: a wormhole is open</strong></figcaption></figure>
-      <figure><img src="wiki/light-recharging.jpg" width="560" height="409" alt="The mirror of a drive that recharges" loading="lazy"><figcaption><strong>Red: charging or cooling</strong></figcaption></figure>
-      <figure><img src="wiki/light-off.jpg" width="560" height="409" alt="The mirror of a drive that is off" loading="lazy"><figcaption><strong>Dark: off</strong></figcaption></figure>
+      <figure><img src="wiki/light-ready.jpg" width="560" height="409" alt="The mirror of a generator that is ready" loading="lazy"><figcaption><strong>Light blue: ready</strong></figcaption></figure>
+      <figure><img src="wiki/light-active.jpg" width="560" height="409" alt="The mirror of a generator that holds a wormhole" loading="lazy"><figcaption><strong>Orange: a wormhole is open</strong></figcaption></figure>
+      <figure><img src="wiki/light-recharging.jpg" width="560" height="409" alt="The mirror of a generator that recharges" loading="lazy"><figcaption><strong>Red: charging or cooling</strong></figcaption></figure>
+      <figure><img src="wiki/light-off.jpg" width="560" height="409" alt="The mirror of a generator that is off" loading="lazy"><figcaption><strong>Dark: off</strong></figcaption></figure>
     </div>
-    <table class="pair"><tr><th scope="col">Colour</th><th scope="col">The drive</th></tr>
+    <table class="pair"><tr><th scope="col">Colour</th><th scope="col">The generator</th></tr>
     <tr><td>Light blue</td><td>is ready for the next wormhole</td></tr>
     <tr><td>Orange</td><td>is opening a wormhole or holds one open</td></tr>
     <tr><td>Red</td><td>is charging or cooling. The ring fills up like a gauge and is full when it is done</td></tr>
-    <tr><td>Dark</td><td>is off, has no power, or another drive on the ship is the one that works</td></tr></table>
-    <p>The number in the mirror is the jump distance the drive is set to. On the Industrial it is on the round panel beside the mirror. The Military has blast blades before its mirror: they snap shut and open again whenever its colour changes. The armour of a Prototech is made of plates: they breathe slowly while it is ready, stand open while a wormhole is, and lie still when it is off.</p>
+    <tr><td>Dark</td><td>is off, has no power, or another generator on the ship is the one that works</td></tr></table>
+    <p>The number in the mirror is the jump distance the generator is set to. On the Industrial it is on the round panel beside the mirror. The Military has blast blades before its mirror: they snap shut and open again whenever its colour changes. The armour of a Prototech is made of plates: they breathe slowly while it is ready, stand open while a wormhole is, and lie still when it is off.</p>
     <h3>Conveyor ports</h3>
-    <figure><a href="wiki/ports.jpg" title="Open the picture in full size"><img src="wiki/ports.jpg" width="1800" height="1080" alt="Conveyor tubes joined to the ports of three drives" loading="lazy"></a><figcaption>The game's own tubes on a Performance, an Industrial and a Prototech Military.</figcaption></figure>
-    <p>The ports are the game's own, so its conveyor tubes fit on them. Through them the drive takes ice out of any container it is linked with. Without ice it takes hydrogen from the ship's tanks. See <a href="#cooling">Cooling</a>.</p>
+    <figure><a href="wiki/ports.jpg" title="Open the picture in full size"><img src="wiki/ports.jpg" width="1800" height="1080" alt="Conveyor tubes joined to the ports of three generators" loading="lazy"></a><figcaption>The game's own tubes on a Performance, an Industrial and a Prototech Military.</figcaption></figure>
+    <p>The ports are the game's own, so its conveyor tubes fit on them. Through them the generator takes ice out of any container it is linked with. Without ice it takes hydrogen from the ship's tanks. See <a href="#cooling">Cooling</a>.</p>
     <h3>Which generator</h3>
     {{drive-longest}}
-    <p>Coolant: ice in tonnes, or below it the litres of hydrogen you can use instead. The charging time is with all the power the drive can take. For comparison: the game's 2.5 m reactor makes 20 MW and the 7.5 m one 160 MW. With less it only takes longer. A wider ship can jump as far, but it pays more and charges longer.</p>
+    <p>Coolant: ice in tonnes, or below it the litres of hydrogen you can use instead. The charging time is with all the power the generator can take. For comparison: the game's 2.5 m reactor makes 20 MW and the 7.5 m one 160 MW. With less it only takes longer. A wider ship can jump as far, but it pays more and charges longer.</p>
     <h3>How wide each opens</h3>
-    <p>Every drive has a widest wormhole, and a store that fits it: a full drive has the power to open its widest wormhole over its longest jump, for as long as wormholes usually stay open. A small ship can have its wormhole up to {{MaxMouthScale}} times as wide as itself. A large one gets the widest the drive can open, as long as that is at least one and a half times as wide as the ship. The panel says "a tight fit" then: keep to the middle. It costs as much power as a wormhole of the usual width would, so a very large ship may have to jump less far, or add batteries. If even that is too narrow, the drive does not open, and the panel says why. Build the next class then, or a Prototech.</p>
-    <p>If a jump costs more than the drive can store, for example because it stays open for two minutes, the panel says so. Jump less far, or open it less wide or less long.</p>
-    <p>For a way longer than one jump, the wait between the jumps counts more than the trips. To a place at the end of a Military's reach a Military is there first, as it needs only one. Over far longer ways the three classes take about as long, and their Prototech drives little more than half of that.</p>
+    <p>Every generator has a widest wormhole, and a store that fits it: a full generator has the power to open its widest wormhole over its longest jump, for as long as wormholes usually stay open. A small ship can have its wormhole up to {{MaxMouthScale}} times as wide as itself. A large one gets the widest the generator can open, as long as that is at least one and a half times as wide as the ship. The panel says "a tight fit" then: keep to the middle. It costs as much power as a wormhole of the usual width would, so a very large ship may have to jump less far, or add batteries. If even that is too narrow, the generator does not open, and the panel says why. Build the next class then, or a Prototech.</p>
+    <p>If a jump costs more than the generator can store, for example because it stays open for two minutes, the panel says so. Jump less far, or open it less wide or less long.</p>
+    <p>For a way longer than one jump, the wait between the jumps counts more than the trips. To a place at the end of a Military's reach a Military is there first, as it needs only one. Over far longer ways the three classes take about as long, and their Prototech generators little more than half of that.</p>
     <h3>The two older ones</h3>
-    <p>The Wormhole Jump Drive (7.5 m) and its small version (2.5 m) are no longer in the G menu. The Military and the Performance have taken their places. Ships that have an old one keep it: it works by the same rules as the drive that took its place. A blueprint with one can still be built.</p>
+    <p>The older Wormhole Generator (7.5 m) and its small version (2.5 m) are no longer in the G menu. The Military and the Performance have taken their places. Ships that have an old one keep it: it works by the same rules as the generator that took its place. A blueprint with one can still be built.</p>
   </section>
 
   <section id="power">
     <h2>Power</h2>
-    <p class="short">Give your ship more power than it uses. The drive takes the rest and fills up by itself.</p>
+    <p class="short">Give your ship more power than it uses. The generator takes the rest and fills up by itself.</p>
     <p>The price depends on three things: <strong>how far</strong> you go, <strong>how wide</strong> the wormhole must be for your ship, and <strong>how long</strong> it stays open. Weight does not matter.</p>
     <p>The wormhole is {{MouthScale}} times as wide as your ship, or up to {{MaxMouthScale}} times if you set it wider. A ship 24 m wide gets a 60 m wormhole. Twice as wide costs about 1.7 times the power.</p>
     {{ship-power}}
     {{ship-hold}}
     <p>That is what a Military pays (3,000 km is for its Prototech alone). The others pay less for the same: {{power-shares}} of it.</p>
-    <p>A drive fills up like a battery set to charge: at a steady rate, from what the ship's other systems leave over. It charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the drive gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
-    <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry: all of it goes through the wormhole together, at full speed, and comes out as it was. You can stand and walk aboard all the way. A drive takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
-    <p class="note"><strong>In creative</strong> a drive uses up neither power nor coolant and never overheats. In survival, a drive from a blueprint starts empty.</p>
+    <p>A generator fills up like a battery set to charge: at a steady rate, from what the ship's other systems leave over. It charges by itself from everything that gives power on your ship: reactors, engines, solar panels, batteries. Thrusters and life support come first; the generator gets what is left. If its charge isn't enough when you open a wormhole, it takes the rest straight out of your batteries. For comparison: the game's 2.5 m battery holds 4 MWh, the small reactor makes 20 MW and the large one 160 MW.</p>
+    <p>Docked craft count as part of your ship, and so does what rotors, pistons and hinges carry: all of it goes through the wormhole together, at full speed, and comes out as it was. You can stand and walk aboard all the way. A generator takes power and coolant only from what is yours, your faction's or nobody's, never from a stranger who is docked to you.</p>
+    <p class="note"><strong>In creative</strong> a generator uses up neither power nor coolant and never overheats. In survival, a generator from a blueprint starts empty.</p>
   </section>
 
   <section id="cooling">
     <h2>Cooling</h2>
-    <p class="short">Bring ice or hydrogen. Without either, the drive overheats and explodes.</p>
-    <p>A drive heats up when it opens a wormhole, and keeps heating while the wormhole is open. Coolant is used bit by bit the whole time. When the drive is cold again, you can open the next one.</p>
+    <p class="short">Bring ice or hydrogen. Without either, the generator overheats and explodes.</p>
+    <p>A generator heats up when it opens a wormhole, and keeps heating while the wormhole is open. Coolant is used bit by bit the whole time. When the generator is cold again, you can open the next one.</p>
     <ul class="plain">
-      <li><strong>Ice:</strong> in a container that touches the drive, or in any container its conveyors reach. Connectors, rotors, pistons and hinges are no obstacle, nor are sorters that let ice through towards the drive.</li>
+      <li><strong>Ice:</strong> in a container that touches the generator, or in any container its conveyors reach. Connectors, rotors, pistons and hinges are no obstacle, nor are sorters that let ice through towards the generator.</li>
       <li><strong>Hydrogen:</strong> from your ship's tanks. Tanks set to stockpile are left alone.</li>
     </ul>
     {{ship-coolant}}
-    <p>A Performance and its Prototech run hotter and take a tenth more. How fast a drive cools depends on its class: see <a href="#drives">The ship drives</a>.</p>
-    <p class="note"><strong>Not enough coolant?</strong> The drive warns you first. Press open again within 15 seconds to go anyway.</p>
-    <p>Without coolant an alarm sounds. After at least {{OverloadSeconds}} seconds the drive goes critical and explodes. Coolant that arrives in time stops it.</p>
+    <p>A Performance and its Prototech run hotter and take a tenth more. How fast a generator cools depends on its class: see <a href="#drives">The ship generators</a>.</p>
+    <p class="note"><strong>Not enough coolant?</strong> The generator warns you first. Press open again within 15 seconds to go anyway.</p>
+    <p>Without coolant an alarm sounds. After at least {{OverloadSeconds}} seconds the generator goes critical and explodes. Coolant that arrives in time stops it.</p>
   </section>
 
   <section id="off">
     <h2>Switching off and shutting down</h2>
-    <p>Switching a drive off shuts its tunnel, and <strong>everybody in it comes out where they are</strong>, somewhere along the way. The button <strong>Shut down tunnel</strong> in the panel does the same, and you can put it on a hotbar. A server that doesn't want this sets <code>TunnelShutdown</code> to "button" or "off".</p>
-    <p><strong>A drive that is switched off does not overheat.</strong> With no wormhole of its own standing open it cools down by itself, slowly and without coolant.</p>
+    <p>Switching a generator off shuts its tunnel, and <strong>everybody in it comes out where they are</strong>, somewhere along the way. The button <strong>Shut down tunnel</strong> in the panel does the same, and you can put it on a hotbar. A server that doesn't want this sets <code>TunnelShutdown</code> to "button" or "off".</p>
+    <p><strong>A generator that is switched off does not overheat.</strong> With no wormhole of its own standing open it cools down by itself, slowly and without coolant.</p>
     <figure><video controls muted loop playsinline preload="none" poster="clips/close.jpg" width="1280" height="536" aria-label="A wormhole collapses"><source src="clips/close.mp4" type="video/mp4"></video><figcaption>A wormhole closes for good.</figcaption></figure>
     <h3>How it goes</h3>
     <p>Everybody inside gets an exit of their own. They see a flash, the exit comes up ahead, and {{ShutdownExitSeconds}} seconds later they fly out of it, as fast as they went in. It closes behind them. Where no exit can open (no room is found, or another opening is too near) the ship is out at once, in a flash, and flies on where its nose points. With <code>ShutdownExitSeconds</code> 0 everybody is.</p>
@@ -406,15 +406,15 @@
     </ul>
     <h3>Who can do it</h3>
     <table class="pair">
-      <tr><th scope="col">The drive is</th><th scope="col">Its switch or a hotbar</th><th scope="col">The button in the panel</th></tr>
+      <tr><th scope="col">The generator is</th><th scope="col">Its switch or a hotbar</th><th scope="col">The button in the panel</th></tr>
       <tr><td>not shared with everyone</td><td>drops everybody out</td><td>drops everybody out</td></tr>
       <tr><td>shared with everyone</td><td>closes it, those inside arrive</td><td>the owner and their faction drop everybody out, others only close it</td></tr>
       <tr><td>in a gate of two factions</td><td>closes it, those inside arrive</td><td>the same</td></tr>
     </table>
-    <p>Stop sharing a drive, and whoever still has its panel open can do nothing with it any more: they are told so as they try. While two people have the same panel open, each sees what the other changes.</p>
+    <p>Stop sharing a generator, and whoever still has its panel open can do nothing with it any more: they are told so as they try. While two people have the same panel open, each sees what the other changes.</p>
     <ul class="plain">
-      <li><strong>Gates between stations:</strong> with one of the two drives off, the gate stands on the other. Both off, or the button at either end, and it shuts. The server's own gates can't be shut.</li>
-      <li><strong>What doesn't shut a tunnel:</strong> a drive that is shot, ground down or without power, and the switch for the whole ship. Those inside arrive.</li>
+      <li><strong>Gates between stations:</strong> with one of the two generators off, the gate stands on the other. Both off, or the button at either end, and it shuts. The server's own gates can't be shut.</li>
+      <li><strong>What doesn't shut a tunnel:</strong> a generator that is shot, ground down or without power, and the switch for the whole ship. Those inside arrive.</li>
     </ul>
   </section>
 
@@ -424,9 +424,9 @@
     <div class="beside">
     <figure><img src="wiki/panel-list.jpg" width="886" height="1149" alt="The open list of known places with their distances" loading="lazy"><figcaption>The list, open. Grey places are out of reach.</figcaption></figure>
     <div>
-    <p>Your drive's panel has a field in the middle, <strong>Known Signatures</strong>. Click it to open the list, pick a place, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. <strong>Blind</strong> stands first in the list and is picked until you choose something else: the wormhole then goes straight ahead, as far as the slider says.</p>
+    <p>Your generator's panel has a field in the middle, <strong>Known Signatures</strong>. Click it to open the list, pick a place, point your ship anywhere, open the wormhole, and you come out about 1 km from it, at a clear spot that is different every time. <strong>Blind</strong> stands first in the list and is picked until you choose something else: the wormhole then goes straight ahead, as far as the slider says.</p>
     <h3>Finding stations</h3>
-    <p>Fly within {{DiscoverKm}} km of a station with your drive on and a working antenna. Everybody aboard gets it into their own list. You keep it when you die, change ship or leave.</p>
+    <p>Fly within {{DiscoverKm}} km of a station with your generator on and a working antenna. Everybody aboard gets it into their own list. You keep it when you die, change ship or leave.</p>
     <h3>Setting a point</h3>
     <p>Press <strong>Set a point here</strong> and give it a name. It marks where you are, not where the ship is. You can have {{SetPointsPerPlayer}}. None of this ever makes, changes or removes a GPS entry of yours.</p>
     </div>
@@ -438,7 +438,7 @@
       <li>Press <strong>Open wormhole</strong> and fly in.</li>
       <li>At a station on a planet you come out above it, where gravity ends.</li>
     </ol>
-    <p>What is picked belongs to the drive: everybody at the panel sees its name and distance, but not where it is. Your list is yours alone. <strong>Back to where I came from</strong> stands right under <strong>Blind</strong>, once the ship has been through a wormhole.</p>
+    <p>What is picked belongs to the generator: everybody at the panel sees its name and distance, but not where it is. Your list is yours alone. <strong>Back to where I came from</strong> stands right under <strong>Blind</strong>, once the ship has been through a wormhole.</p>
     <table class="pair">
       <tr><th scope="col">It says</th><th scope="col">Do this</th></tr>
       <tr><td>too far: 2 jumps</td><td>mark it and press <strong>One jump towards it</strong>, then open again</td></tr>
@@ -448,7 +448,7 @@
       <tr><td>no way round the planets</td><td>fly further out first</td></tr>
     </table>
     <h3>Your own stations</h3>
-    <p>Stations of yours and of your faction stand in a ship's list only while a wormhole is open there, under <strong>Open wormholes</strong>: without one there is nothing to come out of. A station with several drives has one entry. The game's own stations are always there once you have found them.</p>
+    <p>Stations of yours and of your faction stand in a ship's list only while a wormhole is open there, under <strong>Open wormholes</strong>: without one there is nothing to come out of. A station with several generators has one entry. The game's own stations are always there once you have found them.</p>
     <h3>Gates of other players</h3>
     <p>Fly within {{DiscoverKm}} km of an open gate, or through it, and it comes into your list too.</p>
     <table class="pair">
@@ -459,7 +459,7 @@
       <tr><td>no answer</td><td>it wasn't open when you last asked or flew past. After 10 minutes you can ask again</td></tr>
     </table>
     <h3>Noticing wormholes</h3>
-    <p>With a wormhole drive that is on and an antenna that works aboard, you notice every wormhole that opens within your drive's reach. It shows on the HUD for a short while and stays in the list for {{SignatureMinutes}} minutes: under <strong>Open wormholes</strong> while it is open, and under <strong>Closed wormholes</strong> after that. With none open, the list says so. You can still fly to where a closed one was, until its trace has faded. In a tunnel you notice nothing.</p>
+    <p>With a wormhole generator that is on and an antenna that works aboard, you notice every wormhole that opens within your generator's reach. It shows on the HUD for a short while and stays in the list for {{SignatureMinutes}} minutes: under <strong>Open wormholes</strong> while it is open, and under <strong>Closed wormholes</strong> after that. With none open, the list says so. You can still fly to where a closed one was, until its trace has faded. In a tunnel you notice nothing.</p>
     <table class="pair">
       <tr><th scope="col">It says</th><th scope="col">It is</th></tr>
       <tr><td>KV-12 way in</td><td>where a ship went in</td></tr>
@@ -478,7 +478,7 @@
     </ul>
     <h3>Favourites and your GPS entries</h3>
     <ul class="plain">
-      <li>Star a place, and put <strong>Next favourite</strong> and <strong>Previous favourite</strong> on your cockpit's hotbar: each press sets the drive to the next one it can fly to.</li>
+      <li>Star a place, and put <strong>Next favourite</strong> and <strong>Previous favourite</strong> on your cockpit's hotbar: each press sets the generator to the next one it can fly to.</li>
       <li><strong>Your GPS entries</strong> have a heading of their own in the list: those you made yourself and have switched on. Pick one and you come out there. The five nearest you can fly to are always shown; <strong>All GPS entries</strong> under the list shows the rest. They are only read, and nobody else sees yours.</li>
     </ul>
     <h3>How not to be followed home</h3>
@@ -493,43 +493,43 @@
 
   <section id="gates">
     <h2>Station gates</h2>
-    <p class="short">Two stations with a station drive each can be linked by a gate that stays open and works both ways.</p>
+    <p class="short">Two stations with a station generator each can be linked by a gate that stays open and works both ways.</p>
     <ol class="plain">
-      <li>Build a <strong>Wormhole Station Drive</strong> on both stations: the Cage or the Vessel, they do the same.</li>
+      <li>Build a <strong>Wormhole Station Generator</strong> on both stations: the Cage or the Vessel, they do the same.</li>
       <li>In each panel, set the size and place of the gate.</li>
       <li>Pick the other station under <strong>Link to station</strong> and press <strong>Open wormhole</strong>.</li>
     </ol>
-    <h3 id="machines">The two station drives</h3>
+    <h3 id="machines">The two station generators</h3>
     <div class="grid">
       <figure><img src="wiki/station-cage-ready.jpg" width="960" height="900" alt="The Cage, ready: a ball of glass with a blue light in it, in three rings" loading="lazy"><figcaption><strong>The Cage</strong>, ready.</figcaption></figure>
       <figure><img src="wiki/station-cage-active.jpg" width="960" height="900" alt="The Cage at work: the ball burns orange" loading="lazy"><figcaption>The Cage while its gate is open.</figcaption></figure>
       <figure><img src="wiki/station-vessel-ready.jpg" width="960" height="900" alt="The Vessel, ready: a ball of armour plates held by four clamps" loading="lazy"><figcaption><strong>The Vessel</strong>, ready.</figcaption></figure>
       <figure><img src="wiki/station-vessel-active.jpg" width="960" height="900" alt="The Vessel at work: its plates have lifted off a globe of glass and orange light comes out" loading="lazy"><figcaption>The Vessel while its gate is open.</figcaption></figure>
     </div>
-    <p>Pick the one you like: they cost the same, reach as far and take the same power and coolant. Two linked stations can have one of each. Each keeps a small wormhole in its ball. It glows light blue while the drive is ready, orange while the gate is open and red while it charges or cools. The more it works, the brighter it burns and the more lightning runs into it.</p>
-    <p>You can hear it too: like every drive it hums, softly while it is ready and louder while its gate is open.</p>
+    <p>Pick the one you like: they cost the same, reach as far and take the same power and coolant. Two linked stations can have one of each. Each keeps a small wormhole in its ball. It glows light blue while the generator is ready, orange while the gate is open and red while it charges or cools. The more it works, the brighter it burns and the more lightning runs into it.</p>
+    <p>You can hear it too: like every generator it hums, softly while it is ready and louder while its gate is open.</p>
     <p>When a ship goes through the gate, the wormhole in the ball presses outwards. It swells and burns brighter until it has settled again. The Cage turns its rings faster to hold it. The Vessel's plates give a little, then draw in and turn on their rods.</p>
     <table class="pair classes"><caption>What is different</caption><tr><th scope="col"></th><th scope="col">Cage</th><th scope="col">Vessel</th></tr><tr><td>Wide, high, long</td><td>5 x 5 x 5 m</td><td>5 x 7.5 x 5 m</td></tr><tr><td>What moves</td><td>three rings turn round the ball</td><td>rods pull the armour plates off a globe of glass</td></tr><tr><td>Conveyor ports</td><td>one large at the back, two small on the left and on the right</td><td>three large: at the back, on the left and on the right</td></tr><tr><td>Other blocks fit on</td><td>every side but the front</td><td>the bottom, and the back and both sides of its foot</td></tr></table>
-    <p>Only their grey plates take paint. The older station drive is no longer in the G menu, but a station that has one keeps it, and it can be linked with the new ones.</p>
+    <p>Only their grey plates take paint. The older station generator is no longer in the G menu, but a station that has one keeps it, and it can be linked with the new ones.</p>
     <h3>How far</h3>
     <p>As far as you like: into the next sector, right across the star system, or to a station outside all sectors. The further apart the two stations are, the more power and coolant their gate takes, to open and for as long as it stands. A trip takes longer too: {{GateSecondsPer1000Km}} seconds for every 1,000 km. A server can set a limit with <code>StationMaxKm</code>. One that was set up before version 0.13 keeps its 4,000 km until its admin changes that.</p>
     <p>A planet between the two stations is no obstacle: the gate leads round it. Only the stations themselves have to be outside a planet's gravity.</p>
     <h3>Who can link</h3>
-    <p>You see stations you own, stations of your faction, and stations whose drive is shared with everyone. If two stations stop sharing, their gate closes after 30 seconds.</p>
+    <p>You see stations you own, stations of your faction, and stations whose generator is shared with everyone. If two stations stop sharing, their gate closes after 30 seconds.</p>
     <h3>Who can find this gate</h3>
-    <p>You choose it in the station drive's panel, for each end: <strong>everyone, by a code</strong> (as it comes), <strong>everyone, by name</strong> (for shops and meeting points) or <strong>only my faction</strong>. Only you and your faction can change it. An open gate can still be seen by whoever is near, and linking one can be noticed.</p>
+    <p>You choose it in the station generator's panel, for each end: <strong>everyone, by a code</strong> (as it comes), <strong>everyone, by name</strong> (for shops and meeting points) or <strong>only my faction</strong>. Only you and your faction can change it. An open gate can still be seen by whoever is near, and linking one can be noticed.</p>
     <h3>Two stations share the load</h3>
-    <p>The prices below are for the whole gate. Each station pays half. If one runs short, is switched off or has no coolant left, the other takes over. The gate closes only when both together cannot keep it open, or one of the drives is gone.</p>
+    <p>The prices below are for the whole gate. Each station pays half. If one runs short, is switched off or has no coolant left, the other takes over. The gate closes only when both together cannot keep it open, or one of the generators is gone.</p>
     {{gate-open}}
     {{gate-power}}
     <h3 id="gate-cooling">Your gate needs cooling</h3>
-    <p>Opening heats the cores of both drives, and an open gate goes on heating them. Join containers with ice to the drive's conveyor ports, or keep hydrogen in the station's tanks. The panel says what opening takes, and warns you if you have less.</p>
+    <p>Opening heats the cores of both generators, and an open gate goes on heating them. Join containers with ice to the generator's conveyor ports, or keep hydrogen in the station's tanks. The panel says what opening takes, and warns you if you have less.</p>
     {{gate-opening}}
     {{gate-coolant}}
-    <p><strong>Failsafe shutdown:</strong> a gate with no coolant at either end sounds its alarm, and the panel counts down. Then it shuts itself down before anything explodes. You can turn that off in each drive's panel. The gate then stays open longer, but the drive explodes when its core goes critical.</p>
+    <p><strong>Failsafe shutdown:</strong> a gate with no coolant at either end sounds its alarm, and the panel counts down. Then it shuts itself down before anything explodes. You can turn that off in each generator's panel. The gate then stays open longer, but the generator explodes when its core goes critical.</p>
     <p>A server can do without all this with <code>StationCooling</code> set to false. One from before version 0.8.1 has it off until its admin turns it on.</p>
     <h3>Gates the server creates</h3>
-    <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no drive and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
+    <p>Gates stand between NPC stations in neighbouring sectors, for everyone to use. They have no wormhole generator and never need power or coolant. They are on for whoever installs the mod now. A <code>config.json</code> from an older version has them off, and an update never changes that: set <code>StationGateNetwork</code> to true to get them. It works within seconds.</p>
     <p>Where such a gate stands it takes the place of the game's fast travel between those two stations. To stations without a gate you can fast travel as before. No gate is put up in a planet's gravity.</p>
   </section>
 
@@ -554,8 +554,8 @@
     <ul class="plain">
       <li><strong>The edge of a wormhole</strong> sets off small explosions where it touches a ship, while it opens and while it closes. If it closes on a ship halfway through, it cuts the ship in two. A ship in a safe zone is left whole.</li>
       <li><strong>Going in while it is still opening</strong> works as soon as there is a hole. You get through, but the parts of your ship that touch the edge are damaged.</li>
-      <li><strong>Warheads</strong> that go off inside collapse the wormhole. Everyone in the tunnel drops out where they are. If the drive survives, the wormhole opens again after {{RebuildSeconds}} seconds.</li>
-      <li><strong>An overheated drive</strong> explodes, half as strong again as the game's largest warhead.</li>
+      <li><strong>Warheads</strong> that go off inside collapse the wormhole. Everyone in the tunnel drops out where they are. If the generator survives, the wormhole opens again after {{RebuildSeconds}} seconds.</li>
+      <li><strong>An overheated generator</strong> explodes, half as strong again as the game's largest warhead.</li>
       <li><strong>Waiting behind an opening</strong> is safe. Ships going in pass through yours.</li>
       <li><strong>An asteroid behind an opening</strong> is no problem either. On your way in or out you cannot hit anything: you fly straight through rock, ships and stations.</li>
     </ul>
@@ -598,7 +598,8 @@
     <p><strong>Everything as it was before 0.9:</strong> <code>SwitchedOffCools</code> false, <code>TunnelShutdown</code> "off", <code>JumpToPlaces</code> false, <code>Signatures</code> false, <code>DiscoverKm</code> 0.</p>
     <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
     <h3>Updating</h3>
-    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a drive their version doesn't have.</p>
+    <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a generator their version doesn't have.</p>
+    <p><strong>The blocks have new names.</strong> Up to 0.13.11 a Wormhole Generator was called Wormhole Drive. It is the same block: what you have built, your blueprints and your settings stay as they are, and a block you gave a name of your own keeps it. The G menu still finds it by <code>drive</code> and <code>jump</code>. The settings keep their old names, such as <code>OneDrivePerShip</code>, and so does the mod itself.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that you have set, even if the mod's own default has changed. A setting that has a new name or place takes its value along, and the log says where it went. Your file as it was is kept as <code>config.json.old</code>. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
   </section>
@@ -624,22 +625,22 @@
     <h2>Problems and answers</h2>
     <dl class="qa">
       <dt>The wormhole will not open.</dt>
-      <dd>The panel says why. The usual reasons: not enough power, the drive is still hot, you are inside a planet's gravity, a planet is in the way, you are docked to a station, or another wormhole is too close.</dd>
+      <dd>The panel says why. The usual reasons: not enough power, the generator is still hot, you are inside a planet's gravity, a planet is in the way, you are docked to a station, or another wormhole is too close.</dd>
       <dt>I see a plain coloured disc, not a wormhole.</dt>
       <dd>Your game could not load the effect. Update WormholeDrive and restart the game. Also check that <code>SimpleMaterial</code> is <code>false</code> in <code>effects.json</code>.</dd>
       <dt>I do not see any wormholes on a server.</dt>
       <dd>Your WormholeDrive or the server's is missing or too old. Update both and restart.</dd>
       <dt>My gate closed while I was away.</dt>
-      <dd>Both stations ran out of power, or the failsafe shut it because they ran out of coolant, a drive was removed, or the two stations stopped sharing. Fix it and open the gate again.</dd>
+      <dd>Both stations ran out of power, or the failsafe shut it because they ran out of coolant, a generator was removed, or the two stations stopped sharing. Fix it and open the gate again.</dd>
       <dt>I passed a station and it isn't in my list.</dt>
-      <dd>You must be within 10 km for about five seconds, with your drive on. The antenna must be on the same ship (or docked to it), powered and switched on.</dd>
+      <dd>You must be within 10 km for about five seconds, with your generator on. The antenna must be on the same ship (or docked to it), powered and switched on.</dd>
       <dt>It says there is no clear place near it.</dt>
       <dd>Nothing was used. Try again: it looks in other places each time.</dd>
       <dt>I notice no wormholes.</dt>
       <dd>The last line on the right side of the panel says why. If you see one in the list but not on your HUD, its time there is over, nearer ones show, or the server has <code>EmitSignal</code> off.</dd>
       <dt>I dropped out in the middle of nowhere.</dt>
-      <dd>Somebody shut the tunnel. Both its ends are in your drive's list: pick one and jump again, or press <strong>Call for help</strong>.</dd>
-      <dt>My drive exploded.</dt>
+      <dd>Somebody shut the tunnel. Both its ends are in your generator's list: pick one and jump again, or press <strong>Call for help</strong>.</dd>
+      <dt>My generator exploded.</dt>
       <dd>It ran out of coolant. Keep ice or hydrogen aboard and set a backup coolant. A server can switch explosions off with <code>CriticalExplodes</code>.</dd>
       <dt>My frame rate drops near wormholes.</dt>
       <dd>Lower <code>Steps</code> in <code>effects.json</code>, for example to 16.</dd>

@@ -26,7 +26,7 @@ internal sealed class WikiPage(string version)
             ["version"] = version,
             ["drives"] = Drives(),
             ["drive-data"] = DriveData("The three classes", ShipDrive.Classes),
-            ["prototech-data"] = DriveData("The three Prototech drives", ShipDrive.Prototechs),
+            ["prototech-data"] = DriveData("The three Prototech generators", ShipDrive.Prototechs),
             ["drive-longest"] = LongestJumps(),
             ["power-shares"] = string.Join(", ", ShipDrive.All.Where(d => _rules.For(d.Size).Drive.PowerFactor != 1).Select(d => $"{(d.Name[0] is 'I' ? "an" : "a")} {d.Name} {100 * _rules.For(d.Size).Drive.PowerFactor:0}%")),
             ["ship-power"] = Ships($"Power to open a wormhole and keep it open for {_rules.OpenSeconds:0} seconds, in MWh", Jumps, (km, m) => Two(Quote(km, m).TotalKwh / 1000)),
@@ -89,9 +89,9 @@ internal sealed class WikiPage(string version)
     }
 
     private string Drives() => $"""
-        <table class="pair drives"><tr><th scope="col">Drive</th><th scope="col">Size</th><th scope="col">Reach</th></tr>
-        {string.Join("\n", ShipDrive.All.Select(d => $"<tr><td>Wormhole Drive - {d.Name}</td><td>{d.Metres} m, ship</td><td>{Reach(d)}</td></tr>"))}
-        <tr><td>Wormhole Station Drive</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>{(_rules.StationMaxKm > 0 ? $"{_rules.StationMaxKm:N0} km" : "any distance")}, from one station to another</td></tr></table>
+        <table class="pair drives"><tr><th scope="col">Generator</th><th scope="col">Size</th><th scope="col">Reach</th></tr>
+        {string.Join("\n", ShipDrive.All.Select(d => $"<tr><td>Wormhole Generator - {d.Name}</td><td>{d.Metres} m, ship</td><td>{Reach(d)}</td></tr>"))}
+        <tr><td>Wormhole Station Generator</td><td>Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m, station</td><td>{(_rules.StationMaxKm > 0 ? $"{_rules.StationMaxKm:N0} km" : "any distance")}, from one station to another</td></tr></table>
         """;
 
     private string Reach(ShipDrive drive)
@@ -135,7 +135,7 @@ internal sealed class WikiPage(string version)
 
     private string LongestJumps()
     {
-        var html = new StringBuilder("<table class=\"num\"><caption>The longest jump of each, for a ship of a usual width</caption><tr><th scope=\"col\">Drive</th><th scope=\"col\">Trip</th><th scope=\"col\">Power</th><th scope=\"col\">Charging takes</th><th scope=\"col\">Cooling takes</th><th scope=\"col\">Coolant</th></tr>");
+        var html = new StringBuilder("<table class=\"num\"><caption>The longest jump of each, for a ship of a usual width</caption><tr><th scope=\"col\">Generator</th><th scope=\"col\">Trip</th><th scope=\"col\">Power</th><th scope=\"col\">Charging takes</th><th scope=\"col\">Cooling takes</th><th scope=\"col\">Coolant</th></tr>");
         foreach (ShipDrive drive in ShipDrive.All)
         {
             WormholeConfig own = _rules.For(drive.Size);

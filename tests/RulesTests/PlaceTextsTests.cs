@@ -14,8 +14,8 @@ public class PlaceTextsTests
     [InlineData(1200, 0, false, "Goal: Caligo, 1,200 km. Point anywhere: you come out about 1 km from it.")]
     [InlineData(1200, 19_400, false, "Goal: Caligo, 1,200 km. Point anywhere: you come out about 19 km above it, where the gravity ends.")]
     [InlineData(6, 0, false, "Goal: Caligo, 6 km. Too near for a jump: fly there.")]
-    [InlineData(3380, 0, false, "Goal: Caligo, 3,380 km. Too far for this drive: 2 jumps.")]
-    [InlineData(2004, 0, false, "Goal: Caligo, 2,010 km. Too far for this drive: 2 jumps.")]
+    [InlineData(3380, 0, false, "Goal: Caligo, 3,380 km. Too far for this generator: 2 jumps.")]
+    [InlineData(2004, 0, false, "Goal: Caligo, 2,010 km. Too far for this generator: 2 jumps.")]
     [InlineData(3380, 0, true, "Goal: Caligo, 3,380 km. This jump: 2,000 km towards it, then one more.")]
     [InlineData(1200, 0, true, "Goal: Caligo, 1,200 km. Point anywhere: you come out about 1 km from it.")]
     public void The_panel_says_what_the_next_jump_does(double km, double above, bool towards, string text) =>

@@ -351,7 +351,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("Critical core explodes"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]
     private bool _criticalExplodes;
 
-    [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("Drives need cooling"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]
+    [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("Generators need cooling"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]
     private bool _cooling;
 
     [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("Station cooling"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]
@@ -375,7 +375,7 @@ public partial class WormholeDriveDetailModel : BlockDetailModel
     [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("Dark passage"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]
     private bool _darkPassage;
 
-    [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("One drive per ship"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]
+    [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("One generator per ship"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]
     private bool _oneDrivePerShip;
 
     [Notify, SyncFromClients, InheritAllToProperty, Group(Test), Label("Quick trips"), ShowInInspectorWhen(nameof(DebugOn), ShowWhen.True), NoToolbarAction]

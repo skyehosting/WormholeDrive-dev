@@ -19,5 +19,5 @@ public static class VersionNotes
 
     /// <summary>For a player on a server that <see cref="Lacks"/> them.</summary>
     public static Notice OfServer(string? servers) =>
-        new("This server has an older WormholeDrive", $"The six new ship drives don't work here until the server is updated to {Blocks} or later{(servers == null ? "" : $" (it has {PlaceBook.Clean(servers)})")}.", Tone.Info);
+        new("This server has an older WormholeDrive", $"The six new ship generators don't work here until the server is updated to {Blocks} or later{(servers == null ? "" : $" (it has {PlaceBook.Clean(servers)})")}.", Tone.Info);
 }

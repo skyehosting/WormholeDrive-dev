@@ -7,7 +7,7 @@ namespace WormholeDrive.Rules;
 // that its longest jump with the same ship costs about the same wait. What a drive stores is what its widest wormhole takes over its
 // longest jump. Changed here, ShipDriveBalanceTests says whether that still holds.
 
-/// <summary>Wormhole Drive - Performance, and the first small drive: its core is small, runs hot and sheds the heat at once.</summary>
+/// <summary>Wormhole Generator - Performance, and the first small drive: its core is small, runs hot and sheds the heat at once.</summary>
 public sealed record PerformanceRules : DriveRules
 {
     public PerformanceRules()
@@ -17,7 +17,7 @@ public sealed record PerformanceRules : DriveRules
     }
 }
 
-/// <summary>Wormhole Drive - Industrial: for haulers and miners, built to do the same job all day.</summary>
+/// <summary>Wormhole Generator - Industrial: for haulers and miners, built to do the same job all day.</summary>
 public sealed record IndustrialRules : DriveRules
 {
     public IndustrialRules()
@@ -27,7 +27,7 @@ public sealed record IndustrialRules : DriveRules
     }
 }
 
-/// <summary>Wormhole Drive - Military, and the first large drive: a furnace behind armour, which reaches far and keeps the heat in.</summary>
+/// <summary>Wormhole Generator - Military, and the first large drive: a furnace behind armour, which reaches far and keeps the heat in.</summary>
 public sealed record MilitaryRules : DriveRules
 {
     public MilitaryRules()
@@ -37,7 +37,7 @@ public sealed record MilitaryRules : DriveRules
     }
 }
 
-/// <summary>Wormhole Drive - Prototech Performance.</summary>
+/// <summary>Wormhole Generator - Prototech Performance.</summary>
 public sealed record PrototechPerformanceRules : DriveRules
 {
     public PrototechPerformanceRules()
@@ -47,7 +47,7 @@ public sealed record PrototechPerformanceRules : DriveRules
     }
 }
 
-/// <summary>Wormhole Drive - Prototech Industrial.</summary>
+/// <summary>Wormhole Generator - Prototech Industrial.</summary>
 public sealed record PrototechIndustrialRules : DriveRules
 {
     public PrototechIndustrialRules()
@@ -57,7 +57,7 @@ public sealed record PrototechIndustrialRules : DriveRules
     }
 }
 
-/// <summary>Wormhole Drive - Prototech Military.</summary>
+/// <summary>Wormhole Generator - Prototech Military.</summary>
 public sealed record PrototechMilitaryRules : DriveRules
 {
     public PrototechMilitaryRules()

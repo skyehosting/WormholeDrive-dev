@@ -1,4 +1,4 @@
-# WormholeDrive — a jump-drive mod for Space Engineers 2
+# WormholeDrive — wormhole generators for Space Engineers 2, a jump-drive mod
 
 **Tear open a wormhole, fly your ship through a living tunnel, and come out thousands of kilometres away.**
 WormholeDrive adds buildable blocks that open cinematic wormholes — on a ship, between stations, and as a
@@ -17,19 +17,19 @@ SE2 Online.
 
 | Block | Size | Reach |
 |---|---|---|
-| **Wormhole Drive - Performance** | 1.5 x 1.5 x 2.5 m | up to 500 km, wormholes up to 100 m wide |
-| **Wormhole Drive - Industrial** | 5 x 2.5 x 5 m | up to 1,250 km, wormholes up to 250 m wide |
-| **Wormhole Drive - Military** | 5 x 7.5 x 7.5 m | up to 2,000 km, wormholes up to 600 m wide |
-| **Wormhole Drive - Prototech Performance** | 1.5 x 1 x 2.5 m | up to 750 km, wormholes up to 150 m wide |
-| **Wormhole Drive - Prototech Industrial** | 2.5 x 2.5 x 5 m | up to 1,875 km, wormholes up to 375 m wide |
-| **Wormhole Drive - Prototech Military** | 5 x 5 x 10 m | up to 3,000 km, wormholes up to 900 m wide |
-| **Wormhole Station Drive** (Cage or Vessel, the same with two looks) | 5 m | station-to-station, any distance |
+| **Wormhole Generator - Performance** | 1.5 x 1.5 x 2.5 m | up to 500 km, wormholes up to 100 m wide |
+| **Wormhole Generator - Industrial** | 5 x 2.5 x 5 m | up to 1,250 km, wormholes up to 250 m wide |
+| **Wormhole Generator - Military** | 5 x 7.5 x 7.5 m | up to 2,000 km, wormholes up to 600 m wide |
+| **Wormhole Generator - Prototech Performance** | 1.5 x 1 x 2.5 m | up to 750 km, wormholes up to 150 m wide |
+| **Wormhole Generator - Prototech Industrial** | 2.5 x 2.5 x 5 m | up to 1,875 km, wormholes up to 375 m wide |
+| **Wormhole Generator - Prototech Military** | 5 x 5 x 10 m | up to 3,000 km, wormholes up to 900 m wide |
+| **Wormhole Station Generator** (Cage or Vessel, the same with two looks) | 5 m | station-to-station, any distance |
 
-### The ship drives
+### The ship generators
 
-Only one works on a ship at a time. Their conveyor ports are the game's own, and take the ice a drive is cooled with.
+Only one works on a ship at a time. Their conveyor ports are the game's own, and take the ice a generator is cooled with.
 
-Three classes, each for a kind of ship: quick and short, far and slow, and one between the two. Each has a Prototech drive, a smaller
+Three classes, each for a kind of ship: quick and short, far and slow, and one between the two. Each has a Prototech generator, a smaller
 block, white until you paint it, that does the same half as far again and opens half as wide again, charges and cools one and a half times as fast, and costs far more to build.
 Each comes in its own colour. Paint takes to its big outer plates only: labels, lights, edges and the machine inside stay as they are.
 
@@ -43,20 +43,20 @@ Each comes in its own colour. Paint takes to its big outer plates only: labels, 
 | **Prototech Military** | warships | 40 s | 36 MW | 42 MWh | 12° | one large, back | 422 + 175 |
 
 Parts: what it needs to work + what completes it. No trip takes less than about 12 s: its exit has to open first.
-A wormhole is 2.5 times as wide as the ship, or up to 5 times if the pilot wants it, as far as the drive can. A large ship gets the widest
-the drive can open, as long as that is at least 1.5 times as wide as the ship, for the power of one 2.5 times as wide. A full drive has the power for its widest wormhole over its longest jump.
+A wormhole is 2.5 times as wide as the ship, or up to 5 times if the pilot wants it, as far as the generator can. A large ship gets the widest
+the generator can open, as long as that is at least 1.5 times as wide as the ship, for the power of one 2.5 times as wide. A full generator has the power for its widest wormhole over its longest jump.
 
-Every one of these numbers is a setting, for each drive on its own; `TravelTime` makes every trip longer or shorter.
+Every one of these numbers is a setting, for each generator on its own; `TravelTime` makes every trip longer or shorter.
 
-Mirror, displays and lamps show how a drive stands: **light blue** ready, **orange** opening a wormhole or holding one, **red** charging or
-cooling (the ring fills like a gauge), **dark** off. The older 7.5 m drive and its small version have left the G menu; ships and blueprints that have
+Mirror, displays and lamps show how a generator stands: **light blue** ready, **orange** opening a wormhole or holding one, **red** charging or
+cooling (the ring fills like a gauge), **dark** off. The older 7.5 m generator and its small version have left the G menu; ships and blueprints that have
 one keep working.
 
 ### What they do
 
 - **On a ship** it tears a wormhole open just ahead, sized to fit. Fly through and the whole ship — and everyone
   aboard — rides a tunnel to the far end. Travel time is configurable.
-- **On a station** a station drive holds a gate open to another station's drive for as long as both can power it.
+- **On a station** a station generator holds a gate open to another station's generator for as long as both can power it.
 - **A prebuilt gate network** stands wormholes between NPC stations in neighbouring sectors, for everyone to use. It is on for
   whoever installs the mod now. A `config.json` from an older version has it off: set `StationGateNetwork` to true there.
 - It can replace the game's station-to-station fast travel. While the gate network stands, only between stations that have a gate.
@@ -71,7 +71,7 @@ Built for game version **4.1.1.97**.
 - **[SE2 Plugin Loader](https://se2pl.dev/)** — the recommended way to load plugins, by the author of SE2 Online.
 - **[SE2 Online](https://se2pl.dev/plugins/se2online)** — only for multiplayer (hosting or a dedicated server). Not needed for single player.
 
-Everyone on a world with wormhole drives needs this plugin **at the same version** — the host, every player who joins,
+Everyone on a world with wormhole generators needs this plugin **at the same version** — the host, every player who joins,
 and the dedicated server.
 
 ## Install
@@ -153,8 +153,8 @@ same license as this project. How to build and check it is in [docs/DEVELOPING.m
 
 **Contributors**
 
-- [LordXaosa](https://github.com/LordXaosa): drives find the hydrogen in your tanks again, tanks fill up again after it,
-  and the panel shows the power a drive draws ([#2](https://github.com/skyehosting/WormholeDrive/pull/2)).
+- [LordXaosa](https://github.com/LordXaosa): generators find the hydrogen in your tanks again, tanks fill up again after it,
+  and the panel shows the power a generator draws ([#2](https://github.com/skyehosting/WormholeDrive/pull/2)).
 
 ## License & credits
 

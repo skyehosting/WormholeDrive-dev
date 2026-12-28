@@ -212,8 +212,8 @@ public class SignatureRowsTests
     [InlineData(0, true, true, 4000, "Antenna: working. Wormholes that open within 4,000 km come into this list.")]
     [InlineData(10, true, true, 0, "Antenna: working. Stations you pass within 10 km come into this list.")]
     [InlineData(10, true, false, 2000, "Antenna: none works. Nobody here finds new stations or notices wormholes.")]
-    [InlineData(0, false, true, 2000, "The drive isn't running: nobody here notices wormholes.")]
-    [InlineData(10, false, false, 0, "The drive isn't running: nobody here finds new stations.")]
+    [InlineData(0, false, true, 2000, "The generator isn't running: nobody here notices wormholes.")]
+    [InlineData(10, false, false, 0, "The generator isn't running: nobody here finds new stations.")]
     [InlineData(0, true, true, 0, null)]
     public void The_last_line_says_whether_anything_is_noticed(double finds, bool drive, bool antenna, double hears, string? line)
     {
