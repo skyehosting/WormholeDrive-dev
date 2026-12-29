@@ -49,7 +49,7 @@ dotnet build tools/shadercheck -c Release --nologo -v q > obj/build-shadercheck.
 for part in 0 1 2 3 4 5; do dotnet run -c Release --no-build --project tools/shadercheck -- "$(cygpath -w "$OUT/WormholeContent")" $part/6 > obj/shadercheck-$part.txt & SHADERS="$SHADERS $!"; done
 dotnet run -c Release --project tools/patchcheck -- "$GAME" "$(cygpath -w "$OUT/WormholeDrive.dll")" > obj/patchcheck.txt & PATCHES=$!
 bash tools/contentcheck/run.sh > obj/contentcheck-shown.txt & CONTENT=$!
-for one in $SHADERS; do wait $one || true; done; wait $PATCHES || true; wait $CONTENT
+for one in $SHADERS; do wait $one || true; done; wait $PATCHES || true; wait $CONTENT || true
 # Nor with a shader the game's own compiler won't take (it would show as a wormhole that isn't there).
 cat obj/shadercheck-[0-5].txt > obj/shadercheck.txt
 # (All six have to have come to their end without a failure, and together to have compiled every one there is.)
@@ -57,7 +57,7 @@ awk '/ compiled, 0 failed/ {good++; done += $1} /^part .* out of / {all = $NF} E
 # Nothing is released with a hook that doesn't fit the game.
 sed -n 's/^INSIDE|//p' obj/patchcheck.txt   # (what Keen changed inside the methods we use: to be looked at, it stops nothing)
 tail -1 obj/patchcheck.txt; grep -q "ALL CHECKS PASSED" obj/patchcheck.txt || { grep -E "OFF|FAIL|on=False" obj/patchcheck.txt | head; echo "NOT RELEASED"; exit 1; }
-grep -E "G MENU|BLASTS|DRIVE OK|COST OK|BLUEPRINT OK|BLOCK SAFE|PORT OK|MIRROR OK|DISPLAY OK|CORE OK|MOVING OK|HUNG OK|COLOUR OK|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
+grep -E "G MENU|BLASTS|DRIVE OK|COST OK|BLUEPRINT OK|STORAGE OK|BLOCK SAFE|PORT OK|MIRROR OK|DISPLAY OK|CORE OK|MOVING OK|HUNG OK|COLOUR OK|ESCORT OK 3664853177|FAIL|drive component present|unlocked at start" obj/contentcheck-shown.txt
 # So many drives, ports (each on the server and in the player's game) and mirrors we have (tools/contentcheck/OurDrives.cs): every one of them has to come through.
 read -r DRIVES PORTS MIRRORS MOVING CORES < <(sed -n 's/^OURS //p' obj/contentcheck-shown.txt)
 all() { [ "${2:-0}" -gt 0 ] && [ "$(grep -c "^$1" obj/contentcheck-shown.txt)" = "$2" ] || { echo "NOT RELEASED: $3"; exit 1; }; }
@@ -65,8 +65,10 @@ all() { [ "${2:-0}" -gt 0 ] && [ "$(grep -c "^$1" obj/contentcheck-shown.txt)" =
 all "BLOCK SAFE" "$DRIVES" "a drive block is no longer the one players have (tools/contentcheck/BlockSheet.cs)"
 # Nor with a server's costs that are forgotten in the next world.
 all "COST OK" 2 "a block doesn't cost what the server's config says (tools/contentcheck/CostProbe.cs)"
-# Nor with a drive that comes full or hot out of a blueprint in survival.
-all "BLUEPRINT OK" "$DRIVES" "a blueprint of a drive brings its charge along (tools/contentcheck/SurvivalProbe.cs)"
+# Nor with a drive that comes full, hot or with ice out of a blueprint in survival.
+all "BLUEPRINT OK" "$DRIVES" "a blueprint of a drive brings its charge or its ice along (tools/contentcheck/SurvivalProbe.cs)"
+# Nor with a storage for ice that takes something else, holds more or less, or isn't the last part of its block.
+all "STORAGE OK" "$DRIVES" "the storage of a generator is not as it should be (tools/contentcheck/StorageProbe.cs)"
 # Nor with one whose conveyor port joins less than the game's own does, or whose mirror would show its lights the wrong way.
 all "PORT OK" "$PORTS" "a drive's conveyor port doesn't fit the game's (tools/contentcheck/PortProbe.cs)"
 all "MIRROR OK" "$MIRRORS" "a drive's mirror lies wrong (tools/contentcheck/MirrorProbe.cs)"

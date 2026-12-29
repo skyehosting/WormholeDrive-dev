@@ -54,7 +54,7 @@ public class AskTests
         var games = new OlderGames();
         games.Greeted(1, 0);
         games.Greeted(2, 0);
-        games.SaidHello(2, "0.10.0");
+        games.SaidHello(2, "0.14.0");
         games.Greeted(2, 1);                        // the answer to its second question: it says hello only once
         Assert.Empty(games.Due(29));
         Assert.Equal([(1L, null)], games.Due(31.5));
@@ -74,7 +74,7 @@ public class AskTests
     public void A_game_without_the_new_blocks_is_due_though_it_said_hello()
     {
         var games = new OlderGames();
-        (int, string)[] hellos = [(1, "0.9.9"), (2, "0.10.0"), (3, "1.0.0-beta2"), (4, "?")];
+        (int, string)[] hellos = [(1, "0.9.9"), (2, "0.14.0"), (3, "1.0.0-beta2"), (4, "?")];
         foreach ((int player, string version) in hellos)
         {
             games.Greeted(player, 0);
@@ -84,20 +84,21 @@ public class AskTests
         Assert.False(games.Silent(1));
         games.Forget(p => p != 1);
         games.Greeted(1, 100);                      // back with the new one
-        games.SaidHello(1, "0.10.1");
+        games.SaidHello(1, "0.14.1");
         Assert.Empty(games.Due(200));
     }
 
     [Theory]
-    [InlineData(null, true), InlineData("0.8.31", true), InlineData("0.9.9", true), InlineData("0.10.0", false), InlineData("0.11.2", false), InlineData("?", false), InlineData("", false)]
+    [InlineData(null, true), InlineData("0.8.31", true), InlineData("0.9.9", true), InlineData("0.10.0", true), InlineData("0.13.13", true), InlineData("0.14.0", false), InlineData("0.15.2", false), InlineData("?", false), InlineData("", false)]
     public void Versions_that_lack_blocks(string? version, bool lacks) => Assert.Equal(lacks, VersionNotes.Lacks(version));
 
     [Fact]
     public void Both_sides_are_told_plainly()
     {
-        Assert.Equal("This server has blocks your version doesn't know. You have 0.9.9, the server has 0.10.0. Get that one on GitHub, under Releases.", VersionNotes.ToPlayer("0.9.9", "0.10.0").Text);
-        Assert.Contains("You have one from before 0.9.0", VersionNotes.ToPlayer(null, "0.10.0").Text);
-        Assert.Equal("The six new ship generators don't work here until the server is updated to 0.10.0 or later.", VersionNotes.OfServer(null).Text);
+        Assert.Equal("This server has wormhole generators that your version can't build or paste. You have 0.13.13, the server has 0.14.0. Get that one on GitHub, under Releases.", VersionNotes.ToPlayer("0.13.13", "0.14.0").Text);
+        Assert.Contains("You have one from before 0.9.0", VersionNotes.ToPlayer(null, "0.14.0").Text);
+        Assert.Equal("The wormhole generators of the build menu can't be built or pasted here until the server is updated to 0.14.0 or later.", VersionNotes.OfServer(null).Text);
+        Assert.EndsWith("to 0.14.0 or later (it has 0.13.13).", VersionNotes.OfServer("0.13.13").Text);
         Assert.False(VersionNotes.Lacks(File.ReadAllText(Path.Combine(AppContext.BaseDirectory.Split(Path.DirectorySeparatorChar + "tests" + Path.DirectorySeparatorChar)[0], "WormholeDrive.csproj")).Split("<Version>")[1].Split('<')[0])); // (ourselves)
         // An old server's word has no version in it, and an old game reads past ours.
         Assert.Null(News.Parse("""{"V":11,"Rules":{"ReplaceFastTravel":true}}""")!.Rules!.Plugin);

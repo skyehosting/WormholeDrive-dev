@@ -755,7 +755,7 @@ internal sealed class WormholeClient : IDisposable
         if (!_serverChecked && (_serverChecked = true) && VersionNotes.Lacks(rules.Plugin))
         {
             _olderServer = (VersionNotes.OfServer(rules.Plugin), _now + 10); // (by then the loading screen is gone)
-            Log.Write($"This server's WormholeDrive is older than {VersionNotes.Blocks}: the new ship drives don't work here.");
+            Log.Write($"This server's WormholeDrive is older than {VersionNotes.Blocks}: the drives of the build menu can't be built or pasted here.");
         }
         if (rules.Knows == null || ServerLine.World == _session)
             return;

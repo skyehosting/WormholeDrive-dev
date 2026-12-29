@@ -56,6 +56,14 @@ save makes it final. So ask first what changes:
      the public source).
 
   An entry stays for good: whoever comes back after a year has a world with the first of them. If A became B and B becomes C, add B -> C.
+- **It gets one more part of the game's** (0.14.0 gave the nine generators with conveyor ports a storage for ice, `tools\content\drives\ice_storage.py`): every ID stays,
+  and there is no entry. A block that was saved without the part gets it as it is in `_Server.def`: in worlds, projections, blueprints and stored ships. So:
+  1. It goes into the server's half only, under a key that never changes, as the last part of `_ServerComposition.def`. No part of ours may ask for it with
+     `[Component]`: the game would then put it before that one. In the code, look it up when it is needed.
+  2. In `_Server.def` it has a real, empty state, never `null`: older worlds would not load.
+  3. A block with a storage needs a `BlockPermissionsComponent` as well. The oldest small and station generators have none, and so no storage.
+  4. A server and a player's game with different parts can't build or paste each other's blocks: the version goes into `Rules\VersionNotes.cs`, which tells both.
+  5. Going back to the version before, the block stays and what was in the part is gone without a word. The readme has to say so.
 - **Another size or shape, other mount faces, or a conveyor port in another place**: no entry. The new one would stand in its neighbours, fall off them or
   lose its pipe. It gets IDs of its own, and the old block stays in the content, out of the menu, and works as it did:
   1. Both stand in `WormholeDriveComponent.Blocks` under the same size, so they have the same range, price and settings. What moves and shines on them
