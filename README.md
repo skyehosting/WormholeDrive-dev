@@ -23,7 +23,7 @@ SE2 Online.
 | **Wormhole Generator - Prototech Performance** | 1.5 x 1 x 2.5 m | up to 750 km, wormholes up to 150 m wide |
 | **Wormhole Generator - Prototech Industrial** | 2.5 x 2.5 x 5 m | up to 1,875 km, wormholes up to 375 m wide |
 | **Wormhole Generator - Prototech Military** | 5 x 5 x 10 m | up to 3,000 km, wormholes up to 900 m wide |
-| **Wormhole Station Generator** (Cage or Vessel, the same with two looks) | 5 m | station-to-station, any distance |
+| **Wormhole Station Generator** (Cage or Vessel, the same with two looks) | Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m | station-to-station, any distance |
 
 ### The ship generators
 
@@ -49,14 +49,21 @@ the generator can open, as long as that is at least 1.5 times as wide as the shi
 Every one of these numbers is a setting, for each generator on its own; `TravelTime` makes every trip longer or shorter.
 
 Mirror, displays and lamps show how a generator stands: **light blue** ready, **orange** opening a wormhole or holding one, **red** charging or
-cooling (the ring fills like a gauge), **dark** off. The older 7.5 m generator and its small version have left the G menu; ships and blueprints that have
-one keep working.
+cooling (the ring fills like a gauge), **dark** off. The older 7.5 m generator, its small version and the older station generator have left the G menu;
+what is built and blueprints that have one keep working.
 
 ### What they do
 
 - **On a ship** it tears a wormhole open just ahead, sized to fit. Fly through and the whole ship — and everyone
   aboard — rides a tunnel to the far end. Travel time is configurable.
-- **On a station** a station generator holds a gate open to another station's generator for as long as both can power it.
+- **Docked ships come along** as they are docked, and ships that fly in one after another share the tunnel and see each other in it.
+- **Known Signatures:** the panel keeps a list of the stations and points you have found. Pick one, and the wormhole leads there, whichever way
+  your ship points.
+- **It needs cooling:** ice or hydrogen. Without either the generator overheats and explodes.
+- **Never fly in from behind:** the orange back leads into a dark passage full of lightning that tears at your ship. A flickering *DANGER!* at the top of
+  your screen warns you in time.
+- **On a station** a station generator holds a gate open to another station's generator, however far away, for as long as both can power and cool it.
+  Out of coolant, its failsafe shuts the gate before anything explodes.
 - **A prebuilt gate network** stands wormholes between NPC stations in neighbouring sectors, for everyone to use. It is on for
   whoever installs the mod now. A `config.json` from an older version has it off: set `StationGateNetwork` to true there.
 - It can replace the game's station-to-station fast travel. While the gate network stands, only between stations that have a gate.
@@ -90,8 +97,8 @@ and the dedicated server.
 1. Do the single-player install above (SE2 Plugin Loader + the WormholeDrive plugin).
 2. Keep **SE2 Online** enabled in the loader as well — WormholeDrive runs alongside it.
 3. **Every player** on the world needs the same WormholeDrive version, loaded the same way. Update the server first, then every player.
-   If the server runs a test version, take that very one from [Releases](https://github.com/skyehosting/WormholeDrive/releases): the
-   loader's catalog and the release marked *Latest* have the last full version.
+   If yours isn't the server's, take that very one from [Releases](https://github.com/skyehosting/WormholeDrive/releases): the
+   loader's catalog can be a version behind for a while.
 
 ### The game doesn't start, or there are no wormholes
 - **It stops at the start picture, or a box says "Invalid arguments":** look at the loader's list. There must be only one WormholeDrive in it, and its
@@ -159,6 +166,9 @@ paint and the owner they had.
 an old one or a new one, the older versions can't open that world any more. Going back takes the copy of the world, the old `config.json` and the old
 `WormholeDrive` folder together.
 
+What you have built stays, and so do your settings. The blocks have a new name: a *Wormhole Jump Drive* is a *Wormhole Generator* now. What else is
+different is in [docs/README.md](docs/README.md#updating-from-0832-or-anything-before-0130).
+
 ### What does it cost? (benchmark)
 
 Off by default. To measure it on your own PC, set `"Benchmark": true` in `%APPDATA%\SpaceEngineers2\WormholeDrive\effects.json`
@@ -181,7 +191,8 @@ same license as this project. How to build and check it is in [docs/DEVELOPING.m
 **Contributors**
 
 - [LordXaosa](https://github.com/LordXaosa): generators find the hydrogen in your tanks again, tanks fill up again after it,
-  and the panel shows the power a generator draws ([#2](https://github.com/skyehosting/WormholeDrive/pull/2)).
+  and the panel shows the power a generator draws ([#2](https://github.com/skyehosting/WormholeDrive/pull/2)). Their work on docked ships is part of
+  how those go through a wormhole together ([#3](https://github.com/skyehosting/WormholeDrive/pull/3)).
 
 ## License & credits
 

@@ -10,11 +10,11 @@ New blocks that open wormholes:
 | **Wormhole Generator - Prototech Performance** | 1.5 x 1 x 2.5 m | 750 km, wormholes up to 150 m wide | 94 parts |
 | **Wormhole Generator - Prototech Industrial** | 2.5 x 2.5 x 5 m | 1,875 km, wormholes up to 375 m wide | 312 parts |
 | **Wormhole Generator - Prototech Military** | 5 x 5 x 10 m | 3,000 km, wormholes up to 900 m wide | 597 parts |
-| **Wormhole Station Generator** (Cage or Vessel, the same with two looks) | 5 m | any distance, station to station | 166 parts |
+| **Wormhole Station Generator** (Cage or Vessel, the same with two looks) | Cage 5 x 5 x 5 m, Vessel 5 x 7.5 x 5 m | any distance, station to station | 166 parts |
 
 Most parts need a fabricator. The [wiki](https://skyehosting.github.io/WormholeDrive/wiki.html#parts) lists them all.
 
-The older Wormhole Generators, large and small, have left the G menu. Ships and blueprints that have one keep working.
+The older Wormhole Generators, large, small and for stations, have left the G menu. What is built and blueprints that have one keep working.
 
 - **On a ship** it tears a wormhole open 100 m ahead of the ship, sized to fit the ship. Fly through it, and the ship and
   everyone aboard ride a tunnel to a point up to 3,000 km away, in 20 to 48 seconds for each 1,000 km. Which it is goes by the generator.
@@ -49,7 +49,7 @@ each part as ON or OFF. If it says `There are no wormholes in this game`, it als
 `Plugin NOT loaded` means that WormholeDrive is in the list twice, or its path is wrong. `0Harmony` means that another plugin brought an older version of
 that file, which all plugins share: put WormholeDrive at the top of the list, and update both.
 
-**Remove it** by taking it out of the launch option. A world saved with wormhole generators, opened without the plugin,
+**Remove it** by taking it out of the loader's list, or out of the launch option. A world saved with wormhole generators, opened without the plugin,
 loses those blocks: the game warns about it, and the next save makes it permanent.
 
 ### Updating
@@ -60,19 +60,11 @@ Close the game (or stop the server) and replace the whole `WormholeDrive` folder
 block in the place of an old one, your worlds, ships and blueprints change over as they are loaded: same place, same way round, with the settings, the
 paint and the owner they had. The log says how many. So far no block has been replaced.
 
-### Updating from 0.13.11 or before
-
-- **The blocks have new names:** a Wormhole Drive is a Wormhole Generator now. It is the same block. What is built, blueprints and settings stay as
-  they are, and a block that was given a name of its own keeps it. The G menu still finds them by `drive` and `jump`.
-- **The mod and its settings keep their names:** the folder, the files and settings such as `OneDrivePerShip` are what they were.
-- **Block costs of a server's config** hold in every world of a game run. Before, from the second world with other mods on, the blocks cost what they
-  were made with.
-
-### Updating from before 0.10.0
+### Updating from 0.8.32, or anything before 0.13.0
 
 - **Copy your world first,** its whole folder, and your `config.json`. Once this version has saved a world with a wormhole generator in it, an old
   one or a new one, no version from before 0.13.0 can open that world any more, so 0.8.32 can't either.
-- **Everybody updates together**, the server first. There are six new blocks, and a game that doesn't know them gets an error where one stands.
+- **Everybody updates together**, the server first. There are eight new blocks, and a game that doesn't know them gets an error where one stands.
 - **What is built stays.** The older generators keep their place, their settings and their price. The large one goes by the Military's numbers now
   and the small one by the Performance's: they take longer for the same way (2,000 km: 96 s instead of 20), and charge and cool by the new numbers too.
 - **What you had set stays.** Settings that have a new name or place take their value along; the log says what went where, and the file as it
@@ -80,6 +72,14 @@ paint and the owner they had. The log says how many. So far no block has been re
   the generators' own speeds.
 - **Going back to an older version** takes three things together: the copy of the world, the `config.json` as it was, and the old `WormholeDrive`
   folder. With the new `config.json` your travel time would be lost, and what was built since the copy is gone.
+
+### Updating from 0.13.11 or before
+
+- **The blocks have new names:** a Wormhole Drive (up to 0.8.32 a Wormhole Jump Drive) is a Wormhole Generator now. It is the same block. What is built, blueprints and settings stay as
+  they are, and a block that was given a name of its own keeps it. The G menu still finds them by `drive` and `jump`.
+- **The mod and its settings keep their names:** the folder, the files and settings such as `OneDrivePerShip` are what they were.
+- **Block costs of a server's config** hold in every world of a game run. Before, from the second world with other mods on, the blocks cost what they
+  were made with.
 
 ### Dedicated server (SE2 Online)
 
@@ -184,6 +184,7 @@ nobody goes in, it never opens. (`ExitOpensLate`)
   keep away from the people aboard. You can steer out early as in any tunnel (`DarkSteering`), but not where you aim: it
   throws you out somewhere near. Else it ends somewhere at random within 10,000 km, clear of every
   planet, the wreckage drifting out with you. Station gates have such a back too, on the side away from their station.
+  While your ship is on course for one, a flickering **DANGER!** stands at the top of your screen, early enough to turn round (`BackWarning` in effects.json).
 - Any number of ships can go through the same wormhole while it is open. The exit can't be entered.
 
 A wormhole can't be opened inside a planet's gravity, or if a planet or its gravity lies anywhere along the way. On the way to a place from the list the wormhole leads round planets by itself.

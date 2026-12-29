@@ -50,7 +50,8 @@ WormholeDrive.dll (no spaces in the path).
   Game panels (Pterodactyl and similar) - in front of the startup command:
       env DOTNET_STARTUP_HOOKS=/home/container/WormholeDrive/WormholeDrive.dll ./Y51_SE2Online.DedicatedServer start
 
-  Windows: see the website's install section.
+  Windows needs a different way. The steps are on GitHub:
+      https://github.com/skyehosting/WormholeDrive#windows-dedicated-servers
 
   Check the server log: "[WormholeDrive] ... loaded", the blocks added, and
   "Wormholes running in this world." A wrong path stops the server at once with

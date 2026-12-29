@@ -52,6 +52,12 @@
     <Error Text="Space Engineers 2 not found at '$(Game2Dir)'. Copy Game2Dir.local.props.example to Game2Dir.local.props and put your Game2 folder in it." />
   </Target>
   <Import Project="SE2Core\SE2Core.targets" />
+  <!-- Where NuGet keeps its packages. A build that restores in the same go (msbuild -t:Restore;Build) doesn't know it yet: then it is where NuGet puts them. -->
+  <PropertyGroup>
+    <HarmonyFrom>$(NuGetPackageRoot)</HarmonyFrom>
+    <HarmonyFrom Condition="'$(HarmonyFrom)' == ''">$(NUGET_PACKAGES)</HarmonyFrom>
+    <HarmonyFrom Condition="'$(HarmonyFrom)' == ''">$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/.nuget/packages</HarmonyFrom>
+  </PropertyGroup>
 
   <ItemGroup>
     <!-- Shipped with Harmony 2.4.3, compiled against 2.3.6. All plugins of a game share one Harmony, that of whichever is loaded first, and .NET
@@ -61,7 +67,7 @@
          (By its path: asked for by name, any 0Harmony.dll that lies about in this folder would be compiled against instead.) -->
     <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="compile" />
     <PackageDownload Include="Lib.Harmony" Version="[2.3.6]" />
-    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))lib.harmony/2.3.6/lib/net9.0/0Harmony.dll" Private="false" />
+    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(HarmonyFrom)'))lib.harmony/2.3.6/lib/net9.0/0Harmony.dll" Private="false" />
     <CompilerVisibleProperty Include="VRageBundleName" />
     <CompilerVisibleProperty Include="VRageBundleVersion" />
     <!-- The game's own generators write the saving, syncing and networking code of the block's component. -->

@@ -168,7 +168,7 @@
 
   <section id="start">
     <h2>Getting started</h2>
-    <p>WormholeDrive adds a block that opens a wormhole. You fly in, travel through a tunnel with your whole crew, and come out far away. It works alone, with friends, and on dedicated servers.</p>
+    <p>WormholeDrive adds blocks that open wormholes. You fly in, travel through a tunnel with your whole crew, and come out far away. It works alone, with friends, and on dedicated servers.</p>
     <figure><a href="wiki/six-drives.jpg" title="Open the picture in full size"><picture><source media="(max-width:640px)" srcset="wiki/six-drives-phone.jpg" width="1200" height="1159"><img src="wiki/six-drives.jpg" width="2400" height="794" alt="The six ship generators next to one another, with a person beside them"></picture></a><figcaption>The six generators for ships. From the left: Performance and its Prototech, Industrial and its Prototech, Military and its Prototech. The person is 1.8 m tall; the small generators stand nearer to you. Rendered from the models.</figcaption></figure>
     <ul class="plain">
       <li><strong>Install it:</strong> follow the <a href="#install">install steps</a>. Everyone on the same world needs the same version.</li>
@@ -196,7 +196,8 @@
       <li>In the plugin loader, press <strong>Add Plugin</strong> and pick <code>WormholeDrive.dll</code> from that folder.</li>
       <li>Start the game.</li>
     </ol>
-    <p>For multiplayer, keep SE2 Online switched on in the loader. Every player needs the same version of WormholeDrive as the server. If the server runs a test version, take that very one from <a href="https://github.com/skyehosting/WormholeDrive/releases">all releases</a>: the loader's catalog and the latest release have the last full version.</p>
+    <p>For multiplayer, keep SE2 Online switched on in the loader. Every player needs the same version of WormholeDrive as the server. If yours isn't the server's, take that very one from <a href="https://github.com/skyehosting/WormholeDrive/releases">all releases</a>: the loader's catalog can be a version behind for a while.</p>
+    <p><strong>Coming from 0.8.32 or older?</strong> Copy your world before you start the game: once the new version has saved a world with a wormhole generator in it, the old ones can't open it any more. See <a href="#updating">Updating</a>.</p>
     <h3>On a dedicated server</h3>
     <ol class="plain">
       <li>Put the <code>WormholeDrive</code> folder into the server's folder. Its full path must not contain spaces.</li>
@@ -284,7 +285,7 @@
     <p>The middle of the panel is where you set things; the right side only tells you how the generator is doing. The settings are in groups: <strong>Known Signatures</strong> (where to go), <strong>Wormhole</strong>, <strong>Gate</strong> (stations only), <strong>Cooling</strong>, <strong>Alarm</strong> and <strong>Visuals</strong> (your screen only). Click a group's title to fold it.</p>
     <h3>On a ship</h3>
     <div class="beside">
-    <figure><img src="wiki/panel-ship.jpg" width="887" height="1314" alt="The panel of a ship generator with Known Signatures, Wormhole, Cooling and Alarm" loading="lazy"><figcaption>A ship generator set to fly to a station.</figcaption></figure>
+    <figure><img src="wiki/panel-ship.jpg" width="887" height="1314" alt="The panel of a ship generator with Known Signatures, Wormhole, Cooling and Alarm" loading="lazy"><figcaption>A ship generator set to fly to a station. The picture is from an earlier version, when the block was still called a drive.</figcaption></figure>
     <div><table class="pair">
       <tr><th scope="col">On a ship</th><th scope="col">What it does</th></tr>
       <tr><td>Known Signatures</td><td>The field says where the wormhole leads; click it to open the list. <strong>Blind</strong>, at the top of the list, goes straight ahead as far as the slider says. To jump blind from your toolbar whatever is picked, put <strong>Open blind</strong> on it.</td></tr>
@@ -302,7 +303,7 @@
     </div>
     <h3>On a station</h3>
     <div class="beside">
-    <figure><img src="wiki/panel-station.jpg" width="887" height="1366" alt="The panel of a station generator with its gate settings" loading="lazy"><figcaption>A station generator with a gate to another station.</figcaption></figure>
+    <figure><img src="wiki/panel-station.jpg" width="887" height="1366" alt="The panel of a station generator with its gate settings" loading="lazy"><figcaption>A station generator with a gate to another station. The picture is from an earlier version: the switch Failsafe shutdown, under Cooling, is newer.</figcaption></figure>
     <div>    <table class="pair">
       <tr><th scope="col">On a station</th><th scope="col">What it does</th></tr>
       <tr><td>Size</td><td>Width of the gate.</td></tr>
@@ -605,11 +606,11 @@
     </table>
     <p><strong>Everything as it was before 0.9:</strong> <code>SwitchedOffCools</code> false, <code>TunnelShutdown</code> "off", <code>JumpToPlaces</code> false, <code>Signatures</code> false, <code>DiscoverKm</code> 0.</p>
     <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
-    <h3>Updating</h3>
+    <h3 id="updating">Updating</h3>
     <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a generator their version doesn't have.</p>
     <p><strong>Copy your world first</strong> if you come from 0.8.32 or anything else before 0.13.0: its whole folder, and your <code>config.json</code>. Once this version has saved a world with a wormhole generator in it, an old one or a new one, those versions can't open that world any more. Going back takes the copy of the world, the old <code>config.json</code> and the old <code>WormholeDrive</code> folder together.</p>
     <p><strong>Worlds keep their generators through updates.</strong> When an update gives a generator a new look, those you have built show it. Should an update put a new block in the place of an old one, your worlds, ships and blueprints change over as they are loaded: same place, same way round, with the settings, the paint and the owner they had. That goes for newer versions only: as said above, those from before 0.13.0 can't open your world any more.</p>
-    <p><strong>The blocks have new names.</strong> Up to 0.13.11 a Wormhole Generator was called Wormhole Drive. It is the same block: what you have built, your blueprints and your settings stay as they are, and a block you gave a name of your own keeps it. The G menu still finds it by <code>drive</code> and <code>jump</code>. The settings keep their old names, such as <code>OneDrivePerShip</code>, and so does the mod itself.</p>
+    <p><strong>The blocks have new names.</strong> A Wormhole Generator was called Wormhole Jump Drive up to 0.8.32, and Wormhole Drive up to 0.13.11. It is the same block: what you have built, your blueprints and your settings stay as they are, and a block you gave a name of your own keeps it. The G menu still finds it by <code>drive</code> and <code>jump</code>. The settings keep their old names, such as <code>OneDrivePerShip</code>, and so does the mod itself.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that you have set, even if the mod's own default has changed. A setting that has a new name or place takes its value along, and the log says where it went. Your file as it was is kept as <code>config.json.old</code>. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>
   </section>
