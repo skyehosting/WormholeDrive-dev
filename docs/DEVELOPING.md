@@ -64,6 +64,8 @@ save makes it final. So ask first what changes:
   3. A block with a storage needs a `BlockPermissionsComponent` as well. The oldest small and station generators have none, and so no storage.
   4. A server and a player's game with different parts can't build or paste each other's blocks: the version goes into `Rules\VersionNotes.cs`, which tells both.
   5. Going back to the version before, the block stays and what was in the part is gone without a word. The readme has to say so.
+  6. The trial with old worlds (`tools\package.sh`) asks each generator for the storage its definition has. What fills it is `Game\Server\Coolant.cs`, by the rule
+     in `Rules\IceFill.cs`. Whoever counts a generator's ice counts the storage and the containers, each once: the conveyors lead to the storage too.
 - **Another size or shape, other mount faces, or a conveyor port in another place**: no entry. The new one would stand in its neighbours, fall off them or
   lose its pipe. It gets IDs of its own, and the old block stays in the content, out of the menu, and works as it did:
   1. Both stand in `WormholeDriveComponent.Blocks` under the same size, so they have the same range, price and settings. What moves and shines on them

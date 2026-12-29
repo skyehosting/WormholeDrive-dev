@@ -73,6 +73,13 @@ paint and the owner they had. The log says how many. So far no block has been re
 - **Going back to an older version** takes three things together: the copy of the world, the `config.json` as it was, and the old `WormholeDrive`
   folder. With the new `config.json` your travel time would be lost, and what was built since the copy is gone.
 
+### Updating from 0.13
+
+- **Each generator has a storage for ice of its own** since 0.14.0, but for the three oldest. Those that stand get theirs, empty, as the world is loaded; so
+  do blueprints. Nothing else about them changes, and there is no new setting.
+- **Everybody updates together**, the server first. A server and a game of different versions can't build or paste these generators for each other.
+- **Going back to 0.13.13** works: it opens the world with all its generators as they stand, and only the ice inside them is gone.
+
 ### Updating from 0.13.11 or before
 
 - **The blocks have new names:** a Wormhole Drive (up to 0.8.32 a Wormhole Jump Drive) is a Wormhole Generator now. It is the same block. What is built, blueprints and settings stay as
@@ -257,11 +264,17 @@ tenth more. The longest jump of a Performance, 500 km for a ship 10 m wide, take
   a container or junction that touches it. A tube has to meet a port of its own size exactly: one that only lies against the generator brings nothing.
   Conveyors lead on through connectors, rotors, pistons and hinges, and through sorters that let ice pass towards the generator. It needs no
   tank and no gas generator, and is worth a little less than the hydrogen made from it. What such a generator at work has in itself is its own.
+- **Its own storage** for ice, which every generator has but the three oldest: while it cools with ice it fills this one from those containers and melts
+  the ice out of it, and fills it up again when half is gone. So it goes on after the ship has undocked, or with its pipe cut. It holds 3,500 kg
+  (Performance), 9,000 (Industrial), 20,000 (Military), 5,000, 15,000 and 35,000 (their Prototechs), 16,800 (Cage and Vessel); that is no setting. Nothing
+  goes in while the generator is cold or switched off, in creative, or as long as there is hydrogen and that comes first. Players can put ice in and take it
+  out by hand, other machines can't. A generator that is ground down takes the ice in it along, as the game's gas generators and reactors do; one that is
+  destroyed drops it.
 - **Hydrogen** from the tanks of the ship, docked craft and moving parts included, whether pipes lead there or not. Tanks on stockpile
   are left alone.
 
 **Cool with** and **Backup coolant** in the panel say which is used, and whether the other one takes over or nothing does. A new generator
-picks for itself: ice if there is any in a container joined to it, else hydrogen if there is any aboard. Where a server allows only one
+picks for itself: ice if there is any in it or in a container joined to it, else hydrogen if there is any aboard. Where a server allows only one
 of them (`Cooling`), that is used and the two choices aren't shown.
 
 **Not enough coolant aboard?** The generator says so instead of opening, and by how much. Told to open again within 15 seconds it goes ahead.

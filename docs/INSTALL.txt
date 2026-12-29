@@ -74,6 +74,11 @@ a new look, those you have built show it. Should an update put a new block in th
 place of an old one, your worlds, ships and blueprints change over as they are
 loaded, with the place, the settings, the paint and the owner they had.
 
+COMING FROM 0.13: since 0.14.0 each generator has a storage for ice of its own.
+Those you have built get theirs, empty, as the world is loaded. You can still go
+back to 0.13.13: it opens your world with all its generators, only the ice inside
+them is gone.
+
 A server writes to its console and log, and players get an in-game notice, when a
 newer release is out (checked on GitHub every 12 hours; nothing but the request is
 sent). Update the server first, then every player: all need the same version.
