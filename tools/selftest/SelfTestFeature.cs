@@ -86,7 +86,11 @@ internal static class SelfTestFeature
     {
         try
         {
-            if (!doEntityLifetimeUpdates || !Simulates(__instance)) // (paused: no test may time out meanwhile)
+            if (!doEntityLifetimeUpdates) // (paused: no test may time out meanwhile)
+                return;
+            bool server = Simulates(__instance);
+            PortWatch.AfterStep(__instance, server);
+            if (!server)
                 return;
             if (_director?.World != __instance)
                 _director = new Director(__instance);

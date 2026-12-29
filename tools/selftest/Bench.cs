@@ -17,12 +17,14 @@ internal sealed class Bench(Session world, TestReport report, Vector3D place, Id
     /// <summary>Tells the operator on screen, and the log, what is being done now.</summary>
     public void Stage(string what)
     {
-        StageSince = Now;
+        (StageSince, StageName) = (Now, what);
         report.Stage(what);
     }
 
     /// <summary>When the stage it is at began.</summary>
     public double StageSince { get; private set; }
+    /// <summary>What is being done now.</summary>
+    public string StageName { get; private set; } = "";
 
     /// <summary>Metres: from here no opening, however wide, takes whoever goes on to the other side of it for somebody who flies in (MouthWatch.Reach).</summary>
     private const double FarOff = 1000;

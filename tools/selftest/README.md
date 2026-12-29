@@ -27,6 +27,12 @@ A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must c
   checks as over the network and is told what a real one would be. What their screen shows can't be tried this way.
 - **What a player feels or sees** is read from the plugin's own drawing code (`Gauges`): shaking, darkening, lights, rings, plates. Only in a real game:
   nobody looks on in the test world, and those steps are notes there.
+- **Whether a ship is solid where it is seen** (`PortTests`, names begin with "Ports:"): blocks are hit, built and opened at 60 m/s and in the tunnel, on
+  one ship, docked ships and what stands on a rotor or piston, and a ship is weighed anew in the very step of its jump. `PortWatch` looks at both halves
+  of the game in every step and fails by itself: if a part is more than 2 cm beside its place for longer than two steps, or if a port works on the server
+  and not for the player for longer than a second. Only with the player's half (`WORMHOLE_TESTWORLD_PLAYER=3`) do they say anything about the player.
+- **Something else that looks on:** `WORMHOLE_TESTWORLD_PROBE=<dll>` loads a program of your own into the test world, and calls it once a step
+  (`world/TestWorld.cs`): to measure, or to switch a repair off and see that its test fails without it.
 - **Saving and loading in the tunnel:** `world/save_and_load.sh <dll>`, two runs one after the other. Never in a player's game.
 - **Blocks that were replaced:** `world/successors.sh <dll>`, six runs, about 90 seconds. It saves a world, makes a copy of the plugin in which two generators stand under other
   IDs, and loads the world with that: without the list of `Rules/BlockSuccessors.cs` they must be lost, with it everything must be as it was. To be run whenever the list gets an entry, and after

@@ -89,7 +89,9 @@ static class PlayerSide {
   }
 
   static void Set(EntityCompositeDefinition composite, string name, object value) => typeof(EntityCompositeDefinition).GetProperty(name)!.GetSetMethod(true)!.Invoke(composite, [value]);
-  static bool Shows(Type part) => part.Assembly.GetName().Name is { } name && (name.EndsWith("Client") || name.StartsWith("VRage.Render") || name.StartsWith("VRage.UI") || name.StartsWith("VRage.Audio"));
+  /// These show nothing: a door is solid as this one of its parts says it stands.
+  static readonly HashSet<string> Needed = ["DoorClientComponent"];
+  static bool Shows(Type part) => !Needed.Contains(part.Name) && part.Assembly.GetName().Name is { } name && (name.EndsWith("Client") || name.StartsWith("VRage.Render") || name.StartsWith("VRage.UI") || name.StartsWith("VRage.Audio"));
 }
 
 /// Who the player is, as the game's own player session has it (ClientPlayersCoreComponent).

@@ -16,6 +16,9 @@ internal static class Goods
     /// <summary>Puts ice into a container. How much fitted.</summary>
     public static double PutIce(Placed box, double amount) => (double)box.Get<InventoryComponent>().AddItem(new ItemStack(Ice, (FixedPoint)amount));
 
+    /// <summary>Takes ice out again. How much there was.</summary>
+    public static double TakeIce(Placed box, double amount) => (double)box.Get<InventoryComponent>().RemoveItemByDef(Ice, (FixedPoint)amount).Amount;
+
     public static double IceIn(Placed box) => (double)box.Get<InventoryComponent>().CountItem(Ice);
 
     /// <summary>The very item the game burns in this reactor.</summary>
