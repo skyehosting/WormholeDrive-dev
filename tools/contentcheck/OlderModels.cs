@@ -4,9 +4,9 @@
 static class OlderModels {
   /// Those that count for nobody, and why.
   static readonly Dictionary<string, string> Exceptions = new() {
-    ["WormholeDrive"] = "of 0.8.32, before there were classes: other cells and weight than any generator of today, so none can stand in for it, and it stands in players' worlds",
-    ["WormholeDriveSmall"] = "of 0.8.32, as above",
-    ["WormholeDriveStation"] = "of 0.8.32, as above",
+    ["WormholeDrive"] = "of 0.8.32, before there were classes, and it stands in players' worlds. No generator of today can stand in for it: Military is as big, but nothing holds on to its front",
+    ["WormholeDriveSmall"] = "of 0.8.32 too: none of today's has its cells",
+    ["WormholeDriveStation"] = "of 0.8.32 too: none of today's has its cells",
     ["WormholeDriveStationWall"] = "not an older one but one to come: built, and not given to players yet (Standby)" };
 
   /// What is wrong, each as a sentence.
