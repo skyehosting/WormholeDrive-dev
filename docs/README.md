@@ -50,7 +50,7 @@ each part as ON or OFF. If it says `There are no wormholes in this game`, it als
 that file, which all plugins share: put WormholeDrive at the top of the list, and update both.
 
 **Remove it** by taking it out of the loader's list, or out of the launch option. A world with a wormhole generator in it doesn't open without the plugin,
-whatever version saved it. Nothing in it is lost: put the plugin back, and it opens.
+whatever version saved it. Put the plugin back, and it does.
 
 ### Updating
 
