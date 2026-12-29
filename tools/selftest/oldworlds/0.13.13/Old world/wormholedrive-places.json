@@ -1,0 +1,102 @@
+{
+  "Version": 1,
+  "NextPoint": 1,
+  "NextPick": 1,
+  "NextOffer": 1,
+  "Players": {},
+  "Gates": {
+    "f2de15050a4c": {
+      "Drive": "old-gate-9",
+      "Name": "Old generator",
+      "Code": "HD-19",
+      "Found": "code",
+      "At": {
+        "X": 1353,
+        "Y": -0.5,
+        "Z": 1.25
+      },
+      "Middle": {
+        "X": 1352.875,
+        "Y": -0.625,
+        "Z": 1.25
+      },
+      "Zone": 0,
+      "Owner": "-1853539598",
+      "Stood": false,
+      "GoneFor": 0,
+      "ClosedFor": 0
+    },
+    "3cebfad88c6c": {
+      "Drive": "old-gate-10",
+      "Name": "Old generator",
+      "Code": "VG-37",
+      "Found": "code",
+      "At": {
+        "X": 1503.25,
+        "Y": -0.5,
+        "Z": 1.25
+      },
+      "Middle": {
+        "X": 1503.25,
+        "Y": -0.375,
+        "Z": 1.375
+      },
+      "Zone": 0,
+      "Owner": "-1853539598",
+      "Stood": false,
+      "GoneFor": 0,
+      "ClosedFor": 0
+    },
+    "90b83696e803": {
+      "Drive": "old-gate-11",
+      "Name": "Old generator",
+      "Code": "LJ-08",
+      "Found": "code",
+      "At": {
+        "X": 1653.5,
+        "Y": -0.5,
+        "Z": 1.25
+      },
+      "Middle": {
+        "X": 1653.5,
+        "Y": -0.375,
+        "Z": 1.375
+      },
+      "Zone": 0,
+      "Owner": "-1853539598",
+      "Stood": false,
+      "GoneFor": 0,
+      "ClosedFor": 0
+    },
+    "2a97a2a07056": {
+      "Drive": "old-gate-8",
+      "Name": "Old generator",
+      "Code": "NX-88",
+      "Found": "code",
+      "At": {
+        "X": 1202.75,
+        "Y": -0.5,
+        "Z": 1.25
+      },
+      "Middle": {
+        "X": 1202.875,
+        "Y": -0.5,
+        "Z": 1.375
+      },
+      "Zone": 0,
+      "Owner": "-1853539598",
+      "Stood": false,
+      "GoneFor": 0,
+      "ClosedFor": 0
+    }
+  },
+  "Drives": {},
+  "Stations": {},
+  "Signatures": {
+    "NextTrace": 1,
+    "NextOpening": 1,
+    "Traces": [],
+    "Untold": [],
+    "Stranded": {}
+  }
+}

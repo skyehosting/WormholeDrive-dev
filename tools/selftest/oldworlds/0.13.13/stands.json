@@ -1,0 +1,602 @@
+[
+  {
+    "Name": "WormholeDrive",
+    "Block": "f47ea0d5-6480-5aca-aff9-95a20c443aa4",
+    "Called": "Wormhole Generator 7.5 m",
+    "At": [
+      0,
+      0,
+      0
+    ],
+    "Cell": [
+      3,
+      -2,
+      5
+    ],
+    "Turned": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "Colour": "0 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-0",
+      "GateMetres": "30",
+      "GateOpen": "False",
+      "GateRight": "1.5",
+      "GateTurn": "15",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "120",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "20",
+      "PartnerId": "old-gate-1",
+      "StoredKj": "3600",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDriveSmall",
+    "Block": "970daa1e-16dc-5ea6-ae6e-68d5f8c7d277",
+    "Called": "Wormhole Generator (small) 2.5 m",
+    "At": [
+      1050,
+      0,
+      0
+    ],
+    "Cell": [
+      10,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      -0.5,
+      0.5,
+      0.5
+    ],
+    "Colour": "0.438 0.5 0.25",
+    "Built": 0.9,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "True",
+      "Coolant": "Ice",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-7",
+      "GateMetres": "37",
+      "GateOpen": "False",
+      "GateRight": "8.5",
+      "GateTurn": "22",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "190",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "27",
+      "PartnerId": "old-gate-8",
+      "StoredKj": "28800",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDriveStation",
+    "Block": "aa7254d0-2235-53b4-bd19-6e0fd2163605",
+    "Called": "Wormhole Station Generator 5 m",
+    "At": [
+      1200,
+      0,
+      0
+    ],
+    "Cell": [
+      11,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      0.5,
+      0.5,
+      -0.5
+    ],
+    "Colour": "0.5 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-8",
+      "GateMetres": "38",
+      "GateOpen": "False",
+      "GateRight": "9.5",
+      "GateTurn": "23",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "200",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "28",
+      "PartnerId": "old-gate-9",
+      "StoredKj": "32400",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDriveStationCage",
+    "Block": "e0ba71a4-0a4a-5c3e-b21b-cf1bfdf5e131",
+    "Called": "Wormhole Station Generator - Cage 5 m",
+    "At": [
+      1350,
+      0,
+      0
+    ],
+    "Cell": [
+      12,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.707,
+      -0.707,
+      0,
+      0
+    ],
+    "Colour": "0.562 0.5 0.25",
+    "Built": 0.9,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "True",
+      "Coolant": "Ice",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-9",
+      "GateMetres": "39",
+      "GateOpen": "False",
+      "GateRight": "10.5",
+      "GateTurn": "24",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "210",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "29",
+      "PartnerId": "old-gate-10",
+      "StoredKj": "36000",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDriveIndustrial",
+    "Block": "2a8596d5-9211-5d1d-81fa-e2581c4971e2",
+    "Called": "Wormhole Generator - Industrial 5 m",
+    "At": [
+      150,
+      0,
+      0
+    ],
+    "Cell": [
+      4,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      0.5,
+      -0.5,
+      -0.5
+    ],
+    "Colour": "0.062 0.5 0.25",
+    "Built": 0.9,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "True",
+      "Coolant": "Ice",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-1",
+      "GateMetres": "31",
+      "GateOpen": "False",
+      "GateRight": "2.5",
+      "GateTurn": "16",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "130",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "21",
+      "PartnerId": "old-gate-2",
+      "StoredKj": "7200",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDriveStationVessel",
+    "Block": "edcd4d44-54e2-58f9-b28d-c2ded9942ce9",
+    "Called": "Wormhole Station Generator - Vessel 7.5 m",
+    "At": [
+      1500,
+      0,
+      0
+    ],
+    "Cell": [
+      13,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "Colour": "0.625 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-10",
+      "GateMetres": "40",
+      "GateOpen": "False",
+      "GateRight": "11.5",
+      "GateTurn": "25",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "220",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "30",
+      "PartnerId": "old-gate-11",
+      "StoredKj": "39600",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDriveStationWall",
+    "Block": "69020ccb-c14b-51d1-8c5b-197a3de6a6a4",
+    "Called": "Wormhole Station Generator - Control Wall 10 m",
+    "At": [
+      1650,
+      0,
+      0
+    ],
+    "Cell": [
+      14,
+      -2,
+      5
+    ],
+    "Turned": [
+      0,
+      -0.707,
+      0,
+      0.707
+    ],
+    "Colour": "0.688 0.5 0.25",
+    "Built": 0.9,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "True",
+      "Coolant": "Ice",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-11",
+      "GateMetres": "41",
+      "GateOpen": "False",
+      "GateRight": "12.5",
+      "GateTurn": "26",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "230",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "31",
+      "PartnerId": "old-gate-12",
+      "StoredKj": "43200",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDriveMilitary",
+    "Block": "9c79b902-8fe5-5b9a-b1f8-748bedb4ccf4",
+    "Called": "Wormhole Generator - Military 7.5 m",
+    "At": [
+      300,
+      0,
+      0
+    ],
+    "Cell": [
+      5,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.707,
+      0,
+      0,
+      0.707
+    ],
+    "Colour": "0.125 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-2",
+      "GateMetres": "32",
+      "GateOpen": "False",
+      "GateRight": "3.5",
+      "GateTurn": "17",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "140",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "22",
+      "PartnerId": "old-gate-3",
+      "StoredKj": "10800",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDrivePerformance",
+    "Block": "2446a43a-3fae-526a-b8fb-2fbaf9781343",
+    "Called": "Wormhole Generator - Performance 2.5 m",
+    "At": [
+      450,
+      0,
+      0
+    ],
+    "Cell": [
+      6,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      -0.5,
+      -0.5,
+      -0.5
+    ],
+    "Colour": "0.188 0.5 0.25",
+    "Built": 0.9,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "True",
+      "Coolant": "Ice",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-3",
+      "GateMetres": "33",
+      "GateOpen": "False",
+      "GateRight": "4.5",
+      "GateTurn": "18",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "150",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "23",
+      "PartnerId": "old-gate-4",
+      "StoredKj": "14400",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDrivePrototechIndustrial",
+    "Block": "787d0e28-0e45-54b2-a4cc-bd474f5cbe42",
+    "Called": "Wormhole Generator - Prototech Industrial 5 m",
+    "At": [
+      600,
+      0,
+      0
+    ],
+    "Cell": [
+      7,
+      -2,
+      5
+    ],
+    "Turned": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "Colour": "0.25 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-4",
+      "GateMetres": "34",
+      "GateOpen": "False",
+      "GateRight": "5.5",
+      "GateTurn": "19",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "160",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "24",
+      "PartnerId": "old-gate-5",
+      "StoredKj": "18000",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDrivePrototechMilitary",
+    "Block": "43613aec-0cbb-5252-8b78-569aac9369e9",
+    "Called": "Wormhole Generator - Prototech Military 10 m",
+    "At": [
+      750,
+      0,
+      0
+    ],
+    "Cell": [
+      8,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      -0.5,
+      0.5,
+      -0.5
+    ],
+    "Colour": "0.312 0.5 0.25",
+    "Built": 0.9,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "True",
+      "Coolant": "Ice",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-5",
+      "GateMetres": "35",
+      "GateOpen": "False",
+      "GateRight": "6.5",
+      "GateTurn": "20",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "170",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "25",
+      "PartnerId": "old-gate-6",
+      "StoredKj": "21600",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  },
+  {
+    "Name": "WormholeDrivePrototechPerformance",
+    "Block": "fe65a0e7-8082-54f8-85c4-11dab8b18725",
+    "Called": "Wormhole Generator - Prototech Performance 2.5 m",
+    "At": [
+      900,
+      0,
+      0
+    ],
+    "Cell": [
+      9,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      -0.5,
+      -0.5,
+      0.5
+    ],
+    "Colour": "0.375 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-6",
+      "GateMetres": "36",
+      "GateOpen": "False",
+      "GateRight": "7.5",
+      "GateTurn": "21",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "180",
+      "NoBackupCoolant": "True",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "26",
+      "PartnerId": "old-gate-7",
+      "StoredKj": "25200",
+      "WormholeScale": "3"
+    },
+    "Ice": null
+  }
+]

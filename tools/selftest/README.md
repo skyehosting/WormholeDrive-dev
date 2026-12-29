@@ -33,7 +33,10 @@ A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must c
   a game update. `world/replaced.py` makes such a copy; `WORMHOLE_SELFTEST_SUCCESSORS="old=new;old=new"` lends a test build the entries.
 - **Worlds of older versions:** `oldworlds/run.sh <dll>`, about 15 s, and part of `tools/package.sh`: each world in there was saved by that version with one
   of each of its generators, and in the new build they have to stand as they stood (`world/OldWorld.cs`): cell, turn, colour, share built, settings,
-  name, and what hangs on them. Once a version is public: `oldworlds/run.sh make <version> <its dll>` (its content beside it).
+  name, and what hangs on them. Each that has a storage for ice by its definition must have that one, with as much in it as it was saved with (none before
+  0.14.0), and it must take ice and nothing else (`world/IceStorages.cs`). Once a version is public: `oldworlds/run.sh make <version> <its dll>` (its content beside it).
 - **In a copy of a real world too:** what stands there already (NPC stations with gates, wormholes of the tests before) is in every list as well.
   A test asks for what it built itself (`Panel.Offers`, `PlaceSheet`), never for "the first" or "one".
+- **Ice** is in two places: in the container and in the generator's own storage, which pulls it in while it cools. What was used is only known from
+  both (`Craft.Ice`, `Station.Ice`). `Melting` watches one generator from tick to tick, `IceStorageTests` and `IceJoinedTests` heat a core by hand for that.
 - **Chance:** a closing edge blasts where it likes. A test that hangs on it is run a couple of dozen times with other seeds before it counts.

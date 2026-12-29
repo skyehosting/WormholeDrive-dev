@@ -33,8 +33,15 @@ sealed class OldWorld(Session session, WorldSessionComponent world, string folde
       _since = tick;
     }
     if (tick < _since + Stand) return false;
-    if (Same(old, Standing.In(session), all: false)) { Exit = 0; Console.WriteLine($"OLD WORLD OK: {old.Count} generators stand as they stood ({string.Join(", ", old.Select(o => o.Name))})"); }
+    if (Same(old, Standing.In(session), all: false) && Stores() is { } stores) { Exit = 0; Console.WriteLine($"OLD WORLD OK: {old.Count} generators stand as they stood ({string.Join(", ", old.Select(o => o.Name))}), {stores} with one storage each that takes ice"); }
     return true;
+  }
+
+  /// How many have a storage for ice that works; null if one of them doesn't.
+  int? Stores() {
+    var ours = Standing.Ours(session).ToList(); var wrong = ours.Select(b => (Name: OurBlocks.NameOf(b.Entity.GetComposition()), What: IceStorages.Wrong(b))).Where(b => b.What != null).ToList();
+    foreach (var (name, what) in wrong) Console.WriteLine($"FAIL|{name}: {what}");
+    return wrong.Count > 0 ? null : ours.Count(b => IceStorages.In(b) != null);
   }
 
   static bool Same(List<Standing> old, List<Standing> now, bool all) {
@@ -45,6 +52,7 @@ sealed class OldWorld(Session session, WorldSessionComponent world, string folde
       if (here.Called.Length == 0 || here.Called.Contains('{')) Bad($"{was.Name}: its name in the panel was \"{was.Called}\", is \"{here.Called}\"");
       Ask("its block", OurBlocks.SuccessorOf(was.Block).ToString(), here.Block.ToString()); Ask("its cell", string.Join(' ', was.Cell), string.Join(' ', here.Cell)); Ask("the way it is turned", string.Join(' ', was.Turned), string.Join(' ', here.Turned));
       Ask("its colour", was.Colour, here.Colour); Ask("how far it is built", was.Built.ToString(CultureInfo.InvariantCulture), here.Built.ToString(CultureInfo.InvariantCulture)); Ask("the number of blocks it stands with", was.Others.ToString(), here.Others.ToString());
+      if (was.Ice != null && here.Ice == null) Bad($"{was.Name}: its storage for ice is gone"); else if (here.Ice != null) Ask("the ice in it", $"{was.Ice ?? 0:0.###}", $"{here.Ice:0.###}");
       foreach (var (setting, value) in was.Kept) if (all || !Living.Contains(setting)) Ask(setting, value, here.Kept.GetValueOrDefault(setting));
     }
     return good;
@@ -58,6 +66,7 @@ sealed class OldWorld(Session session, WorldSessionComponent world, string folde
       var grid = new GridBuilder(session); grid.SetPosition(new Vector3D(150 * i, 0, 0)); grid.SetMotionType(BodyArgs.Motion.Static); grid.SetName("Old generator");
       var block = blocks[i].Get(); int part = OurBlocks.PartOf(blocks[i].Composition);
       block.ObjectBuilders[part] = Set(block.ObjectBuilders[part] ?? Activator.CreateInstance(OurBlocks.Plugin.GetType("WormholeDrive.Game.Drive.WormholeDriveObjectBuilder", true)), i);
+      IceStorages.Fill(block, 100 + i);
       var cell = new Vector3I(3 + i, -2, 5); var turn = turns[(5 * i + 7) % turns.Length]; int at = grid.AddBlock(cell, turn, block);
       var face = OurBlocks.CubeOf(blocks[i]).MountPointsGroupsPerDirection.First(d => d.Value.Any()); var beside = (Vector3)face.Value.First().GroupBoundingBox.Min + Base6Directions.GetVector(face.Key);
       grid.AddBlock(cell + Vector3I.Round(Vector3.Transform(beside, turn.GetQuaternion())), IntegerOrientation.Identity, armour);
