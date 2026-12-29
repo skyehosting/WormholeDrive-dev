@@ -79,14 +79,14 @@ all "COLOUR OK" "$((DRIVES + 1))" "a drive is not placed in its own colour, or a
 grep "^SAVED" obj/contentcheck-shown.txt || true
 all "SAVED OK" 1 "a world that players have would lose something, or what is new isn't on record yet (tools/contentcheck/SavedProbe.cs)"
 ! grep -q "FAIL|" obj/contentcheck-shown.txt || { echo "NOT RELEASED: something of the content failed its check"; exit 1; }
-# The server's start command: the game's own plugin loader must find us through it.
-dotnet build tools/startcheck -c Release --nologo -v q >/dev/null
-DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null | tail -1
 # Nor when a world of an older version doesn't come back as it was: one saved by each public version, loaded here with the very DLL that goes out.
 OLDWORLDS="${OLDWORLDS:-tools/selftest/oldworlds}"
 if [ "$OLDWORLDS" = none ]; then echo "NOT CHECKED: worlds of older versions"
 elif [ ! -f "$OLDWORLDS/run.sh" ]; then echo "NOT RELEASED: the trial with worlds of older versions isn't in this source (OLDWORLDS=<its folder> says where it is, OLDWORLDS=none goes without)"; exit 1
 else bash "$OLDWORLDS/run.sh" "$OUT/WormholeDrive.dll" || { echo "NOT RELEASED: a world of an older version doesn't come back as it was"; exit 1; }; fi
+# The server's start command: the game's own plugin loader must find us through it.
+dotnet build tools/startcheck -c Release --nologo -v q >/dev/null
+DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null | tail -1
 [ -z "$(find "$OUT" -name "config.json" -o -name "effects.json")" ] || { echo "NOT RELEASED: somebody's settings are in the package"; exit 1; }
 VERSION=$(grep -oE "<Version>[^<]+" WormholeDrive.csproj | cut -c10-)
 # (Only this version's zip is replaced: the older ones are the way back.)

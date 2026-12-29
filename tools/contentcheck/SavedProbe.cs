@@ -9,20 +9,21 @@ sealed class SavedProbe(Assembly plugin) {
   void Wrong(string sentence) { if (_wrong.Add(sentence)) Console.WriteLine($"FAIL|saved: {sentence}"); }
 
   void Judge() {
-    var fresh = _now.Where(n => !_record.Any(r => r.SameAs(n) && (r.Is == n.Is || !IsBlocksOwn(n)))).ToList();
+    var fresh = _now.Where(n => !_record.Any(r => r.SameAs(n) && (r.Is == n.Is || !IsAnId(n)))).ToList();
     if (Environment.GetEnvironmentVariable("WORMHOLE_SAVED") == "new") { SavedRecord.Add(fresh); Console.WriteLine($"SAVED RECORD: {fresh.Count} lines added, {_record.Count} were there"); return; }
     if (_record.Count == 0) { Wrong("the record is empty (tools/contentcheck/saved)"); return; }
     var blocks = _record.Where(IsBlock).ToArray();
     foreach (var block in blocks) JudgeBlock(block, _record.Where(r => r.File == SavedRecord.Blocks && r.Of == block.Of && !IsBlock(r)));
-    foreach (var was in _record.Where(r => r.File != SavedRecord.Blocks)) if (_now.Find(was.SameAs) is var now && now?.Is != was.Is) Wrong(Lost(was, now?.Is));
-    foreach (var from in _successors.All.Keys.Where(id => !_record.Any(r => r.File == SavedRecord.Blocks && r.Is == id.ToString()))) Wrong($"Rules/BlockSuccessors.cs replaces {from}, and no block on record has that ID: a slip of the pen? The old block's real ID would go unreplaced");
+    foreach (var was in _record.Where(r => r.File != SavedRecord.Blocks && !StillThere(r))) Wrong(Lost(was, _now.Find(was.SameAs)?.Is));
+    foreach (var from in _successors.All.Keys.Where(id => !_record.Any(r => IsAnId(r) && r.Is == id.ToString()))) Wrong($"Rules/BlockSuccessors.cs replaces {from}, and nothing on record has that ID: a slip of the pen? The old one's real ID would go unreplaced");
     foreach (string one in OlderModels.TooMany(_now.Where(IsBlock).Select(n => n.Of), name => IdOf(name) is { } id && _successors.Of(id) != id)) Wrong(one);
     foreach (var group in fresh.GroupBy(n => (n.File, n.Of))) Wrong($"new and not on record yet (WORMHOLE_SAVED=new bash tools/contentcheck/run.sh puts it in saved/{group.Key.File}.txt): {group.Key.Of}: {string.Join(", ", group.Take(6).Select(n => n.Name))}{(group.Count() > 6 ? $" and {group.Count() - 6} more" : "")}");
-    if (_wrong.Count == 0) Console.WriteLine($"SAVED OK: all {_record.Count} things that worlds hold since {_record.Select(r => r.Since).MinBy(Version.Parse)} are there as they were ({blocks.Length} blocks, {string.Join(", ", _record.Where(r => r.File != SavedRecord.Blocks).GroupBy(r => r.File).Select(g => $"{g.Count()} {g.Key}"))}); {_successors.All.Count} blocks replaced");
+    if (_wrong.Count == 0) Console.WriteLine($"SAVED OK: all {_record.Count} things that worlds hold since {_record.Select(r => r.Since).MinBy(Version.Parse)} are there as they were ({blocks.Length} blocks, {string.Join(", ", _record.Where(r => r.File != SavedRecord.Blocks).GroupBy(r => r.File).Select(g => $"{g.Count()} {g.Key}"))}); {_successors.All.Count} IDs replaced");
   }
   static bool IsBlock(SavedThing thing) => thing is { File: SavedRecord.Blocks, Name: "block" };
-  /// (Its ID, its definition and its text: a block that is replaced under the same name has others, and the old ones stay on record beside them. A part's key may not change.)
-  static bool IsBlocksOwn(SavedThing thing) => thing.File == SavedRecord.Blocks && !thing.Name.StartsWith("part ");
+  /// (A block that is replaced under the same name has another ID, definition and text, and a tile of the menu another ID: the old ones stay on record beside the new. A part's key may not change.)
+  static bool IsAnId(SavedThing thing) => thing.File == SavedRecord.Menu || thing.File == SavedRecord.Blocks && !thing.Name.StartsWith("part ");
+  bool StillThere(SavedThing was) => was.File == SavedRecord.Menu ? _successors.Of(Guid.Parse(was.Is)).ToString() is var id && _now.Any(n => n.File == SavedRecord.Menu && n.Is == id) : _now.Find(was.SameAs)?.Is == was.Is;
   Guid? IdOf(string block) => _now.Concat(_record).FirstOrDefault(t => IsBlock(t) && t.Of == block) is { } found ? Guid.Parse(found.Is) : null;
 
   static string Lost(SavedThing was, string now) {
@@ -39,8 +40,8 @@ sealed class SavedProbe(Assembly plugin) {
     }
     foreach (var thing in its) {
       var now = _now.Find(n => n.File == thing.File && n.Of == there.Of && n.Name == thing.Name);
-      if (IsBlocksOwn(thing) ? StillKnown(thing) : now?.Is == thing.Is) continue;
-      if (IsBlocksOwn(thing)) Wrong($"the {thing.Name} {thing.Is} is gone, and the name of every {block.Of} in players' worlds since {thing.Since} is written with it");
+      if (IsAnId(thing) ? StillKnown(thing) : now?.Is == thing.Is) continue;
+      if (IsAnId(thing)) Wrong($"the {thing.Name} {thing.Is} is gone, and the name of every {block.Of} in players' worlds since {thing.Since} is written with it");
       else Wrong($"{(replaced ? there.Of + ", which replaces " + old : old)}, {(now == null ? "has no" : "has another key for its")} {thing.Name[5..]}: what players' generators saved in it would be lost");
     }
     if (replaced && Fits(block.Of, there.Of).ToArray() is { Length: > 0 } ways) Wrong($"{there.Of} can't stand in for {old}: {string.Join("; ", ways.Take(3).Select(w => w.Length > 70 ? w[..70] + "..." : w))}{(ways.Length > 3 ? $" and {ways.Length - 3} more ways" : "")}");
