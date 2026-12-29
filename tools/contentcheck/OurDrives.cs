@@ -2,7 +2,8 @@ using Keen.VRage.Core.Game.Definitions; using Keen.VRage.Library.Definitions; us
 /// One of our drives as it is found in the content: its name there, in recipes.json and in the plugin (Rules/DriveSize.cs), its two prefabs, and how many conveyor ports it has.
 /// Mirror: it has a model of our own with one, whole, dented and broken. Core: the same with a ball that has a wormhole in it. Moving: how many parts of it move.
 /// InMenu: not one of those that are only there for what is built with them. Standby: not given to players yet, neither in the menu nor to be built in survival.
-record OurDrive(string Name, string Size, Guid Server, Guid Client, int Ports = 0, bool Mirror = false, bool Core = false, int Moving = 0, bool InMenu = true, bool Standby = false) {
+/// OlderOf: it is the older look of that one, kept for the worlds it stands in (OlderModels.cs).
+record OurDrive(string Name, string Size, Guid Server, Guid Client, int Ports = 0, bool Mirror = false, bool Core = false, int Moving = 0, bool InMenu = true, bool Standby = false, string OlderOf = null) {
   /// Which recipe in recipes.json it is built by: the newer station machines share theirs.
   public string Recipe => Size.StartsWith("Station") && Size != "Station" ? "StationMachine" : Size;
 

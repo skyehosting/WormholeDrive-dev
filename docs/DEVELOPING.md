@@ -36,6 +36,22 @@ It doesn't see names that are looked up inside a method of ours, nor what the ga
 set elsewhere: what a field starts with, or what a constructor puts into it (the least distance of a search, say).
 `dotnet test tools\patchcheck.tests -c Release` tries it on small programs of its own.
 
+## What stands in players' worlds
+
+A world names our blocks, their saved fields and the actions on a hotbar by what they are called here. `tools\contentcheck\saved` is the record of it, a
+line for each, with the version it goes back to. No release goes out while something in it is gone or is something else: a block that
+is no longer there vanishes from every ship, and a world with a field that is no longer there doesn't load at all.
+
+- **Something new** has to go on record before it is released: `WORMHOLE_SAVED=new bash tools\contentcheck\run.sh`. It only adds lines.
+- **A new look for a block that keeps its size, mount faces, conveyor ports and pieces**: leave the IDs as they are, and every world shows it. If it
+  has to be a new block, name the old one and the new one in `Rules\BlockSuccessors.cs`; the new one needs the same parts with the same keys.
+- **Another size or shape**: the old block stays, out of the menu, and says whose older look it is (`OlderOf` in `tools\contentcheck\OurDrives.cs`).
+  One older set at most.
+- **To take something out on purpose**, take its line out of the record by hand and say why in the commit.
+
+`tools\package.sh` then loads a world of each public version in the new build, and everything in it has to stand as it stood. Those worlds are not in the
+public source: `OLDWORLDS=none bash tools\package.sh` goes without them.
+
 ## Preview
 
 `tools\preview\preview.html` (built by `tools\preview\b.sh`) shows the wormhole's shader live in a browser, on the

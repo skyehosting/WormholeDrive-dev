@@ -50,10 +50,12 @@ static class TestWorld {
     if (screen != null) { Say("the player's half is up"); PlayerSide.Check("world up"); }
     Hosting hosting = screen != null ? Hosting.Start(screen.Player) : null;
     using var beside = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_PLAYER") == "3" ? new BesideThread(session) : null;
+    var old = OldWorld.Asked(session, world, Path.Combine(data, "WormholeDrive"));
     int wobble = int.TryParse(Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_WOBBLE"), out int ms) ? ms : 0; var chance = new Random(7);
     var clock = server.Get<Clock>(); int ticks = (int)(most * 60); var real = Stopwatch.StartNew();
     for (int i = 0; i < ticks; i++) {
       host.UpdateQueue.ProcessQueue(); world.Pause.SetPaused(false);
+      if (old != null && old.Done(i)) break;
       if (screen != null) scene.GameClient.Get<WorldSessionComponent>().Pause.SetPaused(false);
       if (beside != null) { beside.Start(); for (var held = (From: Stopwatch.GetTimestamp(), For: chance.NextDouble() * wobble); Stopwatch.GetElapsedTime(held.From).TotalMilliseconds < held.For;) Thread.SpinWait(50); } // (drawing keeps the player's half back, now more, now less)
       if (screen != null) { hosting?.Step(screen.Ships); screen.Player.Update(true); theirClock.Step(); }
@@ -64,7 +66,7 @@ static class TestWorld {
       if (i % 600 == 0) Say($"tick {i}, {real.Elapsed.TotalSeconds:0.0} s");
       if (File.Exists(Path.Combine(data, "WormholeDrive", "selftest.done"))) { Say("the self-test says it is done, " + HowSaved(session)); break; }
     }
-    Log.Default?.Flush(); plugins.Dispose(); return 0;
+    Log.Default?.Flush(); plugins.Dispose(); return old?.Exit ?? 0;
   }
 
   /// What a save made at this moment would say, held against how the world is: the self-test puts a creative world into survival only while it runs.

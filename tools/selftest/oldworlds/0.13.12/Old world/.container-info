@@ -1,0 +1,24 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "TestWorld": "1.0.0.0",
+    "VRage": "4.1.1.97",
+    "WormholeDrive": "1.0.0.0"
+  },
+  "$Type": "VRage:Keen.VRage.Library.Filesystem.StorageManagers.ContainerInfo`1<VRage:Keen.VRage.Core.Worlds.WorldSessionSaveGameMetaData>",
+  "$Value": {
+    "Meta": {
+      "BaseMetadata": null,
+      "DisplayName": "Old world",
+      "Description": "",
+      "GameVersion": 4001001,
+      "GameBuildNumber": 97,
+      "SaveGameCreationTimeInTicks": 639341019003941232,
+      "PCU": 1212,
+      "UsedDebugMenu": false,
+      "SaveKind": "Manual"
+    },
+    "AdditionalData": {}
+  }
+}

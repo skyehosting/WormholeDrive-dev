@@ -29,6 +29,9 @@ A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must c
 - **Blocks that were replaced:** `world/successors.sh <dll>`, six runs, about 90 seconds. It saves a world, makes a copy of the plugin in which two generators stand under other
   IDs, and loads the world with that: without the list of `Rules/BlockSuccessors.cs` they must be lost, with it everything must be as it was. To be run whenever the list gets an entry, and after
   a game update. `world/replaced.py` makes such a copy; `WORMHOLE_SELFTEST_SUCCESSORS="old=new;old=new"` lends a test build the entries.
+- **Worlds of older versions:** `oldworlds/run.sh <dll>`, about 15 s, and part of `tools/package.sh`: each world in there was saved by that version with one
+  of each of its generators, and in the new build they have to stand as they stood (`world/OldWorld.cs`): cell, turn, colour, share built, settings,
+  name, and what hangs on them. Once a version is public: `oldworlds/run.sh make <version> <its dll>` (its content beside it).
 - **In a copy of a real world too:** what stands there already (NPC stations with gates, wormholes of the tests before) is in every list as well.
   A test asks for what it built itself (`Panel.Offers`, `PlaceSheet`), never for "the first" or "one".
 - **Chance:** a closing edge blasts where it likes. A test that hangs on it is run a couple of dozen times with other seeds before it counts.

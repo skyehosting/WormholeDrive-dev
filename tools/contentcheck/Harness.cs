@@ -41,7 +41,7 @@ static class Harness {
       var set = t.GetAwaiter().GetResult(); Console.WriteLine($"PUSHED {s} in {sw.Elapsed.TotalSeconds:0.0}s"); return set;
     }
     foreach (var s in new[] { "Core", "World" }) {
-      try { var set = Push(s); if (s == "Core") Probe.Core(); else { Probe.World(); OurDrive.Count(); MovingProbe.Run(); HungProbe.Run(); PlacedColourProbe.Run(); DriveProbe.Run(); SurvivalProbe.Run(); BlockSheetProbe.Run(); PortProbe.Run(); BalanceReport.Run(); ModelReport.Run(Path.GetDirectoryName(Path.GetFullPath(extra[0]))); EscortProbe.Run(System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1])));
+      try { var set = Push(s); if (s == "Core") Probe.Core(); else { SavedProbe.Run(System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]))); Probe.World(); OurDrive.Count(); MovingProbe.Run(); HungProbe.Run(); PlacedColourProbe.Run(); DriveProbe.Run(); SurvivalProbe.Run(); BlockSheetProbe.Run(); PortProbe.Run(); BalanceReport.Run(); ModelReport.Run(Path.GetDirectoryName(Path.GetFullPath(extra[0]))); EscortProbe.Run(System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1])));
           // (Last: as for a world with other mods, all of the game's definitions are thrown away and made anew.)
           CostProbe.Run(() => { IDisposable old = null; Singleton<DefinitionManager>.Instance.PopDefinitionSet(set, d => old = d); old?.Dispose(); Push(s); }); } }
       catch (Exception e) { Console.WriteLine($"PUSH {s} FAILED: " + e.ToString()[..Math.Min(6000, e.ToString().Length)]); break; }
