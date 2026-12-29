@@ -1,4 +1,4 @@
-using System.Reflection; using Keen.Game2.Simulation.WorldObjects.CubeBlocks; using Keen.VRage.Library.Definitions; using Keen.VRage.Library.Localization; using Keen.VRage.Library.Utils;
+using System.Reflection; using Keen.Game2.Simulation.WorldObjects.CubeBlocks; using Keen.VRage.Library.Definitions; using Keen.VRage.Library.Filesystem; using Keen.VRage.Library.Localization; using Keen.VRage.Library.Utils;
 /// Does this build still understand everything that released versions have written into players' worlds (SavedRecord)? Nothing may be gone or be something else, but for a block that the plugin's
 /// list replaces by one that fits exactly where it stood. What is new has to go on record before it is released: what isn't on it, the next version could lose unseen.
 /// WORMHOLE_SAVED=new puts it there.
@@ -16,6 +16,7 @@ sealed class SavedProbe(Assembly plugin) {
     foreach (var block in blocks) JudgeBlock(block, _record.Where(r => r.File == SavedRecord.Blocks && r.Of == block.Of && !IsBlock(r)));
     foreach (var was in _record.Where(r => r.File != SavedRecord.Blocks && !StillThere(r))) Wrong(Lost(was, _now.Find(was.SameAs)?.Is));
     foreach (var from in _successors.All.Keys.Where(id => !_record.Any(r => IsAnId(r) && r.Is == id.ToString()))) Wrong($"Rules/BlockSuccessors.cs replaces {from}, and nothing on record has that ID: a slip of the pen? The old one's real ID would go unreplaced");
+    foreach (string file in SavedThings.Unlisted(plugin)) Wrong($"{file} goes into every save, and nobody here looks into it: put it into WorldFiles in tools/contentcheck/SavedThings.cs, with the type it is written from");
     foreach (var made in _now.Where(n => n is { File: SavedRecord.Blocks, Name: "definition" })) JudgeSize(made);
     foreach (string one in OlderModels.TooMany(_now.Where(IsBlock).Select(n => n.Of), name => IdOf(name) is { } id && _successors.Of(id) != id)) Wrong(one);
     foreach (var group in fresh.GroupBy(n => (n.File, n.Of))) Wrong($"new and not on record yet (WORMHOLE_SAVED=new bash tools/contentcheck/run.sh puts it in saved/{group.Key.File}.txt): {group.Key.Of}: {string.Join(", ", group.Take(6).Select(n => n.Name))}{(group.Count() > 6 ? $" and {group.Count() - 6} more" : "")}");
@@ -28,8 +29,8 @@ sealed class SavedProbe(Assembly plugin) {
   Guid? IdOf(string block) => _now.Concat(_record).FirstOrDefault(t => IsBlock(t) && t.Of == block) is { } found ? Guid.Parse(found.Is) : null;
 
   static string Lost(SavedThing was, string now) {
-    string what = was.File switch { SavedRecord.Fields => $"the saved field {was.Name} of {was.Of.Split('.')[^1]}", SavedRecord.Files => $"{was.Name} in {was.Of}", SavedRecord.Slots => $"the hotbar action \"{was.Name}\"", SavedRecord.Menu => $"the G menu's {was.Of} {was.Name}", _ => $"{was.Name} of {was.Of.Split('.')[^1]}, which servers send to players," };
-    string so = was.File switch { SavedRecord.Fields => "a world saved with it would not load", SavedRecord.Files => "what worlds have written there would be lost", SavedRecord.Slots or SavedRecord.Menu => "the hotbar slots of players that hold it would do nothing", _ => "a server and a player of two versions would not understand each other" };
+    string what = was.File switch { SavedRecord.Fields => $"the saved field {was.Name} of {was.Of.Split('.')[^1]}", SavedRecord.Files => $"{was.Name} in {was.Of}", SavedRecord.Slots => $"the hotbar action \"{was.Name}\"", SavedRecord.Menu => $"the G menu's {was.Of} {was.Name}", SavedRecord.Words => $"\"{was.Name}\" of {was.Of}", _ => $"{was.Name} of {was.Of.Split('.')[^1]}, which servers send to players," };
+    string so = was.File switch { SavedRecord.Fields => "a world saved with it would not load", SavedRecord.Files => "what worlds have written there would be lost", SavedRecord.Slots or SavedRecord.Menu => "the hotbar slots of players that hold it would do nothing", SavedRecord.Words => "what is saved with it would mean something else", _ => "a server and a player of two versions would not understand each other" };
     return now == null ? $"{what} is gone ({was.Is}, since {was.Since}): {so}" : $"{what} was {was.Is} since {was.Since} and is {now} now: {so}";
   }
 
@@ -42,27 +43,27 @@ sealed class SavedProbe(Assembly plugin) {
     foreach (var thing in its) {
       var now = _now.Find(n => n.File == thing.File && n.Of == there.Of && n.Name == thing.Name);
       if (IsAnId(thing) ? StillKnown(thing) : now?.Is == thing.Is) continue;
-      if (IsAnId(thing)) Wrong($"the {thing.Name} {thing.Is} is gone, and the name of every {block.Of} in players' worlds since {thing.Since} is written with it");
+      if (thing.Name == "icon") Wrong($"the picture {thing.Is} of {block.Of} is gone from the content: every hotbar slot that has shown it since {thing.Since} would be empty. Let it keep its ID, or leave the old one in");
+      else if (IsAnId(thing)) Wrong($"the {thing.Name} {thing.Is} is gone, and the name of every {block.Of} in players' worlds since {thing.Since} is written with it");
       else Wrong($"{(replaced ? there.Of + ", which replaces " + old : old)}, {(now == null ? "has no" : "has another key for its")} {thing.Name[5..]}: what players' generators saved in it would be lost");
     }
     if (replaced && Fits(block.Of, there.Of).ToArray() is { Length: > 0 } ways) Wrong($"{there.Of} can't stand in for {old}: {string.Join("; ", ways.Take(3).Select(w => w.Length > 70 ? w[..70] + "..." : w))}{(ways.Length > 3 ? $" and {ways.Length - 3} more ways" : "")}");
   }
-  bool StillKnown(SavedThing thing) => thing.Name == "text" ? Singleton<TextManager>.Instance.HasText(LocKey.FromString(thing.Is)) : Guid.Parse(thing.Is) is var id && (Known(id) || Known(_successors.Of(id)));
+  bool StillKnown(SavedThing thing) => thing.Name == "text" ? Singleton<TextManager>.Instance.HasText(LocKey.FromString(thing.Is))
+    : thing.Name == "icon" ? Singleton<FileSystem>.Instance.ContentCache.TryTranslateResourceHandle(new ResourceHandle(Guid.Parse(thing.Is)), out _) : Guid.Parse(thing.Is) is var id && (Known(id) || Known(_successors.Of(id)));
   static bool Known(Guid id) => Singleton<DefinitionManager>.Instance.TryGetDefinition(id, out CubeBlockDefinition _);
 
   /// The plugin tells its generators apart by the ID of their definition, and takes one it doesn't know for the oldest, large one: a block under a new ID has to be told to it.
   void JudgeSize(SavedThing made) {
     string known = SizeOf(Guid.Parse(made.Is)), due = OurDrive.All.FirstOrDefault(d => d.Name == made.Of)?.Size;
-    if (known == null) Wrong($"the plugin doesn't know {made.Of} by its definition {made.Is}, and would take it for the oldest generator, with that one's size, price and looks: put it into WormholeDriveComponent.Blocks");
+    if (known == null) Wrong($"the plugin doesn't know {made.Of} by its definition {made.Is}, and would take it for the oldest generator, with that one's size, price and looks: put it into WormholeDriveComponent.Blocks (an older look under the size of the present one)");
     else if (due != null && known != due) Wrong($"the plugin takes {made.Of} for {known}, not for {due} (WormholeDriveComponent.Blocks)");
   }
   string SizeOf(Guid definition) => plugin.GetType("WormholeDrive.Game.Drive.WormholeDriveComponent", true).GetMethod("SizeOf").Invoke(null, [definition])?.ToString();
 
-  /// (Conveyor ports are among the places, which a new look may move: not here, where there are neighbours joined to them.)
   static IEnumerable<string> Fits(string name, string successor) {
     if (!File.Exists(BlockSheet.PathOf(name))) return ["its sheet is gone from tools/contentcheck/reference, so nobody can tell"];
     if (OurDrive.All.FirstOrDefault(d => d.Name == successor) is not { } drive || !drive.Load(out var server, out var client)) return ["it isn't in tools/contentcheck/OurDrives.cs, so nobody can tell"];
-    var was = BlockSheet.Read(name); var now = BlockSheetProbe.Of(successor, server, client); string[] Ports(BlockSheet s) => [.. s.Places.Where(p => p.Type.Contains("Conveyor")).Select(p => $"{string.Join(" ", p.At)} turned {string.Join(" ", p.Turn)}").Order()];
-    return was.CompareWith(now).Broken.Concat(Ports(was).SequenceEqual(Ports(now)) ? [] : [$"conveyor ports: {Ports(was).Length} at {string.Join(", ", Ports(was))} -> {Ports(now).Length} at {string.Join(", ", Ports(now))}"]);
+    return BlockSheet.Read(name).CompareWith(BlockSheetProbe.Of(successor, server, client)).Broken;
   }
 }

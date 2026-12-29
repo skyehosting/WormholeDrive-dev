@@ -10,8 +10,8 @@ record BlockSheet(
   public static BlockSheet Read(string block) => JsonSerializer.Deserialize<BlockSheet>(File.ReadAllText(PathOf(block)));
   public void Write() { Directory.CreateDirectory(Path.GetDirectoryName(PathOf(Block))); File.WriteAllText(PathOf(Block), JsonSerializer.Serialize(this, Layout)); }
 
-  /// This sheet is the old block. Broken: a ship that carries the drive could fall apart, weigh or cost something else, or load
-  /// its damage wrongly. Changed: everything else that isn't the same, for a person to read and agree with.
+  /// This sheet is the old block. Broken: a ship that carries the drive could fall apart, weigh or cost something else, load its damage
+  /// wrongly, or stand with a pipe that leads nowhere. Changed: everything else that isn't the same, for a person to read and agree with.
   public (List<string> Broken, List<string> Changed) CompareWith(BlockSheet now) {
     var broken = new List<string>(); var changed = new List<string>();
     if (!Box.SequenceEqual(now.Box)) broken.Add($"outer box: {Text(Box)} -> {Text(now.Box)}");
@@ -23,6 +23,7 @@ record BlockSheet(
     if (WorksFrom != now.WorksFrom) broken.Add($"works from this share built: {WorksFrom} -> {now.WorksFrom}");
     if (Pcu != now.Pcu) broken.Add($"PCU: {Pcu} -> {now.Pcu}");
     foreach (string side in Faces.Keys.Union(now.Faces.Keys).Order()) CompareFaces(side, now, broken);
+    if (!Ports.SequenceEqual(now.Ports)) broken.Add($"conveyor ports: {string.Join(", ", Ports)} -> {string.Join(", ", now.Ports)}");
     ComparePieces(now, broken, changed);
     CompareLists("piece holds on to piece", PieceLinks, now.PieceLinks, changed);
     CompareLists("moving part", MovingParts, now.MovingParts, changed);
@@ -30,6 +31,9 @@ record BlockSheet(
     CompareLists("build stage from", BuildStages.Select(s => s.ToString("0.####")), now.BuildStages.Select(s => s.ToString("0.####")), changed);
     return (broken, changed);
   }
+
+  /// Where pipes are joined to it and which way they lead, whatever each is called.
+  string[] Ports => [.. Places.Where(p => p.Type.Contains("Conveyor")).Select(p => $"{string.Join(" ", p.At)} turned {string.Join(" ", p.Turn)}").Order()];
 
   void CompareFaces(string side, BlockSheet now, List<string> broken) {
     var old = ByCell(Faces, side); var fresh = ByCell(now.Faces, side);

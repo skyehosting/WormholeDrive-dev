@@ -18,7 +18,7 @@ static class OneStart
         Directory.CreateDirectory(scratch);
         if (its.Bare)
             File.Copy(dll, dll = Path.Combine(scratch, Path.GetFileName(dll)));
-        string[] before = its.Before == null ? [] : [Path.Combine(AppContext.BaseDirectory, "others", its.Before, "0Harmony.dll")];
+        string[] before = its.Before == null ? [] : [Path.Combine(AppContext.BaseDirectory, OtherHarmony.Folder, its.Before, "0Harmony.dll")];
 
         // The game indexes its own types before it looks for plugins.
         Singleton<MetadataManager>.Instance.PushContext(Assembly.Load("SpaceEngineers2"));
@@ -36,13 +36,14 @@ static class OneStart
         // Whatever happens, a world has to keep our blocks: their types and their content are in the game.
         Must(Singleton<MetadataManager>.Instance.ActiveContext.Assemblies.Contains(ours), "the game doesn't know our types");
         Must(its.Bare || Says("WormholeDrive.Game.PluginPaths", "ContentAdded"), "our blocks are not in the game");
-        bool missing = Says("WormholeDrive.Game.OurHarmony", "Missing");
-        Must(missing == !its.Works, its.Works ? "it can't use that Harmony" : "it doesn't see that it can't use that Harmony");
         host.Plugins.Single().GetType().GetMethod("EngineTick", Any).Invoke(host.Plugins.Single(), null);
-        string found = !missing ? HooksAndMethods(ours, Must) : "no wormholes, but the game goes on";
+        bool missing = Says("WormholeDrive.Game.OurHarmony", "Missing"); // (what its panels go by)
+        Must(missing == !its.Works, its.Works ? "it can't use that Harmony" : "it doesn't see that it can't use that Harmony");
+        string found = !missing ? HooksAndMethods(ours, Must) + (TunnelHook(host.Plugins.Single(), Must) ? ", the tunnel's too" : "") : "no wormholes, but the game goes on";
         log.GetMethod("Close").Invoke(null, null);
-        string[] told = [.. File.ReadLines(Path.Combine(scratch, "plugin.log")).Where(l => l.Contains("There are no wormholes in this game"))];
+        string[] lines = File.ReadAllLines(Path.Combine(scratch, "plugin.log")), told = [.. lines.Where(l => l.Contains("There are no wormholes in this game"))];
         Must(told.Length == (its.Works ? 0 : 1), its.Works ? "the log speaks of a problem" : "the log doesn't say what to do");
+        Must(its.Works || its.Bare || lines.Count(l => l.Contains("Don't save under a new name")) == 1, "the log doesn't warn of what a save would lose");
 
         foreach (string problem in problems) Console.WriteLine($"FAIL|{its.Name}|{problem}");
         if (problems.Count == 0) Console.WriteLine($"LOAD OK|{its.Name}|{found}");
@@ -50,6 +51,26 @@ static class OneStart
         Console.Out.Flush();
         Environment.Exit(problems.Count == 0 ? 0 : 1); // (without waiting for what the game has started)
         return 1;
+    }
+
+    /// <summary>The one hook that is only set as the first wormhole shows, and the only one that writes into a method of the game: into the renderer's drawing.</summary>
+    private static bool TunnelHook(object plugin, Action<bool, string> must)
+    {
+        try
+        {
+            Assembly.Load("VRage.Render12");
+            object ours = plugin.GetType().GetField("_harmony", Any).GetValue(plugin), harmony = ours.GetType().GetField("_harmony", Any).GetValue(ours);
+            Type draw = ours.GetType().Assembly.GetType("WormholeDrive.Game.Client.TunnelDraw", true);
+            bool there = (bool)draw.GetMethod("Found", Any).Invoke(null, null);
+            must(there, "the renderer doesn't draw as the tunnel's hook needs it");
+            if (there) draw.GetMethod("Hook", Any, [harmony.GetType()]).Invoke(null, [harmony]);
+            return there;
+        }
+        catch (Exception ex)
+        {
+            must(false, $"the tunnel's hook can't be set: {ex.GetBaseException().Message}");
+            return false;
+        }
     }
 
     /// <summary>All that asks something of Harmony is asked it here: .NET looks a method's calls up as it compiles it, and Harmony a hook's as it is set.</summary>

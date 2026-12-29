@@ -19,6 +19,7 @@ if (args.Length != 3)
     Console.WriteLine("loadcheck <Game2 folder> <WormholeDrive.dll> <scratch folder>");
     return 2;
 }
+OtherHarmony.MakeAll(Path.Combine(AppContext.BaseDirectory, OtherHarmony.Folder));
 int good = 0;
 foreach (LoadCase one in LoadCase.All)
 {

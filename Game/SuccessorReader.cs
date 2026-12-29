@@ -29,7 +29,7 @@ internal sealed partial class SuccessorReader
     /// <summary>What else names blocks in a save, besides the blocks themselves: hotbars, what players have unlocked, projections being placed.</summary>
     private static readonly HashSet<Type> Mentions =
     [
-        typeof(ToolbarActionBlock), typeof(BlockGroupToolbarTile), typeof(BlockKindToolbarTile), typeof(BlockListToolbarTile),
+        typeof(ToolbarActionBlock), typeof(ToolbarActionTargetKind), typeof(BlockGroupToolbarTile), typeof(BlockKindToolbarTile), typeof(BlockListToolbarTile),
         typeof(PlayerProgressionData), typeof(FactionProgressionData), typeof(BuildingInfoComponentObjectBuilder),
     ];
 

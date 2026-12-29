@@ -79,19 +79,20 @@ public partial class WormholeDriveComponent : GameComponent, IInSceneListener
     public string Status { get; set; } = "";
     public string[] Destinations { get; set; } = [];
 
-    // The ids of our blocks' definitions (tools/content/block_defs.py prints them).
-    private static readonly Dictionary<Rules.DriveSize, Guid> Blocks = new()
-    {
-        [Rules.DriveSize.Large] = new("c669c459-2221-5805-8a6e-1c88c00051d0"), [Rules.DriveSize.Small] = new("f108d06b-7190-585c-b475-33f41c1d53b9"),
-        [Rules.DriveSize.Station] = new("8ba92829-7cc3-5733-a75e-ef09be0d8435"), [Rules.DriveSize.Performance] = new("49f5f641-f303-5286-8034-8a0a2451903f"),
-        [Rules.DriveSize.Industrial] = new("fd34c178-cd22-5962-b370-a7785504a5d8"), [Rules.DriveSize.Military] = new("b974a323-838b-5060-a5ba-2109d213a8da"),
-        [Rules.DriveSize.PrototechPerformance] = new("5d086a02-97d8-5e13-90e7-40f3ce03391e"), [Rules.DriveSize.PrototechIndustrial] = new("29c38b30-5e5e-57df-86b3-f85dfe254c58"),
-        [Rules.DriveSize.PrototechMilitary] = new("97efdf15-b14d-56ff-bc0a-0f61d38a217d"), [Rules.DriveSize.StationCage] = new("99096d42-36ec-5b7c-8543-e2ca52176460"),
-        [Rules.DriveSize.StationVessel] = new("c90e7182-8b7c-5327-afbc-9cf63ffa2959"), [Rules.DriveSize.StationWall] = new("1d897d5e-73ea-51c4-9024-a828eba75f91"),
-    };
-    private static readonly Dictionary<Guid, Rules.DriveSize> Sizes = Blocks.ToDictionary(b => b.Value, b => b.Key);
-
-    public static Guid BlockOf(Rules.DriveSize size) => Blocks[size];
+    /// <summary>
+    /// The IDs of our blocks' definitions (tools/content/block_defs.py prints them) and what size each is. A size may stand here twice: the older look of
+    /// a generator that stays in the content for the worlds it stands in is of the same size as the present one (docs/DEVELOPING.md).
+    /// </summary>
+    public static readonly IReadOnlyList<(Rules.DriveSize Size, Guid Block)> Blocks =
+    [
+        (Rules.DriveSize.Large, new("c669c459-2221-5805-8a6e-1c88c00051d0")), (Rules.DriveSize.Small, new("f108d06b-7190-585c-b475-33f41c1d53b9")),
+        (Rules.DriveSize.Station, new("8ba92829-7cc3-5733-a75e-ef09be0d8435")), (Rules.DriveSize.Performance, new("49f5f641-f303-5286-8034-8a0a2451903f")),
+        (Rules.DriveSize.Industrial, new("fd34c178-cd22-5962-b370-a7785504a5d8")), (Rules.DriveSize.Military, new("b974a323-838b-5060-a5ba-2109d213a8da")),
+        (Rules.DriveSize.PrototechPerformance, new("5d086a02-97d8-5e13-90e7-40f3ce03391e")), (Rules.DriveSize.PrototechIndustrial, new("29c38b30-5e5e-57df-86b3-f85dfe254c58")),
+        (Rules.DriveSize.PrototechMilitary, new("97efdf15-b14d-56ff-bc0a-0f61d38a217d")), (Rules.DriveSize.StationCage, new("99096d42-36ec-5b7c-8543-e2ca52176460")),
+        (Rules.DriveSize.StationVessel, new("c90e7182-8b7c-5327-afbc-9cf63ffa2959")), (Rules.DriveSize.StationWall, new("1d897d5e-73ea-51c4-9024-a828eba75f91")),
+    ];
+    private static readonly Dictionary<Guid, Rules.DriveSize> Sizes = Blocks.ToDictionary(b => b.Block, b => b.Size);
 
     /// <summary>None for a block that is not ours.</summary>
     public static Rules.DriveSize? SizeOf(Guid block) => Sizes.TryGetValue(block, out Rules.DriveSize size) ? size : null;

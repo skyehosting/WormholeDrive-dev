@@ -85,8 +85,9 @@ if [ "$OLDWORLDS" = none ]; then echo "NOT CHECKED: worlds of older versions"
 elif [ ! -f "$OLDWORLDS/run.sh" ]; then echo "NOT RELEASED: the trial with worlds of older versions isn't in this source (OLDWORLDS=<its folder> says where it is, OLDWORLDS=none goes without)"; exit 1
 else bash "$OLDWORLDS/run.sh" "$OUT/WormholeDrive.dll" || { echo "NOT RELEASED: a world of an older version doesn't come back as it was"; exit 1; }; fi
 # The server's start command: the game's own plugin loader must find us through it.
-dotnet build tools/startcheck -c Release --nologo -v q >/dev/null
-DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null | tail -1
+dotnet build tools/startcheck -c Release --nologo -v q > obj/build-startcheck.txt || { cat obj/build-startcheck.txt; exit 1; }
+DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null > obj/startcheck.txt 2>&1 || true
+tail -1 obj/startcheck.txt; grep -q "^LOADED FROM THE START COMMAND" obj/startcheck.txt || { cat obj/startcheck.txt; echo "NOT RELEASED: a server can't load it from its start command"; exit 1; }
 # Nor with a DLL that ends the game's start: whichever Harmony another plugin has brought before us, the game has to come up (tools/loadcheck).
 dotnet build tools/loadcheck -c Release --nologo -v q > obj/build-loadcheck.txt || { cat obj/build-loadcheck.txt; exit 1; }
 tools/loadcheck/bin/Release/net9.0-windows/loadcheck.exe "$GAME" "$(cygpath -w "$OUT/WormholeDrive.dll")" "$(cygpath -w "$ROOT/obj/loadcheck")" </dev/null > obj/loadcheck.txt || true
@@ -97,5 +98,9 @@ VERSION=$(grep -oE "<Version>[^<]+" WormholeDrive.csproj | cut -c10-)
 # (Only this version's zip is replaced: the older ones are the way back.)
 # Not PowerShell's Compress-Archive: it writes backslashes, which a Linux server unpacks into wrongly named files.
 (cd release && rm -f "WormholeDrive-$VERSION.zip" && python -c "import shutil; shutil.make_archive('WormholeDrive-$VERSION', 'zip', 'new', 'WormholeDrive')")
+# Nor with a zip of more than 100 MB: each older look that is kept for the worlds it stands in makes it bigger by its models (docs/DEVELOPING.md).
+SIZE=$(stat -c %s "release/WormholeDrive-$VERSION.zip"); MOST=$((100 * 1024 * 1024))
+echo "ZIP: $SIZE bytes, room for $((MOST - SIZE)) more"
+[ "$SIZE" -le "$MOST" ] || { rm "release/WormholeDrive-$VERSION.zip"; echo "NOT RELEASED: the zip has more than 100 MB ($SIZE bytes). An older look or a model has to become smaller or go"; exit 1; }
 [ -n "$HOLD" ] && echo "HELD: checked, not installed" || bash tools/install_new.sh   # HOLD=1: only to see whether it would pass
 ls -la release

@@ -69,7 +69,7 @@ def main(source, copy, block):
         found = re.search(r'"Guid"\s*:\s*"([0-9a-f-]{36})"', text)
         if found:
             ids[found.group(1)] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "successor of " + found.group(1)))
-    old = {kind: guid(files[f"{block}_{kind}.def"]) for kind in ("ServerComposition", "Block")}
+    old = {kind: guid(files[f"{block}_{kind}.def"]) for kind in ("ServerComposition", "Block", "BlockKind", "OwnGroup") if f"{block}_{kind}.def" in files}
     changed = 0
     for f in glob.glob(copy + "/**/*", recursive=True):
         if not os.path.isfile(f) or not f.endswith((".def", ".vrb", "WormholeDrive.dll")):

@@ -20,7 +20,7 @@ internal sealed class OurHarmony
     [MethodImpl(MethodImplOptions.NoInlining)]
     private OurHarmony() => _harmony = new Harmony(Hooks.HarmonyId);
 
-    /// <summary>There is none we can use in this game, so it has no wormholes.</summary>
+    /// <summary>Nothing of ours is hooked into this game, so it has no wormholes.</summary>
     public static bool Missing { get; private set; }
 
     /// <summary>Null if there is none we can use: then the log says why, and the game goes on without wormholes.</summary>
@@ -32,8 +32,7 @@ internal sealed class OurHarmony
         }
         catch (Exception ex)
         {
-            Missing = true;
-            WormholePlugin.Say("PROBLEM: " + Why(ex));
+            GiveUp(ex);
             return null;
         }
     }
@@ -54,12 +53,27 @@ internal sealed class OurHarmony
     /// <summary>Every hook, once the engine is there.</summary>
     public void InstallHooks()
     {
-        Feature.InstallAll(_harmony);
+        try
+        {
+            Feature.InstallAll(_harmony);
+        }
+        catch (Exception ex)
+        {
+            // (One that is new enough can lack something we use all the same. .NET says so only as it is asked for that.)
+            GiveUp(ex);
+            return;
+        }
         foreach (Feature feature in Feature.All)
             WormholePlugin.Say($"{feature.Name}: {(feature.On ? "ON" : "OFF, " + feature.OffReason)}");
     }
 
     public void Remove() => _harmony.UnpatchAll(Hooks.HarmonyId);
+
+    private static void GiveUp(Exception error)
+    {
+        Missing = true;
+        WormholePlugin.Say("PROBLEM: " + (error is MissingMemberException or TypeLoadException or IOException or BadImageFormatException ? Why(error) : $"nothing could be hooked into this game, so there are no wormholes in it: {error}"));
+    }
 
     private static string Why(Exception error)
     {

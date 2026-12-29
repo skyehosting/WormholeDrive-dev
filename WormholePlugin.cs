@@ -164,9 +164,8 @@ public sealed class WormholePlugin : IPlugin, IDisposable
             if (_disposed || _installed)
                 return;
             _installed = true; // once, even if it fails: a failed install leaves the game as it was
-            if (_harmony != null)
-                _harmony.InstallHooks();
-            else if (PluginPaths.ContentAdded)
+            _harmony?.InstallHooks();
+            if (OurHarmony.Missing && PluginPaths.ContentAdded)
                 Say(HarmonyClash.Kept);
         }
         catch (Exception ex)

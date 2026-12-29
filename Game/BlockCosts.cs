@@ -20,19 +20,19 @@ internal static class BlockCosts
     private static readonly object OneAtATime = new();
 
     /// <summary>What was set last, and in which definition: a world with other mods than the one before has the game make all of them anew.</summary>
-    private static readonly Dictionary<DriveSize, (WeakReference<CubeBlockDefinition> Block, DriveRecipe Recipe)> Costs = new();
+    private static readonly Dictionary<Guid, (WeakReference<CubeBlockDefinition> Block, DriveRecipe Recipe)> Costs = new();
 
     public static void Apply(Recipes recipes)
     {
         lock (OneAtATime)
-            foreach (DriveSize size in Enum.GetValues<DriveSize>())
+            foreach ((DriveSize size, Guid id) in WormholeDriveComponent.Blocks)
                 try
                 {
-                    if (Singleton<DefinitionManager>.Instance.TryGetDefinition<CubeBlockDefinition>(WormholeDriveComponent.BlockOf(size), out CubeBlockDefinition? block)
-                        && recipes.For(size) is var recipe && !Has(size, block, recipe))
+                    if (Singleton<DefinitionManager>.Instance.TryGetDefinition<CubeBlockDefinition>(id, out CubeBlockDefinition? block)
+                        && recipes.For(size) is var recipe && !Has(id, block, recipe))
                     {
                         Set(block, size, recipe);
-                        Costs[size] = (new(block), recipe);
+                        Costs[id] = (new(block), recipe);
                     }
                 }
                 catch (Exception ex)
@@ -41,8 +41,8 @@ internal static class BlockCosts
                 }
     }
 
-    private static bool Has(DriveSize size, CubeBlockDefinition block, DriveRecipe recipe) =>
-        Costs.TryGetValue(size, out var last) && last.Recipe == recipe && last.Block.TryGetTarget(out CubeBlockDefinition? there) && ReferenceEquals(there, block);
+    private static bool Has(Guid id, CubeBlockDefinition block, DriveRecipe recipe) =>
+        Costs.TryGetValue(id, out var last) && last.Recipe == recipe && last.Block.TryGetTarget(out CubeBlockDefinition? there) && ReferenceEquals(there, block);
 
     private static void Set(CubeBlockDefinition block, DriveSize size, DriveRecipe recipe)
     {

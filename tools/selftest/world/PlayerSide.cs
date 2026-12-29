@@ -26,8 +26,7 @@ static class PlayerSide {
   }
 
   /// Parts of the player's session that lean on menus, sounds or a screen: with those gone, they cannot be there either.
-  static readonly HashSet<string> Out = new(File.Exists(Left) ? File.ReadAllLines(Left) : []);
-  static string Left => Path.Combine(AppContext.BaseDirectory, "player-without.txt");
+  static readonly HashSet<string> Out = ["Keen.Game2.Game.SessionComponents.SaveNotificationsSessionComponent"];
   static void LeaveOut(SessionBuilder session) {
     var parts = session.SessionComponents.Components; var keep = parts.Where(c => !Out.Contains(EntityBuilder.ResolveComponent(c).ComponentType.FullName)).ToList();
     Console.WriteLine($"the player's session: {parts.Count} parts, {parts.Count - keep.Count} left out"); parts.Clear(); parts.AddRange(keep);

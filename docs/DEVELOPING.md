@@ -45,19 +45,24 @@ save makes it final. So ask first what changes:
 
 - **Only the look** (model, colours, lights, sounds, moving parts): leave every ID as it is. There is nothing else to do: every world shows the new
   look as soon as it is loaded. The parts that move are in no save, the player's game makes them anew from `_ConditionalSubParts.def`. (Never
-  put one into the server's prefab: that would be saved.)
+  put one into the server's prefab: that would be saved.) The icon keeps its ID too: a hotbar slot is saved with the one it shows.
 - **It becomes a new block** with the same cells, mount faces, conveyor ports and pieces: name the old one and the new one in
   `Rules\BlockSuccessors.cs`. Worlds, ships that come in later, projections and blueprints are then read as if the new one had always stood there
   (`Game\BlockSwap.cs`): same place and turn, with its settings, charge, paint, build state, name and owner. In full:
   1. The old ID of `_ServerComposition.def` and the new one. The same for `_Block.def`, and for the tile and the kind in the menu, if theirs changed.
   2. The new block has the same parts under the same keys (`_ServerComposition.def`), or what they had saved is lost. The old text of its name stays.
-  3. The new ID of `_Block.def` goes into `WormholeDriveComponent.Blocks`, and the block into `tools\contentcheck\OurDrives.cs`.
+  3. The new ID of `_Block.def` goes into `WormholeDriveComponent.Blocks`, and the block into `tools\contentcheck\OurDrives.cs`. The old icon stays.
   4. Try it on worlds with replaced blocks: the self-test does that in six runs, about 90 seconds ("Blocks that were replaced" in its README; it isn't in
      the public source).
 
   An entry stays for good: whoever comes back after a year has a world with the first of them. If A became B and B becomes C, add B -> C.
-- **Another size or shape**: no entry. The new one would stand in its neighbours. The old block stays in the content, out of the menu, works as it did, and
-  says whose older look it is (`OlderOf` in `tools\contentcheck\OurDrives.cs`). One older set at most: the download would grow with every change.
+- **Another size or shape, other mount faces, or a conveyor port in another place**: no entry. The new one would stand in its neighbours, fall off them or
+  lose its pipe. It gets IDs of its own, and the old block stays in the content, out of the menu, and works as it did:
+  1. Both stand in `WormholeDriveComponent.Blocks` under the same size, so they have the same range, price and settings. What moves and shines on them
+     goes by the size as well (`Rules\DriveLook.cs`): if the older one needs something else there, tell the two apart by their ID.
+  2. In `tools\contentcheck\OurDrives.cs` the older one says whose older look it is (`OlderOf`), with `InMenu: false`.
+  3. One older set at most, or the download would grow with every change. `tools\package.sh` says how much room is left in the zip (it stops at 100 MB); the models
+     of one generator take 4 to 15 MB of it.
 
 Never rename or take out a saved field (`WormholeDriveObjectBuilder`), nor change its type: a world with a field that the game doesn't find
 doesn't load at all.
@@ -65,7 +70,8 @@ doesn't load at all.
 ### What holds a release to it
 
 `tools\contentcheck\saved` is the record of all that released versions have written into players' worlds, a line for each thing, with the version it goes back to:
-blocks, their parts, saved fields, hotbar actions, our two files in a world's folder. `tools\package.sh` releases nothing while something on it is gone or is
+blocks, their parts and icons, saved fields, hotbar actions, our two files in a world's folder, and the names and numbers that stand in them (alarms, coolants, the
+choices of our own code: new ones go to the end). `tools\package.sh` releases nothing while something on it is gone or is
 something else, nor while something new isn't on it yet. After adding a block, a setting that is saved or a button, this puts it there:
 
 ```

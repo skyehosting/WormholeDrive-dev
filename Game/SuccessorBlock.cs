@@ -13,11 +13,11 @@ namespace WormholeDrive.Game;
 /// <param name="Parts">Its parts in order, each with the kind of data it keeps in a save, if any.</param>
 internal sealed record SuccessorBlock(Guid Id, string Name, string Shown, IReadOnlyList<(Guid Id, Type? Kind)> Parts)
 {
-    /// <summary>Null if the content has no such block, or none that can be built.</summary>
+    /// <summary>Null if the content has no such block, or none that can be built. (Asked for one kind of definition the game throws if the ID is another kind's, a tile's of the menu, say.)</summary>
     public static SuccessorBlock? Find(Guid id)
     {
         DefinitionManager content = Singleton<DefinitionManager>.Instance;
-        if (!content.TryGetDefinition<EntityCompositeDefinition>(id, out var made) || made == null
+        if (!content.TryGetDefinition(id, out Definition? found) || found is not EntityCompositeDefinition made
             || !content.GetPostProcessor<DefaultPrefabsPostProcessor>().DefaultPrefabs.TryGetValue(made, out PrefabDefinition? prefab))
             return null;
         EntityObjectBuilder fresh = prefab.Get();

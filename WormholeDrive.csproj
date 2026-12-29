@@ -54,13 +54,14 @@
   <Import Project="SE2Core\SE2Core.targets" />
 
   <ItemGroup>
-    <!-- Shipped with Harmony 2.4.3, compiled against 2.4.2. All plugins of a game share one Harmony, that of whichever is loaded first, and .NET
+    <!-- Shipped with Harmony 2.4.3, compiled against 2.3.6. All plugins of a game share one Harmony, that of whichever is loaded first, and .NET
          gives us that one only if it isn't older than what we were compiled against: against 2.4.3 the game didn't start for whoever had
-         SE2 Online before us in their list, which brings 2.4.2. A newer one than asked for is taken. tools/loadcheck tries it.
+         SE2 Online before us in their list, which brings 2.4.2, and plugins made from the common template bring 2.3.6. A newer one than asked
+         for is taken. tools/loadcheck tries them all.
          (By its path: asked for by name, any 0Harmony.dll that lies about in this folder would be compiled against instead.) -->
     <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="compile" />
-    <PackageDownload Include="Lib.Harmony" Version="[2.4.2]" />
-    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))lib.harmony/2.4.2/lib/net9.0/0Harmony.dll" Private="false" />
+    <PackageDownload Include="Lib.Harmony" Version="[2.3.6]" />
+    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))lib.harmony/2.3.6/lib/net9.0/0Harmony.dll" Private="false" />
     <CompilerVisibleProperty Include="VRageBundleName" />
     <CompilerVisibleProperty Include="VRageBundleVersion" />
     <!-- The game's own generators write the saving, syncing and networking code of the block's component. -->
