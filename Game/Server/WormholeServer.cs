@@ -616,12 +616,7 @@ internal sealed class WormholeServer
         return 0;
     }
 
-    private string CoolantWanted(WormholeDriveComponent drive) => Plan(drive) switch
-    {
-        { Backup: not null } => "It needs ice in a container joined to the generator, or hydrogen in the tanks.",
-        { First: CoolantKind.Ice } => "It needs ice in a container joined to the generator.",
-        _ => "It needs hydrogen in the tanks.",
-    };
+    private string CoolantWanted(WormholeDriveComponent drive) => CoolantTexts.Wanted(Plan(drive), _coolant.HasStorage(drive, _now));
 
     private string HeatLine(WormholeDriveComponent drive)
     {
@@ -711,9 +706,9 @@ internal sealed class WormholeServer
                 drive.Heat = new HeatState(Math.Max(1, Math.Min(Rules.CriticalHeat * 0.6, drive.Heat.Degrees + Rules.HeatBase + Rules.HeatPer1000Km)));
                 return $"The core is at {drive.Heat.Degrees:N0}° now...";
             case DriveOrder.Ice:
-                (double ice, int boxes) = _coolant.StockIce(drive, 10_000);
+                (double? own, double beside, int boxes) = _coolant.StockIce(drive, 10_000);
                 _coolant.Forget(drive);
-                return boxes == 0 ? "No container touches the generator. Put one against any of its walls." : ice > 0 ? $"Put {ice:N0} ice in {Count(boxes, "container")}..." : "The container beside the generator is full, or doesn't take ice.";
+                return CoolantTexts.PutIn(own, beside, boxes);
             case DriveOrder.Hydrogen:
                 (double litres, int tanks) = _coolant.StockHydrogen(drive);
                 _coolant.Forget(drive);
@@ -1409,7 +1404,7 @@ internal sealed class WormholeServer
         else if (Rules.NeedsCooling(station) && drive.Watched)
         {
             var aboard = _coolant.Aboard(drive, _now, Rules.PanelCheckSeconds);
-            text.AppendLine($"Available coolant: {aboard.Ice:N0} kg ice / {aboard.Hydrogen:N0} L hydrogen");
+            text.AppendLine(CoolantTexts.Available(aboard.Ice, _coolant.InStorage(drive, _now), aboard.Hydrogen));
         }
         string[] destinations = [];
         if (station)

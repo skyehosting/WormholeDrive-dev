@@ -15,9 +15,10 @@ using WormholeDrive.Rules;
 namespace WormholeDrive.Game.Server;
 
 /// <summary>
-/// What cools a drive: hydrogen out of the ship's tanks (those on stockpile are left alone), or ice out of any container that is
-/// joined to it (<see cref="IceStores"/>). Which of the two, and which in its place once that runs out, is the drive's
-/// <see cref="CoolantPlan"/>. What costs nothing (<see cref="FreeOfCost"/>) is cooled without any.
+/// What cools a drive: hydrogen out of the ship's tanks (those on stockpile are left alone), or ice. That it melts out of its own storage
+/// (<see cref="IceStorage"/>), which it fills meanwhile from the containers joined to it (<see cref="IceStores"/>); a drive without one
+/// melts it straight out of those. Which of the two, and which in its place once that runs out, is the drive's <see cref="CoolantPlan"/>.
+/// What costs nothing (<see cref="FreeOfCost"/>) is cooled without any.
 /// </summary>
 internal sealed class Coolant
 {
@@ -29,8 +30,12 @@ internal sealed class Coolant
     {
         public double At = double.NegativeInfinity;
         public List<ResourceContainerComponent> Tanks = [];
+        /// <summary>The containers joined to it. Its own storage isn't among them.</summary>
         public List<InventoryComponent> Ice = [];
-        /// <summary>Ice comes in whole pieces: what was taken and not used up yet.</summary>
+        public IceStorage? Own;
+        /// <summary>When it was last to be filled from those.</summary>
+        public double Filled = double.NegativeInfinity;
+        /// <summary>Ice is taken in lots, not in crumbs: what of the last one hasn't been used up yet.</summary>
         public double Melting;
     }
 
@@ -52,13 +57,14 @@ internal sealed class Coolant
         var used = new List<string>();
         foreach (CoolantKind kind in plan.Backup is { } backup ? new[] { plan.First, backup } : [plan.First])
         {
-            if (left <= degrees * 1e-6)
+            if (left <= 0)
                 break;
-            double each = load * (kind == CoolantKind.Ice ? rules.IcePerDegree : rules.HydrogenPerDegree);
-            double got = each <= 0 ? left : (kind == CoolantKind.Ice ? FromIce(found, left * each) : FromTanks(found, left * each)) / each; // (it may cost nothing on this server)
-            if (got <= 0)
+            double each = load * (kind == CoolantKind.Ice ? rules.IcePerDegree : rules.HydrogenPerDegree), asked = left * each;
+            double got = each <= 0 ? 0 : kind == CoolantKind.Ice ? FromIce(drive, found, asked, now) : FromTanks(found, asked); // (it may cost nothing on this server)
+            bool all = each <= 0 || CoolantPlan.Served(asked, got);
+            if (!all && got <= 0)
                 continue;
-            left -= got;
+            left = all ? 0 : left - got / each;
             used.Add(CoolantPlan.Name(kind).ToLowerInvariant());
         }
         with = string.Join(" and ", used);
@@ -82,7 +88,7 @@ internal sealed class Coolant
         return CoolantPlan.Found(Ice() is { } ice && Holds(found, ice) > 0, found.Tanks.Any(t => Open(t) && t.CurrentChargeValue > 0));
     }
 
-    /// <summary>What there is aboard: ice joined to the drive, hydrogen in the tanks. Without end where nothing is used up.</summary>
+    /// <summary>What there is aboard: ice in the drive's own storage and joined to it, hydrogen in the tanks. Without end where nothing is used up.</summary>
     /// <param name="within">How old the list of tanks and containers may be, in seconds.</param>
     public (double Ice, double Hydrogen) Aboard(WormholeDriveComponent drive, double now, double within)
     {
@@ -91,6 +97,12 @@ internal sealed class Coolant
         Found found = Known(drive, now, within);
         return (Ice() is { } ice ? Holds(found, ice) : 0, found.Tanks.Where(Open).Sum(t => (double)t.CurrentChargeValue));
     }
+
+    /// <summary>Whether it has a storage for ice of its own.</summary>
+    public bool HasStorage(WormholeDriveComponent drive, double now) => Known(drive, now).Own != null;
+
+    /// <summary>How much of the ice aboard is in the drive itself. 0 for one without a storage of its own.</summary>
+    public double InStorage(WormholeDriveComponent drive, double now) => Known(drive, now) is { Own: { } own } found ? own.Holds + found.Melting : 0;
 
     /// <summary>How many degrees what is at hand could take away in all, at the rules' figure for each.</summary>
     /// <param name="roughly">For the panel, which every drive has up to date all the time.</param>
@@ -113,23 +125,25 @@ internal sealed class Coolant
         return degrees;
     }
 
-    /// <summary>For testing: as much ice as fits, up to so much, into what touches the drive. How much went in, and into how many.</summary>
-    public (double Ice, int Containers) StockIce(WormholeDriveComponent drive, double wanted)
+    /// <summary>For testing: as much ice as fits, up to so much, into the drive itself and then into what touches it.</summary>
+    /// <returns>How much went into the drive (null: it has no storage) and beside it, and how many containers there are.</returns>
+    public (double? Own, double Beside, int Containers) StockIce(WormholeDriveComponent drive, double wanted)
     {
-        double put = 0;
         if (Ice() is not { } ice)
-            return (0, 0);
+            return (null, 0, 0);
+        double? own = IceStorage.Of(drive, ice)?.Put(wanted);
+        double put = 0, rest = wanted - (own ?? 0);
         List<InventoryComponent> beside = IceStores.Beside(drive, ice);
         foreach (InventoryComponent box in beside)
             // (In smaller lots as it fills: one that doesn't fit whole may be refused whole.)
-            for (double lot = wanted - put; lot >= 1 && put < wanted;)
+            for (double lot = rest - put; lot >= 1 && put < rest;)
             {
-                double got = (double)box.AddItem(new ItemStack(ice, (FixedPoint)Math.Floor(Math.Min(lot, wanted - put))));
+                double got = (double)box.AddItem(new ItemStack(ice, (FixedPoint)Math.Floor(Math.Min(lot, rest - put))));
                 put += got;
                 if (got < Math.Floor(lot))
                     lot /= 2;
             }
-        return (put, beside.Count);
+        return (own, put, beside.Count);
     }
 
     /// <summary>For testing: fills every hydrogen tank of the ship. How many there are, and what they hold.</summary>
@@ -142,13 +156,14 @@ internal sealed class Coolant
         return (found.Tanks.Sum(t => (double)t.MaxChargeValue), found.Tanks.Count);
     }
 
-    /// <summary>For testing: no coolant left, neither in the tanks nor beside the drive.</summary>
+    /// <summary>For testing: no coolant left, neither in the tanks nor in the drive nor in what is joined to it.</summary>
     public void Drain(WormholeDriveComponent drive)
     {
         Found found = new();
         Look(drive, found, 0);
         foreach (ResourceContainerComponent tank in found.Tanks)
             tank.ResourceEntity.GetWritePtr<ResourceContainerComponent.ResourceContainerData>().CurrentChargeValue = 0;
+        found.Own?.Empty();
         if (Ice() is { } ice)
             foreach (InventoryComponent box in found.Ice)
                 box.RemoveItemByDef(ice, null);
@@ -161,18 +176,32 @@ internal sealed class Coolant
     {
         found.At = now;
         found.Tanks = Stores.Aboard(drive, TankResource.Hydrogen);
-        found.Ice = Ice() is { } ice ? IceStores.Joined(drive, ice) : [];
+        (found.Own, found.Ice) = Ice() is { } ice ? (IceStorage.Of(drive, ice), IceStores.Joined(drive, ice)) : (null, []);
     }
 
     private static bool Open(ResourceContainerComponent tank) => Stores.Open(tank);
 
     private static double FromTanks(Found found, double litres) => Stores.Take(found.Tanks, litres);
 
-    private double FromIce(Found found, double wanted)
+    private double FromIce(WormholeDriveComponent drive, Found found, double wanted, double now)
     {
         if (found.Melting < wanted && Ice() is { } ice)
         {
             double fetch = Math.Max(Math.Ceiling(wanted - found.Melting), 25); // a handful at a time, not a crumb every frame
+            if (found.Own is { } own)
+            {
+                if (IceFill.Due(own.Holds, own.Most, fetch, now - found.Filled))
+                {
+                    if (found.At < now)
+                        Look(drive, found, now); // (tonnes go over at once: not out of a ship that has just undocked)
+                    found.Filled = now;
+                    own.Fill(found.Ice);
+                }
+                double melts = own.Take(fetch);
+                found.Melting += melts;
+                fetch -= melts;
+            }
+            // (Straight out of the containers: a drive without a storage, and one whose own ran dry between two fillings.)
             foreach (InventoryComponent box in found.Ice)
             {
                 if (fetch <= 0)
@@ -190,7 +219,7 @@ internal sealed class Coolant
         return used;
     }
 
-    private static double Holds(Found found, ItemDefinition ice) => found.Melting + found.Ice.Sum(c => (double)IceStores.Holds(c, ice));
+    private static double Holds(Found found, ItemDefinition ice) => found.Melting + (found.Own?.Holds ?? 0) + found.Ice.Sum(c => (double)IceStores.Holds(c, ice));
 
     private ItemDefinition? Ice() => _ice ??= Singleton<DefinitionManager>.Instance.TryGetDefinition<ItemDefinition>(IceOre, out ItemDefinition? item) ? item : null;
 }
