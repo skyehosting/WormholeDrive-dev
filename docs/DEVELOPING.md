@@ -62,7 +62,9 @@ save makes it final. So ask first what changes:
      `[Component]`: the game would then put it before that one. In the code, look it up when it is needed.
   2. In `_Server.def` it has a real, empty state, never `null`: older worlds would not load.
   3. A block with a storage needs a `BlockPermissionsComponent` as well. The oldest small and station generators have none, and so no storage.
-  4. A server and a player's game with different parts can't build or paste each other's blocks: the version goes into `Rules\VersionNotes.cs`, which tells both.
+  4. Over the network the game brings nothing up to date: with a part more or fewer than a block has on the other side, the other game fails at it as it is placed,
+     welded or loaded. `Game\StoragePart.cs` and `Game\OtherVersions.cs` put the storage in or take it out on the way, and mend a save that has such a block; another
+     part needs the same. The version goes into `Rules\VersionNotes.cs`, which tells the players. `tools\selftest\oldworlds\0.13.13-projection` is such a save.
   5. Going back to the version before, the block stays and what was in the part is gone without a word. The readme has to say so.
   6. The trial with old worlds (`tools\package.sh`) asks each generator for the storage its definition has. What fills it is `Game\Server\Coolant.cs`, by the rule
      in `Rules\IceFill.cs`. Whoever counts a generator's ice counts the storage and the containers, each once: the conveyors lead to the storage too.

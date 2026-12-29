@@ -59,6 +59,7 @@ internal static class Hooks
     public static Feature HalfShading = null!;
     public static Feature OwnColours = null!;
     public static Feature Successors = null!;
+    public static Feature Versions = null!;
 
     private static readonly ConditionalWeakTable<Session, StrongBox<bool>> Simulates = new();
 
@@ -276,6 +277,18 @@ internal static class Hooks
             f.NeedMethod("Keen.VRage.Library.Serialization.Migrations.CompositeMigrationsContext", "GetDataMigrations");
             foreach (string gone in SuccessorReader.Missing())
                 f.Need($"{gone} in what a save keeps", () => false);
+        });
+        // Off, a drive can't be built between a player and a server of which only one has a storage for ice in it, and a world in which such a one was projected may not load.
+        Versions = Feature.Define("Drives of versions with and without a storage for ice", f =>
+        {
+            const string Stories = "Keen.Game2.Simulation.GameSystems.BlockPlacement.BlockPlacerNetworkStories", Read = "Keen.VRage.DCS.ObjectBuilders.EntityObjectBuilderObjectBuilder+Serializer";
+            foreach (string read in new[] { "DeserializeInto", "DeserializeIntoSlow" })
+                f.Postfix(Read, read, typeof(OtherVersions), "Arrived", pick: m => m.GetParameters() is [{ ParameterType.Name: "BinaryDeserializationContext&" }, { ParameterType.Name: "EntityObjectBuilderObjectBuilder&" }, _]);
+            f.Prefix(Stories, "PlaceStandalone", typeof(OtherVersions), "PlacedAlone");
+            f.Prefix(Stories, "PlaceOnGrid", typeof(OtherVersions), "PlacedOnGrid");
+            f.Prefix(Stories, "PlaceOnProjection", typeof(OtherVersions), "PlacedOnProjection");
+            f.Prefix(typeof(Keen.VRage.DCS.Serialization.EOBUpdateContext), "PrepareMigrations", typeof(OtherVersions), "BeforeSave");
+            f.Prefix(typeof(Keen.VRage.DCS.Serialization.EOBUpdateContext), "Migrate", typeof(OtherVersions), "BeforeBlock");
         });
         // Off, a drive is placed in the palette's colour like any other block.
         OwnColours = Feature.Define("Our drives are placed in their own colours (players)", f =>

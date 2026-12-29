@@ -35,8 +35,10 @@ A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must c
   of each of its generators, and in the new build they have to stand as they stood (`world/OldWorld.cs`): cell, turn, colour, share built, settings,
   name, and what hangs on them. Each that has a storage for ice by its definition must have that one, with as much in it as it was saved with (none before
   0.14.0), and it must take ice and nothing else (`world/IceStorages.cs`). Once a version is public: `oldworlds/run.sh make <version> <its dll>` (its content beside it).
+  `0.13.13-projection` also has two generators in it that are only projected, with a part more than that version knew: a player with a newer one left them. They must be
+  whole and come out of a welder (`world/PartTooMany.cs`). `OtherVersionTests` sends generators with a part too few or too many through the game's own serializer.
 - **In a copy of a real world too:** what stands there already (NPC stations with gates, wormholes of the tests before) is in every list as well.
   A test asks for what it built itself (`Panel.Offers`, `PlaceSheet`), never for "the first" or "one".
 - **Ice** is in two places: in the container and in the generator's own storage, which pulls it in while it cools. What was used is only known from
-  both (`Craft.Ice`, `Station.Ice`). `Melting` watches one generator from tick to tick, `IceStorageTests` and `IceJoinedTests` heat a core by hand for that.
+  both (`Craft.Ice`, `Station.Ice`). `Melting` watches one generator from tick to tick, `IceStorageTests`, `IceJoinedTests` and `IceSharedTests` heat a core by hand for that.
 - **Chance:** a closing edge blasts where it likes. A test that hangs on it is run a couple of dozen times with other seeds before it counts.

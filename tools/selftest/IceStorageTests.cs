@@ -50,6 +50,8 @@ internal static class IceStorageTests
         yield return on.Until("all of them are cold", () => all.Count(one => one.Seen()) == all.Count, 120, () => string.Join(", ", all.Select(a => $"{a.Panel.Drive.Heat.Degrees:0}")));
         foreach (Melting one in all)
             one.Adds(Melting.Most(one.Drive));
+        foreach (Melting one in all)
+            Goods.PutInside(one.Drive, 500); // (they pulled in what they needed, and no more)
         yield return on.Hope("the panels say how much of it is in the generator", () => all.All(a => a.Panel.Says($"{new Backstage(on.World).IceFor(a.Panel):N0} kg ice ({new Backstage(on.World).IceFor(a.Panel) - Goods.IceIn(a.Box):N0} in the generator)")), 5, () => all[0].Panel.Text);
         double[] left = [.. all.Select(a => a.Ice)];
         yield return on.Wait(3);

@@ -10,26 +10,24 @@ namespace WormholeDrive.Game.Server;
 /// </summary>
 internal sealed class IceStorage(InventoryComponent store, ItemDefinition ice)
 {
-    /// <summary>What it is called among the parts of a block. (The game doesn't find it without.)</summary>
-    private const string Tag = "WormholeIce";
-
-    public static IceStorage? Of(WormholeDriveComponent drive, ItemDefinition ice) => drive.Entity.TryGet<InventoryComponent>(Tag) is { } store ? new IceStorage(store, ice) : null;
+    public static IceStorage? Of(WormholeDriveComponent drive, ItemDefinition ice) => drive.Entity.TryGet<InventoryComponent>(StoragePart.Tag) is { } store ? new IceStorage(store, ice) : null;
 
     /// <summary>What is in it. Counted straight: asked as for any other container (<see cref="IceStores.Holds"/>) it has nothing, for no machine may take from it.</summary>
     public double Holds => store.Entity.Gone() ? 0 : (double)store.CountItem(ice);
 
     public double Most => (double)store.Mass.Max; // (a piece of ice weighs 1 kg)
 
-    /// <summary>Moves ice over from these until it is full, by the game's own way of doing so: nothing gets lost.</summary>
-    public void Fill(IEnumerable<InventoryComponent> from)
+    /// <summary>Moves ice over from these until it has so much, by the game's own way of doing so: nothing gets lost.</summary>
+    public void Fill(IEnumerable<InventoryComponent> from, double upTo)
     {
         foreach (InventoryComponent box in from)
         {
-            if (store.Mass.Current >= store.Mass.Max)
+            var room = (FixedPoint)(upTo - Holds);
+            if (room <= 0 || store.Mass.Current >= store.Mass.Max)
                 return;
             FixedPoint has = IceStores.Holds(box, ice);
             if (has > 0)
-                box.TransferByDef(store, ice, null, has, allowPartial: true);
+                box.TransferByDef(store, ice, null, FixedPoint.Min(room, has), allowPartial: true);
         }
     }
 

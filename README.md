@@ -59,7 +59,8 @@ what is built and blueprints that have one keep working.
 - **Docked ships come along** as they are docked, and ships that fly in one after another share the tunnel and see each other in it.
 - **Known Signatures:** the panel keeps a list of the stations and points you have found. Pick one, and the wormhole leads there, whichever way
   your ship points.
-- **It needs cooling:** ice or hydrogen. While it cools with ice it fills its own storage from your containers, so it goes on after you have undocked.
+- **It needs cooling:** ice or hydrogen. While it cools with ice it pulls what its heat takes out of your containers into its own storage, so it goes on
+  after you have undocked, and the rest is left for others.
   Without either the generator overheats and explodes.
 - **Never fly in from behind:** the orange back leads into a dark passage full of lightning that tears at your ship. A flickering *DANGER!* at the top of
   your screen warns you in time.
@@ -162,8 +163,9 @@ Close the game (or stop the server) and replace the whole `WormholeDrive` folder
 block in the place of an old one, your worlds, ships and blueprints change over as they are loaded: same place, same way round, with the settings, the
 paint and the owner they had.
 
-**Coming from 0.13:** since 0.14.0 each generator has a storage for ice of its own, and those you have built get theirs, empty, as the world is loaded.
-You can still go back to 0.13.13: it opens your world with all its generators, only the ice inside them is gone.
+**Coming from 0.13:** since 0.14.0 each generator but the three oldest has a storage for ice of its own, and those you have built get theirs, empty, as
+the world is loaded. You can still go back to 0.13.13: it opens your world with all its generators, only the ice inside them is gone. Versions before
+0.13.0 can't open it.
 
 ### Updating from 0.8.32, or anything before 0.13.0
 **Copy your world first,** its whole folder, and your `config.json`. Once 0.13.0 or later has saved a world with a wormhole generator in it,

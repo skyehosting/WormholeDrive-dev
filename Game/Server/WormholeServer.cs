@@ -496,7 +496,7 @@ internal sealed class WormholeServer
             return;
         }
         drive.Heat = drive.Heat with { Resting = false };
-        double wanted = core.Wanted(drive.Heat, seconds, running), taken = wanted > 0 ? _coolant.Take(drive, wanted, drive.Heat.Load, Plan(drive), Rules, _now, out string with) is var got ? got : 0 : Nothing(out with);
+        double wanted = core.Wanted(drive.Heat, seconds, running), taken = wanted > 0 ? _coolant.Take(drive, wanted, StillToCool(drive, running), drive.Heat.Load, Plan(drive), Rules, _now, out string with) is var got ? got : 0 : Nothing(out with);
         drive.Heat = core.Step(drive.Heat, taken, seconds, out bool critical, running);
         if (!critical && gate != null && drive.Heat.Overloading && _upkeep.HandOver(gate, drive, _now))
         {
@@ -594,6 +594,24 @@ internal sealed class WormholeServer
         }
         Mouth entrance = hole.Mouths[0];
         return entrance.Cycle.PhaseAt(entrance.Age(_now)) == MouthPhase.Open ? core.Holding(hole.Kilometres) : 0;
+    }
+
+    /// <summary>
+    /// How many degrees there are to take away until a drive is cold, as far as can be seen: what its core has, and what its open wormhole
+    /// goes on adding until it closes. A gate has no end: some minutes of it count (<see cref="IceFill.GateAhead"/>).
+    /// </summary>
+    /// <param name="running">What that adds now, in degrees a second (<see cref="HeatingBy"/>).</param>
+    private double StillToCool(WormholeDriveComponent drive, double running)
+    {
+        if (Holding(drive) is not { } hole)
+            return drive.Heat.Degrees;
+        if (hole.IsGate)
+            return CoreHeat.ToCome(drive.Heat, running, IceFill.GateAhead);
+        Mouth entrance = hole.Mouths[0];
+        double age = entrance.Age(_now), open = entrance.Cycle.OpeningSeconds;
+        if (age < open && hole.DarkSeconds == null) // (it still tears open: what it adds then can be told already)
+            running = new CoreHeat(Rules.For(drive.Size)).Holding(hole.Kilometres);
+        return CoreHeat.ToCome(drive.Heat, running, entrance.Cycle.ClosesAt - Math.Max(age, open));
     }
 
     /// <summary>What cools a drive: as the server's rules have it, else as its panel does.</summary>
@@ -1524,8 +1542,8 @@ internal sealed class WormholeServer
         }
         if (drive.Heat.Hot)
         {
-            double running = HeatingBy(drive, out _), left = hole?.Mouths[0] is { } entrance ? entrance.Cycle.ClosesAt - entrance.Age(_now) : 0;
-            needs.AddRange(Need.Coolant(plan, Amounts(CoreHeat.ToCome(drive.Heat, running, left) * drive.Heat.Load), aboard, drive.Heat.Tripped || drive.Heat.Resting ? "(it cools off by itself)" : "to cool it down"));
+            double running = HeatingBy(drive, out _);
+            needs.AddRange(Need.Coolant(plan, Amounts(StillToCool(drive, running) * drive.Heat.Load), aboard, drive.Heat.Tripped || drive.Heat.Resting ? "(it cools off by itself)" : "to cool it down"));
             return running > 0 ? "The open wormhole" : "Cooling down";
         }
         if (station)

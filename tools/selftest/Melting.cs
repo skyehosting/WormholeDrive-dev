@@ -45,10 +45,12 @@ internal sealed class Melting
     }
 
     /// <summary>Holds what became of the ice against what the heat was to take.</summary>
+    /// <param name="most">What fits into its storage; as much goes in as the heat takes, and no more.</param>
     public void Adds(double most)
     {
         string name = Drive.Kind.Name;
-        _on.Check(most <= 0 ? Fullest == 0 : Fullest > 0.99 * Math.Min(most, _had), most <= 0 ? $"{name}: it melts straight out of the container" : $"{name}: ice came into its storage", $"{Fullest:N0} of {most:N0} kg at most");
+        double belongs = Math.Min(most, Math.Min(_uses, _had));
+        _on.Check(most <= 0 ? Fullest == 0 : Fullest > belongs - Lot && Fullest <= belongs + 1, most <= 0 ? $"{name}: it melts straight out of the container" : $"{name}: ice came into its storage", $"{Fullest:N0} of {Math.Max(0, belongs):N0} kg at most");
         _on.Check(Math.Abs(_had - _uses - _behind.IceFor(Panel)) < 0.1 && Used >= _uses && Used < _uses + Lot, $"{name}: it melted what its heat takes, no more and no less", $"{_uses:N1} kg; the container and the storage have {Used:N1} kg less");
         _on.Check(Off < Lot, $"{name}: its panel never counted any of it twice", $"{Off:N1} kg off at most, taken to melt");
     }

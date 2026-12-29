@@ -2,23 +2,24 @@ using System.Globalization;
 using Keen.Game2.Game.SessionComponents; using Keen.Game2.Simulation.Utils; using Keen.VRage.Core.Game.Data; using Keen.VRage.Core.Game.Systems; using Keen.VRage.DCS.ObjectBuilders; using Keen.VRage.Library.Mathematics; using Keen.VRage.Physics.Data;
 
 /// Worlds of older versions (../oldworlds). WORMHOLE_TESTWORLD_OLD=save sets up one of each of our blocks in an empty world, notes how they stand in stands.json and saves it;
+/// =shown is the same with two generators more that are only projected, as a player with a newer version leaves them (PartTooMany.cs); they are named in shown.txt.
 /// =hold is started with such a world and holds what stands in it against that note: a player's world has to come back like that in every later version.
 sealed class OldWorld(Session session, WorldSessionComponent world, string folder) {
   /// How many ticks the blocks may take to come in after the world has, and how long they have to stand then.
   const int Come = 900, Stand = 300;
   /// What goes on by itself in a block that stands: only looked at as it comes in.
   static readonly HashSet<string> Living = ["StoredKj", "CooldownLeft", "Heat", "HeatClimb", "HeatLoad"];
-  readonly string _asked = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_OLD"), _note = Path.Combine(folder, "stands.json"), _save = Path.Combine(folder, "world.save");
+  readonly string _asked = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_OLD"), _note = Path.Combine(folder, "stands.json"), _save = Path.Combine(folder, "world.save"), _shown = Path.Combine(folder, "shown.txt");
   int _since = -1; bool _asking;
 
   public static OldWorld Asked(Session session, WorldSessionComponent world, string folder) => Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_OLD") is { Length: > 0 } ? new(session, world, folder) : null;
   public int Exit { get; private set; } = 1;
 
   /// True once it is through.
-  public bool Done(int tick) => _asked == "save" ? Save(tick) : Hold(tick);
+  public bool Done(int tick) => _asked is "save" or "shown" ? Save(tick) : Hold(tick);
 
   bool Save(int tick) {
-    if (tick == 0) SetUp();
+    if (tick == 0) { SetUp(); if (_asked == "shown") File.WriteAllLines(_shown, PartTooMany.Show(session)); }
     if (tick == 120) { var all = Standing.In(session); Standing.Write(_note, all); Console.WriteLine($"STANDS: {all.Count} of {OurBlocks.All.Count} blocks"); File.WriteAllText(_save, "Old world"); _asking = true; }
     if (!_asking || File.Exists(_save)) return false;
     var saved = Directory.GetFiles(Path.Combine(folder, "..", "AppData", "SaveGames"), "*", SearchOption.AllDirectories); foreach (string what in PrivateThings.In([.. saved, _note])) Console.WriteLine($"FAIL|private: {what}");
@@ -33,8 +34,14 @@ sealed class OldWorld(Session session, WorldSessionComponent world, string folde
       _since = tick;
     }
     if (tick < _since + Stand) return false;
-    if (Same(old, Standing.In(session), all: false) && Stores() is { } stores) { Exit = 0; Console.WriteLine($"OLD WORLD OK: {old.Count} generators stand as they stood ({string.Join(", ", old.Select(o => o.Name))}), {stores} with one storage each that takes ice"); }
+    if (Same(old, Standing.In(session), all: false) && Stores() is { } stores && Projections() is { } shown) { Exit = 0; Console.WriteLine($"OLD WORLD OK: {old.Count} generators stand as they stood ({string.Join(", ", old.Select(o => o.Name))}), {stores} with one storage each that takes ice{(shown > 0 ? $", {shown} projections were welded" : "")}"); }
     return true;
+  }
+
+  /// How many were welded; null if one of them wasn't.
+  int? Projections() {
+    string[] due = File.Exists(_shown) ? File.ReadAllLines(_shown) : []; var wrong = PartTooMany.Wrong(session, due); foreach (string what in wrong) Console.WriteLine($"FAIL|{what}");
+    return wrong.Count > 0 ? null : due.Length;
   }
 
   /// How many have a storage for ice that works; null if one of them doesn't.
@@ -61,7 +68,7 @@ sealed class OldWorld(Session session, WorldSessionComponent world, string folde
   /// One of each, a grid for each: none of them in the middle of its grid or straight ahead, all with settings, a colour and a share built that no new block has,
   /// and with a piece of armour on one of its mount faces, which would come off if that face were gone.
   void SetUp() {
-    var blocks = OurBlocks.All; var turns = Turns().ToArray(); var armour = OurBlocks.Armour; Console.WriteLine($"  the armour: {OurBlocks.NameOf(armour.Composition)}");
+    var blocks = OurBlocks.All; if (_asked == "shown") blocks.RemoveAll(b => OurBlocks.NameOf(b.Composition) == PartTooMany.Alone); var turns = Turns().ToArray(); var armour = OurBlocks.Armour; Console.WriteLine($"  the armour: {OurBlocks.NameOf(armour.Composition)}");
     for (int i = 0; i < blocks.Count; i++) {
       var grid = new GridBuilder(session); grid.SetPosition(new Vector3D(150 * i, 0, 0)); grid.SetMotionType(BodyArgs.Motion.Static); grid.SetName("Old generator");
       var block = blocks[i].Get(); int part = OurBlocks.PartOf(blocks[i].Composition);

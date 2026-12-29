@@ -14,7 +14,7 @@ namespace WormholeDrive.Game.Server;
 /// <summary>
 /// Where a drive finds its ice: in what stands against it, and in all that conveyors lead to from there, by the game's own way through
 /// them: past sorters that let ice through, and on into docked ships and what rotors, pistons and hinges carry. What a drive has in
-/// itself is not among it (<see cref="IceStorage"/>), nor what another has in its own.
+/// itself is not among it (<see cref="IceStorage"/>). What another one or a gas generator has in itself is, but is left to it (<see cref="Holds"/>).
 /// </summary>
 internal static class IceStores
 {

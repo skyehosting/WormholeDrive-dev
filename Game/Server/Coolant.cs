@@ -16,8 +16,8 @@ namespace WormholeDrive.Game.Server;
 
 /// <summary>
 /// What cools a drive: hydrogen out of the ship's tanks (those on stockpile are left alone), or ice. That it melts out of its own storage
-/// (<see cref="IceStorage"/>), which it fills meanwhile from the containers joined to it (<see cref="IceStores"/>); a drive without one
-/// melts it straight out of those. Which of the two, and which in its place once that runs out, is the drive's <see cref="CoolantPlan"/>.
+/// (<see cref="IceStorage"/>), into which it pulls what its heat takes (<see cref="IceFill"/>) from the containers joined to it
+/// (<see cref="IceStores"/>); a drive without one melts it straight out of those. Which of the two, and which in its place once that runs out, is the drive's <see cref="CoolantPlan"/>.
 /// What costs nothing (<see cref="FreeOfCost"/>) is cooled without any.
 /// </summary>
 internal sealed class Coolant
@@ -25,6 +25,7 @@ internal sealed class Coolant
 
     private static readonly Guid IceOre = new("6ae64849-8c10-4341-88da-dbe385cbb3bb");
     private const double LookAgain = 2; // seconds between looks at what the ship has
+    private const double Fresh = 0.5;   // seconds: tonnes go over at once, and not out of a ship that has undocked since the last look
 
     private sealed class Found
     {
@@ -33,7 +34,7 @@ internal sealed class Coolant
         /// <summary>The containers joined to it. Its own storage isn't among them.</summary>
         public List<InventoryComponent> Ice = [];
         public IceStorage? Own;
-        /// <summary>When it was last to be filled from those.</summary>
+        /// <summary>Which look at those (<see cref="At"/>) it was last filled after.</summary>
         public double Filled = double.NegativeInfinity;
         /// <summary>Ice is taken in lots, not in crumbs: what of the last one hasn't been used up yet.</summary>
         public double Melting;
@@ -43,9 +44,10 @@ internal sealed class Coolant
     private ItemDefinition? _ice;
 
     /// <summary>Takes so many degrees away, or as many as there is coolant for.</summary>
+    /// <param name="ahead">How many there will be to take away in all, as far as can be seen: so much ice it pulls into its storage.</param>
     /// <param name="load">How much coolant each of them takes, against the rules' figure (HeatState.Load).</param>
     /// <param name="with">What did it, for the panel.</param>
-    public double Take(WormholeDriveComponent drive, double degrees, double load, CoolantPlan plan, WormholeConfig rules, double now, out string with)
+    public double Take(WormholeDriveComponent drive, double degrees, double ahead, double load, CoolantPlan plan, WormholeConfig rules, double now, out string with)
     {
         if (FreeOfCost.For(drive.World, drive.Entity))
         {
@@ -60,7 +62,7 @@ internal sealed class Coolant
             if (left <= 0)
                 break;
             double each = load * (kind == CoolantKind.Ice ? rules.IcePerDegree : rules.HydrogenPerDegree), asked = left * each;
-            double got = each <= 0 ? 0 : kind == CoolantKind.Ice ? FromIce(drive, found, asked, now) : FromTanks(found, asked); // (it may cost nothing on this server)
+            double got = each <= 0 ? 0 : kind == CoolantKind.Ice ? FromIce(found, asked, ahead * each, now) : FromTanks(found, asked); // (it may cost nothing on this server)
             bool all = each <= 0 || CoolantPlan.Served(asked, got);
             if (!all && got <= 0)
                 continue;
@@ -156,7 +158,7 @@ internal sealed class Coolant
         return (found.Tanks.Sum(t => (double)t.MaxChargeValue), found.Tanks.Count);
     }
 
-    /// <summary>For testing: no coolant left, neither in the tanks nor in the drive nor in what is joined to it.</summary>
+    /// <summary>For testing: no coolant left for it, neither in the tanks nor in the drive nor in what is joined to it. What others have for themselves stays.</summary>
     public void Drain(WormholeDriveComponent drive)
     {
         Found found = new();
@@ -165,7 +167,7 @@ internal sealed class Coolant
             tank.ResourceEntity.GetWritePtr<ResourceContainerComponent.ResourceContainerData>().CurrentChargeValue = 0;
         found.Own?.Empty();
         if (Ice() is { } ice)
-            foreach (InventoryComponent box in found.Ice)
+            foreach (InventoryComponent box in found.Ice.Where(box => IceStores.Holds(box, ice) > 0))
                 box.RemoveItemByDef(ice, null);
         Forget(drive);
     }
@@ -183,19 +185,21 @@ internal sealed class Coolant
 
     private static double FromTanks(Found found, double litres) => Stores.Take(found.Tanks, litres);
 
-    private double FromIce(WormholeDriveComponent drive, Found found, double wanted, double now)
+    /// <param name="wanted">How much is to be melted now.</param>
+    /// <param name="ahead">How much will be in all, as far as can be seen.</param>
+    private double FromIce(Found found, double wanted, double ahead, double now)
     {
         if (found.Melting < wanted && Ice() is { } ice)
         {
-            double fetch = Math.Max(Math.Ceiling(wanted - found.Melting), 25); // a handful at a time, not a crumb every frame
+            double heat = ahead - found.Melting, fetch = IceFill.Next(wanted - found.Melting, heat);
             if (found.Own is { } own)
             {
-                if (IceFill.Due(own.Holds, own.Most, fetch, now - found.Filled))
+                // (Once after each look: going through a whole ship for it as well isn't free.)
+                if (found.Filled < found.At && now - found.At < Fresh)
                 {
-                    if (found.At < now)
-                        Look(drive, found, now); // (tonnes go over at once: not out of a ship that has just undocked)
-                    found.Filled = now;
-                    own.Fill(found.Ice);
+                    found.Filled = found.At;
+                    if (IceFill.Wanted(own.Most, heat) is var belongs && IceFill.Due(own.Holds, belongs, fetch))
+                        own.Fill(found.Ice, belongs);
                 }
                 double melts = own.Take(fetch);
                 found.Melting += melts;
