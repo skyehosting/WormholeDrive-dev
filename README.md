@@ -177,7 +177,8 @@ comes apart. Once 0.8.32 has saved the world, they are gone for good.
 
 ### Updating from 0.8.32, or anything before 0.13.0
 Your worlds open, with everything you have built. They can go back to 0.8.32 as well, without the newer generators (see above). A copy of the world's folder
-and of your `config.json` is still the surest way back: 0.8.32 goes back to its own reach and travel time with the new `config.json`.
+and of your `config.json` is still the surest way back. Put that `config.json` back too: 0.8.32 reads a `StationMaxKm` of 0, any distance, as 1 km. Your list of places
+is gone once 0.8.32 has saved the world.
 
 Your settings stay too. The blocks have a new name: a *Wormhole Jump Drive* is a *Wormhole Generator* now. What else is
 different is in [docs/README.md](docs/README.md#updating-from-0832-or-anything-before-0130).

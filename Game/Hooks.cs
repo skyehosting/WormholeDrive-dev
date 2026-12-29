@@ -46,6 +46,7 @@ internal static class Hooks
     public static Feature Dangers = null!;
     public static Feature PassThrough = null!;
     public static Feature OneWeight = null!;
+    public static Feature PartLater = null!;
     public static Feature AtRest = null!;
     public static Feature InOneStep = null!;
     public static Feature SolidInPlace = null!;
@@ -191,7 +192,16 @@ internal static class Hooks
         {
             f.Prefix("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "ProcessSharedMotionTypeChanges", typeof(Hooks), nameof(BeforeJoined), args: Type.EmptyTypes);
             f.NeedField("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "_bodyMotionTypeChanges");
+            f.Need("who is joined to others (SharedMotionData)", () => JoinOnArrival.Possible);
             f.Postfix("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionSessionComponent", "ComputeGroupMassProperties", typeof(Hooks), nameof(AfterWeighed));
+            f.NeedProperty(typeof(SessionComponent), "Session");
+        });
+        // Off, a ship from which something undocks in the very step of its jump is solid metres beside where it is seen from then on.
+        PartLater = Feature.Define("Ships that undock as they jump are taken apart once they are there", f =>
+        {
+            f.Prefix("Keen.VRage.Physics.Havok.Constraints.HavokSharedMotionConstraintManager", "Process", typeof(Hooks), nameof(BeforeParted), args: Type.EmptyTypes);
+            f.NeedField("Keen.VRage.Physics.Havok.Constraints.HavokSharedMotionConstraintManager", "_multiEntity");
+            f.NeedField("Keen.VRage.Physics.Havok.Constraints.HavokSharedMotionConstraintManager", "_pendingRemovals");
             f.NeedProperty(typeof(SessionComponent), "Session");
         });
         AtRest = Feature.Define("Nothing flies past its place as it jumps (players)", f =>
@@ -333,6 +343,9 @@ internal static class Hooks
     private static void BeforeLayerTable(Keen.VRage.Core.Game.Definitions.EntityLayerConfiguration configuration) => PassLayers.Add(configuration);
 
     private static bool BeforeJoined(SessionComponent __instance, in Keen.VRage.Library.Memory.Set<Keen.VRage.DCS.Accessors.DEntity> ____bodyMotionTypeChanges) => !JoinOnArrival.Waits(__instance, in ____bodyMotionTypeChanges);
+
+    private static bool BeforeParted(SessionComponent ____multiEntity, Keen.VRage.Library.Memory.Buffer<(Keen.VRage.DCS.Accessors.DEntity A, Keen.VRage.DCS.Accessors.DEntity B)> ____pendingRemovals) =>
+        ____pendingRemovals.Count == 0 || !PartLater.Run(() => PartOnArrival.Waits(____multiEntity, ____pendingRemovals), false);
 
     private static void AfterWeighed(SessionComponent __instance, in Keen.VRage.Library.Memory.Set<Keen.VRage.DCS.Accessors.DEntity> bodies, ref WorldTransform referenceTransform) =>
         GroupWeight.Weighed(__instance, in bodies, ref referenceTransform);

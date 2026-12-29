@@ -114,11 +114,18 @@ internal sealed class PortWatch
         var both = new List<(Entity, Entity)>();
         if (player.TryGet<IInProcessReplicationPairingProvider>() is { } pairs)
             foreach (Entity ship in player.GetEntitiesOfType<CubeGridComponent>())
-                if (ship.InWorld(player) && pairs.GetPairedObject(ship) is { } ours)
+                if (ship.InWorld(player) && Paired(pairs, ship) is { } ours)
                     lock (_both)
                         if (_ships.Contains(ours))
                             both.Add((ship, ours));
         return both;
+    }
+
+    /// <summary>The server's ship that a ship of the player's is. Null as well when it is taken out of the world in this very moment.</summary>
+    private static Entity? Paired(IInProcessReplicationPairingProvider pairs, Entity ship)
+    {
+        try { return pairs.GetPairedObject(ship); }
+        catch (Exception) when (ship.Gone()) { return null; }
     }
 
     private void Compare(Dictionary<Entity, HashSet<string>> theirs)

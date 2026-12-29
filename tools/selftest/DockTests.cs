@@ -16,6 +16,10 @@ internal static class DockTests
         new([116], "A docked ship comes out exactly where it sat", on => Through(on, heavy: false)),
         new([116], "A heavy ship docked to one side comes along and doesn't turn the ship", on => Through(on, heavy: true)),
         new([122], "Undocking inside the tunnel loses neither ship", UndockInside),
+        new([122], "Undocking right before the jump into the tunnel and in its step loses neither ship", on => UndockAsTheyJump(on, goingIn: true, moved: false)),
+        new([122], "Undocking right after the jump into the tunnel and in its step loses neither ship", on => UndockAsTheyJump(on, goingIn: true, moved: true)),
+        new([122], "Undocking right before the jump out of the tunnel and in its step loses neither ship", on => UndockAsTheyJump(on, goingIn: false, moved: false)),
+        new([122], "Undocking right after the jump out of the tunnel and in its step loses neither ship", on => UndockAsTheyJump(on, goingIn: false, moved: true)),
         new([125], "Docked ships through the red tunnel", RedTunnel),
         new([123], "Shutting the tunnel with a ship docked drops both out, still docked", ShutWithDocked),
     ];
@@ -81,6 +85,40 @@ internal static class DockTests
         on.Stage("undock inside the tunnel");
         Joints.Undock(pair.Ours);
         yield return on.Until("they undock", () => !Joints.Docked(pair.Ours), 5);
+        foreach (Step step in BothComeOut(on, pair))
+            yield return step;
+    }
+
+    /// <summary>
+    /// The game takes the two apart in the step in which it moves them to another region of its physics. That ended the whole program, and without that the ship
+    /// was solid metres beside its place (JoinOnArrival, PartOnArrival). By chance it is rare, a sixtieth of a second, so here it is done on purpose.
+    /// </summary>
+    private static IEnumerable<Step> UndockAsTheyJump(Bench on, bool goingIn, bool moved)
+    {
+        Coupled pair = null!;
+        foreach (Step step in Docked(on, heavy: false, 400, made => pair = made))
+            yield return step;
+        PortWatch watch = PortWatch.Over(on, pair.Ship.Grid, pair.Other);
+        if (!goingIn)
+        {
+            foreach (Step step in pair.Ship.FlyIn())
+                yield return step;
+            yield return on.Wait(3);
+        }
+        on.Stage($"undock in the step of the jump {(goingIn ? "in" : "out")}, right {(moved ? "after" : "before")} it");
+        JumpMoment.Of(pair.Ship.Grid, moved, () => Joints.Undock(pair.Ours));
+        if (goingIn)
+            foreach (Step step in pair.Ship.FlyIn())
+                yield return step;
+        yield return on.Until("they jump and undock", () => !Joints.Docked(pair.Ours), 90);
+        on.Check(JumpMoment.Came, "in one step");
+        foreach (Step step in BothComeOut(on, pair))
+            yield return step;
+        watch.Judge();
+    }
+
+    private static IEnumerable<Step> BothComeOut(Bench on, Coupled pair)
+    {
         var behind = new Backstage(on.World);
         yield return on.Until("both come out", () => pair.Ship.Trip == null && behind.TripOf(pair.Other) == null, 90);
         pair.Ship.Follow();

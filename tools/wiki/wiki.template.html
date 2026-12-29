@@ -532,7 +532,7 @@
     {{gate-open}}
     {{gate-power}}
     <h3 id="gate-cooling">Your gate needs cooling</h3>
-    <p>Opening heats the cores of both generators, and an open gate goes on heating them. Join containers with ice to the generator's conveyor ports, or keep hydrogen in the station's tanks. While the gate is open the generator keeps <a href="#ice-storage">its own ice storage</a> filled from those containers. The panel says what opening takes, and warns you if you have less.</p>
+    <p>Opening heats the cores of both generators, and an open gate goes on heating them. Join containers with ice to the generator's conveyor ports, or keep hydrogen in the station's tanks. While the gate is open the generator keeps up to ten minutes' worth of ice in <a href="#ice-storage">its own ice storage</a>, out of those containers. The panel says what opening takes, and warns you if you have less.</p>
     {{gate-opening}}
     {{gate-coolant}}
     <p><strong>Failsafe shutdown:</strong> a gate with no coolant at either end sounds its alarm, and the panel counts down. Then it shuts itself down before anything explodes. You can turn that off in each generator's panel. The gate then stays open longer, but the generator explodes when its core goes critical.</p>
@@ -608,7 +608,7 @@
     <p>With <code>EmitSignal</code> false no signature shows on a HUD, but it is still in the list. With <code>Signatures</code> false nobody overhears anything.</p>
     <h3 id="updating">Updating</h3>
     <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a generator their version doesn't have.</p>
-    <p><strong>Your worlds can go back to 0.8.32.</strong> It opens a world that 0.14.0 has saved. The three generators that 0.8.32 has stand there as they stood, with their settings, and a station gate that was open opens again. The newer generators don't exist in 0.8.32: it leaves them out, with the ice in them, and loads the rest. A ship or station that was held together only by one of them comes apart. Once 0.8.32 has saved the world, they are gone for good. A copy of the world's folder and of your <code>config.json</code> from before is still the surest way back: with the new <code>config.json</code>, 0.8.32 goes back to its own reach and travel time.</p>
+    <p><strong>Your worlds can go back to 0.8.32.</strong> It opens a world that 0.14.0 has saved. The three generators that 0.8.32 has stand there as they stood, with their settings, and a station gate that was open opens again. The newer generators don't exist in 0.8.32: it leaves them out, with the ice in them, and loads the rest. A ship or station that was held together only by one of them comes apart. Once 0.8.32 has saved the world, they are gone for good. A copy of the world's folder and of your <code>config.json</code> from before is still the surest way back. Put that <code>config.json</code> back too, or set <code>StationMaxKm</code> in the new one to 4000: 0.8.32 reads 0, any distance, as 1 km. Your list of places is gone once 0.8.32 has saved the world.</p>
     <p><strong>A world last saved by 0.13.0 to 0.13.13</strong> doesn't open in 0.8.32. Open it with 0.14.0 and save it once, then it does.</p>
     <p><strong>Without the plugin</strong> a world with a wormhole generator in it doesn't open, whatever version saved it. Put the plugin back, and it does.</p>
     <p><strong>Worlds keep their generators through updates.</strong> When an update gives a generator a new look, those you have built show it. Should an update put a new block in the place of an old one, your worlds, ships and blueprints change over as they are loaded: same place, same way round, with the settings, the paint and the owner they had.</p>
@@ -661,7 +661,7 @@
       <dt>My generator exploded.</dt>
       <dd>It ran out of coolant. Keep ice or hydrogen aboard and set a backup coolant. A server can switch explosions off with <code>CriticalExplodes</code>.</dd>
       <dt>A lot of ice is gone from my containers.</dt>
-      <dd>It is in your generator. While it cools it fills <a href="#ice-storage">its own ice storage</a>, and what it doesn't need stays there for the next jump. You can take it out by hand.</dd>
+      <dd>Your generator has melted it, or holds what its heat still needs in <a href="#ice-storage">its own ice storage</a>. The rest stays in your containers.</dd>
       <dt>My frame rate drops near wormholes.</dt>
       <dd>Lower <code>Steps</code> in <code>effects.json</code>, for example to 16.</dd>
       <dt>The flashes or the shaking bother me.</dt>

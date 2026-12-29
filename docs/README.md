@@ -74,8 +74,8 @@ paint and the owner they had. The log says how many. So far no block has been re
 ### Going back to 0.8.32
 
 - **It opens a world that 0.14.0 has saved,** and blueprints too. The three generators it has stand as they stood, with every setting it knows, and a station
-  gate that was open opens again. Put the old `WormholeDrive` folder back, and the `config.json` as it was: with the new one, reach and travel time go back
-  to that version's own.
+  gate that was open opens again. Put the old `WormholeDrive` folder back, and the `config.json` as it was. If you no longer have it, set `StationMaxKm`
+  in the new one to 4000: 0.8.32 reads 0, any distance, as 1 km. Your list of places is gone once 0.8.32 has saved the world.
 - **The newer generators don't exist there.** 0.8.32 leaves them out, with the ice in them, and loads the rest. A ship or station that was held together only
   by one of them comes apart. As long as 0.8.32 hasn't saved the world, 0.14.0 still has them all; once it has, they are gone for good.
 - **A world last saved by 0.13.0 to 0.13.13** doesn't open in 0.8.32, and neither does a blueprint from there. Open it with 0.14.0 and save it once, then it does.

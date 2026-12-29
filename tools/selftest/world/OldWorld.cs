@@ -84,7 +84,7 @@ sealed class OldWorld(Session session, WorldSessionComponent world, string folde
   /// One of each, a grid for each: none of them in the middle of its grid or straight ahead, all with settings, a colour and a share built that no new block has,
   /// and with a piece of armour on one of its mount faces, which would come off if that face were gone.
   void SetUp() {
-    var blocks = OurBlocks.All; if (_asked == "shown") blocks.RemoveAll(b => OurBlocks.NameOf(b.Composition) == PartTooMany.Alone); var turns = Turns().ToArray(); var armour = OurBlocks.Armour; Console.WriteLine($"  the armour: {OurBlocks.NameOf(armour.Composition)}");
+    var blocks = OurBlocks.All.ToList(); if (_asked == "shown") blocks.RemoveAll(b => OurBlocks.NameOf(b.Composition) == PartTooMany.Alone); var turns = Turns().ToArray(); var armour = OurBlocks.Armour; Console.WriteLine($"  the armour: {OurBlocks.NameOf(armour.Composition)}");
     for (int i = 0; i < blocks.Count; i++) {
       var grid = new GridBuilder(session); grid.SetPosition(new Vector3D(150 * i, 0, 0)); grid.SetMotionType(BodyArgs.Motion.Static); grid.SetName("Old generator");
       var block = Drive(blocks[i], kept => Set(kept, i));

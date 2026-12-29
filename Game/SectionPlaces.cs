@@ -17,7 +17,10 @@ namespace WormholeDrive.Game;
 /// </summary>
 internal static class SectionPlaces
 {
-    /// <summary>Metres. Less than this is rounding (up to 4 mm, 9 km from the middle of the physics) and left alone: on a server, and at rest, it always is.</summary>
+    /// <summary>
+    /// Metres. Less than this is rounding (up to 4 mm, 9 km from the middle of the physics) and left alone. At rest it always is less, and on a server too, but for a
+    /// ship of some 400 m that is built on as it turns: that was up to 1.8 cm off there.
+    /// </summary>
     private const float Rounding = 0.01f;
     /// <summary>Metres, from one corner of a part to the other: so far off is its far end for each radian it is turned.</summary>
     private const float Across = 28;

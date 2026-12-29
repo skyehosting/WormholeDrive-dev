@@ -27,6 +27,11 @@ internal static class SelfTestFeature
             f.Postfix(typeof(GameModeSessionComponent), "Serialize", typeof(InSurvival), nameof(InSurvival.AfterSerialize));
         });
         Feature.Define("Self-test keys (never in a release)", f => f.Postfix(typeof(Game.Server.Travellers), "Thrusting", typeof(Throttle), nameof(Throttle.AfterAsked)));
+        Feature.Define("Self-test jumps (never in a release)", f =>
+        {
+            f.Postfix(typeof(Game.Server.DockedMove), "Queue", typeof(JumpMoment), nameof(JumpMoment.AfterAsked));
+            f.Postfix(typeof(Game.Server.DockedMove), "Apply", typeof(JumpMoment), nameof(JumpMoment.AfterMoved));
+        });
         Feature.Define("Self-test discoveries (never in a release)", f =>
             f.Postfix(typeof(Keen.Game2.Simulation.GameSystems.Discoveries.DiscoveriesServerSessionComponent), "GetDiscoveryStateFor", typeof(AllKnown), nameof(AllKnown.AfterAsked)));
         Feature.Define("Self-test players (never in a release)", f =>

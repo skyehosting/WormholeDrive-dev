@@ -64,7 +64,7 @@ save makes it final. So ask first what changes:
   3. A block with a storage needs a `BlockPermissionsComponent` as well. The oldest small and station generators have none, and so no storage.
   4. Over the network the game brings nothing up to date: with a part more or fewer than a block has on the other side, the other game fails at it as it is placed,
      welded or loaded. `Game\StoragePart.cs` and `Game\OtherVersions.cs` put the storage in or take it out on the way, and mend a save that has such a block; another
-     part needs the same. The version goes into `Rules\VersionNotes.cs`, which tells the players. `tools\selftest\oldworlds\0.13.13-projection` is such a save.
+     part needs the same. The version goes into `Rules\VersionNotes.cs`, which tells the players. One of the worlds of 0.13.13 for the trial is such a save.
   5. Going back to the version before, the block stays and what was in the part is gone without a word. The readme has to say so. The three generators that 0.8.32
      has get no part more for that reason (the content check holds them to it); those that came later are left out there anyway.
   6. The trial with old worlds (`tools\package.sh`) asks each generator for the storage its definition has. What fills it is `Game\Server\Coolant.cs`, by the rule
@@ -102,8 +102,8 @@ It only adds lines. To take something out on purpose, take its line out by hand 
 there, and a field or a saved type that isn't one of 0.8.32's stops the release, as does a part more on one of its three generators.
 
 `tools\package.sh` then loads a world of each public version with the new DLL, and every generator in it has to stand as it stood. Once a version is public,
-a world of it is added ("Worlds of older versions" in the self-test's README). They are not in the public source either: `OLDWORLDS=none bash tools/package.sh` goes
-without them.
+a world of it is added ("Worlds of older versions" in the self-test's README). They are not in the public source either: `OLDWORLDS=none GOBACK=none bash tools/package.sh`
+goes without them.
 
 And it goes the other way: the new DLL saves a world with every generator, ice in those that take it, an open station gate, and blueprints, and the 0.8.32 that was published has
 to open them, with every setting it knows, and leave out only the generators it doesn't have.
