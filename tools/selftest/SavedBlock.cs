@@ -28,7 +28,7 @@ internal static partial class SavedBlock
     private static EntityObjectBuilder Find(Session world, WormholeDriveComponent drive)
     {
         EntityBundle bundle = (GridSerializationExtensions.SerializeGridToBundle(drive.Grid, null, world) ?? throw new StopTest("the game can't copy this grid")).Item1;
-        return Blocks(bundle).First(b => Parts(b).OfType<WormholeDriveObjectBuilder>().Any(d => d.GateId == drive.GateId));
+        return Blocks(bundle).First(b => Parts(b).OfType<WormholeDriveObjectBuilder>().Any(d => SavedName.Read(d.GateId).Id == drive.GateId));
     }
 
     private static string Text(object saved)

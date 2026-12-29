@@ -161,9 +161,10 @@ internal static class SuccessorTests
         var block = (PowerableBlockObjectBuilder)made.OB<CubeBlockComponent, CubeBlockObjectBuilder>();
         (block.Color, block.BuildProgress, block.HealthIntegrity, block.DisplayName, block.ShowOnHud) = (new ColorHSV(0.83f, 0.61f, 0.42f, 1), 0.85f, 0.9f, name, true);
         WormholeDriveObjectBuilder drive = made.OB<WormholeDriveComponent, WormholeDriveObjectBuilder>();
-        (drive.JumpKm, drive.GateMetres, drive.OpenSeconds, drive.WormholeScale, drive.CloseBehind) = (123, 40, 77, 3.5f, true);
+        (drive.JumpKm, drive.GateMetres, drive.OpenSeconds, drive.CloseBehind) = (123, 40, 77, true);
+        drive.GateId = new SavedName(drive.GateId, Failsafe: false, WormholeScale: 3.5f).Write();
         (drive.GateRight, drive.GateUp, drive.GateAhead, drive.GateTurn) = (3, -4, 60, 30);
-        (drive.Coolant, drive.NoBackupCoolant, drive.NoFailsafe, drive.NoLightFlicker, drive.Alarm) = ("Hydrogen", true, true, true, AlarmSounds.All[^1].Name);
+        (drive.Coolant, drive.NoBackupCoolant, drive.NoLightFlicker, drive.Alarm) = ("Hydrogen", true, true, AlarmSounds.All[^1].Name);
         drive.StoredKj = 7_654_321;
     }
 }

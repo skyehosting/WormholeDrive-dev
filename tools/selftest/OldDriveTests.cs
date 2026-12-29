@@ -40,6 +40,8 @@ internal static class OldDriveTests
     {
         Placed old = on.Yard.Found("a ship of an earlier version", drive, on.Place, still: false);
         yield return on.Stands(old);
+        WormholeDriveComponent its = old.Get<WormholeDriveComponent>();
+        (its.JumpKm, its.Failsafe, its.WormholeScale) = (321, false, 3.5f);
         on.Stage("project its blueprint 60 m further on, and build the drive from it");
         (BuildResultEnum result, Entity? block) = Projected.Weld(on, Projected.Show(on, old.Grid, on.Place + new Vector3D(60, 0, 0)));
         on.Must(result == BuildResultEnum.Success && block != null, "the game lets a player in survival build it", $"{result}");
@@ -51,6 +53,8 @@ internal static class OldDriveTests
         made.ChangeBuildProgress(1);
         yield return on.Until("welded up, it is whole", () => made.EffectiveBuildProgress > 0.99, 5, () => $"built {100 * made.EffectiveBuildProgress:0} %");
         on.Check(works.StoredKj < 1, "and its drive is empty", $"{works.StoredKj / 3600:N1} kWh");
+        on.Check(works is { JumpKm: 321, Failsafe: false, WormholeScale: 3.5f }, "and is set as the one it was copied from", $"{works.JumpKm} km, failsafe {(works.Failsafe ? "on" : "off")}, {works.WormholeScale} times the ship");
+        yield return on.Until("it gets a name of its own", () => works.GateId.Length > 0 && works.GateId != its.GateId && !works.GateId.Contains(';'), 5, () => works.GateId);
     }
 
     private static IEnumerable<Step> LinksWithNew(Bench on)
