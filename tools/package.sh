@@ -1,8 +1,15 @@
 # Builds everything and lays out the release: release/WormholeDrive/ (what players and servers install) and a zip of it.
-#   bash tools/package.sh            (add --content to rebuild the block with Keen's builder first)
+#   GOBACK=<folder> bash tools/package.sh            (add --content to rebuild the block with Keen's builder first)
+# GOBACK is the folder with the published 0.8.32 (WormholeDrive.dll and its content, unpacked from that release's zip; it is kept outside of git).
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 GAME="C:/Program Files (x86)/Steam/steamapps/common/SpaceEngineers2/Game2"
+# The compiler that stays in memory has been seen to load the game's code generator wrongly and to build without what it writes. That stops a build now (WormholeDrive.csproj), and this keeps it from happening.
+export UseSharedCompilation=false
+# Every release has to leave worlds that the published 0.8.32 can open (the catalog's condition), and that is tried further down with that very DLL: said now, not after ten minutes.
+if [ "$GOBACK" = none ]; then echo "NOT CHECKED: whether worlds can go back to 0.8.32 (GOBACK=none). NOT TO BE PUBLISHED LIKE THIS"
+elif [ ! -f "$GOBACK/WormholeDrive.dll" ]; then echo "NOT RELEASED: the published 0.8.32 is missing, so nobody can tell whether worlds can go back to it (GOBACK=<its folder>; GOBACK=none goes without)"; exit 1
+elif [ "$(sha256sum < "$GOBACK/WormholeDrive.dll" | cut -c1-64)" != e16ec4c6709628091611f2fbbeb36ecb7541473f958c7114644038c91b56adab ]; then echo "NOT RELEASED: what is in GOBACK isn't the 0.8.32 that was published"; exit 1; fi
 # The self-contained shaders are kept in the repo (the catalog builds from source without node): made fresh here.
 for shader in WormholePixel WormholeGlass DriveLight; do node tools/inline_shader.js Shaders/Wormhole/$shader.hlsl WormholeContent/Shaders/Wormhole/$shader.hlsl; done
 # The site's wiki says what this version's settings and prices are.
@@ -86,6 +93,10 @@ OLDWORLDS="${OLDWORLDS:-tools/selftest/oldworlds}"
 if [ "$OLDWORLDS" = none ]; then echo "NOT CHECKED: worlds of older versions"
 elif [ ! -f "$OLDWORLDS/run.sh" ]; then echo "NOT RELEASED: the trial with worlds of older versions isn't in this source (OLDWORLDS=<its folder> says where it is, OLDWORLDS=none goes without)"; exit 1
 else bash "$OLDWORLDS/run.sh" "$OUT/WormholeDrive.dll" || { echo "NOT RELEASED: a world of an older version doesn't come back as it was"; exit 1; }; fi
+# Nor when players could not go back: a world, blueprints and an open gate that this very DLL saves, opened by the 0.8.32 that was published.
+if [ "$GOBACK" = none ]; then echo "NOT CHECKED: whether worlds can go back to 0.8.32 (GOBACK=none). NOT TO BE PUBLISHED LIKE THIS"
+elif [ ! -f "$OLDWORLDS/run.sh" ]; then echo "NOT RELEASED: the trial of going back isn't in this source (GOBACK=none goes without)"; exit 1
+else bash "$OLDWORLDS/run.sh" back "$OUT/WormholeDrive.dll" "$GOBACK/WormholeDrive.dll" || { echo "NOT RELEASED: a world of this version can't go back to 0.8.32"; exit 1; }; fi
 # The server's start command: the game's own plugin loader must find us through it.
 dotnet build tools/startcheck -c Release --nologo -v q > obj/build-startcheck.txt || { cat obj/build-startcheck.txt; exit 1; }
 DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null > obj/startcheck.txt 2>&1 || true

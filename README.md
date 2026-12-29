@@ -164,15 +164,22 @@ block in the place of an old one, your worlds, ships and blueprints change over 
 paint and the owner they had.
 
 **Coming from 0.13:** since 0.14.0 each generator but the three oldest has a storage for ice of its own, and those you have built get theirs, empty, as
-the world is loaded. You can still go back to 0.13.13: it opens your world with all its generators, only the ice inside them is gone. Versions before
-0.13.0 can't open it.
+the world is loaded. You can still go back to 0.13.13: it opens your world with all its generators, only the ice inside them is gone, and a failsafe that
+was switched off or a wormhole's own width is as in a new generator there.
+
+### Your worlds can go back to 0.8.32
+A world that 0.14.0 has saved opens in 0.8.32 too. The three generators that 0.8.32 has stand there as they stood, with their settings, and a station gate
+that was open opens again. The newer generators don't exist in 0.8.32: it leaves them out and loads the rest, and what was held together only by one of them
+comes apart. Once 0.8.32 has saved the world, they are gone for good.
+
+- **A world last saved by 0.13.0 to 0.13.13** doesn't open in 0.8.32. Open it with 0.14.0 and save it once, then it does.
+- **Without the plugin** a world with a wormhole generator in it doesn't open, whatever version saved it. Put the plugin back, and it does.
 
 ### Updating from 0.8.32, or anything before 0.13.0
-**Copy your world first,** its whole folder, and your `config.json`. Once 0.13.0 or later has saved a world with a wormhole generator in it,
-an old one or a new one, the older versions can't open that world any more. Going back takes the copy of the world, the old `config.json` and the old
-`WormholeDrive` folder together.
+Your worlds open, with everything you have built. They can go back to 0.8.32 as well, without the newer generators (see above). A copy of the world's folder
+and of your `config.json` is still the surest way back: 0.8.32 goes back to its own reach and travel time with the new `config.json`.
 
-What you have built stays, and so do your settings. The blocks have a new name: a *Wormhole Jump Drive* is a *Wormhole Generator* now. What else is
+Your settings stay too. The blocks have a new name: a *Wormhole Jump Drive* is a *Wormhole Generator* now. What else is
 different is in [docs/README.md](docs/README.md#updating-from-0832-or-anything-before-0130).
 
 ### What does it cost? (benchmark)

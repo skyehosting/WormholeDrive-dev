@@ -3,7 +3,7 @@ using Keen.Game2.Simulation.WorldObjects.Items; using Keen.VRage.Core.Game.Defin
 /// runs this over every paste, blueprint and projection there): what must come out empty, and what the player has set must stay.
 static class SurvivalProbe {
   static readonly Dictionary<string, object> Goes = new() { ["StoredKj"] = 5e6, ["CooldownLeft"] = 30f, ["Heat"] = 700.0, ["HeatClimb"] = 4.0, ["HeatTripped"] = true, ["HeatLoad"] = 3.0, ["GateOpen"] = true, ["PartnerId"] = "other" };
-  static readonly Dictionary<string, object> Stays = new() { ["JumpKm"] = 777f, ["GateMetres"] = 40f, ["GateId"] = "mine", ["CloseBehind"] = true, ["OpenSeconds"] = 45f, ["WormholeScale"] = 4f, ["Coolant"] = "Ice", ["NoFailsafe"] = true };
+  static readonly Dictionary<string, object> Stays = new() { ["JumpKm"] = 777f, ["GateMetres"] = 40f, ["GateId"] = "mine;failsafe=off;size=4", ["CloseBehind"] = true, ["OpenSeconds"] = 45f, ["Coolant"] = "Ice" };
 
   public static void Run() {
     var prefabs = Singleton<DefinitionManager>.Instance.GetPostProcessor<DefaultPrefabsPostProcessor>();

@@ -31,12 +31,17 @@ A test is a list of steps (`Bench`): `Stage` says what comes now, `Until` must c
 - **Blocks that were replaced:** `world/successors.sh <dll>`, six runs, about 90 seconds. It saves a world, makes a copy of the plugin in which two generators stand under other
   IDs, and loads the world with that: without the list of `Rules/BlockSuccessors.cs` they must be lost, with it everything must be as it was. To be run whenever the list gets an entry, and after
   a game update. `world/replaced.py` makes such a copy; `WORMHOLE_SELFTEST_SUCCESSORS="old=new;old=new"` lends a test build the entries.
-- **Worlds of older versions:** `oldworlds/run.sh <dll>`, about 15 s, and part of `tools/package.sh`: each world in there was saved by that version with one
+- **Worlds of older versions:** `oldworlds/run.sh <dll>`, about 35 s, and part of `tools/package.sh`: each world in there was saved by that version with one
   of each of its generators, and in the new build they have to stand as they stood (`world/OldWorld.cs`): cell, turn, colour, share built, settings,
   name, and what hangs on them. Each that has a storage for ice by its definition must have that one, with as much in it as it was saved with (none before
-  0.14.0), and it must take ice and nothing else (`world/IceStorages.cs`). Once a version is public: `oldworlds/run.sh make <version> <its dll>` (its content beside it).
+  0.14.0), and it must take ice and nothing else (`world/IceStorages.cs`). Two stations have a gate open between them, which has to open again (`world/OldGate.cs`), and
+  beside the world lie blueprints and what a server sends its players, which have to be read (`world/OldCopies.cs`). Once a version is public:
+  `oldworlds/run.sh make <version> <its dll>` (its content beside it).
   `0.13.13-projection` also has two generators in it that are only projected, with a part more than that version knew: a player with a newer one left them. They must be
   whole and come out of a welder (`world/PartTooMany.cs`). `OtherVersionTests` sends generators with a part too few or too many through the game's own serializer.
+- **Going back:** `oldworlds/run.sh back <dll> <the published 0.8.32's dll>`, about 30 s, and part of `tools/package.sh` too (`GOBACK`): the same the other way round. The
+  new build saves such a world with all its generators, ice in them, and that version opens it. The three it has must stand as they stood; the others it can't know, and has to
+  leave out and load the rest.
 - **In a copy of a real world too:** what stands there already (NPC stations with gates, wormholes of the tests before) is in every list as well.
   A test asks for what it built itself (`Panel.Offers`, `PlaceSheet`), never for "the first" or "one".
 - **Ice** is in two places: in the container and in the generator's own storage, which pulls it in while it cools. What was used is only known from

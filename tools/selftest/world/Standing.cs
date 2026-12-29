@@ -13,6 +13,7 @@ sealed record Standing(string Name, Guid Block, string Called, int[] At, int[] C
   public static List<Standing> In(Session world) => (from grid in world.GetEntitiesOfType<CubeGridComponent>().ToArray() let blocks = Blocks(grid) from block in blocks where block.Entity.Components.Any(c => c.GetType().Assembly == OurBlocks.Plugin) select Of(world, grid, block, blocks.Count - 1)).OrderBy(s => string.Join(' ', s.At)).ToList();
   /// The blocks themselves, for what a save doesn't say.
   public static IEnumerable<CubeBlockComponent> Ours(Session world) => world.GetEntitiesOfType<CubeGridComponent>().ToArray().SelectMany(Blocks).Where(b => b.Entity.Components.Any(c => c.GetType().Assembly == OurBlocks.Plugin));
+  public static Entity GridAt(Session world, int[] at) => world.GetEntitiesOfType<CubeGridComponent>().ToArray().First(g => g.Data.GetWorldTransform().Position is var p && at.SequenceEqual([Whole(p.X), Whole(p.Y), Whole(p.Z)]));
   static List<CubeBlockComponent> Blocks(Entity grid) { var all = new List<CubeBlockComponent>(); foreach (var block in grid.Get<CubeGridComponent>().CubeBlockStorage.GetAllCubeBlocks()) if (block != null) all.Add(block); return all; }
 
   static Standing Of(Session world, Entity grid, CubeBlockComponent block, int others) {
@@ -22,7 +23,16 @@ sealed record Standing(string Name, Guid Block, string Called, int[] At, int[] C
   }
   /// What is saved is the key of a text and the ID of the block's definition, for its size. The player's half of the game writes the size out, and throws when it doesn't know that ID: a brace stays here then.
   static string Named(LocalizableText name) => Regex.Replace(name.EvaluateText(), @"\{BLOCK_SIZE:([0-9a-f-]+)\}", m => Singleton<DefinitionManager>.Instance.TryGetDefinition(Guid.Parse(m.Groups[1].Value), out CubeBlockDefinition cube) ? FormattableString.Invariant($"{cube.DisplaySize} m") : m.Value);
-  static SortedDictionary<string, string> Settings(object kept) => new(kept.GetType().GetFields().ToDictionary(f => f.Name, f => Convert.ToString(f.GetValue(kept), CultureInfo.InvariantCulture)), StringComparer.Ordinal);
+  /// As the version that runs would keep it. Up to 0.13.13 two settings had fields of their own, which stand behind the drive's name since; the partner's name is held against the partner itself (OldWorld).
+  public Standing AsNow() => this with { Kept = AsNow(Kept) };
+  public static SortedDictionary<string, string> AsNow(SortedDictionary<string, string> kept) {
+    if (!OurBlocks.NamesTellAll) return kept;
+    var now = new SortedDictionary<string, string>(kept, StringComparer.Ordinal); now["PartnerId"] = now["PartnerId"].Split(';')[0];
+    if (now.Remove("NoFailsafe", out string off) && off == "True") now["GateId"] += ";failsafe=off";
+    if (now.Remove("WormholeScale", out string size) && size != "0") now["GateId"] += ";size=" + size;
+    return now;
+  }
+  public static SortedDictionary<string, string> Settings(object kept) => new(kept.GetType().GetFields().ToDictionary(f => f.Name, f => Convert.ToString(f.GetValue(kept), CultureInfo.InvariantCulture)), StringComparer.Ordinal);
   static int Whole(double v) => (int)Math.Round(v);
   static float Neat(float v) => MathF.Round(v, 3) + 0f;
 }

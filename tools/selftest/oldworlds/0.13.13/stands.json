@@ -46,8 +46,105 @@
       "PartnerId": "old-gate-1",
       "StoredKj": "3600",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
+  },
+  {
+    "Name": "WormholeDriveStation",
+    "Block": "aa7254d0-2235-53b4-bd19-6e0fd2163605",
+    "Called": "Wormhole Station Generator 5 m",
+    "At": [
+      0,
+      0,
+      40000
+    ],
+    "Cell": [
+      0,
+      0,
+      0
+    ],
+    "Turned": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "Colour": "none",
+    "Built": 1,
+    "Others": 2,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "False",
+      "Coolant": "",
+      "CooldownLeft": "0",
+      "GateAhead": "60",
+      "GateId": "old-end-0",
+      "GateMetres": "40",
+      "GateOpen": "True",
+      "GateRight": "0",
+      "GateTurn": "0",
+      "GateUp": "0",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "500",
+      "NoBackupCoolant": "False",
+      "NoFailsafe": "True",
+      "NoLightFlicker": "False",
+      "OpenSeconds": "0",
+      "PartnerId": "old-end-1",
+      "StoredKj": "3593571.543056339",
+      "WormholeScale": "2.5"
+    }
+  },
+  {
+    "Name": "WormholeDriveStation",
+    "Block": "aa7254d0-2235-53b4-bd19-6e0fd2163605",
+    "Called": "Wormhole Station Generator 5 m",
+    "At": [
+      0,
+      0,
+      80000
+    ],
+    "Cell": [
+      0,
+      0,
+      0
+    ],
+    "Turned": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "Colour": "none",
+    "Built": 1,
+    "Others": 2,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "False",
+      "Coolant": "",
+      "CooldownLeft": "0",
+      "GateAhead": "60",
+      "GateId": "old-end-1",
+      "GateMetres": "40",
+      "GateOpen": "True",
+      "GateRight": "0",
+      "GateTurn": "0",
+      "GateUp": "0",
+      "Heat": "33.05542333333342",
+      "HeatClimb": "16.666666666666668",
+      "HeatLoad": "0.8164965809277267",
+      "HeatTripped": "False",
+      "JumpKm": "500",
+      "NoBackupCoolant": "False",
+      "NoFailsafe": "False",
+      "NoLightFlicker": "False",
+      "OpenSeconds": "0",
+      "PartnerId": "old-end-0",
+      "StoredKj": "3593571.543056339",
+      "WormholeScale": "3.5"
+    }
   },
   {
     "Name": "WormholeDriveSmall",
@@ -96,8 +193,7 @@
       "PartnerId": "old-gate-8",
       "StoredKj": "28800",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDriveStation",
@@ -146,8 +242,7 @@
       "PartnerId": "old-gate-9",
       "StoredKj": "32400",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDriveStationCage",
@@ -196,8 +291,7 @@
       "PartnerId": "old-gate-10",
       "StoredKj": "36000",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDriveIndustrial",
@@ -246,8 +340,7 @@
       "PartnerId": "old-gate-2",
       "StoredKj": "7200",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDriveStationVessel",
@@ -296,8 +389,7 @@
       "PartnerId": "old-gate-11",
       "StoredKj": "39600",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDriveStationWall",
@@ -346,8 +438,7 @@
       "PartnerId": "old-gate-12",
       "StoredKj": "43200",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDriveMilitary",
@@ -396,8 +487,7 @@
       "PartnerId": "old-gate-3",
       "StoredKj": "10800",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDrivePerformance",
@@ -446,8 +536,7 @@
       "PartnerId": "old-gate-4",
       "StoredKj": "14400",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDrivePrototechIndustrial",
@@ -496,8 +585,7 @@
       "PartnerId": "old-gate-5",
       "StoredKj": "18000",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDrivePrototechMilitary",
@@ -546,8 +634,7 @@
       "PartnerId": "old-gate-6",
       "StoredKj": "21600",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   },
   {
     "Name": "WormholeDrivePrototechPerformance",
@@ -596,7 +683,6 @@
       "PartnerId": "old-gate-7",
       "StoredKj": "25200",
       "WormholeScale": "3"
-    },
-    "Ice": null
+    }
   }
 ]

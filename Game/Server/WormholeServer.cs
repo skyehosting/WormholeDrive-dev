@@ -1072,7 +1072,8 @@ internal sealed class WormholeServer
             _signatures.Linked(hole);
         _upkeep.Forget(a);
         _upkeep.Forget(b);
-        (a.GateOpen, a.PartnerId, b.GateOpen, b.PartnerId) = (true, b.GateId, true, a.GateId);
+        a.LinkTo(b);
+        b.LinkTo(a);
         Log.Write($"Gate {hole.Id} between {a.Name} and {b.Name}: {km:0} km{(hole.Round.Count > 0 ? ", round a planet" : "")}, drawing {hole.HoldKw / 1000:0.0} MW, shared by both.");
     }
 

@@ -5,10 +5,10 @@
   "NextOffer": 1,
   "Players": {},
   "Gates": {
-    "f2de15050a4c": {
+    "400f00d69973": {
       "Drive": "old-gate-9",
       "Name": "Old generator",
-      "Code": "HD-19",
+      "Code": "CR-68",
       "Found": "code",
       "At": {
         "X": 1353,
@@ -26,10 +26,10 @@
       "GoneFor": 0,
       "ClosedFor": 0
     },
-    "3cebfad88c6c": {
+    "f86e30b7d2aa": {
       "Drive": "old-gate-10",
       "Name": "Old generator",
-      "Code": "VG-37",
+      "Code": "WG-17",
       "Found": "code",
       "At": {
         "X": 1503.25,
@@ -47,10 +47,10 @@
       "GoneFor": 0,
       "ClosedFor": 0
     },
-    "90b83696e803": {
+    "0244ad5d4c76": {
       "Drive": "old-gate-11",
       "Name": "Old generator",
-      "Code": "LJ-08",
+      "Code": "NZ-21",
       "Found": "code",
       "At": {
         "X": 1653.5,
@@ -68,10 +68,10 @@
       "GoneFor": 0,
       "ClosedFor": 0
     },
-    "2a97a2a07056": {
+    "daa6fe1a2b2c": {
       "Drive": "old-gate-8",
       "Name": "Old generator",
-      "Code": "NX-88",
+      "Code": "FP-32",
       "Found": "code",
       "At": {
         "X": 1202.75,
@@ -86,6 +86,48 @@
       "Zone": 0,
       "Owner": "-1853539598",
       "Stood": false,
+      "GoneFor": 0,
+      "ClosedFor": 0
+    },
+    "ce62545f9182": {
+      "Drive": "old-end-0",
+      "Name": "Old station",
+      "Code": "RD-74",
+      "Found": "code",
+      "At": {
+        "X": 0,
+        "Y": 0,
+        "Z": 40000
+      },
+      "Middle": {
+        "X": 0.125,
+        "Y": 0.125,
+        "Z": 39998.75
+      },
+      "Zone": 0,
+      "Owner": "-1853539598",
+      "Stood": true,
+      "GoneFor": 0,
+      "ClosedFor": 0
+    },
+    "fac9727a4b58": {
+      "Drive": "old-end-1",
+      "Name": "Old station",
+      "Code": "ZT-51",
+      "Found": "code",
+      "At": {
+        "X": 0,
+        "Y": 0,
+        "Z": 80000
+      },
+      "Middle": {
+        "X": 0.125,
+        "Y": 0.125,
+        "Z": 79998.75
+      },
+      "Zone": 0,
+      "Owner": "-1853539598",
+      "Stood": true,
       "GoneFor": 0,
       "ClosedFor": 0
     }

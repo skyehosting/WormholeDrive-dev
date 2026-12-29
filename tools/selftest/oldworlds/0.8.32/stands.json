@@ -47,6 +47,100 @@
     }
   },
   {
+    "Name": "WormholeDriveStation",
+    "Block": "aa7254d0-2235-53b4-bd19-6e0fd2163605",
+    "Called": "Wormhole Station Drive 5 m",
+    "At": [
+      0,
+      0,
+      40000
+    ],
+    "Cell": [
+      0,
+      0,
+      0
+    ],
+    "Turned": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "Colour": "none",
+    "Built": 1,
+    "Others": 2,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "False",
+      "Coolant": "",
+      "CooldownLeft": "0",
+      "GateAhead": "60",
+      "GateId": "old-end-0",
+      "GateMetres": "40",
+      "GateOpen": "True",
+      "GateRight": "0",
+      "GateTurn": "0",
+      "GateUp": "0",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "500",
+      "NoBackupCoolant": "False",
+      "NoLightFlicker": "False",
+      "OpenSeconds": "0",
+      "PartnerId": "old-end-1",
+      "StoredKj": "3593571.543056339"
+    }
+  },
+  {
+    "Name": "WormholeDriveStation",
+    "Block": "aa7254d0-2235-53b4-bd19-6e0fd2163605",
+    "Called": "Wormhole Station Drive 5 m",
+    "At": [
+      0,
+      0,
+      80000
+    ],
+    "Cell": [
+      0,
+      0,
+      0
+    ],
+    "Turned": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "Colour": "none",
+    "Built": 1,
+    "Others": 2,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "False",
+      "Coolant": "",
+      "CooldownLeft": "0",
+      "GateAhead": "60",
+      "GateId": "old-end-1",
+      "GateMetres": "40",
+      "GateOpen": "True",
+      "GateRight": "0",
+      "GateTurn": "0",
+      "GateUp": "0",
+      "Heat": "33.05542333333342",
+      "HeatClimb": "16.666666666666668",
+      "HeatLoad": "0.816496580927726",
+      "HeatTripped": "False",
+      "JumpKm": "500",
+      "NoBackupCoolant": "False",
+      "NoLightFlicker": "False",
+      "OpenSeconds": "0",
+      "PartnerId": "old-end-0",
+      "StoredKj": "3593571.543056339"
+    }
+  },
+  {
     "Name": "WormholeDriveSmall",
     "Block": "970daa1e-16dc-5ea6-ae6e-68d5f8c7d277",
     "Called": "Wormhole Jump Drive (small) 2.5 m",
