@@ -42,12 +42,19 @@ internal static class SaveTests
         var before = new Before(pair.Ship.Panel.Drive.GateId, pair.Ship.Blocks, Yard.Blocks(pair.Other), [at.X, at.Y, at.Z], [turned.X, turned.Y, turned.Z, turned.W], [goes.X, goes.Y, goes.Z], pair.Ship.Trip != null);
         on.Must(before.Halfway, "it is still in the tunnel");
         File.WriteAllText(Kept, JsonSerializer.Serialize(before));
-        File.WriteAllText(Asked, "Self-test tunnel");
+        foreach (Step step in Save(on, "Self-test tunnel"))
+            yield return step;
+        yield return on.Until("the ship that was saved comes out as well", () => pair.Ship.Trip == null, 120);
+        pair.Same("as it comes out");
+    }
+
+    /// <summary>Has the test world save itself under a name (tools/selftest/world/Saves.cs).</summary>
+    internal static IEnumerable<Step> Save(Bench on, string name)
+    {
+        File.WriteAllText(Asked, name);
         yield return on.Until("the world is saved", () => !File.Exists(Asked), 60);
         string said = File.ReadAllText(Asked + "d");
         on.Must(said == "Success", "the game says so", said);
-        yield return on.Until("the ship that was saved comes out as well", () => pair.Ship.Trip == null, 120);
-        pair.Same("as it comes out");
     }
 
     private static IEnumerable<Step> Loads(Bench on)

@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Reflection;
 using Keen.Game2.Simulation.WorldObjects.CubeBlocks.MechanicalBlocks;
 using Keen.Game2.Simulation.WorldObjects.CubeGrids;
 using Keen.VRage.Core.Game.Components;
@@ -18,7 +16,6 @@ internal static class WreckTests
 
     private static IEnumerable<Step> OnTheGear(Bench on)
     {
-        ManagedWorldAreaSessionComponent areas = on.World.TryGet<ManagedWorldAreaSessionComponent>() ?? throw new StopTest("this world has no places of its own");
         Craft ship = null!;
         foreach (Step step in Craft.Build(on, "WormholeDriveIndustrial", on.Place, made => ship = made))
             yield return step;
@@ -37,7 +34,7 @@ internal static class WreckTests
         }
         on.Engineer.Go(there + new Vector3D(0, 40, 0), there);
         yield return on.Wait(2);
-        using var place = new WorldPlace(areas, new BoundingBoxD(there - new Vector3D(30), there + new Vector3D(30)));
+        using var place = WorldPlace.Make(on.World, new BoundingBoxD(there - new Vector3D(30), there + new Vector3D(30)));
         yield return on.Wait(1);
         yield return on.Until("the game takes the wreck into one of the world's places", place.TakesIn, 15);
         place.Load(); // (it may have put it away in the same moment: it is brought back as if somebody came near)
@@ -93,30 +90,4 @@ internal static class WreckTests
 
     private static Entity? Wreck(Bench on, Vector3D there) => on.World.GetEntitiesOfType<CubeGridComponent>()
         .FirstOrDefault(g => !g.Gone() && g.Data.Has<ManagedByWorldAreaTag>() && (g.Data.GetWorldTransform().Position - there).Length() < 60);
-
-    /// <summary>One of the world's places, made for a test, and taken off the map again at its end.</summary>
-    private sealed class WorldPlace : IDisposable
-    {
-        private readonly ManagedWorldAreaSessionComponent _areas;
-        private readonly int _number;
-
-        public WorldPlace(ManagedWorldAreaSessionComponent areas, BoundingBoxD box)
-        {
-            _areas = areas;
-            areas.AddArea(box);
-            FieldInfo all = typeof(ManagedWorldAreaSessionComponent).GetField("_areas", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new StopTest("the game keeps the world's places elsewhere now");
-            _number = ((IEnumerable)all.GetValue(areas)!).Cast<object>().Where(a => Of<BoundingBoxD>(a, "Bounds") is var its && its.Min == box.Min && its.Max == box.Max).Select(a => Of<int>(a, "PruningIndex")).First();
-        }
-
-        private static T Of<T>(object area, string what) => (T)(area.GetType().GetProperty(what)?.GetValue(area) ?? throw new StopTest($"a place of the world has no {what} any more"));
-
-        public bool TakesIn() => _areas.CollectManagedEntities(_number);
-
-        /// <summary>What leaves the box is the game's to let go of: so the box is made wide enough for the landing gear to fetch it.</summary>
-        public void Widen(BoundingBoxD box) => _areas.UpdateAreaBounds(_number, box);
-
-        public void Load() => _areas.Load(_number);
-
-        public void Dispose() => _areas.RemoveArea(_number);
-    }
 }
