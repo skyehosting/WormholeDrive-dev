@@ -12,6 +12,8 @@ holds what happens against what should. What a player sees is held against what 
   which jobs there are, so the order here is not the one of a real game: `WORMHOLE_TESTWORLD_SEED=11` is like it for docked ships (the player's half is
   the late one), `2` has the server late. Whatever touches the game's physics has to pass in several orders. `WORMHOLE_TESTWORLD_HOSTING=1` shows it as to
   somebody who hosts with SE2 Online (`Hosting.cs`).
+  `WORMHOLE_TESTWORLD_BEFORE=<dll>;<dll>` loads other plugins before ours, as a player's list can have it. `WORMHOLE_TESTWORLD_OVER=1`: a world that was
+  loaded is saved over itself under its own name, as in the game; without it each save is a new one.
 - **A creative world** is in survival while the tests run (nothing is used up in creative, and they would fail), and in creative again
   afterwards. A save made meanwhile says creative.
 - **The world's own settings** count: what depends on one (StationCooling) is asked of `Backstage`, never taken for granted. Try a change with a copy of a

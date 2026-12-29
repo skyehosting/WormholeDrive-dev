@@ -79,6 +79,11 @@ all "COLOUR OK" "$((DRIVES + 1))" "a drive is not placed in its own colour, or a
 # The server's start command: the game's own plugin loader must find us through it.
 dotnet build tools/startcheck -c Release --nologo -v q >/dev/null
 DOTNET_STARTUP_HOOKS="$(cygpath -w "$OUT/WormholeDrive.dll")" tools/startcheck/bin/Release/net10.0-windows/startcheck.exe "$GAME" "$(cygpath -w "${TMPDIR:-/tmp}/wormhole-startcheck")" </dev/null | tail -1
+# Nor with a DLL that ends the game's start: whichever Harmony another plugin has brought before us, the game has to come up (tools/loadcheck).
+dotnet build tools/loadcheck -c Release --nologo -v q > obj/build-loadcheck.txt || { cat obj/build-loadcheck.txt; exit 1; }
+tools/loadcheck/bin/Release/net9.0-windows/loadcheck.exe "$GAME" "$(cygpath -w "$OUT/WormholeDrive.dll")" "$(cygpath -w "$ROOT/obj/loadcheck")" </dev/null > obj/loadcheck.txt || true
+grep -E "^LOAD" obj/loadcheck.txt || true
+grep -q "^LOADS WITH EVERY HARMONY" obj/loadcheck.txt || { grep "^FAIL" obj/loadcheck.txt; echo "NOT RELEASED: the game doesn't start with us after another plugin's Harmony"; exit 1; }
 [ -z "$(find "$OUT" -name "config.json" -o -name "effects.json")" ] || { echo "NOT RELEASED: somebody's settings are in the package"; exit 1; }
 VERSION=$(grep -oE "<Version>[^<]+" WormholeDrive.csproj | cut -c10-)
 # (Only this version's zip is replaced: the older ones are the way back.)

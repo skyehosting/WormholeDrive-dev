@@ -81,7 +81,8 @@ and the dedicated server.
 2. Download the latest `WormholeDrive-x.y.z.zip` from [Releases](https://github.com/skyehosting/WormholeDrive/releases)
    and unzip the whole `WormholeDrive` folder somewhere, e.g. `C:\SE2Plugins\WormholeDrive\`. Keep its contents
    together — the DLL loads `WormholeContent` and `Sounds` from next to it.
-3. In **[SE2 Plugin Loader](https://se2pl.dev/)**, choose **Add Plugin** and pick
+3. In **[SE2 Plugin Loader](https://se2pl.dev/)**, take out any WormholeDrive that is in your list already: the catalog's
+   *Immersive Wormholes* is the same mod, and with two of them the game doesn't start. Then choose **Add Plugin** and pick
    `C:\SE2Plugins\WormholeDrive\WormholeDrive.dll`.
 4. Launch the game. Search the **G menu** for `wormhole`, or for a class: `performance`, `industrial`, `military`, `prototech`.
 
@@ -91,6 +92,18 @@ and the dedicated server.
 3. **Every player** on the world needs the same WormholeDrive version, loaded the same way. Update the server first, then every player.
    If the server runs a test version, take that very one from [Releases](https://github.com/skyehosting/WormholeDrive/releases): the
    loader's catalog and the release marked *Latest* have the last full version.
+
+### The game doesn't start, or there are no wormholes
+- **It stops at the start picture, or a box says "Invalid arguments":** look at the loader's list. There must be only one WormholeDrive in it, and its
+  path must be right. The box can lie behind the picture: press Alt+Tab.
+- **It closes without a word:** the game's own log says why, in `%APPDATA%\SpaceEngineers2\Temp\Logs`, the newest `SpaceEngineers2_*.log`. WormholeDrive has no
+  log of its own from such a start. If the game's names `0Harmony`, another plugin brought an older version of that file, which all plugins share: put
+  WormholeDrive at the top of the list, and update both. (Up to 0.13.12, WormholeDrive didn't start after SE2 Online.)
+- **It starts, but no generator does anything:** the newest `WormholeDrive_*.log` in `%APPDATA%\SpaceEngineers2\WormholeDrive` says
+  `There are no wormholes in this game`, and what to do. Your generators are kept meanwhile. Don't save under a new name until then, and don't go on
+  from an autosave made then: such a save doesn't hold who was in a tunnel, nor everybody's lists of places.
+
+Asking for help? [Open an issue](https://github.com/skyehosting/WormholeDrive/issues) with the newest of these logs. The game keeps only a few: copy it right away.
 
 ### Dedicated server (SE2 Online's runner)
 SE2 Online's dedicated runner loads exactly one plugin (its own), so WormholeDrive goes in through a .NET startup hook.

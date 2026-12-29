@@ -48,7 +48,7 @@ static class Parts {
     EntityBuilder server = scene.Dynamic();
     server.WithComponent<Clock>(); server.WithComponent<ReplicationServerCoreComponent>(); if (PlayerSide.Wanted) PlayerSide.Join(ref server); server.WithComponent<OutOfProcessServerTransportCoreComponent>(); server.WithComponent<LoggingIncidentReportingCoreComponent>();
     var world = GameWorldBuilder.CreateBaseGame(ref server, isServer: true); GameWorldBuilder.BuildGameServer(ref server);
-    if (save != null) world.WorldContainerToLoad = new WorldSessionComponentObjectBuilder.ContainerLoadData { WorldContainerToLoad = new ContainerId(save), DetachFromContainerAfterLoad = true };
+    if (save != null) world.WorldContainerToLoad = new WorldSessionComponentObjectBuilder.ContainerLoadData { WorldContainerToLoad = new ContainerId(save), DetachFromContainerAfterLoad = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_OVER") != "1" };
     var data = scene.Single<GameDataLoaderComponent>();
     data.AdditionalWorldServiceComponents.Add((ComponentType: typeof(ArmorMesherComponent), ObjectBuilder: new ArmorMesherObjectBuilder { AllowColliderOnDemandLoading = true }));
     await data.PreloadWorldDataIfNeeded(); await data.LoadWorldDataIfNeeded();

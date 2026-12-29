@@ -54,8 +54,15 @@
   <Import Project="SE2Core\SE2Core.targets" />
 
   <ItemGroup>
-    <!-- Match the Harmony SE2 Online ships (2.4.3): both plugins load together and Harmony is strong-named. -->
-    <PackageReference Include="Lib.Harmony" Version="2.4.3" />
+    <!-- Shipped with Harmony 2.4.3, compiled against 2.4.2. All plugins of a game share one Harmony, that of whichever is loaded first, and .NET
+         gives us that one only if it isn't older than what we were compiled against: against 2.4.3 the game didn't start for whoever had
+         SE2 Online before us in their list, which brings 2.4.2. A newer one than asked for is taken. tools/loadcheck tries it. -->
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="compile" />
+    <PackageDownload Include="Lib.Harmony" Version="[2.4.2]" />
+    <Reference Include="0Harmony">
+      <HintPath>$(NuGetPackageRoot)lib.harmony/2.4.2/lib/net9.0/0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <CompilerVisibleProperty Include="VRageBundleName" />
     <CompilerVisibleProperty Include="VRageBundleVersion" />
     <!-- The game's own generators write the saving, syncing and networking code of the block's component. -->
