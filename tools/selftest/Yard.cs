@@ -1,6 +1,5 @@
 using Keen.Game2.Simulation.GameSystems.Player;
 using Keen.Game2.Simulation.GameSystems.BlockPlacement;
-using Keen.Game2.Simulation.GameSystems.BlockPlacement.Projections;
 using Keen.Game2.Simulation.GameSystems.Ownership;
 using Keen.Game2.Simulation.Utils;
 using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
@@ -87,6 +86,22 @@ internal sealed class Yard(Session world, IdentityId owner)
             if (Cell(on, kind, side, turn) is var cell && May(on.Grid, kind, cell, turn) == BuildResultEnum.Success)
                 return Set(on.Grid, kind, cell, turn);
         throw new StopTest($"the game won't have a {kind.Name} at the side {side} of a {on.Kind.Name}, however it is turned");
+    }
+
+    /// <summary>Sets a new block against another, turned any way but the plain one, and with data of its own from the start.</summary>
+    public Placed Turned(Placed on, string block, Action<EntityObjectBuilder> with)
+    {
+        BlockKind kind = BlockBook.Get(block);
+        foreach (IntegerOrientation turn in Turns().Where(t => t.Forward.GetVector() != Vector3.Forward && t.Up.GetVector() != Vector3.Up).Reverse())
+            foreach (Vector3I side in new[] { new Vector3I(1, 0, 0), new Vector3I(0, 1, 0), new Vector3I(0, 0, 1), new Vector3I(-1, 0, 0), new Vector3I(0, -1, 0), new Vector3I(0, 0, -1) })
+                if (Cell(on, kind, side, turn) is var cell && May(on.Grid, kind, cell, turn) == BuildResultEnum.Success)
+                {
+                    EntityObjectBuilder made = Block(kind, cell, turn);
+                    with(made);
+                    GridBuilder.AddBlockToGrid(on.Grid, cell, turn, made);
+                    return new Placed(kind, on.Grid, cell, turn);
+                }
+        throw new StopTest($"the game won't have a turned {kind.Name} on {on.Kind.Name}");
     }
 
     /// <summary>Puts a block against one side of another, middle to middle.</summary>
@@ -204,6 +219,12 @@ internal sealed class Yard(Session world, IdentityId owner)
         EntityBundle bundle = (GridSerializationExtensions.SerializeGridToBundle(grid.Get<CubeGridComponent>(), null, world) ?? throw new StopTest("the game can't copy this ship")).Item1;
         if (!full)
             world.Get<IGameMode>().PrepareForSpawn(owner, ref bundle!);
+        return Spawn(bundle, to);
+    }
+
+    /// <summary>Builds what a copy or a blueprint has in it.</summary>
+    public Keen.VRage.Library.Threading.Task<Entity[]> Spawn(EntityBundle bundle, Vector3D to)
+    {
         Vector3D? first = null; // (what is docked to it, or hangs on a joint, comes along, and keeps its place)
         foreach (EntityObjectBuilder root in bundle.RootBuilders)
         {
@@ -211,22 +232,6 @@ internal sealed class Yard(Session world, IdentityId owner)
             root.OB<WorldTransformComponent, WorldTransformComponentObjectBuilder>().Transform = new WorldTransform(at.Position - (first ??= at.Position) + to, at.Orientation);
         }
         return world.Get<IEntitySpawner>().SpawnBundleAsync(bundle);
-    }
-
-    /// <summary>Shows the blueprint of a grid as a projection, and has the game build its first block from that, as a player's welder does.</summary>
-    public (BuildResultEnum Result, Entity? Block) BuildFromProjection(Entity grid, Vector3D to)
-    {
-        EntityBundle bundle = (GridSerializationExtensions.SerializeGridToBundle(grid.Get<CubeGridComponent>(), null, world) ?? throw new StopTest("the game can't copy this ship")).Item1;
-        GridProjectionsSessionComponent projections = world.Get<GridProjectionsSessionComponent>();
-        EntityObjectBuilder shown = projections.PrepareGridProjection(bundle, owner);
-        shown.OB<WorldTransformComponent, WorldTransformComponentObjectBuilder>().Transform = new WorldTransform(to, Quaternion.Identity);
-        Entity projection = world.Get<IEntitySpawner>().SpawnEntity(shown);
-        (BuildResultEnum result, Entity? block) = projections.TryMaterializeBlock(projection.Get<ProjectionSourceComponent>(), new ProjectionSourceComponent.ChildRef([0, 0]), owner);
-        if (block?.Get<CubeBlockComponent>().Grid.Entity is { } made)
-            _grids.Add(made);
-        if (!projection.Gone())
-            world.MarkEntityForClose(projection);
-        return (result, block);
     }
 
     /// <summary>Takes away all that was built.</summary>

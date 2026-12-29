@@ -41,7 +41,7 @@ internal static class OldDriveTests
         Placed old = on.Yard.Found("a ship of an earlier version", drive, on.Place, still: false);
         yield return on.Stands(old);
         on.Stage("project its blueprint 60 m further on, and build the drive from it");
-        (BuildResultEnum result, Entity? block) = on.Yard.BuildFromProjection(old.Grid, on.Place + new Vector3D(60, 0, 0));
+        (BuildResultEnum result, Entity? block) = Projected.Weld(on, Projected.Show(on, old.Grid, on.Place + new Vector3D(60, 0, 0)));
         on.Must(result == BuildResultEnum.Success && block != null, "the game lets a player in survival build it", $"{result}");
         yield return on.Wait(0.5);
         CubeBlockComponent made = block!.Get<CubeBlockComponent>();
