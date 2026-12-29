@@ -14,7 +14,7 @@ internal static class PipeTests
         new([158], "Ice in a docked ship", InDockedShip),
     ];
 
-    private static IEnumerable<Step> DriveWithTube(Bench on, Vector3D at, Action<Placed, Placed> done)
+    internal static IEnumerable<Step> DriveWithTube(Bench on, Vector3D at, Action<Placed, Placed> done)
     {
         on.Stage("place a drive and a tube");
         Placed drive = on.Yard.Found("ship with WormholeDriveIndustrial", "WormholeDriveIndustrial", at, still: false);

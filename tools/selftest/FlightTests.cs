@@ -74,7 +74,7 @@ internal static class FlightTests
             yield return step;
         foreach (Step step in ship.Open(3000))
             yield return step;
-        double ice = Goods.IceIn(ship.Box), hottest = 0;
+        double ice = ship.Ice, hottest = 0;
         Vector3D start = ship.Where;
         int blocks = ship.Blocks;
         foreach (Step step in ship.FlyThrough(watch: () => hottest = Math.Max(hottest, ship.Panel.Drive.Heat.Degrees)))
@@ -84,7 +84,7 @@ internal static class FlightTests
         yield return on.Wait(20);
         on.Check(hottest is > 500 and < 2000, "the core gets hot but stays under 2,000", $"{hottest:N0} at most");
         on.Check(ship.Blocks == blocks, "nothing exploded", $"{ship.Blocks} of {blocks} blocks");
-        on.Check(Goods.IceIn(ship.Box) < ice, "ice was used", $"{ice:N0} to {Goods.IceIn(ship.Box):N0}");
+        on.Check(ship.Ice < ice, "ice was used", $"{ice:N0} to {ship.Ice:N0}");
     }
 
     private static IEnumerable<Step> Hydrogen(Bench on)

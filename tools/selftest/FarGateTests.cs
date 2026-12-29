@@ -22,7 +22,7 @@ internal static class FarGateTests
         IEnumerable<Step> linked = GateTests.Linked(on, where, made => pair = made, ready: made =>
         {
             rules = Backstage.RulesFor(made.Home.Panel.Drive);
-            ice = Goods.IceIn(made.Home.Box) + Goods.IceIn(made.Far.Box);
+            ice = made.Home.Ice + made.Far.Ice;
             var price = new PowerPrice(rules);
             double hold = price.ToHoldGate(km, 25) / 1000, near = price.ToHoldGate(300, 25) / 1000;
             on.Check(made.Home.Panel.Says(hold.ToString("0.0", CultureInfo.CurrentCulture) + " MW"), "the panel says how much power this distance takes", $"{hold:0.0} MW, and {near:0.0} MW for stations 300 km apart: {made.Home.Panel.Text}");
@@ -74,7 +74,7 @@ internal static class FarGateTests
                 () => $"{pair.Home.Panel.Drive.Heat.Degrees:N0} and {pair.Far.Panel.Drive.Heat.Degrees:N0} degrees");
             var core = new CoreHeat(rules);
             double Takes(double way) => (core.OpenedGate(way, 25) is var heat ? heat.Degrees * heat.Load : 0) * rules.IcePerDegree;
-            double held = (on.Now - opened) * core.HoldingGate(km) * core.GateLoad(km, 25) * rules.IcePerDegree, used = ice - Goods.IceIn(pair.Home.Box) - Goods.IceIn(pair.Far.Box);
+            double held = (on.Now - opened) * core.HoldingGate(km) * core.GateLoad(km, 25) * rules.IcePerDegree, used = ice - pair.Home.Ice - pair.Far.Ice;
             on.Check(Math.Abs(used / (Takes(km) + held) - 1) < 0.1, "the ice this distance takes is used, no more and no less", $"{used:N0} ice of {Takes(km) + held:N0}; opening one 300 km long takes {Takes(300):N0}");
         }
         else

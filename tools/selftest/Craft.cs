@@ -22,6 +22,8 @@ internal sealed class Craft
     public Placed Box { get; }
     public Placed Battery { get; }
     public Panel Panel { get; }
+    /// <summary>All of its ice: in the container, and in the drive itself.</summary>
+    public double Ice => (Box == Drive ? 0 : Goods.IceIn(Box)) + Goods.IceInside(Drive);
     public Entity Grid => Drive.Grid;
     public Vector3D Where => Grid.Data.GetWorldTransform().Position;
     public Vector3D Forward => (Vector3D)Drive.Block.Data.GetWorldTransform().Orientation.GetForward();

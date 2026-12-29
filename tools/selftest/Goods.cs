@@ -16,7 +16,24 @@ internal static class Goods
     /// <summary>Puts ice into a container. How much fitted.</summary>
     public static double PutIce(Placed box, double amount) => (double)box.Get<InventoryComponent>().AddItem(new ItemStack(Ice, (FixedPoint)amount));
 
-    public static double IceIn(Placed box) => (double)box.Get<InventoryComponent>().CountItem(Ice);
+    public static InventoryComponent StoreOf(Placed box) => box.Get<InventoryComponent>();
+
+    public static double IceIn(Placed box) => (double)StoreOf(box).CountItem(Ice);
+
+    /// <summary>A generator's own storage for ice, by the name the plugin finds it by. The three oldest have none.</summary>
+    public static InventoryComponent? Storage(Placed drive) => drive.Block.TryGet<InventoryComponent>("WormholeIce");
+
+    /// <summary>What is in it. It pulls ice in from the container while it cools: only both together say what was used.</summary>
+    public static double IceInside(Placed drive) => (double)(Storage(drive)?.CountItem(Ice) ?? 0);
+
+    public static double PutInside(Placed drive, double amount) => (double)(Storage(drive)?.AddItem(new ItemStack(Ice, (FixedPoint)amount)) ?? 0);
+
+    /// <summary>Takes ice out by hand, down to so much.</summary>
+    public static void Leave(InventoryComponent store, double amount)
+    {
+        if ((double)store.CountItem(Ice) is var has && has > amount)
+            store.RemoveItemByDef(Ice, (FixedPoint)(has - amount));
+    }
 
     /// <summary>The very item the game burns in this reactor.</summary>
     public static ItemDefinition FuelOf(Placed reactor) => reactor.Get<ItemToResourceConverterComponent>().Definition.ItemConsumed;

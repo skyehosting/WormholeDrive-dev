@@ -22,7 +22,7 @@ internal static class SaveTests
         new([124], "Loaded inside the tunnel, with a ship docked", Loads),
     ] : [];
 
-    private sealed record Before(string Drive, int Blocks, int Docked, double[] At, double[] Turned, double[] Exit, bool Halfway);
+    private sealed record Before(string Drive, int Blocks, int Docked, double[] At, double[] Turned, double[] Exit, bool Halfway, double Ice, double Inside);
 
     private static IEnumerable<Step> Saves(Bench on)
     {
@@ -39,8 +39,9 @@ internal static class SaveTests
         on.Stage("save the world in the middle of the trip");
         (Vector3D at, Quaternion turned) = Joints.Against(pair.Ship.Grid, pair.Other);
         Vector3D goes = from + way * 1_000_000;
-        var before = new Before(pair.Ship.Panel.Drive.GateId, pair.Ship.Blocks, Yard.Blocks(pair.Other), [at.X, at.Y, at.Z], [turned.X, turned.Y, turned.Z, turned.W], [goes.X, goes.Y, goes.Z], pair.Ship.Trip != null);
+        var before = new Before(pair.Ship.Panel.Drive.GateId, pair.Ship.Blocks, Yard.Blocks(pair.Other), [at.X, at.Y, at.Z], [turned.X, turned.Y, turned.Z, turned.W], [goes.X, goes.Y, goes.Z], pair.Ship.Trip != null, new Backstage(on.World).IceFor(pair.Ship.Panel), Goods.IceInside(pair.Ship.Drive));
         on.Must(before.Halfway, "it is still in the tunnel");
+        on.Must(before.Inside > 1000, "and has ice in its generator", $"{before.Inside:N0} of {before.Ice:N0} kg");
         File.WriteAllText(Kept, JsonSerializer.Serialize(before));
         foreach (Step step in Save(on, "Self-test tunnel"))
             yield return step;
@@ -66,6 +67,8 @@ internal static class SaveTests
         Craft ship = Craft.Of(on, Placed.Of(drive!.Entity));
         Entity[] rest = [.. ship.Grid.Get<CubeGridComponent>().GetAllGridsInShip().Where(g => g != ship.Grid)];
         on.Check(ship.Blocks == before.Blocks, "with every block", $"{ship.Blocks} of {before.Blocks}");
+        (double ice, double inside) = (new Backstage(on.World).IceFor(ship.Panel), Goods.IceInside(ship.Drive));
+        on.Check(inside > before.Inside - 1000 && ice > before.Ice - 1000 && ice <= before.Ice, "with the ice that was in its generator, less what has melted since", $"{before.Inside:N0} to {inside:N0} kg, with the container's {before.Ice:N0} to {ice:N0}");
         yield return on.Hope("what was docked to it is docked again", () => (rest = [.. ship.Grid.Get<CubeGridComponent>().GetAllGridsInShip().Where(g => g != ship.Grid)]).Length == 1, 10, () => $"{rest.Length} other grids");
         on.Note(ship.Trip is { } trip ? $"it is in the tunnel, trip {trip.Id}" : $"it isn't in the tunnel, but {(ship.Where - Exit(before)).Length() / 1000:N0} km from where it was going");
         yield return on.Until("the trip goes on and it comes out", () => ship.Trip == null, 180);

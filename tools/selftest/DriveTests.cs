@@ -165,7 +165,7 @@ internal static class DriveTests
             foreach (Step step in ship.Open(400))
                 yield return step;
             Goods.Charge(ship.Panel);
-            double charge = ship.Panel.Drive.StoredKj, ice = Goods.IceIn(ship.Box);
+            double charge = ship.Panel.Drive.StoredKj, ice = ship.Ice;
             foreach (Step step in ship.FlyThrough())
                 yield return step;
             yield return on.Wait(5);
@@ -175,7 +175,7 @@ internal static class DriveTests
                 on.Check(!ship.Panel.Says("NOT COOLED") && ship.Panel.Drive.Heat.Degrees < 500, "no alarm without any ice aboard", $"{ship.Panel.Drive.Heat.Degrees:N0} degrees");
             }
             else
-                on.Check(Goods.IceIn(ship.Box) < ice, "in survival it takes ice", $"{ice:N0} to {Goods.IceIn(ship.Box):N0}");
+                on.Check(ship.Ice < ice, "in survival it takes ice", $"{ice:N0} to {ship.Ice:N0}");
         }
     }
 
@@ -270,6 +270,7 @@ internal static class DriveTests
         drive.Heat = new HeatState(900, 0, false, 1);
         yield return on.Wait(0.5);
         on.Check(drive.StoredKj > 0 && drive.Heat.Degrees > 100, "the original is full and hot", $"{drive.StoredKj / 3600:N0} kWh, {drive.Heat.Degrees:0} degrees");
+        yield return on.Until("and has ice in it", () => Goods.IceInside(ship.Drive) > 0, 5); // (the server looks for new generators once a second)
         Goods.Fill(ship.Battery, 0); // (so that the copy's drive can't fill itself up before anyone looks)
         on.Stage("build its blueprint 150 m further on");
         var copying = on.Yard.Copy(ship.Grid, on.Place + new Vector3D(150, 0, 0));
@@ -280,6 +281,7 @@ internal static class DriveTests
         yield return on.Until("it has a drive", () => (made = Yard.Of<WormholeDriveComponent>(copy)) != null, 10);
         on.Check(made!.StoredKj < 0.05 * drive.StoredKj, "the copy's drive is empty", $"{made.StoredKj / 3600:N1} kWh");
         on.Check(made.Heat.Degrees < 100, "the copy's drive is cold", $"{made.Heat.Degrees:0} degrees");
+        on.Check(Goods.IceInside(Placed.Of(made.Entity)) == 0 && Goods.Storage(Placed.Of(made.Entity)) != null, "it has its storage for ice, and nothing in it");
         on.Check(Math.Abs(made.JumpKm - 777) < 1 && Math.Abs(made.OpenSeconds - 33) < 1, "the copy has the settings of the original", $"{made.JumpKm:0} km, open for {made.OpenSeconds:0} s");
         on.Check(Yard.Blocks(copy) == ship.Blocks, "the copy has every block", $"{Yard.Blocks(copy)} of {ship.Blocks}");
         yield return on.Wait(0.5);

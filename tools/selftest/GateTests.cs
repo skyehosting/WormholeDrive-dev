@@ -95,7 +95,7 @@ internal static class GateTests
         Pair pair = null!;
         foreach (Step step in Linked(on, twoSectors: true, made => pair = made))
             yield return step;
-        double ice = Goods.IceIn(pair.Home.Box) + Goods.IceIn(pair.Far.Box);
+        double ice = pair.Home.Ice + pair.Far.Ice;
         on.Stage("a ship flies through");
         Mouth mouth = pair.Home.Mouth!;
         Craft ship = null!;
@@ -110,7 +110,7 @@ internal static class GateTests
         on.Check(ship.Blocks == blocks, "and still is ten seconds later");
 
         on.Stage("shut the gate");
-        double Left() => Goods.IceIn(pair.Home.Box) + Goods.IceIn(pair.Far.Box);
+        double Left() => pair.Home.Ice + pair.Far.Ice;
         if (Backstage.Cooled(pair.Home.Panel))
             yield return on.Hope("the coolant is used", () => Left() < ice, 60, () => $"{ice:N0} to {Left():N0} ice");
         else

@@ -15,6 +15,8 @@ internal sealed class Station
     public Placed Drive { get; }
     public Placed Box { get; }
     public Panel Panel { get; }
+    /// <summary>All of its ice: in the container, and in the drive itself.</summary>
+    public double Ice => Goods.IceIn(Box) + Goods.IceInside(Drive);
     public Wormhole? Gate => _behind.Of(Panel);
     /// <summary>The end of the gate that stands here.</summary>
     public Mouth? Mouth => Gate?.Mouths.MinBy(m => (m.Door.Centre - Drive.Block.Data.GetWorldTransform().Position).LengthSquared());

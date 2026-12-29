@@ -121,7 +121,7 @@ internal static class RightsTests
         foreach (Placed one in new[] { ship.Battery, battery, ourTank, tank })
             Goods.Fill(one, 0.5);
         yield return on.Wait(3);
-        (double Kj, double Litres, double Ice) before = (Goods.Held(battery), Goods.Held(tank), Goods.IceIn(box)), own = (Goods.Held(ship.Battery), Goods.Held(ourTank), Goods.IceIn(ship.Box));
+        (double Kj, double Litres, double Ice) before = (Goods.Held(battery), Goods.Held(tank), Goods.IceIn(box)), own = (Goods.Held(ship.Battery), Goods.Held(ourTank), ship.Ice);
         on.Note($"theirs: {Say(before)}; the player's: {Say(own)}");
         on.Check(ship.Panel.Shows(own.Ice) || !ship.Panel.Shows(before.Ice + own.Ice), "the panel counts only the player's own ice", ship.Panel.Text);
         on.Stage("open a wormhole with an empty drive: what it lacks comes out of the batteries at once");
@@ -141,7 +141,7 @@ internal static class RightsTests
         foreach (Step step in ship.FlyThrough())
             yield return step;
         yield return on.Wait(20);
-        (double Kj, double Litres, double Ice) after = (Goods.Held(battery), Goods.Held(tank), Goods.IceIn(box)), left = (Goods.Held(ship.Battery), Goods.Held(ourTank), Goods.IceIn(ship.Box));
+        (double Kj, double Litres, double Ice) after = (Goods.Held(battery), Goods.Held(tank), Goods.IceIn(box)), left = (Goods.Held(ship.Battery), Goods.Held(ourTank), ship.Ice);
         on.Note($"theirs: {Say(after)}; the player's: {Say(left)}. (As the drive charges again both batteries give alike: the game itself shares power between ships that are docked.)");
         on.Check(after.Ice == before.Ice, "their ice is where it was", $"{before.Ice:N0} to {after.Ice:N0} kg");
         on.Check(after.Litres >= before.Litres, "so is their hydrogen", $"{before.Litres:N0} to {after.Litres:N0} L");
