@@ -19,7 +19,7 @@ static class BlockSheetProbe {
   }
   static int Cells(int[] b) => (b[3] - b[0] + 1) * (b[4] - b[1] + 1) * (b[5] - b[2] + 1);
 
-  static BlockSheet Of(string name, PrefabDefinition server, PrefabDefinition client) {
+  public static BlockSheet Of(string name, PrefabDefinition server, PrefabDefinition client) {
     var cube = server.Composition.TryGetDefinition<CubeBlockComponent, CubeBlockDefinition>();
     var model = server.Composition.TryGetDefinition<BlockModelComponent, BlockModelComponentDefinition>();
     var breaks = server.Composition.TryGetDefinition<BreakableBlockComponent, BreakableBlockDefinition>();

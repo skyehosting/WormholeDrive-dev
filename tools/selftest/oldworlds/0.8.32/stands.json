@@ -1,0 +1,143 @@
+[
+  {
+    "Name": "WormholeDrive",
+    "Block": "f47ea0d5-6480-5aca-aff9-95a20c443aa4",
+    "Called": "Wormhole Jump Drive 7.5 m",
+    "At": [
+      0,
+      0,
+      0
+    ],
+    "Cell": [
+      3,
+      -2,
+      5
+    ],
+    "Turned": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "Colour": "0 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-0",
+      "GateMetres": "30",
+      "GateOpen": "False",
+      "GateRight": "1.5",
+      "GateTurn": "15",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "120",
+      "NoBackupCoolant": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "20",
+      "PartnerId": "old-gate-1",
+      "StoredKj": "3600"
+    }
+  },
+  {
+    "Name": "WormholeDriveSmall",
+    "Block": "970daa1e-16dc-5ea6-ae6e-68d5f8c7d277",
+    "Called": "Wormhole Jump Drive (small) 2.5 m",
+    "At": [
+      150,
+      0,
+      0
+    ],
+    "Cell": [
+      4,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.5,
+      0.5,
+      -0.5,
+      -0.5
+    ],
+    "Colour": "0.062 0.5 0.25",
+    "Built": 0.9,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Buzzer",
+      "CloseBehind": "True",
+      "Coolant": "Ice",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-1",
+      "GateMetres": "31",
+      "GateOpen": "False",
+      "GateRight": "2.5",
+      "GateTurn": "16",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "130",
+      "NoBackupCoolant": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "21",
+      "PartnerId": "old-gate-2",
+      "StoredKj": "7200"
+    }
+  },
+  {
+    "Name": "WormholeDriveStation",
+    "Block": "aa7254d0-2235-53b4-bd19-6e0fd2163605",
+    "Called": "Wormhole Station Drive 5 m",
+    "At": [
+      300,
+      0,
+      0
+    ],
+    "Cell": [
+      5,
+      -2,
+      5
+    ],
+    "Turned": [
+      0.707,
+      0,
+      0,
+      0.707
+    ],
+    "Colour": "0.125 0.5 0.25",
+    "Built": 1,
+    "Others": 1,
+    "Kept": {
+      "Alarm": "Red alert",
+      "CloseBehind": "True",
+      "Coolant": "Hydrogen",
+      "CooldownLeft": "0",
+      "GateAhead": "-3.5",
+      "GateId": "old-gate-2",
+      "GateMetres": "32",
+      "GateOpen": "False",
+      "GateRight": "3.5",
+      "GateTurn": "17",
+      "GateUp": "2.5",
+      "Heat": "0",
+      "HeatClimb": "0",
+      "HeatLoad": "1",
+      "HeatTripped": "False",
+      "JumpKm": "140",
+      "NoBackupCoolant": "True",
+      "NoLightFlicker": "True",
+      "OpenSeconds": "22",
+      "PartnerId": "old-gate-3",
+      "StoredKj": "10800"
+    }
+  }
+]
