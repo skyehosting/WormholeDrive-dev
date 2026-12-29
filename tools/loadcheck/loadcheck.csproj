@@ -10,6 +10,6 @@
     <PackageDownload Include="Lib.Harmony" Version="@(Harmony->'[%(Identity)]')" />
   </ItemGroup>
   <Target Name="LayOutHarmonies" AfterTargets="Build">
-    <Copy SourceFiles="$(NuGetPackageRoot)lib.harmony/%(Harmony.Identity)/lib/net9.0/0Harmony.dll" DestinationFolder="$(OutDir)others/%(Harmony.Identity)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))lib.harmony/%(Harmony.Identity)/lib/net9.0/0Harmony.dll" DestinationFolder="$(OutDir)others/%(Harmony.Identity)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

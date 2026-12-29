@@ -30,8 +30,8 @@ foreach (LoadCase one in LoadCase.All)
     if (!ended) child.Kill();
     Console.Write(said.Result);
     if (ended && child.ExitCode == 0) good++;
-    // (What .NET says of an error nobody caught: in the game that is the start picture closing without a word.)
-    else Console.WriteLine($"FAIL|{one.Name}|{(ended ? $"the game would end here, code {child.ExitCode}" : "hangs")}|{Why(wrong.Result)}");
+    // (1: it has said itself what is wrong. Anything else is what .NET says of an error nobody caught: in the game the start picture closes without a word.)
+    else if (!ended || child.ExitCode != 1) Console.WriteLine($"FAIL|{one.Name}|{(ended ? $"the game would end here, code {child.ExitCode}" : "hangs")}|{Why(wrong.Result)}");
 }
 Console.WriteLine(good == LoadCase.All.Count ? "LOADS WITH EVERY HARMONY" : $"FAIL|{LoadCase.All.Count - good} of {LoadCase.All.Count} starts");
 return good == LoadCase.All.Count ? 0 : 1;

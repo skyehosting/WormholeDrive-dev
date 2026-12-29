@@ -36,9 +36,10 @@ static class OneStart
         // Whatever happens, a world has to keep our blocks: their types and their content are in the game.
         Must(Singleton<MetadataManager>.Instance.ActiveContext.Assemblies.Contains(ours), "the game doesn't know our types");
         Must(its.Bare || Says("WormholeDrive.Game.PluginPaths", "ContentAdded"), "our blocks are not in the game");
-        Must(Says("WormholeDrive.Game.OurHarmony", "Missing") == !its.Works, its.Works ? "it can't use that Harmony" : "it doesn't see that it can't use that Harmony");
+        bool missing = Says("WormholeDrive.Game.OurHarmony", "Missing");
+        Must(missing == !its.Works, its.Works ? "it can't use that Harmony" : "it doesn't see that it can't use that Harmony");
         host.Plugins.Single().GetType().GetMethod("EngineTick", Any).Invoke(host.Plugins.Single(), null);
-        string found = its.Works ? HooksAndMethods(ours, Must) : "no wormholes, but the game goes on";
+        string found = !missing ? HooksAndMethods(ours, Must) : "no wormholes, but the game goes on";
         log.GetMethod("Close").Invoke(null, null);
         string[] told = [.. File.ReadLines(Path.Combine(scratch, "plugin.log")).Where(l => l.Contains("There are no wormholes in this game"))];
         Must(told.Length == (its.Works ? 0 : 1), its.Works ? "the log speaks of a problem" : "the log doesn't say what to do");
