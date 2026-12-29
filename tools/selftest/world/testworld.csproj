@@ -2,7 +2,7 @@
  <PropertyGroup>
   <OutputType>Exe</OutputType><TargetFramework>net9.0-windows</TargetFramework><Nullable>disable</Nullable><LangVersion>13</LangVersion>
   <PlatformTarget>x64</PlatformTarget><AllowUnsafeBlocks>true</AllowUnsafeBlocks><UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings>
-  <GenerateAssemblyInfo>false</GenerateAssemblyInfo><AssemblyName>testworld</AssemblyName><ConcurrentGarbageCollection>true</ConcurrentGarbageCollection><NoWarn>CS8632;CS0436;CS1701;CS1702;CS0618;MSB3277</NoWarn><RollForward>Major</RollForward>
+  <GenerateAssemblyInfo>false</GenerateAssemblyInfo><AssemblyName>testworld</AssemblyName><ConcurrentGarbageCollection>true</ConcurrentGarbageCollection><NoWarn>CS8632;CS0436;CS1701;CS1702;CS0618;MSB3277</NoWarn><RollForward>Major</RollForward><WarningsAsErrors>CS8784;CS8785</WarningsAsErrors>
   <G>C:\Program Files (x86)\Steam\steamapps\common\SpaceEngineers2\Game2</G>
   <VRageBundleName>TestWorld</VRageBundleName><VRageBundleVersion>1.0.0.0</VRageBundleVersion>
  </PropertyGroup>

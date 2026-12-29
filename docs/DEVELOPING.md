@@ -64,25 +64,36 @@ save makes it final. So ask first what changes:
   3. One older set at most, or the download would grow with every change. `tools\package.sh` says how much room is left in the zip (it stops at 100 MB); the models
      of one generator take 4 to 15 MB of it.
 
-Never rename or take out a saved field (`WormholeDriveObjectBuilder`), nor change its type: a world with a field that the game doesn't find
-doesn't load at all.
+Never rename or take out a saved field (`WormholeDriveObjectBuilder`), nor change its type, **nor add one**, nor save another type of ours: a world with a field that
+the plugin of that moment doesn't have doesn't load at all. Whoever goes back to an older version, or has the older one on another PC, would lose the whole world. So a
+generator saves what 0.8.32 saved, for good, and a new setting goes behind its name (`Rules\SavedName.cs`: `<name>;failsafe=off;size=3.5`), which 0.8.32 keeps as it is:
+
+- Only what differs from what a new generator has is written there. A piece that a version doesn't know it passes over, and leaves out at the next save.
+- The whole name is only in saves. In memory, in our own files and between server and players it is the plain one. The partner of a station gate is saved under its whole
+  name too: 0.8.32 opens a gate again only if the two ends name each other to the letter.
+- 0.13.0 to 0.13.13 did have two fields more. `Game\Drive\WormholeDriveMigrations.cs` reads them, in worlds, in blueprints and in what a server sends, and leaves out any
+  other field it doesn't know. For that, `VRageBundleVersion` in the project file stays 1.0.0.0. (A field of a type that the plugin doesn't have can't be left out: such a world doesn't load.)
 
 ### What holds a release to it
 
 `tools\contentcheck\saved` is the record of all that released versions have written into players' worlds, a line for each thing, with the version it goes back to:
 blocks, their parts and icons, saved fields, hotbar actions, our two files in a world's folder, and the names and numbers that stand in them (alarms, coolants, the
 choices of our own code: new ones go to the end). `tools\package.sh` releases nothing while something on it is gone or is
-something else, nor while something new isn't on it yet. After adding a block, a setting that is saved or a button, this puts it there:
+something else, nor while something new isn't on it yet. After adding a block, a value in one of our files or a button, this puts it there:
 
 ```
 WORMHOLE_SAVED=new bash tools/contentcheck/run.sh
 ```
 
-It only adds lines. To take something out on purpose, take its line out by hand and say why in the commit.
+It only adds lines. To take something out on purpose, take its line out by hand and say why in the commit. The saved fields (`fields.txt`) are closed: nothing is added
+there, and a field or a saved type that isn't one of 0.8.32's stops the release.
 
 `tools\package.sh` then loads a world of each public version with the new DLL, and every generator in it has to stand as it stood. Once a version is public,
 a world of it is added ("Worlds of older versions" in the self-test's README). They are not in the public source either: `OLDWORLDS=none bash tools/package.sh` goes
 without them.
+
+And it goes the other way: the new DLL saves a world with an open station gate, and blueprints, and the 0.8.32 that was published has to open them, with every setting it knows.
+That version isn't in git: `GOBACK=<folder with its WormholeDrive.dll and content> bash tools/package.sh`. Without it nothing is released; `GOBACK=none` goes without, and says so.
 
 ## Preview
 

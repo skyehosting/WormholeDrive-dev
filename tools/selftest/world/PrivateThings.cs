@@ -15,7 +15,8 @@ static class PrivateThings {
   }
 
   static List<(string Part, byte[] What)> Parts(string file) {
-    if (!file.EndsWith(".vrb")) return [("", File.ReadAllBytes(file))];
+    // (By how it begins: a blueprint's files are packed too, and have other names.)
+    if (!File.ReadAllBytes(file).AsSpan().StartsWith("VR3B"u8)) return [("", File.ReadAllBytes(file))];
     using var stream = File.OpenRead(file); var parser = new BinaryArchiveParser(new SerializationContext(stream)); var header = parser.ReadHeader(); var parts = new List<(string, byte[])>();
     var chunks = new Dictionary<string, ChunkArchiveEntry> { ["main"] = header.MainChunk, ["types"] = new(header.TypeTable, default, false), ["bundles"] = new(header.BundleTable, default, false) }; if (header.ChunkCount > 0) parser.ReadChunkTable(in header, chunks);
     foreach (var (name, chunk) in chunks) { var what = new byte[chunk.UncompressedSize]; var entry = chunk; parser.ReadChunk(in entry, what, name); parts.Add(($" ({name})", what)); }

@@ -23,6 +23,9 @@
          BitCompressed (the network format), exactly as in the game's compiled types; only types that opt into that format
          get its branch. The warning is in generated code we can't change. -->
     <NoWarn>$(NoWarn);CS1685;CS8509</NoWarn>
+    <!-- A code generator that fails is only a warning to the compiler, and what it would have written isn't in the DLL then. The game's own
+         write how our types are saved: a build without that must not come out. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8784;CS8785</WarningsAsErrors>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/_/$(MSBuildProjectName)</PathMap>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
