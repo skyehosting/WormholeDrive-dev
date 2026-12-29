@@ -275,13 +275,8 @@ internal static class Hooks
         Successors = Feature.Define($"Blocks that were replaced ({(listed == 0 ? "none so far" : $"{listed} listed")})", f =>
         {
             f.NeedMethod("Keen.VRage.Library.Serialization.Migrations.CompositeMigrationsContext", "GetDataMigrations");
-            f.NeedField("Keen.VRage.DCS.Serialization.EOBUpdateContext", "Snapshots");
-            foreach (string part in new[] { "Definition", "Components", "ObjectBuilders" })
-                f.NeedField("Keen.VRage.DCS.Serialization.EOBSnapshot", part);
-            foreach (string part in new[] { "Definition", "ObjectBuilders", "DebugName" })
-                f.NeedField("Keen.VRage.DCS.ObjectBuilders.EntityObjectBuilderObjectBuilder", part);
-            f.NeedField("Keen.Game2.Simulation.WorldObjects.CubeBlocks.FunctionalBlockObjectBuilder", "DisplayName");
-            f.NeedProperty("Keen.Game2.Simulation.GameSystems.Toolbars.Targets.ToolbarActionBlock", "Label");
+            foreach (string gone in SuccessorReader.Missing())
+                f.Need($"{gone} in what a save keeps", () => false);
         });
         OwnColours = Feature.Define("Our drives are placed in their own colours (players)", f =>
         {

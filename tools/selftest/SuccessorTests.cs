@@ -93,6 +93,9 @@ internal static class SuccessorTests
             WormholeDriveComponent drive = Find(on, id)!;
             (string due, string now) = (SavedBlock.Today(text), SavedBlock.Of(on.World, drive));
             on.Check(now == due, $"{drive.Name}, {drive.Entity.DebugName}: cell, turn, paint, build state, rights, owner, settings and charge are what they were", now == due ? $"{now.Length} characters alike" : SavedBlock.Differences(due, now));
+            string[] parts = MovingParts.Of(drive.Entity);
+            if (Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_PLAYER") is null or "") // (else the test world takes out whatever is drawn)
+                on.Check(parts.Length > 0, "a player's game gives it the moving parts of the block that stands there now", string.Join(", ", parts));
             on.Check(drive.Size == (drive.Entity.DebugName.Contains("Station") ? DriveSize.StationCage : DriveSize.Industrial), "it is the kind it was", $"{drive.Size}");
         }
         WormholeDriveComponent own = Find(on, before.Ship) ?? throw new StopTest("the ship's generator isn't there");
