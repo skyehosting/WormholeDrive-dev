@@ -16,6 +16,7 @@ sealed class SavedProbe(Assembly plugin) {
     foreach (var block in blocks) JudgeBlock(block, _record.Where(r => r.File == SavedRecord.Blocks && r.Of == block.Of && !IsBlock(r)));
     foreach (var was in _record.Where(r => r.File != SavedRecord.Blocks && !StillThere(r))) Wrong(Lost(was, _now.Find(was.SameAs)?.Is));
     foreach (var from in _successors.All.Keys.Where(id => !_record.Any(r => IsAnId(r) && r.Is == id.ToString()))) Wrong($"Rules/BlockSuccessors.cs replaces {from}, and nothing on record has that ID: a slip of the pen? The old one's real ID would go unreplaced");
+    foreach (var made in _now.Where(n => n is { File: SavedRecord.Blocks, Name: "definition" })) JudgeSize(made);
     foreach (string one in OlderModels.TooMany(_now.Where(IsBlock).Select(n => n.Of), name => IdOf(name) is { } id && _successors.Of(id) != id)) Wrong(one);
     foreach (var group in fresh.GroupBy(n => (n.File, n.Of))) Wrong($"new and not on record yet (WORMHOLE_SAVED=new bash tools/contentcheck/run.sh puts it in saved/{group.Key.File}.txt): {group.Key.Of}: {string.Join(", ", group.Take(6).Select(n => n.Name))}{(group.Count() > 6 ? $" and {group.Count() - 6} more" : "")}");
     if (_wrong.Count == 0) Console.WriteLine($"SAVED OK: all {_record.Count} things that worlds hold since {_record.Select(r => r.Since).MinBy(Version.Parse)} are there as they were ({blocks.Length} blocks, {string.Join(", ", _record.Where(r => r.File != SavedRecord.Blocks).GroupBy(r => r.File).Select(g => $"{g.Count()} {g.Key}"))}); {_successors.All.Count} IDs replaced");
@@ -48,6 +49,14 @@ sealed class SavedProbe(Assembly plugin) {
   }
   bool StillKnown(SavedThing thing) => thing.Name == "text" ? Singleton<TextManager>.Instance.HasText(LocKey.FromString(thing.Is)) : Guid.Parse(thing.Is) is var id && (Known(id) || Known(_successors.Of(id)));
   static bool Known(Guid id) => Singleton<DefinitionManager>.Instance.TryGetDefinition(id, out CubeBlockDefinition _);
+
+  /// The plugin tells its generators apart by the ID of their definition, and takes one it doesn't know for the oldest, large one: a block under a new ID has to be told to it.
+  void JudgeSize(SavedThing made) {
+    string known = SizeOf(Guid.Parse(made.Is)), due = OurDrive.All.FirstOrDefault(d => d.Name == made.Of)?.Size;
+    if (known == null) Wrong($"the plugin doesn't know {made.Of} by its definition {made.Is}, and would take it for the oldest generator, with that one's size, price and looks: put it into WormholeDriveComponent.Blocks");
+    else if (due != null && known != due) Wrong($"the plugin takes {made.Of} for {known}, not for {due} (WormholeDriveComponent.Blocks)");
+  }
+  string SizeOf(Guid definition) => plugin.GetType("WormholeDrive.Game.Drive.WormholeDriveComponent", true).GetMethod("SizeOf").Invoke(null, [definition])?.ToString();
 
   /// (Conveyor ports are among the places, which a new look may move: not here, where there are neighbours joined to them.)
   static IEnumerable<string> Fits(string name, string successor) {

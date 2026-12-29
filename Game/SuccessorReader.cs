@@ -136,7 +136,7 @@ internal sealed partial class SuccessorReader
         block["Definition"] = successor.Id;
         if (block.TryGetValue("ObjectBuilders", out object? kept) && kept is GenericList<object> parts)
         {
-            foreach (GenericObject part in parts)
+            foreach (GenericObject part in ((System.Collections.IEnumerable)parts).OfType<GenericObject>())
                 Rename(part["Value"] as GenericObject, "DisplayName", successor);
             if (_rearranged.TryGetValue(old, out Rearranged? order))
                 Rearrange(parts, order);
@@ -193,7 +193,7 @@ internal sealed partial class SuccessorReader
     }
 
     private EntityCompositeDefinition? Now(EntityCompositeDefinition? kind) =>
-        kind != null && Now(kind.Guid) is var now && now != kind.Guid && Singleton<DefinitionManager>.Instance.TryGetDefinition(now, out EntityCompositeDefinition? successor) ? successor : kind;
+        kind != null && Now(kind.Guid) is var now && now != kind.Guid && Singleton<DefinitionManager>.Instance.TryGetDefinition<EntityCompositeDefinition>(now, out var successor) ? successor : kind;
 
     private static (Guid Id, Type? Kind)[] Parts(GenericObject kind) =>
         [.. ((System.Collections.IEnumerable)kind["Components"]!).Cast<Guid>().Zip(((System.Collections.IEnumerable)kind["ObjectBuilders"]!).Cast<Type?>())];

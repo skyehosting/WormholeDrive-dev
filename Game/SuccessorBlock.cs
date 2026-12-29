@@ -17,7 +17,7 @@ internal sealed record SuccessorBlock(Guid Id, string Name, string Shown, IReadO
     public static SuccessorBlock? Find(Guid id)
     {
         DefinitionManager content = Singleton<DefinitionManager>.Instance;
-        if (!content.TryGetDefinition(id, out EntityCompositeDefinition? made) || made == null
+        if (!content.TryGetDefinition<EntityCompositeDefinition>(id, out var made) || made == null
             || !content.GetPostProcessor<DefaultPrefabsPostProcessor>().DefaultPrefabs.TryGetValue(made, out PrefabDefinition? prefab))
             return null;
         EntityObjectBuilder fresh = prefab.Get();

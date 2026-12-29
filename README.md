@@ -147,6 +147,13 @@ that off.
 
 The server's rules live in `profile/WormholeDrive/config.json` and can be edited live.
 
+### Updating
+Close the game (or stop the server) and replace the whole `WormholeDrive` folder: the server first, then every player.
+
+**Worlds keep their generators through updates.** When an update gives a generator a new look, those you have built show it. Should an update put a new
+block in the place of an old one, your worlds, ships and blueprints change over as they are loaded: same place, same way round, with the settings, the
+paint and the owner they had.
+
 ### Updating from 0.8.32, or anything before 0.13.0
 **Copy your world first,** its whole folder, and your `config.json`. Once 0.13.0 or later has saved a world with a wormhole generator in it,
 an old one or a new one, the older versions can't open that world any more. Going back takes the copy of the world, the old `config.json` and the old

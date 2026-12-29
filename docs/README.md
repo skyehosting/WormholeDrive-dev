@@ -52,6 +52,14 @@ that file, which all plugins share: put WormholeDrive at the top of the list, an
 **Remove it** by taking it out of the launch option. A world saved with wormhole generators, opened without the plugin,
 loses those blocks: the game warns about it, and the next save makes it permanent.
 
+### Updating
+
+Close the game (or stop the server) and replace the whole `WormholeDrive` folder: the server first, then every player.
+
+**Worlds keep their generators through updates.** When an update gives a generator a new look, those you have built show it. Should an update put a new
+block in the place of an old one, your worlds, ships and blueprints change over as they are loaded: same place, same way round, with the settings, the
+paint and the owner they had. The log says how many. So far no block has been replaced.
+
 ### Updating from 0.13.11 or before
 
 - **The blocks have new names:** a Wormhole Drive is a Wormhole Generator now. It is the same block. What is built, blueprints and settings stay as

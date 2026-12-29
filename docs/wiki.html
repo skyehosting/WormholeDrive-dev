@@ -163,7 +163,7 @@
   <header>
     <h1>Wiki</h1>
     <p>How to build, power and fly a wormhole generator, and what every setting does. All numbers are the defaults. A server can change every one of them, so yours may differ.</p>
-    <p class="ver">For version 0.13.12</p>
+    <p class="ver">For version 0.13.13</p>
   </header>
 
   <section id="start">
@@ -608,6 +608,7 @@
     <h3>Updating</h3>
     <p>Stop the server, replace the <code>WormholeDrive</code> folder, and start it again. Update the server first, then the players: everyone needs the same version. Whoever has an older one misses what is new, and may not be able to load a world with a generator their version doesn't have.</p>
     <p><strong>Copy your world first</strong> if you come from 0.8.32 or anything else before 0.13.0: its whole folder, and your <code>config.json</code>. Once this version has saved a world with a wormhole generator in it, an old one or a new one, those versions can't open that world any more. Going back takes the copy of the world, the old <code>config.json</code> and the old <code>WormholeDrive</code> folder together.</p>
+    <p><strong>Worlds keep their generators through updates.</strong> When an update gives a generator a new look, those you have built show it. Should an update put a new block in the place of an old one, your worlds, ships and blueprints change over as they are loaded: same place, same way round, with the settings, the paint and the owner they had. That goes for newer versions only: as said above, those from before 0.13.0 can't open your world any more.</p>
     <p><strong>The blocks have new names.</strong> Up to 0.13.11 a Wormhole Generator was called Wormhole Drive. It is the same block: what you have built, your blueprints and your settings stay as they are, and a block you gave a name of your own keeps it. The G menu still finds it by <code>drive</code> and <code>jump</code>. The settings keep their old names, such as <code>OneDrivePerShip</code>, and so does the mod itself.</p>
     <p>What belongs to "my faction" needs SE2 Online: without it the game itself has every player in one faction.</p>
     <p><strong>Your settings are safe.</strong> An update only adds settings that are new. It never changes a value that you have set, even if the mod's own default has changed. A setting that has a new name or place takes its value along, and the log says where it went. Your file as it was is kept as <code>config.json.old</code>. To use the newest default for a setting, copy it from the <a href="#config">list below</a>.</p>

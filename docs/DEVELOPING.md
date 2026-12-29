@@ -37,21 +37,46 @@ It doesn't see names that are looked up inside a method of ours, nor what the ga
 set elsewhere: what a field starts with, or what a constructor puts into it (the least distance of a search, say).
 `dotnet test tools\patchcheck.tests -c Release` tries it on small programs of its own.
 
-## What stands in players' worlds
+## Changing a block
 
-A world names our blocks, their saved fields and the actions on a hotbar by what they are called here. `tools\contentcheck\saved` is the record of it, a
-line for each, with the version it goes back to. No release goes out while something in it is gone or is something else: a block that
-is no longer there vanishes from every ship, and a world with a field that is no longer there doesn't load at all.
+A world names a block by the `Guid` of its `_ServerComposition.def`, and holds the block's place, turn, paint and settings, but neither its size nor
+its looks: those come from the content of today. A block whose ID is gone vanishes from every world: the game says that it lost some, and the next
+save makes it final. So ask first what changes:
 
-- **Something new** has to go on record before it is released: `WORMHOLE_SAVED=new bash tools\contentcheck\run.sh`. It only adds lines.
-- **A new look for a block that keeps its size, mount faces, conveyor ports and pieces**: leave the IDs as they are, and every world shows it. If it
-  has to be a new block, name the old one and the new one in `Rules\BlockSuccessors.cs`; the new one needs the same parts with the same keys.
-- **Another size or shape**: the old block stays, out of the menu, and says whose older look it is (`OlderOf` in `tools\contentcheck\OurDrives.cs`).
-  One older set at most.
-- **To take something out on purpose**, take its line out of the record by hand and say why in the commit.
+- **Only the look** (model, colours, lights, sounds, moving parts): leave every ID as it is. There is nothing else to do: every world shows the new
+  look as soon as it is loaded. The parts that move are in no save, the player's game makes them anew from `_ConditionalSubParts.def`. (Never
+  put one into the server's prefab: that would be saved.)
+- **It becomes a new block** with the same cells, mount faces, conveyor ports and pieces: name the old one and the new one in
+  `Rules\BlockSuccessors.cs`. Worlds, ships that come in later, projections and blueprints are then read as if the new one had always stood there
+  (`Game\BlockSwap.cs`): same place and turn, with its settings, charge, paint, build state, name and owner. In full:
+  1. The old ID of `_ServerComposition.def` and the new one. The same for `_Block.def`, and for the tile and the kind in the menu, if theirs changed.
+  2. The new block has the same parts under the same keys (`_ServerComposition.def`), or what they had saved is lost. The old text of its name stays.
+  3. The new ID of `_Block.def` goes into `WormholeDriveComponent.Blocks`, and the block into `tools\contentcheck\OurDrives.cs`.
+  4. Try it on worlds with replaced blocks: the self-test does that in six runs, about 90 seconds ("Blocks that were replaced" in its README; it isn't in
+     the public source).
 
-`tools\package.sh` then loads a world of each public version in the new build, and everything in it has to stand as it stood. Those worlds are not in the
-public source: `OLDWORLDS=none bash tools\package.sh` goes without them.
+  An entry stays for good: whoever comes back after a year has a world with the first of them. If A became B and B becomes C, add B -> C.
+- **Another size or shape**: no entry. The new one would stand in its neighbours. The old block stays in the content, out of the menu, works as it did, and
+  says whose older look it is (`OlderOf` in `tools\contentcheck\OurDrives.cs`). One older set at most: the download would grow with every change.
+
+Never rename or take out a saved field (`WormholeDriveObjectBuilder`), nor change its type: a world with a field that the game doesn't find
+doesn't load at all.
+
+### What holds a release to it
+
+`tools\contentcheck\saved` is the record of all that released versions have written into players' worlds, a line for each thing, with the version it goes back to:
+blocks, their parts, saved fields, hotbar actions, our two files in a world's folder. `tools\package.sh` releases nothing while something on it is gone or is
+something else, nor while something new isn't on it yet. After adding a block, a setting that is saved or a button, this puts it there:
+
+```
+WORMHOLE_SAVED=new bash tools/contentcheck/run.sh
+```
+
+It only adds lines. To take something out on purpose, take its line out by hand and say why in the commit.
+
+`tools\package.sh` then loads a world of each public version with the new DLL, and every generator in it has to stand as it stood. Once a version is public,
+a world of it is added ("Worlds of older versions" in the self-test's README). They are not in the public source either: `OLDWORLDS=none bash tools/package.sh` goes
+without them.
 
 ## Preview
 

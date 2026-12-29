@@ -67,6 +67,12 @@ generator in it, an old one or a new one, those versions can't open it any more.
 Going back takes the copy of the world, the old config.json and the old
 WormholeDrive folder together.
 
+To update, close the game (or stop the server) and replace the whole
+WormholeDrive folder. Worlds keep their generators through updates: when one gets
+a new look, those you have built show it. Should an update put a new block in the
+place of an old one, your worlds, ships and blueprints change over as they are
+loaded, with the place, the settings, the paint and the owner they had.
+
 A server writes to its console and log, and players get an in-game notice, when a
 newer release is out (checked on GitHub every 12 hours; nothing but the request is
 sent). Update the server first, then every player: all need the same version.

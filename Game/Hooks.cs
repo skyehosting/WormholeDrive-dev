@@ -269,7 +269,6 @@ internal static class Hooks
             f.Prefix(Frame, "CommitUpdateFrame", typeof(Hooks), nameof(BeforeFrameEnds));
             f.NeedProperty("Keen.VRage.Game.Client.Render.RootEntityRenderComponent", "RenderRootEntity");
         }, Effects);
-        // Off, a drive is placed in the palette's colour like any other block.
         // Nothing is patched for this one: the game asks BlockSwap by itself for each save it reads. What it goes by has to be there.
         int listed = Rules.BlockSuccessors.All.Count;
         Successors = Feature.Define($"Blocks that were replaced ({(listed == 0 ? "none so far" : $"{listed} listed")})", f =>
@@ -278,6 +277,7 @@ internal static class Hooks
             foreach (string gone in SuccessorReader.Missing())
                 f.Need($"{gone} in what a save keeps", () => false);
         });
+        // Off, a drive is placed in the palette's colour like any other block.
         OwnColours = Feature.Define("Our drives are placed in their own colours (players)", f =>
         {
             const string Placing = "Keen.Game2.Client.GameSystems.BlockPlacement.BlockPlacer.", Placer = Placing + "BlockPlacerEntityComponent";
