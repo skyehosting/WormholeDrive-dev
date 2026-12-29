@@ -96,7 +96,7 @@ sealed class PlayerScreen {
       if (off > 0.10 && its.Off < 12) Console.WriteLine($"ABOARD {tick}: {seen} is shown {off:0.000} m from where they stand");
       _aboard[real] = (now, Math.Max(its.Most, off), its.Off + (off > 0.10 ? 1 : 0), its.Steps + 1);
     }
-    if (tick % 600 == 0) foreach (var (who, its) in _aboard) Console.WriteLine($"ABOARD {tick}: {who} at most {its.Most:0.000} m, {its.Off} of {its.Steps} steps over 0.1 m");
+    if (tick % 600 == 0) foreach (var (who, its) in _aboard) if (Lives(who)) Console.WriteLine($"ABOARD {tick}: {who} at most {its.Most:0.000} m, {its.Off} of {its.Steps} steps over 0.1 m");
   }
 
   public void Look(int tick) {
