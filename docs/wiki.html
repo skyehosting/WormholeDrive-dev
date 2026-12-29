@@ -192,6 +192,7 @@
     <ol class="plain">
       <li>Close the game.</li>
       <li>Download the <a href="https://github.com/skyehosting/WormholeDrive/releases/latest">latest release</a> and unzip it. Keep the <code>WormholeDrive</code> folder together.</li>
+      <li>If WormholeDrive is in the plugin loader's list already, take it out. The catalog's <strong>Immersive Wormholes</strong> is the same mod, and with two of them the game does not start.</li>
       <li>In the plugin loader, press <strong>Add Plugin</strong> and pick <code>WormholeDrive.dll</code> from that folder.</li>
       <li>Start the game.</li>
     </ol>
@@ -832,6 +833,10 @@
   <section id="help">
     <h2>Problems and answers</h2>
     <dl class="qa">
+      <dt>The game does not start.</dt>
+      <dd>There must be only one WormholeDrive in the plugin loader's list. If it still does not start, open the game's own log: the newest <code>SpaceEngineers2_</code> file in <code>%APPDATA%\SpaceEngineers2\Temp\Logs</code>. <code>Plugin NOT loaded</code> means WormholeDrive is listed twice, or its path is wrong. <code>0Harmony</code> means another plugin brought an older version of that file, which all plugins share: put WormholeDrive at the top of the list and update both.</dd>
+      <dt>The game starts, but no generator does anything.</dt>
+      <dd>The newest <code>WormholeDrive_</code> log in <code>%APPDATA%\SpaceEngineers2\WormholeDrive</code> says <code>There are no wormholes in this game</code>, and what to do. Your generators are kept meanwhile. Until then, do not save under a new name, and do not go on from an autosave: such a save does not hold who was in a tunnel, nor the lists of places.</dd>
       <dt>The wormhole will not open.</dt>
       <dd>The panel says why. The usual reasons: not enough power, the generator is still hot, you are inside a planet's gravity, a planet is in the way, you are docked to a station, or another wormhole is too close.</dd>
       <dt>I see a plain coloured disc, not a wormhole.</dt>
@@ -855,7 +860,7 @@
       <dt>The flashes or the shaking bother me.</dt>
       <dd>Set <code>Flash</code>, <code>Rumble</code>, <code>TunnelBumps</code>, <code>ShockHit</code> and <code>ViewStretch</code> to 0, and <code>LightFlicker</code> to <code>false</code>, in <code>effects.json</code>.</dd>
       <dt>I found a bug.</dt>
-      <dd>Please <a href="https://github.com/skyehosting/WormholeDrive/issues">report it on GitHub</a> and add the newest <code>WormholeDrive_</code> log from the folder above.</dd>
+      <dd>Please <a href="https://github.com/skyehosting/WormholeDrive/issues">report it on GitHub</a> and add the newest <code>WormholeDrive_</code> log from the folder above. If the game did not start, add the game's own log.</dd>
     </dl>
   </section>
 </main>

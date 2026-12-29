@@ -10,6 +10,7 @@ dotnet test tests\RulesTests -c Release
 bash tools\content\build_content.sh       (the block, with Keen's builder from the Mod SDK)
 bash tools\contentcheck\run.sh            (loads it through the game's own code)
 dotnet run -c Release --project tools\patchcheck -- "<Game2 folder>" "<full path>\bin\Release\WormholeDrive.dll"
+dotnet run -c Release --project tools\loadcheck -- "<Game2 folder>" "<full path>\bin\Release\WormholeDrive.dll" "<scratch folder>"
 bash tools\package.sh                     (all of the above, into release\)
 ```
 

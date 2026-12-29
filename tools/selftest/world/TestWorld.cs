@@ -21,7 +21,8 @@ static class TestWorld {
   [MethodImpl(MethodImplOptions.NoInlining)]
   public static int Run(string[] a) {
     string data = a[0], dll = Path.GetFullPath(a[1]); double most = double.Parse(a[2]);
-    string[] args = ["-nosplash", "-localDedicatedServer", "-allowMultiple", "-appData:" + data, "-plugins:" + dll];
+    string before = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_BEFORE") is { Length: > 0 } others ? others + ";" : ""; // (plugins a player has in their list before ours)
+    string[] args = ["-nosplash", "-localDedicatedServer", "-allowMultiple", "-appData:" + data, "-plugins:" + before + dll];
     Singleton<MetadataManager>.Instance.PushContext(AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(Entry.G, "SpaceEngineers2.dll")));
     Singleton<MetadataManager>.Instance.PushContext(typeof(TestWorld).Assembly);
     var settings = new CoreSettings { ApplicationName = "WormholeTestWorld", PlatformFactory = new VRageWindows(), SingleInstance = false, ShowMessageBoxOnCrash = false, CustomUserDataPath = data };

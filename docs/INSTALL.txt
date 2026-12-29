@@ -22,7 +22,10 @@ PLAYERS
 -----------------------------------------------------------------------------
   1. Close the game.
   2. Extract so that  C:\SE2Plugins\WormholeDrive\WormholeDrive.dll  exists.
-  3. SE2 Plugin Loader -> Add Plugin -> pick that WormholeDrive.dll
+  3. SE2 Plugin Loader: ONLY ONE WormholeDrive may be in the list. If you have
+     the catalog's ("Immersive Wormholes"), remove that one first: it is the
+     same mod, and with two of them the game doesn't start.
+     Then Add Plugin -> pick that WormholeDrive.dll
      (for multiplayer, keep SE2 Online enabled too).
   4. Start the game. G menu -> search "wormhole", or a class: "performance",
      "industrial", "military", "prototech".
@@ -70,8 +73,26 @@ sent). Update the server first, then every player: all need the same version.
 Turn the notice off with "CheckForUpdates": false in config.json (server) or
 effects.json (player).
 
-Trouble? Send the newest log:
+-----------------------------------------------------------------------------
+TROUBLE
+-----------------------------------------------------------------------------
+The game doesn't start: look at the game's own log. Ours may not exist.
+      %APPDATA%\SpaceEngineers2\Temp\Logs\  the newest SpaceEngineers2_*.log
+  - "Plugin NOT loaded": WormholeDrive is in the list twice, or its path is
+    wrong. (The game says "Invalid arguments" then, in a box that can lie
+    behind the start picture: press Alt+Tab.)
+  - "0Harmony": another plugin brought an older version of that file, which all
+    plugins share. Put WormholeDrive at the top of the list, and update both.
+
+The game starts, but no generator does anything: our log says "There are no
+wormholes in this game", and what to do. Your generators are kept meanwhile.
+Don't save under a new name until then, and don't go on from an autosave made
+then: such a save doesn't hold who was in a tunnel, nor the lists of places.
+
+Asking for help? Send the newest log. Copy it right away, the game keeps only a
+few of its own.
   player:  %APPDATA%\SpaceEngineers2\WormholeDrive\
+           and, if the game didn't start, the game's own (above)
   server:  <server>/profile/WormholeDrive/
 
 WormholeDrive is free software under the GNU GPL v3 (see LICENSE).

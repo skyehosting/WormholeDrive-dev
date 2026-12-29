@@ -33,7 +33,8 @@ joins, and a dedicated server. Update the server first, then every player.
 1. Close the game.
 2. Copy the whole `WormholeDrive` folder somewhere, for example to `C:\SE2Plugins\WormholeDrive\`. Keep its contents
    together: the DLL finds `WormholeContent` (the blocks) and `Sounds` next to it.
-3. **SE2PL:** use *Add Plugin* and pick `C:\SE2Plugins\WormholeDrive\WormholeDrive.dll`. Keep SE2 Online on as well.
+3. **SE2PL:** take out any WormholeDrive that is in your list already. The catalog's *Immersive Wormholes* is the same mod, and with two of them the
+   game doesn't start. Then use *Add Plugin* and pick `C:\SE2Plugins\WormholeDrive\WormholeDrive.dll`. Keep SE2 Online on as well.
    **Without a loader:** add it to the game's `-plugins:` launch option, after any plugins you already have, separated by
    `;`. The game only reads the **first** `-plugins:` option, so put everything in one:
    `-plugins:C:\SE2Plugins\WormholeDrive\WormholeDrive.dll;C:\SE2Online\Y51_SE2Online.dll`
@@ -42,7 +43,11 @@ joins, and a dedicated server. Update the server first, then every player.
    classes, one their Prototech generators and one the two station generators. All are unlocked from the start in survival.
 
 To check it loaded, open `%APPDATA%\SpaceEngineers2\WormholeDrive\WormholeDrive_*.log` (the newest file). It names
-each part as ON or OFF.
+each part as ON or OFF. If it says `There are no wormholes in this game`, it also says what to do; your generators are kept meanwhile.
+
+**If the game doesn't start,** there may be no such log. Look at the game's own then: `%APPDATA%\SpaceEngineers2\Temp\Logs`, the newest `SpaceEngineers2_*.log`.
+`Plugin NOT loaded` means that WormholeDrive is in the list twice, or its path is wrong. `0Harmony` means that another plugin brought an older version of
+that file, which all plugins share: put WormholeDrive at the top of the list, and update both.
 
 **Remove it** by taking it out of the launch option. A world saved with wormhole generators, opened without the plugin,
 loses those blocks: the game warns about it, and the next save makes it permanent.
