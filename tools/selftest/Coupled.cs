@@ -61,7 +61,7 @@ internal sealed class Coupled
     }
 
     /// <summary>The way from one block to another, along the axis on which they are furthest apart.</summary>
-    private static Vector3I Away(Placed from, Placed to)
+    internal static Vector3I Away(Placed from, Placed to)
     {
         Vector3I way = to.Cell - from.Cell;
         return Math.Abs(way.Y) >= Math.Max(Math.Abs(way.X), Math.Abs(way.Z)) ? new Vector3I(0, Math.Sign(way.Y), 0)

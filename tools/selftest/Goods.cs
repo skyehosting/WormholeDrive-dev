@@ -20,6 +20,9 @@ internal static class Goods
 
     public static double IceIn(Placed box) => (double)StoreOf(box).CountItem(Ice);
 
+    /// <summary>Takes ice out again. How much there was.</summary>
+    public static double TakeIce(Placed box, double amount) => (double)StoreOf(box).RemoveItemByDef(Ice, (FixedPoint)amount).Amount;
+
     /// <summary>A generator's own storage for ice, by the name the plugin finds it by. The three oldest have none.</summary>
     public static InventoryComponent? Storage(Placed drive) => drive.Block.TryGet<InventoryComponent>("WormholeIce");
 

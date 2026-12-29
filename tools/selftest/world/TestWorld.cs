@@ -49,6 +49,10 @@ static class TestWorld {
     var stations = new Discovered(session);
     PlayerScreen screen = PlayerSide.Wanted ? new PlayerScreen(session, scene.GameClient.Get<WorldSessionComponent>().OwnedSession) : null; var theirClock = PlayerSide.Wanted ? scene.GameClient.Get<Clock>() : null;
     if (screen != null) { Say("the player's half is up"); PlayerSide.Check("world up"); }
+    Action<int> probe = null; // (something else that looks on, step by step: a dll of its own with a PortProbe(server's session, player's session, where to write))
+    if (Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_PROBE") is { Length: > 0 } looker) {
+      var its = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(looker)).GetType("PortProbe", true); probe = its.GetMethod("Look")!.CreateDelegate<Action<int>>(Activator.CreateInstance(its, session, screen?.Player, Path.Combine(data, "probe.txt")));
+    }
     Hosting hosting = screen != null ? Hosting.Start(screen.Player) : null;
     using var beside = Environment.GetEnvironmentVariable("WORMHOLE_TESTWORLD_PLAYER") == "3" ? new BesideThread(session) : null;
     var old = OldWorld.Asked(session, world, Path.Combine(data, "WormholeDrive"));
@@ -61,7 +65,7 @@ static class TestWorld {
       if (beside != null) { beside.Start(); for (var held = (From: Stopwatch.GetTimestamp(), For: chance.NextDouble() * wobble); Stopwatch.GetElapsedTime(held.From).TotalMilliseconds < held.For;) Thread.SpinWait(50); } // (drawing keeps the player's half back, now more, now less)
       if (screen != null) { hosting?.Step(screen.Ships); screen.Player.Update(true); theirClock.Step(); }
       if (beside != null) beside.Finish(); else session.Update(true);
-      clock.Step(); screen?.Look(i);
+      clock.Step(); screen?.Look(i); probe?.Invoke(i);
       if (i == 300) Say(HowSaved(session));
       stations.TellAll(); Saves.Look(world, Path.Combine(data, "WormholeDrive", "world.save"));
       if (i % 600 == 0) Say($"tick {i}, {real.Elapsed.TotalSeconds:0.0} s");

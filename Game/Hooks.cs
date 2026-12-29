@@ -48,6 +48,7 @@ internal static class Hooks
     public static Feature OneWeight = null!;
     public static Feature AtRest = null!;
     public static Feature InOneStep = null!;
+    public static Feature SolidInPlace = null!;
     public static Feature StationNetwork = null!;
     public static Feature SaveTrips = null!;
     public static Feature NoFastTravel = null!;
@@ -210,6 +211,14 @@ internal static class Hooks
             f.NeedField("Keen.VRage.Physics.Havok.MotionSharing.MultiEntitySharedMotionGroupInfo", "Bodies");
             f.NeedProperty("Keen.VRage.Physics.Havok.HavokSessionComponent", "SharedMotion");
         });
+        // Off, a part of a ship that is built or changes shape in flight can stay solid beside where it is seen, and all of them after a jump:
+        // then its ports can't be used.
+        SolidInPlace = Feature.Define("Parts of a moving ship are solid where they are seen", f =>
+        {
+            f.Postfix(SectionPlaces.Owner, SectionPlaces.Makes, typeof(Hooks), nameof(AfterPartsMade));
+            f.Need("the way to move a part of a ship's body", () => SectionPlaces.Possible);
+            f.Need("the way to have a ship's parts looked at", () => PartsAfterJump.Possible);
+        });
         Hotbar = Feature.Define("Wormhole drive hotbar actions", f =>
             f.Postfix("Keen.Game2.Simulation.WorldObjects.CubeBlocks.Toolbar.BlockToolbarServerComponent", "TryGetDetailModelType", typeof(Hooks), nameof(FindPanel)));
         // Off, a panel somebody left open goes on working after the drive's owner has taken the share back.
@@ -314,7 +323,10 @@ internal static class Hooks
         if (Simulates.GetValue(__instance, s => new StrongBox<bool>(IsServer(s))).Value)
             WormholeServer.Update(__instance);
         else
+        {
             DockedReplica.Tick(__instance);
+            SolidInPlace.Run(() => PartsAfterJump.Tick(__instance));
+        }
     });
 
     /// <summary>As a world's physics starts, just before it reads which layers touch.</summary>
@@ -334,9 +346,15 @@ internal static class Hooks
 
     private static void AfterSteered(Keen.VRage.DCS.Accessors.DEntity body, in WorldTransform wt, SessionComponent havokSessionComponent, bool __state)
     {
-        if (__state)
-            JumpPlacing.Rest(havokSessionComponent, body, in wt);
+        if (!__state)
+            return;
+        JumpPlacing.Rest(havokSessionComponent, body, in wt);
+        Jumped(havokSessionComponent, body);
     }
+
+    private static void Jumped(SessionComponent physics, Keen.VRage.DCS.Accessors.DEntity body) => SolidInPlace.Run(() => PartsAfterJump.Note(physics, body));
+
+    private static void AfterPartsMade(object __instance) => SolidInPlace.Run(() => SectionPlaces.Made(__instance));
 
     private static void AfterCameraUpdate(object __instance) => Effects.Run(() => ClientHooks.Frame(__instance));
 
