@@ -3,7 +3,7 @@
 Builds ships and stations in a loaded world, block by block with the game's own rules, flies them through wormholes, fires a warhead, and
 holds what happens against what should. What a player sees is held against what the server has, and photographed.
 
-- **Build:** `dotnet build -c Release -p:SelfTest=true -p:SE2Boundary=Warning`. Without `SelfTest` nothing of this folder is compiled.
+- **Build:** `dotnet build -c Release -p:SelfTest=true`. Without `SelfTest` nothing of this folder is compiled.
 - **In the game:** an empty file `selftest.run` beside `config.json`, then load a world (a copy). Names or numbers of tests in it, separated by commas,
   run only those. Results: `selftest.txt` there, pictures in `selftest/`.
 - **Without the game:** `world/run.sh`: the server's side of all tests, in an empty world or the Survival start. No pictures. `WORMHOLE_TESTWORLD_CREATIVE=1`
