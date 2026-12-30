@@ -721,8 +721,10 @@ float3 WarpedSky(float2 u, float z, float flow, float t, float lean, WormholeLoo
     float s1 = sin(flow * 0.31 + around + look.time * 0.11), c2 = cos(flow * 0.47 - 2.0 * around + 1.3);
     float s3 = sin(flow * 0.73 + 3.0 * around + 0.6 - look.time * 0.17), ring = sin(flow * 1.15 + 1.2 * s1 + 0.8 * c2);
     float ahead = log(max(length(float2(1.0, z / TUNNEL_WALL)) - z / TUNNEL_WALL, 1e-4));  // ln tan(half the angle off the way ahead)
-    ahead += 0.17 * s1 + 0.12 * c2 + 0.055 * s3 + 0.060 * ring + 0.10 * lean;
-    float round1 = around + 0.20 * c2 + 0.14 * s1 - 0.060 * s3;
+    // Far down, a swell passes within a few points of the picture, and would fold a star over into a hook: they calm down with the distance.
+    float calm = pow(1.0 + pow(abs(z) / 4.0, 4.0), -0.25);
+    ahead += (0.17 * s1 + 0.12 * c2 + 0.055 * s3 + 0.060 * ring + 0.10 * lean) * calm;
+    float round1 = around + (0.20 * c2 + 0.14 * s1 - 0.060 * s3) * calm;
 
     float3 sky = float3(0.0, 0.0, 0.0);
     for (int k = 0; k < 2; k++)
@@ -2974,7 +2976,7 @@ float3 ClassicTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
     // Walk out along the ray, cheaply (no noise), as far each time as there is clear room, to where it meets the wall or a
     // bridge; noting where it enters the clouds.
     float tIn = -1.0, tOut = -1.0, t0 = 0.0, seam = 0.0, tWas = 0.0, rWas = 0.0, side = 0.0, deep = 0.0;
-    bool bridge = false;
+    bool bridge = false, met = false;
     float2 q0;
     for (int i = 0; i < 84; i++)
     {
@@ -2984,12 +2986,13 @@ float3 ClassicTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
         float toBar = Bridges(p, look, route, beside);
         if (tIn < 0.0 && R >= CLOUDS_FROM) tIn = i == 0 ? 0.0 : lerp(tWas, t0, saturate((CLOUDS_FROM - rWas) / max(R - rWas, 1e-4)));
         tWas = t0; rWas = R;
+        if (t0 >= TUNNEL_REACH) { tOut = t0; break; }              // no wall as far as we look: it ends in the open, rWas from the middle
         float room = min(toWall * 0.80, toBar);
-        if (room < 0.0012 + 0.0007 * t0) { tOut = t0; bridge = toBar < toWall; break; }
-        t0 += room;
-        if (t0 > TUNNEL_REACH || t0 > tEnd) { tOut = min(t0, TUNNEL_REACH); break; }
+        if (room < 0.0012 + 0.0007 * t0) { tOut = t0; bridge = toBar < toWall; met = true; break; }
+        t0 = min(t0 + room, TUNNEL_REACH);
+        if (t0 > tEnd) { tOut = t0; break; }
     }
-    if (tOut < 0.0) tOut = t0;                                     // all but there: near enough
+    if (tOut < 0.0) tOut = t0;                                     // out of steps: all but at a wall, or in the open past a bend it grazed
     if (tOut >= TUNNEL_REACH) seam = 0.0;
     if (tIn < 0.0) tIn = tOut;
 
@@ -3059,19 +3062,23 @@ float3 ClassicTo(float3 origin, float3 ray, Route route, WormholeLook look, floa
             u = lerp(u, other, smoothstep(8.0, 22.0, p.z - route.forkZ) * smoothstep(-0.5, 0.5, length(u) - length(other)));
         }
         if (BRANCHES > 0.0) u = lerp(u, q0, side);   // (in a side branch: from its own middle)
+        // 1 at every wall and bridge; less where the ray met nothing, far off in the open: at the end of our reach, or out of steps after it
+        // grazed the walls of a bend. What is painted by the way round alone would run together there in one point, like the slices of a cake,
+        // so it is read as a surface across the opening instead. (max: in the other branch of a fork u is measured from our own middle at first.)
+        float out1 = met ? 1.0 : lerp(1.0, saturate(max(rWas, length(u)) / (0.97 * TUNNEL_WALL)), smoothstep(12.0, 20.0, tOut));
         u /= max(length(u), 1e-4);
         float flow = p.z + look.time * TUNNEL_FLOW * 0.8;
-        float2 w = Turn(u, flow * 0.085);
+        float2 w = Turn(u, flow * 0.085) * out1;
         float hair = Threads(float3(w * 1.15, flow * 0.030), 4.0);
         float veil = Cloud(float3(w * 0.40, flow * 0.028 + 0.3));
         float far1 = 0.72 * (1.0 - exp(-tOut * tOut * 0.0042));   // never all of it: the sky still turns at the very end
         float lean;
         float ring = ThroatRing(toEnd, look, lean) * (0.10 + 1.3 * Cloud(float3(w * 0.45 + 0.2, toEnd * 0.06)));
-        float3 sky = WarpedSky(u, p.z, flow, tOut, lean, look) * 2.9;
+        float3 sky = WarpedSky(u, p.z / max(out1, 0.004), flow, tOut, lean, look) * 2.9;
         float3 wall = sky
                     + lerp(look.rimTint, white, 0.22) * ring * 0.34
                     + look.rimTint * (0.004 + 0.030 * veil * veil + 0.050 * hair * veil)
-                    + WallStars(w, flow, tOut) * exp(-tOut * 0.06) * 0.55
+                    + WallStars(w, flow, tOut) * exp(-tOut * 0.06) * 0.55 * smoothstep(0.75, 1.0, out1) * (1.0 - smoothstep(12.0, 24.0, tOut))   // (thinner than a pixel, further off)
                     + look.rimTint * exp(-max(toEnd, 0.0) * 1.1) * 0.35;
         // The branch not taken shines from further in, and the web between the two catches its light.
         wall = wall * (1.0 + 0.5 * shine) + lerp(look.rimTint, white, 0.35) * shine * (0.10 + 0.22 * veil);
